@@ -1,16 +1,10 @@
-import { initializeApp, cert, getApps } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
-import { getAuth } from 'firebase-admin/auth';
+// Firebase completely disabled - using PostgreSQL only
+// This file is kept for backward compatibility but does not initialize Firebase
 
-// Initialize Firebase Admin SDK
-let app;
+let app = null;
 
-// Check if Firebase is properly configured
-if (!process.env.FIREBASE_PROJECT_ID) {
-  console.warn('Firebase not configured. Using in-memory storage.');
-}
-
-if (!getApps().length && process.env.FIREBASE_PROJECT_ID) {
+// Firebase disabled for standalone Replit mode
+if (false) {
   try {
     // Get the private key and handle encoding issues
     let privateKey = process.env.FIREBASE_PRIVATE_KEY_COMPLETE || process.env.FIREBASE_PRIVATE_KEY;
@@ -87,6 +81,6 @@ if (!getApps().length && process.env.FIREBASE_PROJECT_ID) {
   app = getApps()[0];
 }
 
-export const db = app ? getFirestore(app) : null;
-export const auth = app ? getAuth(app) : null;
+export const db = null;
+export const auth = null;
 export { app };
