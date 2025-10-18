@@ -1,2 +1,2 @@
-// Firebase-based storage implementation
-export * from './firebase-storage';
+// Database storage implementation for Replit PostgreSQL
+export * from './db-storage';
