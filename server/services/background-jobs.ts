@@ -1,4 +1,3 @@
-import { db } from '../firebase-config';
 import { WritingStyleProfile, SoapNote } from '@shared/schema';
 import { styleExtractionService } from './style-extraction';
 import { storage } from '../storage';

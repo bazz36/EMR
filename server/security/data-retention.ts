@@ -1,6 +1,5 @@
 // Temporarily disabled database operations until Firebase migration is complete
 import { auditLogger } from './audit-logger';
-import { db } from '../firebase-config';
 
 export class DataRetentionManager {
   // HIPAA-compliant retention periods

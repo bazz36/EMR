@@ -1,7 +1,6 @@
 // Temporarily disabled database sessions until Firebase migration is complete
 import { storage } from '../storage';
 import { auditLogger } from './audit-logger';
-import { db } from '../firebase-config';
 import crypto from 'crypto';
 
 export class SessionManager {
