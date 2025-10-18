@@ -54,7 +54,15 @@ app.use((req, res, next) => {
   });
 
   if (process.env.NODE_ENV === "development") {
-    const vite = await (await import("vite")).createServer({ server: { middlewareMode: true } });
+    const vite = await (await import("vite")).createServer({ 
+      server: { 
+        middlewareMode: true,
+        allowedHosts: [
+          "42646685-c54b-4768-840a-8cc1014cceef-00-2nov3n9suiog1.picard.replit.dev",
+          ".replit.dev"
+        ]
+      } 
+    });
     // @ts-ignore connect middleware
     app.use(vite.middlewares);
   } else {
