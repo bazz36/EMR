@@ -1,0 +1,672 @@
+import { db } from "./db";
+import { eq, and, or, desc } from "drizzle-orm";
+import session from "express-session";
+import createMemoryStore from "memorystore";
+import {
+  users,
+  userProfiles,
+  patients,
+  procedureTemplates,
+  transcriptionSessions,
+  transcriptions,
+  soapNotes,
+  writingStyleProfiles,
+  contractTemplates,
+  contractAcceptances,
+  contractVersions,
+  clinicSettings,
+  type User,
+  type InsertUser,
+  type UserProfile,
+  type InsertUserProfile,
+  type Patient,
+  type InsertPatient,
+  type ProcedureTemplate,
+  type InsertProcedureTemplate,
+  type TranscriptionSession,
+  type InsertTranscriptionSession,
+  type Transcription,
+  type InsertTranscription,
+  type SoapNote,
+  type InsertSoapNote,
+  type WritingStyleProfile,
+  type InsertWritingStyleProfile,
+  type ContractTemplate,
+  type InsertContractTemplate,
+  type ContractAcceptance,
+  type InsertContractAcceptance,
+  type ContractVersion,
+  type InsertContractVersion,
+  type ClinicSettings,
+  type InsertClinicSettings,
+} from "@shared/schema";
+import { IStorage } from "./firebase-storage";
+
+const MemoryStore = createMemoryStore(session);
+
+export class DatabaseStorage implements IStorage {
+  public sessionStore: session.SessionStore;
+
+  constructor() {
+    this.sessionStore = new MemoryStore({
+      checkPeriod: 86400000, // 24 hours
+    });
+  }
+
+  // User management
+  async getUser(id: number | string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id.toString()));
+    return user || undefined;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
+  }
+
+  async getUserByResetToken(token: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.resetToken, token));
+    return user || undefined;
+  }
+
+  async getUserByStripeCustomerId(stripeCustomerId: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, stripeCustomerId));
+    return user || undefined;
+  }
+
+  async createUser(user: InsertUser): Promise<User> {
+    const [newUser] = await db.insert(users).values(user).returning();
+    return newUser;
+  }
+
+  async updateUser(id: number | string, updates: Partial<User>): Promise<User | undefined> {
+    const [updated] = await db
+      .update(users)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(users.id, id.toString()))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteUser(id: number | string): Promise<boolean> {
+    const result = await db.delete(users).where(eq(users.id, id.toString()));
+    return true;
+  }
+
+  // User Profiles
+  async getUserProfile(id: number | string): Promise<UserProfile | undefined> {
+    const [profile] = await db.select().from(userProfiles).where(eq(userProfiles.id, id.toString()));
+    return profile || undefined;
+  }
+
+  async getUserProfiles(userId: number | string): Promise<UserProfile[]> {
+    return await db.select().from(userProfiles).where(eq(userProfiles.userId, userId.toString()));
+  }
+
+  async getUserProfilesByUserId(userId: number | string): Promise<UserProfile[]> {
+    return this.getUserProfiles(userId);
+  }
+
+  async createUserProfile(profile: InsertUserProfile): Promise<UserProfile> {
+    const [newProfile] = await db.insert(userProfiles).values(profile).returning();
+    return newProfile;
+  }
+
+  async updateUserProfile(id: number | string, updates: Partial<UserProfile>): Promise<UserProfile | undefined> {
+    const [updated] = await db
+      .update(userProfiles)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(userProfiles.id, id.toString()))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteUserProfile(id: number | string): Promise<boolean> {
+    await db.delete(userProfiles).where(eq(userProfiles.id, id.toString()));
+    return true;
+  }
+
+  async getDefaultProfile(userId: number | string): Promise<UserProfile | undefined> {
+    const [profile] = await db
+      .select()
+      .from(userProfiles)
+      .where(and(eq(userProfiles.userId, userId.toString()), eq(userProfiles.isDefault, true)));
+    return profile || undefined;
+  }
+
+  // Clinic Settings
+  async getClinicSettings(userId: number | string): Promise<ClinicSettings | undefined> {
+    const [settings] = await db.select().from(clinicSettings).where(eq(clinicSettings.userId, userId.toString()));
+    return settings || undefined;
+  }
+
+  async createClinicSettings(settings: InsertClinicSettings & { userId: string }): Promise<ClinicSettings> {
+    const [newSettings] = await db.insert(clinicSettings).values(settings).returning();
+    return newSettings;
+  }
+
+  async updateClinicSettings(userId: string | number, updates: Partial<ClinicSettings>): Promise<ClinicSettings | undefined> {
+    const [updated] = await db
+      .update(clinicSettings)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(clinicSettings.userId, userId.toString()))
+      .returning();
+    return updated || undefined;
+  }
+
+  // Contract management
+  async getActiveContractByType(type: string): Promise<ContractTemplate | undefined> {
+    const [contract] = await db
+      .select()
+      .from(contractTemplates)
+      .where(and(eq(contractTemplates.type, type as any), eq(contractTemplates.isActive, true)))
+      .orderBy(desc(contractTemplates.effectiveDate));
+    return contract || undefined;
+  }
+
+  async getRequiredContractsForUser(userId: string): Promise<ContractTemplate[]> {
+    return await db.select().from(contractTemplates).where(eq(contractTemplates.isActive, true));
+  }
+
+  async recordContractAcceptance(acceptance: InsertContractAcceptance): Promise<ContractAcceptance> {
+    const [newAcceptance] = await db.insert(contractAcceptances).values(acceptance).returning();
+    return newAcceptance;
+  }
+
+  async getUserContractAcceptances(userId: string): Promise<ContractAcceptance[]> {
+    return await db.select().from(contractAcceptances).where(eq(contractAcceptances.userId, userId));
+  }
+
+  async hasUserAcceptedContract(userId: string, contractType: string, requiredVersion?: string): Promise<boolean> {
+    const acceptances = await db
+      .select()
+      .from(contractAcceptances)
+      .where(
+        and(
+          eq(contractAcceptances.userId, userId),
+          eq(contractAcceptances.contractType, contractType as any),
+          eq(contractAcceptances.isValid, true)
+        )
+      );
+    
+    if (acceptances.length === 0) return false;
+    if (!requiredVersion) return true;
+    
+    return acceptances.some(a => a.contractVersion === requiredVersion);
+  }
+
+  async createContractTemplate(template: InsertContractTemplate): Promise<ContractTemplate> {
+    const [newTemplate] = await db.insert(contractTemplates).values(template).returning();
+    return newTemplate;
+  }
+
+  async updateContractTemplate(id: string, updates: Partial<InsertContractTemplate>): Promise<ContractTemplate | undefined> {
+    const [updated] = await db
+      .update(contractTemplates)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(contractTemplates.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  // Patient management
+  async getPatient(id: number | string): Promise<Patient | undefined> {
+    const [patient] = await db.select().from(patients).where(eq(patients.id, id.toString()));
+    return patient || undefined;
+  }
+
+  async getPatientByMrn(mrn: string): Promise<Patient | undefined> {
+    const [patient] = await db.select().from(patients).where(eq(patients.mrn, mrn));
+    return patient || undefined;
+  }
+
+  async createPatient(patient: InsertPatient): Promise<Patient> {
+    const [newPatient] = await db.insert(patients).values(patient).returning();
+    return newPatient;
+  }
+
+  async updatePatient(id: number | string, updates: Partial<Patient>): Promise<Patient | undefined> {
+    const [updated] = await db
+      .update(patients)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(patients.id, id.toString()))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deletePatient(id: number | string): Promise<boolean> {
+    await db.delete(patients).where(eq(patients.id, id.toString()));
+    return true;
+  }
+
+  async getAllPatients(userId?: string): Promise<Patient[]> {
+    if (userId) {
+      return await db.select().from(patients).where(eq(patients.userId, userId));
+    }
+    return await db.select().from(patients);
+  }
+
+  async getUserPatients(userId: string): Promise<Patient[]> {
+    return await db.select().from(patients).where(eq(patients.userId, userId));
+  }
+
+  async getPatients(userId: number | string): Promise<Patient[]> {
+    return this.getUserPatients(userId.toString());
+  }
+
+  async getPatientsByProfile(profileId: number | string): Promise<Patient[]> {
+    return await db.select().from(patients).where(eq(patients.profileId, profileId.toString()));
+  }
+
+  // Templates
+  async getTemplate(id: number | string): Promise<ProcedureTemplate | undefined> {
+    const [template] = await db.select().from(procedureTemplates).where(eq(procedureTemplates.id, id.toString()));
+    return template || undefined;
+  }
+
+  async createTemplate(template: InsertProcedureTemplate): Promise<ProcedureTemplate> {
+    const [newTemplate] = await db.insert(procedureTemplates).values(template).returning();
+    return newTemplate;
+  }
+
+  async updateTemplate(id: number | string, updates: Partial<ProcedureTemplate>): Promise<ProcedureTemplate | undefined> {
+    const [updated] = await db
+      .update(procedureTemplates)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(procedureTemplates.id, id.toString()))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteTemplate(id: number | string): Promise<boolean> {
+    await db.delete(procedureTemplates).where(eq(procedureTemplates.id, id.toString()));
+    return true;
+  }
+
+  async getAllTemplates(userId?: number | string): Promise<ProcedureTemplate[]> {
+    if (userId) {
+      return await db
+        .select()
+        .from(procedureTemplates)
+        .where(or(eq(procedureTemplates.userId, userId.toString()), eq(procedureTemplates.userId, null as any)));
+    }
+    return await db.select().from(procedureTemplates);
+  }
+
+  async getTemplates(userId?: number | string): Promise<ProcedureTemplate[]> {
+    return this.getAllTemplates(userId);
+  }
+
+  async getUserTemplates(userId: number | string, profileId?: number | string): Promise<ProcedureTemplate[]> {
+    if (profileId) {
+      return await db
+        .select()
+        .from(procedureTemplates)
+        .where(
+          and(
+            eq(procedureTemplates.userId, userId.toString()),
+            eq(procedureTemplates.profileId, profileId.toString())
+          )
+        );
+    }
+    return await db.select().from(procedureTemplates).where(eq(procedureTemplates.userId, userId.toString()));
+  }
+
+  async getSystemTemplates(): Promise<ProcedureTemplate[]> {
+    return await db.select().from(procedureTemplates).where(eq(procedureTemplates.userId, null as any));
+  }
+
+  async initializeSystemTemplates(forceReinitialize: boolean = false): Promise<void> {
+    if (!forceReinitialize) {
+      const existing = await this.getSystemTemplates();
+      if (existing.length > 0) return;
+    }
+
+    const systemTemplates = [
+      {
+        name: "Knee Arthroscopy",
+        description: "Standard knee arthroscopy procedure",
+        category: "Orthopedic Surgery",
+        content: "Procedure: Knee Arthroscopy\n\nIndication: [INDICATION]\n\nProcedure Details:\n- Patient positioned supine\n- Standard arthroscopic portals established\n- Systematic examination of joint\n\nFindings:\n[FINDINGS]\n\nProcedure:\n[PROCEDURE_DETAILS]\n\nComplications: None\n\nDisposition: [DISPOSITION]",
+        userId: null,
+        profileId: null,
+        isDefault: true,
+        isCustom: false,
+      },
+      {
+        name: "Hip Replacement",
+        description: "Total hip arthroplasty procedure",
+        category: "Orthopedic Surgery",
+        content: "Procedure: Total Hip Arthroplasty\n\nIndication: [INDICATION]\n\nApproach: [APPROACH]\n\nImplants Used:\n- Acetabular component: [ACETABULAR]\n- Femoral component: [FEMORAL]\n\nComplications: None\n\nEstimated Blood Loss: [EBL]\n\nDisposition: [DISPOSITION]",
+        userId: null,
+        profileId: null,
+        isDefault: true,
+        isCustom: false,
+      }
+    ];
+
+    if (forceReinitialize) {
+      await db.delete(procedureTemplates).where(eq(procedureTemplates.userId, null as any));
+    }
+
+    for (const template of systemTemplates) {
+      await db.insert(procedureTemplates).values(template);
+    }
+  }
+
+  async clearSystemTemplates(): Promise<void> {
+    await db.delete(procedureTemplates).where(eq(procedureTemplates.userId, null as any));
+  }
+
+  // Sessions
+  async getSession(id: number | string): Promise<TranscriptionSession | undefined> {
+    const [session] = await db.select().from(transcriptionSessions).where(eq(transcriptionSessions.id, id.toString()));
+    return session || undefined;
+  }
+
+  async createSession(sessionData: InsertTranscriptionSession): Promise<TranscriptionSession> {
+    const [newSession] = await db.insert(transcriptionSessions).values(sessionData).returning();
+    return newSession;
+  }
+
+  async updateSession(id: number | string, updates: Partial<TranscriptionSession>): Promise<TranscriptionSession | undefined> {
+    const [updated] = await db
+      .update(transcriptionSessions)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(transcriptionSessions.id, id.toString()))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteSession(id: number | string): Promise<boolean> {
+    await db.delete(transcriptionSessions).where(eq(transcriptionSessions.id, id.toString()));
+    return true;
+  }
+
+  async getAllSessions(limit: number = 20): Promise<TranscriptionSession[]> {
+    return await db.select().from(transcriptionSessions).orderBy(desc(transcriptionSessions.createdAt)).limit(limit);
+  }
+
+  async getUserSessions(userId: string, profileId?: string): Promise<TranscriptionSession[]> {
+    if (profileId) {
+      return await db
+        .select()
+        .from(transcriptionSessions)
+        .where(and(eq(transcriptionSessions.userId, userId), eq(transcriptionSessions.profileId, profileId)))
+        .orderBy(desc(transcriptionSessions.createdAt));
+    }
+    return await db
+      .select()
+      .from(transcriptionSessions)
+      .where(eq(transcriptionSessions.userId, userId))
+      .orderBy(desc(transcriptionSessions.createdAt));
+  }
+
+  async getSessions(userId: number | string): Promise<TranscriptionSession[]> {
+    return this.getUserSessions(userId.toString());
+  }
+
+  async getRecentSessions(userIdOrLimit: number | string, limit?: number): Promise<TranscriptionSession[]> {
+    if (typeof userIdOrLimit === 'number' && limit === undefined) {
+      return this.getAllSessions(userIdOrLimit);
+    }
+    return this.getUserSessions(userIdOrLimit.toString()).then(sessions => sessions.slice(0, limit || 20));
+  }
+
+  // Transcriptions
+  async getTranscription(id: number | string): Promise<Transcription | undefined> {
+    const [transcription] = await db.select().from(transcriptions).where(eq(transcriptions.id, id.toString()));
+    return transcription || undefined;
+  }
+
+  async createTranscription(transcription: InsertTranscription): Promise<Transcription> {
+    const [newTranscription] = await db.insert(transcriptions).values(transcription).returning();
+    return newTranscription;
+  }
+
+  async updateTranscription(id: number | string, updates: Partial<Transcription>): Promise<Transcription | undefined> {
+    const [updated] = await db
+      .update(transcriptions)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(transcriptions.id, id.toString()))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteTranscription(id: number | string): Promise<boolean> {
+    await db.delete(transcriptions).where(eq(transcriptions.id, id.toString()));
+    return true;
+  }
+
+  async getAllTranscriptions(): Promise<Transcription[]> {
+    return await db.select().from(transcriptions);
+  }
+
+  async getSessionTranscriptions(sessionId: number | string): Promise<Transcription[]> {
+    return await db.select().from(transcriptions).where(eq(transcriptions.sessionId, sessionId.toString()));
+  }
+
+  async getTranscriptions(sessionId: number | string): Promise<Transcription[]> {
+    return this.getSessionTranscriptions(sessionId);
+  }
+
+  async getTranscriptionBySession(sessionId: string | number): Promise<Transcription | undefined> {
+    const [transcription] = await db.select().from(transcriptions).where(eq(transcriptions.sessionId, sessionId.toString()));
+    return transcription || undefined;
+  }
+
+  // SOAP Notes
+  async getSoapNote(id: string): Promise<SoapNote | undefined> {
+    const [note] = await db.select().from(soapNotes).where(eq(soapNotes.id, id));
+    return note || undefined;
+  }
+
+  async getSoapNoteBySession(sessionId: string): Promise<SoapNote | undefined> {
+    const [note] = await db.select().from(soapNotes).where(eq(soapNotes.sessionId, sessionId));
+    return note || undefined;
+  }
+
+  async getSoapNotesByPatient(patientId: string): Promise<SoapNote[]> {
+    return await db.select().from(soapNotes).where(eq(soapNotes.patientId, patientId));
+  }
+
+  async getSoapNotesByUser(userId: string): Promise<SoapNote[]> {
+    return await db.select().from(soapNotes).where(eq(soapNotes.userId, userId));
+  }
+
+  async createSoapNote(soapNote: InsertSoapNote): Promise<SoapNote> {
+    const [newNote] = await db.insert(soapNotes).values(soapNote).returning();
+    return newNote;
+  }
+
+  async updateSoapNote(id: string, updates: Partial<SoapNote>): Promise<SoapNote | undefined> {
+    const [updated] = await db
+      .update(soapNotes)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(soapNotes.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async signSoapNote(noteId: string, userId: string, signature: string): Promise<SoapNote | undefined> {
+    return this.updateSoapNote(noteId, {
+      signedBy: userId,
+      signature,
+      signedAt: new Date(),
+      status: 'signed' as any,
+    });
+  }
+
+  async lockSoapNote(noteId: string): Promise<SoapNote | undefined> {
+    return this.updateSoapNote(noteId, {
+      lockedAt: new Date(),
+    });
+  }
+
+  // Writing Style Profiles (AI Learning)
+  async getWritingStyleProfile(userId: string, profileId?: string): Promise<WritingStyleProfile | undefined> {
+    if (profileId) {
+      const [profile] = await db
+        .select()
+        .from(writingStyleProfiles)
+        .where(
+          and(
+            eq(writingStyleProfiles.userId, userId),
+            eq(writingStyleProfiles.profileId, profileId),
+            eq(writingStyleProfiles.isActive, true)
+          )
+        );
+      return profile || undefined;
+    }
+    
+    const [profile] = await db
+      .select()
+      .from(writingStyleProfiles)
+      .where(and(eq(writingStyleProfiles.userId, userId), eq(writingStyleProfiles.isActive, true)));
+    return profile || undefined;
+  }
+
+  async createWritingStyleProfile(profile: InsertWritingStyleProfile): Promise<WritingStyleProfile> {
+    const [newProfile] = await db.insert(writingStyleProfiles).values(profile).returning();
+    return newProfile;
+  }
+
+  async updateWritingStyleProfile(id: string, updates: Partial<WritingStyleProfile>): Promise<WritingStyleProfile | undefined> {
+    const [updated] = await db
+      .update(writingStyleProfiles)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(writingStyleProfiles.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deactivateWritingStyleProfile(userId: string, profileId?: string): Promise<boolean> {
+    if (profileId) {
+      await db
+        .update(writingStyleProfiles)
+        .set({ isActive: false, updatedAt: new Date() })
+        .where(and(eq(writingStyleProfiles.userId, userId), eq(writingStyleProfiles.profileId, profileId)));
+    } else {
+      await db
+        .update(writingStyleProfiles)
+        .set({ isActive: false, updatedAt: new Date() })
+        .where(eq(writingStyleProfiles.userId, userId));
+    }
+    return true;
+  }
+
+  // Stub implementations for additional methods that may be needed
+  async getDoctorPreferences(userId: number | string, profileId: number | string): Promise<any> {
+    return undefined;
+  }
+
+  async createDoctorPreferences(preferences: any): Promise<any> {
+    return undefined;
+  }
+
+  async updateDoctorPreferences(id: string, updates: any): Promise<any> {
+    return undefined;
+  }
+
+  async createOrUpdateDoctorPreferences(preferences: any): Promise<any> {
+    return undefined;
+  }
+
+  async getCustomTemplate(id: number | string): Promise<any> {
+    return undefined;
+  }
+
+  async getUserCustomTemplates(userId: number | string, profileId?: number | string): Promise<any[]> {
+    return [];
+  }
+
+  async createCustomTemplate(template: any): Promise<any> {
+    return undefined;
+  }
+
+  async updateCustomTemplate(id: number | string, updates: any): Promise<any> {
+    return undefined;
+  }
+
+  async deleteCustomTemplate(id: number | string): Promise<boolean> {
+    return false;
+  }
+
+  async getSoapNoteVersions(noteId: string): Promise<any[]> {
+    return [];
+  }
+
+  async createSoapNoteVersion(version: any): Promise<any> {
+    return undefined;
+  }
+
+  async getSoapNoteVersion(noteId: string, version: number): Promise<any> {
+    return undefined;
+  }
+
+  async getBillingAnalysis(noteId: string): Promise<any> {
+    return undefined;
+  }
+
+  async getBillingAnalysesByPatient(patientId: string): Promise<any[]> {
+    return [];
+  }
+
+  async createBillingAnalysis(analysis: any): Promise<any> {
+    return undefined;
+  }
+
+  async updateBillingAnalysis(id: string, updates: any): Promise<any> {
+    return undefined;
+  }
+
+  async generateBillingAnalysis(noteId: string, patientId: string, content: string): Promise<any> {
+    return undefined;
+  }
+
+  async getCptCode(code: string): Promise<any> {
+    return undefined;
+  }
+
+  async getIcd10Code(code: string): Promise<any> {
+    return undefined;
+  }
+
+  async searchCptCodes(query: string): Promise<any[]> {
+    return [];
+  }
+
+  async searchIcd10Codes(query: string): Promise<any[]> {
+    return [];
+  }
+
+  async getCaseHistory(userId: string, profileId?: string): Promise<any> {
+    return undefined;
+  }
+
+  async createCaseHistory(history: any): Promise<any> {
+    return undefined;
+  }
+
+  async updateCaseHistory(id: string, updates: any): Promise<any> {
+    return undefined;
+  }
+
+  async getWritingStyleHistory(userId: string, profileId?: string): Promise<any[]> {
+    return [];
+  }
+
+  async createWritingStyleHistory(history: any): Promise<any> {
+    return undefined;
+  }
+
+  async getPatientVisitHistory(patientId: string): Promise<any[]> {
+    return [];
+  }
+
+  async createPatientVisitHistory(history: any): Promise<any> {
+    return undefined;
+  }
+}
+
+export const storage = new DatabaseStorage();
