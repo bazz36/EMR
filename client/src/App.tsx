@@ -1,0 +1,104 @@
+import { Switch, Route, Redirect, useLocation } from "wouter";
+import { queryClient } from "./lib/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider } from "@/lib/theme";
+import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import Home from "@/pages/home";
+import Dashboard from "@/pages/dashboard-optimized";
+import PatientNotes from "@/pages/patient-notes";
+import Templates from "@/pages/templates";
+import Export from "@/pages/export";
+import Settings from "@/pages/settings";
+import ClinicSettings from "@/pages/clinic-settings";
+import ComplianceDashboard from "@/pages/compliance-dashboard";
+import BillingDashboard from "@/components/billing-dashboard";
+import Login from "@/pages/login";
+import Signup from "@/pages/signup";
+import ForgotPassword from "@/pages/forgot-password";
+import Features from "@/pages/features";
+import NotFound from "@/pages/not-found";
+import PricingPage from "@/pages/pricing";
+import AccountPage from "@/pages/account";
+import ContractManagement from "@/pages/contract-management";
+import CopyrightFooter from "@/components/copyright-footer";
+
+import SubscriptionSuccessPage from "@/pages/subscription-success";
+import SubscriptionCanceledPage from "@/pages/subscription-canceled";
+
+function Router() {
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const [location] = useLocation();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-gray-600">Loading OrthoPal AI...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <Switch>
+        <Route path="/login" component={Login} />
+        <Route path="/signup" component={Signup} />
+        <Route path="/forgot-password" component={ForgotPassword} />
+        <Route path="/features" component={Features} />
+        <Route path="/" component={Login} />
+        <Route component={NotFound} />
+      </Switch>
+    );
+  }
+
+  // If the user is authenticated but not subscribed, and not on the pricing page, redirect them.
+  if (user && user.subscriptionStatus !== 'pro' && location !== '/pricing') {
+    return <Redirect to="/pricing" />;
+  }
+
+  return (
+    <Switch>
+      <Route path="/" component={Home} />
+      <Route path="/transcription" component={Dashboard} />
+      <Route path="/live-transcription" component={Dashboard} />
+      <Route path="/dashboard" component={Dashboard} />
+      <Route path="/patients" component={PatientNotes} />
+      <Route path="/templates" component={Templates} />
+      <Route path="/export" component={Export} />
+      <Route path="/settings" component={Settings} />
+      <Route path="/clinic-settings" component={ClinicSettings} />
+      <Route path="/compliance" component={ComplianceDashboard} />
+      <Route path="/billing">
+        {() => <BillingDashboard className="p-6" />}
+      </Route>
+      <Route path="/pricing" component={PricingPage} />
+      <Route path="/account" component={AccountPage} />
+      <Route path="/contracts" component={ContractManagement} />
+      <Route path="/subscription-success" component={SubscriptionSuccessPage} />
+      <Route path="/subscription-canceled" component={SubscriptionCanceledPage} />
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <ThemeProvider defaultTheme="system" storageKey="orthomate-ui-theme">
+          <TooltipProvider>
+            <Toaster />
+            <Router />
+            <CopyrightFooter />
+          </TooltipProvider>
+        </ThemeProvider>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;

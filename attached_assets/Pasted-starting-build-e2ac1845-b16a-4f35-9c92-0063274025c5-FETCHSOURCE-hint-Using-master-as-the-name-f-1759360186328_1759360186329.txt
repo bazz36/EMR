@@ -1,0 +1,184 @@
+starting build "e2ac1845-b16a-4f35-9c92-0063274025c5"
+FETCHSOURCE
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Initialized empty Git repository in /workspace/.git/
+From https://github.com/Hossisboss194/ORTHOMATEAIPRO2GOOGLEDEPLOY
+ * branch            1a396230a3605801bddc81550d94b27f8b24a08a -> FETCH_HEAD
+HEAD is now at 1a39623 Enable users to toggle AI style learning preferences in settings
+GitCommit:
+1a396230a3605801bddc81550d94b27f8b24a08a
+BUILD
+Starting Step #0
+Already have image (with digest): gcr.io/cloud-builders/docker
+Sending build context to Docker daemon  2.937MB
+Step 1/35 : ARG NODE_VERSION=20
+Step 2/35 : FROM node:${NODE_VERSION}-bookworm AS deps
+20-bookworm: Pulling from library/node
+c6b11972fd12: Pulling fs layer
+db3dba6026a3: Pulling fs layer
+5fb1b35a6fc1: Pulling fs layer
+d6ecbfb3e7f8: Pulling fs layer
+b44b21b18714: Pulling fs layer
+ae6f95508495: Pulling fs layer
+1b7f8e1ff922: Pulling fs layer
+eaf2cbadb0df: Pulling fs layer
+d6ecbfb3e7f8: Waiting
+b44b21b18714: Waiting
+ae6f95508495: Waiting
+1b7f8e1ff922: Waiting
+eaf2cbadb0df: Waiting
+db3dba6026a3: Verifying Checksum
+db3dba6026a3: Download complete
+c6b11972fd12: Verifying Checksum
+c6b11972fd12: Download complete
+5fb1b35a6fc1: Verifying Checksum
+5fb1b35a6fc1: Download complete
+b44b21b18714: Verifying Checksum
+b44b21b18714: Download complete
+1b7f8e1ff922: Verifying Checksum
+1b7f8e1ff922: Download complete
+ae6f95508495: Verifying Checksum
+ae6f95508495: Download complete
+eaf2cbadb0df: Verifying Checksum
+eaf2cbadb0df: Download complete
+d6ecbfb3e7f8: Verifying Checksum
+d6ecbfb3e7f8: Download complete
+c6b11972fd12: Pull complete
+db3dba6026a3: Pull complete
+5fb1b35a6fc1: Pull complete
+d6ecbfb3e7f8: Pull complete
+b44b21b18714: Pull complete
+ae6f95508495: Pull complete
+1b7f8e1ff922: Pull complete
+eaf2cbadb0df: Pull complete
+Digest: sha256:8cdc6b9b711af0711cc6139955cc1331fab5e0a995afd3260c52736fbc338059
+Status: Downloaded newer image for node:20-bookworm
+ ---> f6f3cc67eec4
+Step 3/35 : WORKDIR /app
+ ---> Running in 841680b72da3
+Removing intermediate container 841680b72da3
+ ---> 9e59accd728e
+Step 4/35 : COPY package.json package-lock.json ./
+ ---> aaa689cc441f
+Step 5/35 : RUN npm ci
+ ---> Running in e8efda9e2db3
+npm warn deprecated gm@1.25.1: The gm module has been sunset. Please migrate to an alternative. https://github.com/aheckmann/gm?tab=readme-ov-file#2025-02-24-this-project-is-not-maintained
+added 812 packages, and audited 813 packages in 32s
+97 packages are looking for funding
+  run `npm fund` for details
+9 vulnerabilities (5 moderate, 4 high)
+To address issues that do not require attention, run:
+  npm audit fix
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+Run `npm audit` for details.
+npm notice
+npm notice New major version of npm available! 10.8.2 -> 11.6.1
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.1
+npm notice To update run: npm install -g npm@11.6.1
+npm notice
+Removing intermediate container e8efda9e2db3
+ ---> c7cf675791ac
+Step 6/35 : FROM node:${NODE_VERSION}-bookworm AS builder
+ ---> f6f3cc67eec4
+Step 7/35 : WORKDIR /app
+ ---> Using cache
+ ---> 9e59accd728e
+Step 8/35 : COPY --from=deps /app/node_modules ./node_modules
+ ---> 7ea695d29b44
+Step 9/35 : COPY . .
+ ---> 557a498072f6
+Step 10/35 : ARG VITE_FIREBASE_API_KEY=""
+ ---> Running in e4dab427b05c
+Removing intermediate container e4dab427b05c
+ ---> 02ed8d20561a
+Step 11/35 : ARG VITE_FIREBASE_AUTH_DOMAIN=""
+ ---> Running in 7dbfbb4f2c74
+Removing intermediate container 7dbfbb4f2c74
+ ---> a116c8e23684
+Step 12/35 : ARG VITE_FIREBASE_PROJECT_ID=""
+ ---> Running in 63938dbd979a
+Removing intermediate container 63938dbd979a
+ ---> be499f81bf02
+Step 13/35 : ARG VITE_FIREBASE_STORAGE_BUCKET=""
+ ---> Running in cb2736110300
+Removing intermediate container cb2736110300
+ ---> ea2ea06e048e
+Step 14/35 : ARG VITE_FIREBASE_MESSAGING_SENDER_ID=""
+ ---> Running in bc8d2da8725f
+Removing intermediate container bc8d2da8725f
+ ---> 9300c84496c4
+Step 15/35 : ARG VITE_FIREBASE_APP_ID=""
+ ---> Running in 7cc3a7e8065f
+Removing intermediate container 7cc3a7e8065f
+ ---> 80a6542e1da5
+Step 16/35 : ENV VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}
+ ---> Running in d7cf9f03c24c
+Removing intermediate container d7cf9f03c24c
+ ---> 23d4e0ed1378
+Step 17/35 : ENV VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}
+ ---> Running in ca67c201d7b5
+Removing intermediate container ca67c201d7b5
+ ---> ecc78af51ad9
+Step 18/35 : ENV VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}
+ ---> Running in f76bf2052a54
+Removing intermediate container f76bf2052a54
+ ---> d92912ebea35
+Step 19/35 : ENV VITE_FIREBASE_STORAGE_BUCKET=${VITE_FIREBASE_STORAGE_BUCKET}
+ ---> Running in e2d70dd3414e
+Removing intermediate container e2d70dd3414e
+ ---> b37e243b89cf
+Step 20/35 : ENV VITE_FIREBASE_MESSAGING_SENDER_ID=${VITE_FIREBASE_MESSAGING_SENDER_ID}
+ ---> Running in fe475e8d7b12
+Removing intermediate container fe475e8d7b12
+ ---> 71d5e16bc8c3
+Step 21/35 : ENV VITE_FIREBASE_APP_ID=${VITE_FIREBASE_APP_ID}
+ ---> Running in 360152f07938
+Removing intermediate container 360152f07938
+ ---> a40958fd638f
+Step 22/35 : RUN npm run build
+ ---> Running in 759b3c8e4005
+> rest-express@1.0.0 build
+> vite build && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist --external:vite
+vite v5.4.19 building for production...
+transforming...
+Browserslist: browsers data (caniuse-lite) is 12 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+✓ 3154 modules transformed.
+rendering chunks...
+computing gzip size...
+../dist/public/index.html                              0.96 kB │ gzip:   0.60 kB
+../dist/public/assets/index-tWvK90gB.css             156.97 kB │ gzip:  24.20 kB
+../dist/public/assets/purify.es-BFmuJLeH.js           21.93 kB │ gzip:   8.62 kB
+../dist/public/assets/index.es-B2g-UK5N.js           150.53 kB │ gzip:  51.48 kB
+../dist/public/assets/html2canvas.esm-CBrSDip1.js    201.42 kB │ gzip:  48.03 kB
+../dist/public/assets/index-BY3FyTsh.js            1,669.04 kB │ gzip: 540.46 kB
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 18.34s
+✘ [ERROR] Could not resolve "./openai-config"
+    server/services/style-extraction.ts:1:23:
+      1 │ import { openai } from './openai-config';
+        ╵                        ~~~~~~~~~~~~~~~~~
+1 error
+npm notice
+npm notice New major version of npm available! 10.8.2 -> 11.6.1
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.1
+npm notice To update run: npm install -g npm@11.6.1
+npm notice
+The command '/bin/sh -c npm run build' returned a non-zero code: 1
+Finished Step #0
+ERROR
+ERROR: build step 0 "gcr.io/cloud-builders/docker" failed: step exited with non-zero status: 1

@@ -1,0 +1,51 @@
+import { Request, Response, NextFunction } from 'express';
+
+/**
+ * HIPAA-compliant HTTPS enforcement middleware
+ */
+export const enforceHttps = (req: Request, res: Response, next: NextFunction) => {
+  // Skip HTTPS enforcement in development
+  if (process.env.NODE_ENV === 'development') {
+    return next();
+  }
+
+  // Check if request is secure
+  const isSecure = req.secure || 
+                   req.headers['x-forwarded-proto'] === 'https' ||
+                   req.connection.encrypted;
+
+  if (!isSecure) {
+    // Redirect to HTTPS
+    const httpsUrl = `https://${req.headers.host}${req.url}`;
+    return res.redirect(301, httpsUrl);
+  }
+
+  // Set security headers for HIPAA compliance
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Content-Security-Policy', 
+    "default-src 'self'; " +
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
+    "style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data: blob:; " +
+    "connect-src 'self' https://api.openai.com; " +
+    "font-src 'self' data:; " +
+    "frame-ancestors 'none';"
+  );
+
+  next();
+};
+
+/**
+ * Remove sensitive headers from responses
+ */
+export const sanitizeHeaders = (req: Request, res: Response, next: NextFunction) => {
+  // Remove server identification headers
+  res.removeHeader('X-Powered-By');
+  res.removeHeader('Server');
+  
+  next();
+};

@@ -1,0 +1,296 @@
+import { openai } from './openai-client';
+import { SoapNote, WritingStyleProfile, InsertWritingStyleProfile } from '@shared/schema';
+import { storage } from '../storage';
+
+/**
+ * Style Extraction Service
+ * Analyzes SOAP notes to learn a physician's writing style and preferences
+ */
+
+export class StyleExtractionService {
+  
+  /**
+   * Analyze SOAP notes to extract writing style patterns
+   */
+  async analyzeWritingStyle(notes: SoapNote[]): Promise<InsertWritingStyleProfile | null> {
+    if (notes.length < 5) {
+      console.log('[StyleExtraction] Insufficient notes for style analysis (need at least 5)');
+      return null;
+    }
+    
+    try {
+      // Extract key content from notes for analysis
+      const noteContent = notes.map(note => ({
+        subjective: note.subjective || '',
+        objective: note.objective || '',
+        assessment: note.assessment || '',
+        plan: note.plan || '',
+        hasImaging: !!note.imaging,
+        sectionCount: [note.subjective, note.objective, note.assessment, note.plan, note.imaging].filter(Boolean).length
+      }));
+      
+      const prompt = `You are a medical documentation analyst. Analyze these ${notes.length} SOAP notes to identify the physician's unique writing style.
+
+SOAP NOTES SAMPLE:
+${JSON.stringify(noteContent.slice(0, 10), null, 2)}
+
+Extract the following style characteristics:
+
+1. **Formality Level**: formal | casual | moderate
+   - Formal: Uses complete sentences, medical jargon, proper grammar
+   - Casual: Uses abbreviations, shorthand, conversational tone
+   - Moderate: Mix of both
+
+2. **Verbosity Level**: concise | detailed | comprehensive
+   - Concise: Brief, to-the-point, minimal detail
+   - Detailed: Thorough explanations, moderate length
+   - Comprehensive: Extensive detail, very thorough
+
+3. **Terminology Preferences**:
+   - Preferred medical terms (if any patterns exist)
+   - Common abbreviations used
+   - Phrases to avoid
+
+4. **Section Preferences**:
+   - Does the doctor include a separate Imaging section? (true/false)
+   - Does the doctor separate Assessment and Plan? (true/false)
+   - Preferred level of pertinent negatives detail: minimal | standard | comprehensive
+
+5. **Common Phrases**: List 5-10 phrases frequently used by this physician
+
+6. **Sentence Patterns**: Describe typical sentence structure (e.g., "Uses bullet points", "Prefers numbered lists", "Writes flowing paragraphs")
+
+7. **Section Order**: List the typical order of sections used
+
+Return your analysis as JSON:
+{
+  "formality": "formal|casual|moderate",
+  "verbosity": "concise|detailed|comprehensive",
+  "terminology": {
+    "preferredTerms": {"general_term": "preferred_specific_term"},
+    "abbreviations": {"abbreviation": "full_term"},
+    "avoidedPhrases": ["phrase1", "phrase2"]
+  },
+  "sectionPreferences": {
+    "includeImaging": boolean,
+    "separateAssessmentAndPlan": boolean,
+    "pertinentNegativesDetail": "minimal|standard|comprehensive"
+  },
+  "commonPhrases": ["phrase1", "phrase2", ...],
+  "sentencePatterns": ["pattern1", "pattern2", ...],
+  "sectionOrder": ["subjective", "objective", "assessment", "plan", ...]
+}`;
+
+      const response = await openai.chat.completions.create({
+        model: 'gpt-4o',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are an expert medical documentation analyst specializing in identifying physician writing styles. Be objective and base analysis strictly on the provided notes.'
+          },
+          {
+            role: 'user',
+            content: prompt
+          }
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0.1
+      });
+      
+      const analysis = JSON.parse(response.choices[0].message.content || '{}');
+      
+      // Calculate confidence based on note count and consistency
+      const confidence = this.calculateConfidence(notes.length, analysis);
+      
+      // Get source note IDs
+      const sourceNoteIds = notes.map(n => n.id);
+      
+      // Get user ID from first note
+      const userId = notes[0].userId;
+      
+      const styleProfile: InsertWritingStyleProfile = {
+        userId,
+        formality: analysis.formality || 'moderate',
+        verbosity: analysis.verbosity || 'detailed',
+        terminology: analysis.terminology,
+        sectionOrder: analysis.sectionOrder || ['subjective', 'objective', 'assessment', 'plan'],
+        commonPhrases: analysis.commonPhrases || [],
+        sentencePatterns: analysis.sentencePatterns || [],
+        sectionPreferences: analysis.sectionPreferences,
+        confidence,
+        lastTrainedAt: new Date(),
+        sourceNoteCount: notes.length,
+        sourceNoteIds,
+        isActive: true,
+        version: 1,
+        qualityScore: this.calculateQualityScore(notes)
+      };
+      
+      return styleProfile;
+      
+    } catch (error) {
+      console.error('[StyleExtraction] Error analyzing writing style:', error);
+      return null;
+    }
+  }
+  
+  /**
+   * Calculate confidence score based on note quantity and quality
+   */
+  private calculateConfidence(noteCount: number, analysis: any): number {
+    let confidence = 0;
+    
+    // Base confidence from note count (0-0.6)
+    if (noteCount >= 20) confidence += 0.6;
+    else if (noteCount >= 15) confidence += 0.5;
+    else if (noteCount >= 10) confidence += 0.4;
+    else if (noteCount >= 5) confidence += 0.3;
+    else confidence += 0.2;
+    
+    // Additional confidence from analysis consistency (0-0.4)
+    if (analysis.commonPhrases && analysis.commonPhrases.length >= 5) confidence += 0.1;
+    if (analysis.sentencePatterns && analysis.sentencePatterns.length >= 2) confidence += 0.1;
+    if (analysis.terminology && Object.keys(analysis.terminology).length > 0) confidence += 0.1;
+    if (analysis.sectionOrder && analysis.sectionOrder.length >= 3) confidence += 0.1;
+    
+    return Math.min(confidence, 1.0);
+  }
+  
+  /**
+   * Calculate quality score of notes (0-100)
+   */
+  private calculateQualityScore(notes: SoapNote[]): number {
+    let totalScore = 0;
+    
+    notes.forEach(note => {
+      let noteScore = 0;
+      
+      // Check completeness (0-50 points)
+      if (note.subjective) noteScore += 12.5;
+      if (note.objective) noteScore += 12.5;
+      if (note.assessment) noteScore += 12.5;
+      if (note.plan) noteScore += 12.5;
+      
+      // Check detail level (0-30 points)
+      const totalLength = (note.subjective?.length || 0) + (note.objective?.length || 0) + 
+                         (note.assessment?.length || 0) + (note.plan?.length || 0);
+      if (totalLength > 500) noteScore += 30;
+      else if (totalLength > 300) noteScore += 20;
+      else if (totalLength > 150) noteScore += 10;
+      
+      // Check structure (0-20 points)
+      if (note.imaging) noteScore += 5;
+      if (note.pertinentNegatives && note.pertinentNegatives.length > 0) noteScore += 5;
+      if (note.primaryDiagnosis) noteScore += 5;
+      if (note.cptCodes && note.cptCodes.length > 0) noteScore += 5;
+      
+      totalScore += noteScore;
+    });
+    
+    return Math.min(Math.round(totalScore / notes.length), 100);
+  }
+  
+  /**
+   * Build style instructions for OpenAI prompts
+   */
+  buildStyleInstructions(profile: WritingStyleProfile): string {
+    const instructions: string[] = [];
+    
+    // Formality
+    if (profile.formality === 'formal') {
+      instructions.push('- Use formal medical language with complete sentences and proper grammar');
+    } else if (profile.formality === 'casual') {
+      instructions.push('- Use a conversational tone with medical abbreviations where appropriate');
+    } else {
+      instructions.push('- Use a balanced tone - professional but not overly formal');
+    }
+    
+    // Verbosity
+    if (profile.verbosity === 'concise') {
+      instructions.push('- Keep descriptions brief and to-the-point');
+    } else if (profile.verbosity === 'comprehensive') {
+      instructions.push('- Provide extensive detail and thorough explanations');
+    } else {
+      instructions.push('- Provide moderate detail - thorough but not excessive');
+    }
+    
+    // Common phrases
+    if (profile.commonPhrases && profile.commonPhrases.length > 0) {
+      instructions.push(`- Incorporate these common phrases naturally: ${profile.commonPhrases.slice(0, 5).join(', ')}`);
+    }
+    
+    // Section preferences
+    if (profile.sectionPreferences) {
+      if (profile.sectionPreferences.includeImaging) {
+        instructions.push('- Include a separate Imaging section');
+      }
+      if (profile.sectionPreferences.separateAssessmentAndPlan) {
+        instructions.push('- Keep Assessment and Plan as separate sections');
+      }
+      if (profile.sectionPreferences.pertinentNegativesDetail) {
+        instructions.push(`- Include ${profile.sectionPreferences.pertinentNegativesDetail} level of pertinent negatives`);
+      }
+    }
+    
+    // Terminology
+    if (profile.terminology?.preferredTerms) {
+      const terms = Object.entries(profile.terminology.preferredTerms).slice(0, 3);
+      if (terms.length > 0) {
+        instructions.push(`- Preferred terminology: ${terms.map(([k, v]) => `use "${v}" instead of "${k}"`).join(', ')}`);
+      }
+    }
+    
+    // Section order
+    if (profile.sectionOrder && profile.sectionOrder.length > 0) {
+      instructions.push(`- Follow this section order: ${profile.sectionOrder.join(' → ')}`);
+    }
+    
+    return instructions.join('\n');
+  }
+  
+  /**
+   * Get quality SOAP notes for a user (for training)
+   */
+  async getQualityNotesForTraining(userId: string, minCount: number = 10): Promise<SoapNote[]> {
+    try {
+      // Get all user's SOAP notes from Firebase
+      if (!storage.getSoapNotesByUser) {
+        console.warn('[StyleExtraction] getSoapNotesByUser not available in storage');
+        return [];
+      }
+      
+      const allNotes = await storage.getSoapNotesByUser(userId);
+      
+      // Filter for quality notes
+      const qualityNotes = allNotes.filter((note: SoapNote) => {
+        // Must be finalized or signed
+        if (note.status !== 'final' && note.status !== 'signed') return false;
+        
+        // Must have core sections
+        if (!note.subjective || !note.objective || !note.assessment || !note.plan) return false;
+        
+        // Must have minimum content
+        const totalLength = note.subjective.length + note.objective.length + 
+                           note.assessment.length + note.plan.length;
+        if (totalLength < 100) return false;
+        
+        // If rated, must be >= 3 stars
+        if (note.qualityRating && note.qualityRating < 3) return false;
+        
+        return true;
+      });
+      
+      // Sort by creation date (most recent first) and limit
+      return qualityNotes
+        .sort((a: SoapNote, b: SoapNote) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .slice(0, Math.min(qualityNotes.length, 20)); // Max 20 notes for analysis
+      
+    } catch (error) {
+      console.error('[StyleExtraction] Error getting quality notes:', error);
+      return [];
+    }
+  }
+}
+
+// Export singleton instance
+export const styleExtractionService = new StyleExtractionService();

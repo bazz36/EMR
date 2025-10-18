@@ -1,0 +1,106 @@
+###### Subjective
+
+###### Chief Complaint
+
+right shoulder pain
+
+###### History of Present Illness
+
+Abe Green, a male, presents with right shoulder pain and difficulty with range of motion following recent physical activity with his children and prior shoulder surgery. The patient explains that his surgery request is being re-submitted through our system since his prior group did not complete the necessary paperwork and that his current physical therapy has been halted because it was causing significant pain. He reports that during the physical exam today, movements such as Neer's test could not be completed due to pain, and palpation of the AC joint and bicipital groove elicited sharp discomfort, which he attributes to the tight and stiff nature of his shoulder after swimming with his children.\
+**right shoulder pain**
+
+- The patient stated that his previous physical therapy was halted because it aggravated his pain.
+- He noted that forced activity, such as swimming with his children, may have worsened his condition, leading to increased pain and stiffness.
+- During the exam, he experienced pain with shoulder abduction and resisted movements, and he was unable to perform Neer's test due to significant discomfort.
+- He reported a history of shoulder surgery last year, and mentioned that any contact near his bicipital groove results in a marked increase in pain.
+
+###### Medical History
+
+No significant chronic medical problems reported.
+
+###### Surgical History
+
+Right shoulder surgery approximately last year.
+
+###### Family History
+
+Not provided
+
+###### Social History
+
+- Lives with his children (ages 3, 5, 11, and 15) and is regularly active with them.
+- Recently engaged in swimming with his children, which he suspects may have aggravated his shoulder pain.
+
+###### Review of Systems
+
+*Musculoskeletal:*
+
+- Right shoulder pain with decreased range of motion
+- Stiffness and muscle tightness noted during activity
+- Pain elicited on palpation at the AC joint and bicipital groove
+
+###### Current Medications
+
+- Ibuprofen 800 mg orally every 6-8 hours as needed for pain
+- Aleve (naproxen): two tablets with food today followed by one tablet in the morning with food daily for two weeks
+- Skelaxin 800 mg orally every 6-8 hours as needed for muscle spasms
+
+###### Objective
+
+- **Vital signs:** Not documented
+- **Physical exam findings:**
+  - Right shoulder exhibits pain with movement and a decreased range of motion
+  - Inability to complete Neer's test due to pain
+  - Pain elicited by palpation at the AC joint and bicipital groove
+  - The patient demonstrated limited shoulder range-of-motion exercises
+- **Laboratory data:** Not provided
+- **Imaging results:** Not provided
+- **Other diagnostic data:** Not provided
+
+###### Assessment and Plan
+
+**Rotator cuff pathology / post-surgical shoulder pain**\
+The clinical evaluation is consistent with a rotator cuff pathology exacerbated by recent overuse and a history of prior shoulder surgery. The patient reports significant pain on specific maneuvers and palpation and notes that physical therapy previously worsened his symptoms. The consensus is to manage his symptoms conservatively while re-submitting the surgery request for further evaluation and approval.
+
+- Plan: 
+  - Re-submit the surgery request through our system to obtain the necessary approval for potential rotator cuff repair.
+  - Advise the patient to use ice application and rest the shoulder to reduce inflammation and pain, particularly after any physical activity.
+  - Order Meloxicam (15 mg PO daily) as a stronger anti-inflammatory alternative to his current regimen for pain management.
+  - Order a stimulating device from the DME company (a non-TENS unit) to help alleviate pain and improve mobility.
+  - Instruct the patient to modify his activities, avoiding strenuous movements such as vigorous swimming, until his shoulder has adequately rested.
+- Ordered diagnostic tests: 
+  - Not provided
+- Medications/supplements: 
+  - Meloxicam 15 mg PO daily
+- Lifestyle measures: 
+  - Apply ice to the affected shoulder as needed and limit exacerbating activities.
+- Referrals: 
+  - Not provided
+- Follow up: 
+  - Follow up with the provider after the re-submitted surgery request and upon receipt of the DME device instructions.
+
+###### CPT Codes
+
+1. 99214: Office or other outpatient visit for the evaluation and management of an established patient
+
+###### ICD-10 Codes
+
+1. M75.121: Complete rotator cuff tear or lesion of the right shoulder
+
+###### Patient Instructions
+
+Dear Abe Green,\
+It was great to see you today! Below is a summary of the plan we decided upon together:
+
+Regarding your right shoulder pain:
+
+- Your surgery request will be re-submitted to ensure proper approval for potential rotator cuff repair.
+- Please apply ice to your shoulder and rest to help reduce inflammation and pain, especially after activities.
+- You have been started on Meloxicam 15 mg daily for anti-inflammatory support.
+- A stimulating device will be ordered for you from our DME providers to help with pain management and improve mobility.
+- It is important to avoid strenuous activities, such as vigorous swimming, until your shoulder has had time to rest and recover.
+
+If you have any questions or experience any new symptoms, please do not hesitate to reach out to our office.
+
+Sincerely,\
+Dr Jim and Team

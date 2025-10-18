@@ -1,0 +1,932 @@
+/* Font imports for medical interface */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Force all text to be darker for better readability */
+.patient-notes * {
+  color: hsl(0, 0%, 5%) !important;
+}
+
+/* Override placeholder text colors to be black */
+.patient-notes input::placeholder {
+  color: black !important;
+  opacity: 0.7;
+}
+
+/* Override select component placeholder colors */
+.patient-notes [data-placeholder] {
+  color: black !important;
+}
+
+/* Override radix select placeholder colors */
+.patient-notes [data-radix-select-trigger] span {
+  color: black !important;
+}
+
+/* Override any muted text colors */
+.patient-notes .text-muted,
+.patient-notes .text-muted-foreground {
+  color: black !important;
+}
+
+@layer base {
+  :root:not(.dark) {
+    /* Apple-inspired warm light mode */
+    --background: 40 30% 98%;
+    --foreground: 220 15% 20%;
+    --card: 40 35% 99%;
+    --card-foreground: 220 15% 20%;
+    --popover: 40 35% 99%;
+    --popover-foreground: 220 15% 20%;
+    --primary: 207 95% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 40 25% 96%;
+    --secondary-foreground: 220 15% 20%;
+    --muted: 40 20% 95%;
+    --muted-foreground: 220 10% 50%;
+    --accent: 180 85% 95%;
+    --accent-foreground: 180 90% 35%;
+    --destructive: 0 85% 62%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 40 15% 88%;
+    --input: 40 20% 94%;
+    --ring: 207 95% 58%;
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    /* Dark theme with medical sophistication */
+    --background: 210 30% 8%;
+    --foreground: 210 20% 92%;
+    --card: 210 25% 10%;
+    --card-foreground: 210 20% 92%;
+    --popover: 210 25% 10%;
+    --popover-foreground: 210 20% 92%;
+    --primary: 180 78% 55%;
+    --primary-foreground: 210 30% 8%;
+    --secondary: 210 20% 15%;
+    --secondary-foreground: 210 20% 85%;
+    --muted: 210 20% 13%;
+    --muted-foreground: 210 15% 70%;
+    --accent: 180 50% 20%;
+    --accent-foreground: 180 78% 75%;
+    --destructive: 0 75% 60%;
+    --destructive-foreground: 210 30% 8%;
+    --border: 210 20% 18%;
+    --input: 210 20% 15%;
+    --ring: 180 78% 65%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+:root:not(.dark) {
+  --background: hsl(40, 30%, 98%);
+  --foreground: hsl(220, 15%, 20%);
+  --muted: hsl(40, 20%, 95%);
+  --muted-foreground: hsl(220, 10%, 50%);
+  --popover: hsl(40, 35%, 99%);
+  --popover-foreground: hsl(220, 15%, 20%);
+  --card: hsl(40, 35%, 99%);
+  --card-foreground: hsl(220, 15%, 20%);
+  --border: hsl(40, 15%, 88%);
+  --input: hsl(40, 20%, 94%);
+  --primary: hsl(207, 95%, 58%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(40, 25%, 96%);
+  --secondary-foreground: hsl(220, 15%, 20%);
+  --accent: hsl(180, 85%, 95%);
+  --accent-foreground: hsl(180, 90%, 35%);
+  --destructive: hsl(0, 85%, 62%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --ring: hsl(207, 95%, 58%);
+  --radius: 0.5rem;
+  
+  /* Medical theme colors - more vibrant in light mode */
+  --medical-blue: hsl(207, 95%, 58%);
+  --medical-deep: hsl(207, 90%, 48%);
+  --medical-success: hsl(142, 80%, 42%);
+  --medical-error: hsl(0, 85%, 62%);
+  --medical-warning: hsl(36, 100%, 55%);
+  
+  /* Text with better warmth */
+  --text-primary: hsl(220, 15%, 20%);
+  --text-secondary: hsl(220, 10%, 50%);
+  --text-muted: hsl(220, 8%, 60%);
+}
+
+.dark {
+  --background: hsl(220, 20%, 18%);
+  --foreground: hsl(0, 0%, 95%);
+  --muted: hsl(220, 18%, 28%);
+  --muted-foreground: hsl(240, 5%, 80%);
+  --popover: hsl(220, 18%, 24%);
+  --popover-foreground: hsl(0, 0%, 98%);
+  --card: hsl(220, 18%, 24%);
+  --card-foreground: hsl(0, 0%, 98%);
+  --border: hsl(220, 18%, 38%);
+  --input: hsl(220, 18%, 38%);
+  --primary: hsl(207, 90%, 54%);
+  --primary-foreground: hsl(211, 100%, 99%);
+  --secondary: hsl(220, 18%, 28%);
+  --secondary-foreground: hsl(0, 0%, 98%);
+  --accent: hsl(220, 18%, 28%);
+  --accent-foreground: hsl(0, 0%, 98%);
+  --destructive: hsl(0, 62.8%, 50.6%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --ring: hsl(240, 4.9%, 83.9%);
+  --radius: 0.5rem;
+  
+  /* Dark mode medical colors with better contrast */
+  --medical-blue: hsl(207, 90%, 64%);
+  --medical-deep: hsl(207, 90%, 54%);
+  --medical-success: hsl(142, 76%, 46%);
+  --medical-error: hsl(0, 84%, 70%);
+  --medical-warning: hsl(36, 100%, 60%);
+  
+  /* Dark mode text improvements */
+  --text-primary-dark: hsl(0, 0%, 95%);
+  --text-secondary-dark: hsl(240, 5%, 82%);
+  --text-muted-dark: hsl(240, 5%, 72%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased text-foreground;
+    position: relative;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+  
+  /* Clean blue gradient background for light mode */
+  body:not(.dark) {
+    background: linear-gradient(180deg, 
+      #0a2540 0%,
+      #1e3a5f 20%,
+      #2563eb 50%,
+      #7da7e0 75%,
+      #dbeafe 100%
+    ) !important;
+    background-attachment: fixed;
+  }
+
+  /* Enhanced dark mode text visibility with comfortable contrast */
+  .dark .text-slate-500 {
+    color: hsl(240, 5%, 72%) !important;
+  }
+  
+  .dark .text-slate-400 {
+    color: hsl(240, 5%, 65%) !important;
+  }
+  
+  .dark .text-slate-600 {
+    color: hsl(240, 5%, 60%) !important;
+  }
+  
+  .dark .text-gray-500 {
+    color: hsl(240, 5%, 72%) !important;
+  }
+  
+  .dark .text-gray-400 {
+    color: hsl(240, 5%, 65%) !important;
+  }
+  
+  .dark .text-gray-600 {
+    color: hsl(240, 5%, 60%) !important;
+  }
+  
+  /* Ensure all small text is readable */
+  .dark .text-sm {
+    color: hsl(0, 0%, 80%);
+  }
+  
+  .dark .text-xs {
+    color: hsl(0, 0%, 75%);
+  }
+  
+  /* Card descriptions and secondary text */
+  .dark p:not(.font-medium):not(.font-semibold):not(.font-bold) {
+    color: hsl(240, 5%, 72%);
+  }
+  
+  /* Sidebar text improvements */
+  .dark .sidebar-text {
+    color: hsl(240, 5%, 78%) !important;
+  }
+  
+  /* Form labels and descriptions */
+  .dark label {
+    color: hsl(0, 0%, 85%) !important;
+  }
+  
+  /* Button secondary text */
+  .dark .text-muted-foreground {
+    color: hsl(240, 5%, 70%) !important;
+  }
+  
+  /* Placeholder text */
+  .dark ::placeholder {
+    color: hsl(240, 5%, 65%) !important;
+  }
+  
+  /* Keyboard shortcut text */
+  .dark kbd {
+    color: hsl(0, 0%, 80%) !important;
+    background-color: hsl(220, 18%, 32%) !important;
+  }
+  
+  /* Light mode enhancements - Apple-inspired premium feel */
+  :root:not(.dark) {
+    /* Subtle soft shadows for depth without harshness */
+    --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+    --shadow-medium: 0 4px 16px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.03);
+    --shadow-large: 0 8px 32px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.04);
+  }
+  
+  /* Light mode card styling with frosted glass effect */
+  :root:not(.dark) .bg-card,
+  :root:not(.dark) .card,
+  :root:not(.dark) [class*="Card"],
+  :root:not(.dark) [role="dialog"],
+  :root:not(.dark) [data-radix-popper-content-wrapper] > *,
+  :root:not(.dark) header {
+    backdrop-filter: blur(20px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+    background: rgba(255, 255, 255, 0.75) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    box-shadow: 
+      0 8px 32px rgba(0, 0, 0, 0.08),
+      0 2px 8px rgba(0, 0, 0, 0.04),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  }
+
+  /* Light mode text legibility - white text on blue gradient */
+  :root:not(.dark) > div h1,
+  :root:not(.dark) > div > div > div > section > h2,
+  :root:not(.dark) .flex-1 > div > section > h2 {
+    color: white !important;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  /* Text inside cards should be dark for readability */
+  :root:not(.dark) .bg-card h1,
+  :root:not(.dark) .bg-card h2,
+  :root:not(.dark) .bg-card h3,
+  :root:not(.dark) .bg-card h4,
+  :root:not(.dark) .bg-card h5,
+  :root:not(.dark) .bg-card h6,
+  :root:not(.dark) .bg-card p,
+  :root:not(.dark) .bg-card span,
+  :root:not(.dark) .bg-card li,
+  :root:not(.dark) [class*="Card"] h1,
+  :root:not(.dark) [class*="Card"] h2,
+  :root:not(.dark) [class*="Card"] h3,
+  :root:not(.dark) [class*="Card"] h4,
+  :root:not(.dark) [class*="Card"] p,
+  :root:not(.dark) [class*="Card"] span,
+  :root:not(.dark) [class*="Card"] li {
+    color: inherit !important;
+    text-shadow: none !important;
+  }
+
+  /* Preserve sidebar icon colors */
+  :root:not(.dark) nav i[class*="fa-"] {
+    color: inherit !important;
+  }
+  
+  /* Icon glow effects for visual depth in light mode */
+  :root:not(.dark) svg,
+  :root:not(.dark) [class*="lucide"],
+  :root:not(.dark) .icon {
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.08));
+    transition: filter 0.3s ease;
+  }
+  
+  /* Color-specific icon glows on hover */
+  :root:not(.dark) .bg-blue-500 svg,
+  :root:not(.dark) .bg-blue-600 svg,
+  :root:not(.dark) [class*="bg-blue"] svg {
+    filter: drop-shadow(0 2px 8px rgba(59, 130, 246, 0.3));
+  }
+  
+  :root:not(.dark) .bg-teal-500 svg,
+  :root:not(.dark) .bg-teal-600 svg,
+  :root:not(.dark) [class*="bg-teal"] svg,
+  :root:not(.dark) [class*="bg-cyan"] svg {
+    filter: drop-shadow(0 2px 8px rgba(20, 184, 166, 0.3));
+  }
+  
+  :root:not(.dark) .bg-green-500 svg,
+  :root:not(.dark) .bg-green-600 svg,
+  :root:not(.dark) [class*="bg-green"] svg {
+    filter: drop-shadow(0 2px 8px rgba(16, 185, 129, 0.3));
+  }
+  
+  :root:not(.dark) .bg-purple-500 svg,
+  :root:not(.dark) .bg-purple-600 svg,
+  :root:not(.dark) [class*="bg-purple"] svg {
+    filter: drop-shadow(0 2px 8px rgba(168, 85, 247, 0.3));
+  }
+  
+  :root:not(.dark) .bg-red-500 svg,
+  :root:not(.dark) .bg-red-600 svg,
+  :root:not(.dark) [class*="bg-red"] svg {
+    filter: drop-shadow(0 2px 8px rgba(239, 68, 68, 0.3));
+  }
+  
+  :root:not(.dark) .bg-orange-500 svg,
+  :root:not(.dark) .bg-orange-600 svg,
+  :root:not(.dark) [class*="bg-orange"] svg {
+    filter: drop-shadow(0 2px 8px rgba(249, 115, 22, 0.3));
+  }
+  
+  /* Enhanced icon glow on hover */
+  :root:not(.dark) button:hover svg,
+  :root:not(.dark) .icon-container:hover svg {
+    filter: drop-shadow(0 4px 12px rgba(59, 130, 246, 0.4));
+  }
+  
+  /* Enhanced button vibrancy in light mode */
+  :root:not(.dark) button[class*="bg-"],
+  :root:not(.dark) .btn-primary {
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2), 0 1px 4px rgba(59, 130, 246, 0.1);
+  }
+  
+  :root:not(.dark) button[class*="bg-"]:hover,
+  :root:not(.dark) .btn-primary:hover {
+    box-shadow: 0 6px 16px rgba(59, 130, 246, 0.3), 0 2px 8px rgba(59, 130, 246, 0.15);
+    transform: translateY(-1px);
+  }
+  
+  /* Light mode badge colors - more saturated */
+  :root:not(.dark) .badge,
+  :root:not(.dark) [class*="Badge"] {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  }
+  
+  /* Medical specific styles */
+  .medical-blue {
+    color: var(--medical-blue);
+  }
+  
+  .bg-medical-blue {
+    background-color: var(--medical-blue);
+  }
+  
+  .medical-success {
+    color: var(--medical-success);
+  }
+  
+  .bg-medical-success {
+    background-color: var(--medical-success);
+  }
+  
+  .medical-error {
+    color: var(--medical-error);
+  }
+  
+  .bg-medical-error {
+    background-color: var(--medical-error);
+  }
+  
+  /* Font Awesome icons integration */
+  .fas, .far, .fab {
+    font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands" !important;
+  }
+  
+  /* Enhanced focus states for medical interface */
+  .focus-medical:focus {
+    @apply ring-2 ring-blue-500 ring-offset-2;
+  }
+  
+  /* Professional medical form styling */
+  .medical-form input,
+  .medical-form textarea,
+  .medical-form select {
+    @apply border-2 border-slate-200 focus:border-blue-500 focus:ring-blue-500;
+  }
+  
+  /* Line clamping utility */
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  
+  /* Custom scrollbar for medical interface */
+  .medical-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  .medical-scroll::-webkit-scrollbar-track {
+    background: hsl(240, 4.8%, 95.9%);
+    border-radius: 3px;
+  }
+  
+  .medical-scroll::-webkit-scrollbar-thumb {
+    background: hsl(207, 90%, 54%);
+    border-radius: 3px;
+  }
+  
+  .medical-scroll::-webkit-scrollbar-thumb:hover {
+    background: hsl(207, 90%, 44%);
+  }
+}
+
+/* Apply fonts */
+.font-sans {
+  font-family: 'Inter', sans-serif;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Animation improvements for medical interface */
+@keyframes pulse-soft {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Medical status indicators - vibrant in light mode */
+.status-recording {
+  @apply border-red-200;
+  background: linear-gradient(135deg, hsl(0, 90%, 95%), hsl(0, 85%, 92%));
+  color: hsl(0, 80%, 45%);
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.12);
+}
+
+.status-completed {
+  @apply border-green-200;
+  background: linear-gradient(135deg, hsl(142, 85%, 93%), hsl(142, 80%, 90%));
+  color: hsl(142, 75%, 35%);
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.12);
+}
+
+.status-paused {
+  @apply border-yellow-200;
+  background: linear-gradient(135deg, hsl(45, 95%, 90%), hsl(45, 90%, 87%));
+  color: hsl(36, 85%, 40%);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.12);
+}
+
+.status-draft {
+  @apply border-blue-200;
+  background: linear-gradient(135deg, hsl(207, 90%, 94%), hsl(207, 85%, 91%));
+  color: hsl(207, 85%, 42%);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.12);
+}
+
+/* Dark mode status indicators */
+.dark .status-recording {
+  background: linear-gradient(135deg, hsl(0, 60%, 25%), hsl(0, 55%, 22%));
+  color: hsl(0, 85%, 70%);
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.2);
+}
+
+.dark .status-completed {
+  background: linear-gradient(135deg, hsl(142, 50%, 22%), hsl(142, 45%, 19%));
+  color: hsl(142, 75%, 55%);
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
+}
+
+.dark .status-paused {
+  background: linear-gradient(135deg, hsl(45, 60%, 30%), hsl(45, 55%, 27%));
+  color: hsl(45, 90%, 65%);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
+}
+
+.dark .status-draft {
+  background: linear-gradient(135deg, hsl(207, 50%, 25%), hsl(207, 45%, 22%));
+  color: hsl(207, 85%, 65%);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);
+}
+
+/* ===== ENHANCED MODERN ANIMATIONS & VISUALS ===== */
+
+/* Floating Animation for Cards */
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(1deg); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { 
+    box-shadow: 0 0 20px rgba(20, 184, 166, 0.3);
+    transform: scale(1);
+  }
+  50% { 
+    box-shadow: 0 0 40px rgba(20, 184, 166, 0.6);
+    transform: scale(1.02);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(100px) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes slide-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(50px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes bounce-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-10deg);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.1) rotate(5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+@keyframes morphing-gradient {
+  0% { background: linear-gradient(45deg, #14b8a6, #0d9488); }
+  25% { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+  50% { background: linear-gradient(225deg, #10b981, #059669); }
+  75% { background: linear-gradient(315deg, #f59e0b, #d97706); }
+  100% { background: linear-gradient(45deg, #14b8a6, #0d9488); }
+}
+
+/* Modern Glass Morphism Classes */
+.glass-card {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-card:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.5);
+  transform: translateY(-5px) scale(1.02);
+}
+
+/* Enhanced Button Animations */
+.animate-button {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.animate-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.5s;
+}
+
+.animate-button:hover::before {
+  left: 100%;
+}
+
+.animate-button:hover {
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+.animate-button:active {
+  transform: translateY(-1px) scale(1.02);
+}
+
+/* Floating Elements */
+.float-animation {
+  animation: float 6s ease-in-out infinite;
+}
+
+.float-delay-1 { animation-delay: -1s; }
+.float-delay-2 { animation-delay: -2s; }
+.float-delay-3 { animation-delay: -3s; }
+
+/* Enhanced Loading Animations */
+.loading-shimmer {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* Modern Card Hover Effects */
+.card-hover {
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+}
+
+/* Ensure buttons and interactive elements stay clickable */
+.card-hover button,
+.card-hover input,
+.card-hover select,
+.card-hover textarea,
+.card-hover a {
+  position: relative;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.card-hover::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.1), rgba(13, 148, 136, 0.1));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.dark .card-hover::after {
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.15), rgba(13, 148, 136, 0.15));
+}
+
+.card-hover:hover::after {
+  opacity: 1;
+}
+
+.card-hover:hover {
+  transform: translateY(-4px) scale(1.01);
+}
+
+/* Light mode hover with softer shadow */
+:root .card-hover:hover {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+/* Dark mode hover with glowing effect */
+.dark .card-hover:hover {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3), 0 0 24px rgba(20, 184, 166, 0.15);
+}
+
+/* Gradient Text Animation */
+.gradient-text {
+  background: linear-gradient(45deg, #14b8a6, #3b82f6, #10b981, #f59e0b);
+  background-size: 300% 300%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gradient-shift 4s ease infinite;
+}
+
+/* Enhanced Pulse Animation */
+.pulse-enhanced {
+  animation: pulse-glow 2s infinite;
+}
+
+/* Slide In Animations */
+.slide-in-right {
+  animation: slide-in-right 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.slide-in-up {
+  animation: slide-in-up 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Morphing Background */
+.morphing-bg {
+  background-size: 400% 400%;
+  animation: morphing-gradient 8s ease infinite;
+}
+
+/* Enhanced Focus States */
+.focus-enhanced:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.3);
+  transform: scale(1.02);
+}
+
+/* Medical Status Indicators */
+.status-critical {
+  animation: pulse-glow 1s infinite, shake 0.5s ease-in-out infinite;
+  background: linear-gradient(45deg, #ef4444, #dc2626);
+}
+
+.status-warning {
+  animation: pulse-glow 2s infinite;
+  background: linear-gradient(45deg, #f59e0b, #d97706);
+}
+
+.status-success {
+  background: linear-gradient(45deg, #10b981, #059669);
+}
+
+/* Interactive Hover States */
+.interactive-hover {
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.interactive-hover:hover {
+  transform: translateY(-2px) rotate(1deg) scale(1.02);
+}
+
+/* Modern Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(45deg, #14b8a6, #0d9488);
+  border-radius: 10px;
+  transition: all 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(45deg, #0d9488, #0f766e);
+  transform: scale(1.1);
+}
+
+/* Enhanced Transitions */
+.transition-enhanced {
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Bounce Animation for Success States */
+.bounce-success {
+  animation: bounce-in 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+/* Animated Pricing Page Styles */
+@keyframes gradient-x {
+  0%, 100% {
+    transform: translateX(0%);
+  }
+  50% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes float-reverse {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(20px);
+  }
+}
+
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-30px) rotate(180deg);
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Animation Classes */
+.animate-gradient-x {
+  animation: gradient-x 15s ease infinite;
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: float-reverse 8s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: float-slow 20s linear infinite;
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 1s ease-out forwards;
+}
+
+/* Animation Delays */
+.animation-delay-200 {
+  animation-delay: 200ms;
+}
+
+.animation-delay-400 {
+  animation-delay: 400ms;
+}
+
+/* Additional Medical-Themed Animations */
+@keyframes pulse-medical {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.animate-pulse-medical {
+  animation: pulse-medical 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Frosted glass effect for dialogs, popovers, and dropdowns in light mode */
+:root:not(.dark) [data-radix-popper-content-wrapper],
+:root:not(.dark) [role="dialog"],
+:root .popover,
+:root .dropdown-menu,
+:root .dialog-content,
+:root [class*="DialogContent"],
+:root [class*="PopoverContent"],
+:root [class*="DropdownMenuContent"],
+:root [class*="SelectContent"],
+:root [class*="TooltipContent"] {
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: rgba(255, 255, 255, 0.8) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 
+    0 8px 32px rgba(0, 0, 0, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+

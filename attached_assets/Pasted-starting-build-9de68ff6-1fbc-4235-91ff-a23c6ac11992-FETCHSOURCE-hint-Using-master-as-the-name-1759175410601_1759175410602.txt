@@ -1,0 +1,167 @@
+starting build "9de68ff6-1fbc-4235-91ff-a23c6ac11992"
+FETCHSOURCE
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Initialized empty Git repository in /workspace/.git/
+From https://github.com/Hossisboss194/ORTHOMATEAIPRO2GOOGLEDEPLOY
+ * branch            83fe029319e442201b5bafbe6cdc9bd7b41a7c22 -> FETCH_HEAD
+HEAD is now at 83fe029 Add detailed service walkthrough for new users
+GitCommit:
+83fe029319e442201b5bafbe6cdc9bd7b41a7c22
+BUILD
+Starting Step #0
+Already have image (with digest): gcr.io/cloud-builders/docker
+Sending build context to Docker daemon  2.678MB
+Step 1/35 : ARG NODE_VERSION=20
+Step 2/35 : FROM node:${NODE_VERSION}-bookworm AS deps
+20-bookworm: Pulling from library/node
+8fb375ec14f3: Already exists
+ccbbb2080a06: Already exists
+7d5073558d5a: Already exists
+c611f5bb386b: Already exists
+80022910787a: Pulling fs layer
+96fb1c168566: Pulling fs layer
+3c1ac4ffb2c8: Pulling fs layer
+1f55cd1d78f2: Pulling fs layer
+1f55cd1d78f2: Waiting
+80022910787a: Verifying Checksum
+80022910787a: Download complete
+3c1ac4ffb2c8: Verifying Checksum
+3c1ac4ffb2c8: Download complete
+1f55cd1d78f2: Verifying Checksum
+1f55cd1d78f2: Download complete
+80022910787a: Pull complete
+96fb1c168566: Verifying Checksum
+96fb1c168566: Download complete
+96fb1c168566: Pull complete
+3c1ac4ffb2c8: Pull complete
+1f55cd1d78f2: Pull complete
+Digest: sha256:abcf9c98af22ea2c5d33435143d9d8a5f6f191e1e1938a7650fc8b78c382b5a9
+Status: Downloaded newer image for node:20-bookworm
+ ---> d1dc1d708aab
+Step 3/35 : WORKDIR /app
+ ---> Running in 83902053a0cd
+Removing intermediate container 83902053a0cd
+ ---> 8ffd77317bac
+Step 4/35 : COPY package.json package-lock.json ./
+ ---> 1a89ff092545
+Step 5/35 : RUN npm ci
+ ---> Running in 17ce764fdbce
+npm warn deprecated gm@1.25.1: The gm module has been sunset. Please migrate to an alternative. https://github.com/aheckmann/gm?tab=readme-ov-file#2025-02-24-this-project-is-not-maintained
+added 812 packages, and audited 813 packages in 49s
+97 packages are looking for funding
+  run `npm fund` for details
+9 vulnerabilities (5 moderate, 4 high)
+To address issues that do not require attention, run:
+  npm audit fix
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+Run `npm audit` for details.
+npm notice
+npm notice New major version of npm available! 10.8.2 -> 11.6.1
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.1
+npm notice To update run: npm install -g npm@11.6.1
+npm notice
+Removing intermediate container 17ce764fdbce
+ ---> 6962d91a79df
+Step 6/35 : FROM node:${NODE_VERSION}-bookworm AS builder
+ ---> d1dc1d708aab
+Step 7/35 : WORKDIR /app
+ ---> Using cache
+ ---> 8ffd77317bac
+Step 8/35 : COPY --from=deps /app/node_modules ./node_modules
+ ---> c6284fe8b15d
+Step 9/35 : COPY . .
+ ---> a30c5782afb2
+Step 10/35 : ARG VITE_FIREBASE_API_KEY=""
+ ---> Running in 97ca24414c71
+Removing intermediate container 97ca24414c71
+ ---> 8bbce7622479
+Step 11/35 : ARG VITE_FIREBASE_AUTH_DOMAIN=""
+ ---> Running in 7e0022cbdc60
+Removing intermediate container 7e0022cbdc60
+ ---> bbdd8e6a71fa
+Step 12/35 : ARG VITE_FIREBASE_PROJECT_ID=""
+ ---> Running in 9211447b32fb
+Removing intermediate container 9211447b32fb
+ ---> 03776feb2d09
+Step 13/35 : ARG VITE_FIREBASE_STORAGE_BUCKET=""
+ ---> Running in 3b39863096c2
+Removing intermediate container 3b39863096c2
+ ---> 1f38852d2b3e
+Step 14/35 : ARG VITE_FIREBASE_MESSAGING_SENDER_ID=""
+ ---> Running in 8d66b5f09046
+Removing intermediate container 8d66b5f09046
+ ---> 9adbb724766c
+Step 15/35 : ARG VITE_FIREBASE_APP_ID=""
+ ---> Running in 5868e9a0d860
+Removing intermediate container 5868e9a0d860
+ ---> ccdb4ef4ac2f
+Step 16/35 : ENV VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}
+ ---> Running in f36f39260775
+Removing intermediate container f36f39260775
+ ---> f662ede312cb
+Step 17/35 : ENV VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}
+ ---> Running in e392e685fa49
+Removing intermediate container e392e685fa49
+ ---> b3b9f963917a
+Step 18/35 : ENV VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}
+ ---> Running in f22c8ea697ac
+Removing intermediate container f22c8ea697ac
+ ---> 4592d589d7b3
+Step 19/35 : ENV VITE_FIREBASE_STORAGE_BUCKET=${VITE_FIREBASE_STORAGE_BUCKET}
+ ---> Running in d99ee2616dac
+Removing intermediate container d99ee2616dac
+ ---> af64601a47e2
+Step 20/35 : ENV VITE_FIREBASE_MESSAGING_SENDER_ID=${VITE_FIREBASE_MESSAGING_SENDER_ID}
+ ---> Running in 9db90a03242d
+Removing intermediate container 9db90a03242d
+ ---> 8642306592b4
+Step 21/35 : ENV VITE_FIREBASE_APP_ID=${VITE_FIREBASE_APP_ID}
+ ---> Running in 5fcb66e0fcae
+Removing intermediate container 5fcb66e0fcae
+ ---> b718e0f568d8
+Step 22/35 : RUN npm run build
+ ---> Running in f8d7438a32e9
+> rest-express@1.0.0 build
+> vite build && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist --external:vite
+vite v5.4.19 building for production...
+transforming...
+✓ 20 modules transformed.
+x Build failed in 983ms
+error during build:
+[vite:esbuild] Transform failed with 1 error:
+/app/client/src/pages/features.tsx:429:7: ERROR: Multiple exports with the same name "default"
+file: /app/client/src/pages/features.tsx:429:7
+Multiple exports with the same name "default"
+427|  }
+428|  
+429|  export default Features;
+   |         ^
+    at failureErrorWithLog (/app/node_modules/vite/node_modules/esbuild/lib/main.js:1472:15)
+    at /app/node_modules/vite/node_modules/esbuild/lib/main.js:755:50
+    at responseCallbacks.<computed> (/app/node_modules/vite/node_modules/esbuild/lib/main.js:622:9)
+    at handleIncomingPacket (/app/node_modules/vite/node_modules/esbuild/lib/main.js:677:12)
+    at Socket.readFromStdout (/app/node_modules/vite/node_modules/esbuild/lib/main.js:600:7)
+    at Socket.emit (node:events:524:28)
+    at addChunk (node:internal/streams/readable:561:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+    at Readable.push (node:internal/streams/readable:392:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:191:23)
+npm notice
+npm notice New major version of npm available! 10.8.2 -> 11.6.1
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.1
+npm notice To update run: npm install -g npm@11.6.1
+npm notice
+The command '/bin/sh -c npm run build' returned a non-zero code: 1
+Finished Step #0
+ERROR
+ERROR: build step 0 "gcr.io/cloud-builders/docker" failed: step exited with non-zero status: 1

@@ -1,0 +1,145 @@
+Patient reports pain in the right elbow, right wrist, bilateral knees, and ankles.
+
+
+History of Present Illness
+Maria Sarabia de Garcia presents with multiple joint complaints. She reports persistent pain in her right elbow, attributed to lateral epicondylitis. She describes the pain as exacerbated by certain movements and has been ongoing since September. **Right elbow pain** - She experiences tenderness over the ECRB insertion. Previous conservative treatments have not provided relief. **Right wrist pain** - She has a scapholunate ligament and TFCC tear confirmed by MRI, causing significant discomfort. **Bilateral knee pain** - Medial joint line tenderness is noted, with MRI confirming medial meniscus tears. The right knee is more symptomatic. **Ankle pain** - She has a partial tear of the ATFL on the right side, with pain exacerbated by the talar tilt test. The left ankle has minimal symptoms.
+
+
+Medical History
+No significant chronic medical problems reported.
+
+
+Surgical History
+None reported.
+
+
+Family History
+Not provided.
+
+
+Social History
+Not provided.
+
+
+Review of Systems
+Musculoskeletal:
+• Right elbow: Pain and tenderness over ECRB insertion.
+• Right wrist: Pain associated with scapholunate ligament and TFCC tear.
+• Knees: Medial joint line tenderness bilaterally, worse on the right.
+• Ankles: Pain with talar tilt test, more severe on the right.
+
+*Constitutional:* Denies fever, chills, weight loss.
+
+*Cardiovascular:* Denies chest pain, palpitations.
+
+
+Current Medications
+None reported.
+
+
+Objective
+• **Vital signs:** Not documented.
+• **Physical exam findings:**
+- **Right Elbow:** Tenderness over ECRB insertion, positive for lateral epicondylitis.
+
+- **Right Wrist:** Tenderness over scapholunate ligament and TFCC.
+
+- **Knees:** Medial joint line tenderness bilaterally, MRI confirms medial meniscus tears.
+
+- **Ankles:** Tenderness over ATFL bilaterally, right more severe, positive talar tilt test.
+
+• **Laboratory data:** Not provided.
+• **Imaging results:** MRI shows partial TFCC tear and scapholunate ligament tear in the wrist; medial meniscus tears in both knees.
+• **Other diagnostic data:** Not provided.
+
+Assessment and Plan
+
+Lateral Epicondylitis of Right Elbow (ICD-10: M77.11)
+• Plan: PRP injection series x3. If ineffective, consider ECRB debridement arthroscopically.
+
+Scapholunate Ligament and TFCC Tear of Right Wrist (ICD-10: S63.511A, S63.511A)
+• Plan: PRP injection series x3. If ineffective, wrist arthroscopy for debridement.
+
+Medial Meniscus Tear of Bilateral Knees (ICD-10: M23.211, M23.212)
+• Plan: PRP injections. If ineffective, consider partial meniscectomy.
+
+Partial Tear of ATFL of Right Ankle (ICD-10: S93.411A)
+• Plan: PRP injection. If ineffective, consider ankle arthroscopy.
+
+**MTUS Treatment Pathway Status:** Current treatments align with MTUS guidelines for PRP as a conservative measure before considering surgical intervention.
+
+**Medical Necessity Justification:** PRP injections are justified based on persistent symptoms and MRI findings, aligning with MTUS criteria for conservative management prior to surgical consideration.
+
+
+• Ordered diagnostic tests:
+- None ordered.
+
+• Medications/supplements:
+- None prescribed.
+
+• Lifestyle measures:
+- Ankle sleeve recommended for left ankle.
+
+• Referrals:
+- None provided.
+
+• Follow up:
+- Follow-up after PRP series to assess effectiveness.
+
+• Work Status Determination:
+- Not specifically addressed.
+
+• Functional Outcome Measures:
+- Not specifically documented.
+
+
+AI Clinical Suggestions and Analysis
+
+AI-Generated Recommendations (Not part of doctor's plan):
+• Consider comprehensive functional capacity evaluation for work-related activities, citing MTUS guidelines for work capacity assessments.
+Add to Note
+• Recommend detailed physical therapy evaluation and treatment plan per MTUS conservative care requirements.
+Add to Note
+
+Comprehensive MTUS Compliance Analysis:
+• **Treatment Pathway Compliance:** Current treatment aligns with MTUS guidelines for conservative management with PRP prior to surgical intervention.
+• **Medical Necessity Documentation:** Documentation supports medical necessity for PRP based on persistent symptoms and MRI findings.
+• **Prior Authorization Requirements:** PRP injections may require prior authorization; ensure documentation meets MTUS criteria.
+• **Conservative Care Sequencing:** Treatment follows MTUS-required conservative care progression.
+• **Utilization Parameters:** Ensure PRP series does not exceed MTUS utilization guidelines.
+• **Return-to-Work Planning:** Implement MTUS return-to-work guidelines post-treatment.
+• **Cost-Effectiveness Justification:** PRP is cost-effective when it delays or avoids surgical intervention.
+• **Quality Metrics Tracking:** Implement MTUS quality metrics for outcome tracking.
+
+CPT Codes
+1. 20610 - Arthrocentesis, aspiration, and/or injection into a joint or bursa
+
+
+ICD-10 Codes
+1. M77.11 - Lateral epicondylitis, right elbow
+
+2. S63.511A - Sprain of scapholunate ligament of right wrist
+
+3. M23.211 - Derangement of medial meniscus due to old tear or injury, right knee
+
+4. S93.411A - Sprain of calcaneofibular ligament of right ankle
+
+
+Patient Instructions
+Dear Maria Sarabia de Garcia,
+
+It was great to see you today! Below is a summary of the plan we decided upon together:
+
+
+Regarding your joint conditions:
+
+• We will proceed with PRP injections for your right elbow, wrist, and knees.
+• Use an ankle sleeve for your left ankle to manage symptoms.
+• Follow up after the PRP series to assess effectiveness.
+
+If you have any questions or experience any new symptoms, please do not hesitate to reach out to our office.
+
+
+Sincerely,
+
+Dr. [Provider Name] and Team

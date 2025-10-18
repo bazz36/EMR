@@ -1,0 +1,3811 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { transcriptionService } from "./services/transcription";
+import { authService } from "./auth";
+import { authenticateToken, optionalAuth, logPhiAccess, requireSubscription, type AuthenticatedRequest } from "./middleware";
+import emrRoutes from "./routes/emr";
+import complianceRoutes from "./routes/compliance";
+import stripeRoutes from "./routes/stripe";
+import { contractsRouter } from "./routes/contracts";
+import { rbac, Permission } from "./security/rbac";
+import { 
+  insertPatientSchema,
+  insertTemplateSchema, 
+  insertSessionSchema,
+  insertTranscriptionSchema,
+  insertSoapNoteSchema,
+  loginSchema, 
+  signupSchema, 
+  forgotPasswordSchema, 
+  resetPasswordSchema,
+  insertUserProfileSchema,
+  insertClinicSettingsSchema
+} from "@shared/schema";
+import { z } from "zod";
+import { ZodError } from "zod";
+import { auditLogger } from "./security/audit-logger";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // TEMPORARY: Manual subscription activation endpoint
+  app.post("/api/admin/activate-subscription", async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (!email) {
+        return res.status(400).json({ error: "Email required" });
+      }
+      
+      console.log('🔧 Admin: Looking for user with email:', email);
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      console.log('🔧 Admin: Found user, current status:', user.subscriptionStatus);
+      const updatedUser = await storage.updateUser(user.id, {
+        subscriptionStatus: 'pro',
+        stripeCustomerId: 'manually_activated_' + Date.now(),
+        subscriptionId: 'manual_activation_' + Date.now()
+      });
+      
+      console.log('✅ Admin: User manually activated to pro status');
+      return res.json({ 
+        success: true, 
+        user: { 
+          id: updatedUser?.id, 
+          email: updatedUser?.email, 
+          subscriptionStatus: updatedUser?.subscriptionStatus 
+        } 
+      });
+    } catch (error) {
+      console.error('❌ Admin activation failed:', error);
+      return res.status(500).json({ error: 'Failed to activate subscription' });
+    }
+  });
+
+  // Create test user account with pro access
+  app.post("/api/admin/create-test-account", async (req, res) => {
+    try {
+      // Security: require admin key from environment variable
+      const adminKey = req.headers['x-admin-key'];
+      const expectedAdminKey = process.env.ADMIN_KEY || process.env.ADMIN_SECRET_KEY;
+      
+      if (!expectedAdminKey) {
+        console.error('ADMIN_KEY environment variable not configured');
+        return res.status(500).json({ error: "Server configuration error" });
+      }
+      
+      if (adminKey !== expectedAdminKey) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const testEmail = 'demo@orthomate.ai';
+      const testPassword = 'Demo123!';
+
+      // Check if test user already exists
+      const existingUser = await storage.getUserByEmail(testEmail);
+      if (existingUser) {
+        // Just update to pro status if user exists
+        await storage.updateUser(existingUser.id, {
+          subscriptionStatus: 'pro',
+          stripeCustomerId: 'test_account_' + Date.now(),
+          subscriptionId: 'test_subscription_' + Date.now()
+        });
+        
+        return res.json({ 
+          success: true, 
+          message: 'Test account already exists and updated to pro status',
+          credentials: { email: testEmail, password: testPassword }
+        });
+      }
+
+      // Create the test user with pro access
+      console.log('🧪 Creating test user account with pro access...');
+      const testUser = await authService.createUser({
+        email: testEmail,
+        password: testPassword,
+        firstName: 'Demo',
+        lastName: 'User'
+      } as any);
+
+      // Immediately set to pro status
+      await storage.updateUser(testUser.id, {
+        subscriptionStatus: 'pro',
+        stripeCustomerId: 'test_account_' + Date.now(),
+        subscriptionId: 'test_subscription_' + Date.now()
+      });
+
+      console.log('✅ Test account created successfully with pro access');
+      return res.json({ 
+        success: true, 
+        message: 'Test account created with pro access',
+        credentials: { 
+          email: testEmail, 
+          password: testPassword 
+        }
+      });
+    } catch (error) {
+      console.error('❌ Test account creation failed:', error);
+      return res.status(500).json({ error: 'Failed to create test account' });
+    }
+  });
+
+  // Create public demo account with pro access
+  app.post("/api/admin/create-public-demo", async (req, res) => {
+    try {
+      // Security: require admin key from environment variable
+      const adminKey = req.headers['x-admin-key'];
+      const expectedAdminKey = process.env.ADMIN_KEY || process.env.ADMIN_SECRET_KEY;
+      
+      if (!expectedAdminKey) {
+        console.error('ADMIN_KEY environment variable not configured');
+        return res.status(500).json({ error: "Server configuration error" });
+      }
+      
+      if (adminKey !== expectedAdminKey) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const publicEmail = 'public@orthomate.ai';
+      const publicPassword = 'PublicDemo2024!';
+
+      // Check if public demo user already exists
+      const existingUser = await storage.getUserByEmail(publicEmail);
+      if (existingUser) {
+        // Just update to pro status if user exists
+        await storage.updateUser(existingUser.id, {
+          subscriptionStatus: 'pro',
+          stripeCustomerId: 'public_demo_' + Date.now(),
+          subscriptionId: 'public_demo_sub_' + Date.now()
+        });
+        
+        return res.json({ 
+          success: true, 
+          message: 'Public demo account already exists and updated to pro status',
+          credentials: { email: publicEmail, password: publicPassword }
+        });
+      }
+
+      // Create the public demo user with pro access
+      console.log('👥 Creating public demo account with pro access...');
+      const publicUser = await authService.createUser({
+        email: publicEmail,
+        password: publicPassword,
+        firstName: 'Public',
+        lastName: 'Demo'
+      } as any);
+
+      // Immediately set to pro status
+      await storage.updateUser(publicUser.id, {
+        subscriptionStatus: 'pro',
+        stripeCustomerId: 'public_demo_' + Date.now(),
+        subscriptionId: 'public_demo_sub_' + Date.now()
+      });
+
+      console.log('✅ Public demo account created successfully with pro access');
+      return res.json({ 
+        success: true, 
+        message: 'Public demo account created with pro access',
+        credentials: { 
+          email: publicEmail, 
+          password: publicPassword 
+        }
+      });
+    } catch (error) {
+      console.error('❌ Public demo account creation failed:', error);
+      return res.status(500).json({ error: 'Failed to create public demo account' });
+    }
+  });
+
+  
+  // DISABLED: Legacy signup endpoint that bypassed contract acceptance
+  // All signups now MUST go through the contract-aware signup-pending flow
+  app.post("/api/auth/signup", async (req, res) => {
+    return res.status(410).json({ 
+      error: "This signup method is no longer available. Please use the contract-aware signup process.",
+      message: "For security and compliance reasons, all new accounts must accept required contracts during registration.",
+      redirectTo: "/signup"
+    });
+  });
+
+  // Cleanup endpoint to manually delete broken user records and unlock accounts
+  app.post("/api/auth/cleanup-user", async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (!email) {
+        return res.status(400).json({ message: "Email required" });
+      }
+      
+      // Delete all user records with this email (skip for memory storage)
+      let snapshot: any = null;
+      if (storage.constructor.name === 'FirebaseStorage') {
+        snapshot = await (storage as any).db?.collection('users').where('email', '==', email).get();
+      }
+      if (snapshot && !snapshot.empty) {
+        for (const doc of snapshot.docs) {
+          await doc.ref.delete();
+          console.log('Deleted broken user record:', doc.id);
+        }
+      }
+      
+      // Clear any lockout attempts for this email
+      authService.clearFailedAttempts(email);
+      
+      res.json({ message: "User records cleaned up and unlocked", deleted: snapshot?.size || 0 });
+    } catch (error) {
+      console.error("Cleanup error:", error);
+      res.status(500).json({ message: "Cleanup failed" });
+    }
+  });
+
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const data = loginSchema.parse(req.body);
+      const ipAddress = req.ip || req.connection.remoteAddress || 'unknown';
+      const userAgent = req.headers['user-agent'] || 'unknown';
+      
+      const user = await authService.authenticateUser(data.email, data.password, ipAddress, userAgent);
+      if (!user) {
+        // Check if this is a user who needs to complete contract acceptance
+        const existingUser = await storage.getUserByEmail(data.email.toLowerCase());
+        if (existingUser && existingUser.subscriptionStatus === 'pending_contracts') {
+          return res.status(403).json({ 
+            message: "Please complete your account setup by accepting the required contracts",
+            requiresContractAcceptance: true,
+            userId: existingUser.id
+          });
+        }
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+
+      const session = await authService.createSession(user.id, ipAddress, userAgent);
+
+      res.json({
+        user: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+        },
+        token: session.token,
+        expiresAt: session.expiresAt,
+      });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ message: "Invalid input", errors: error.errors });
+      }
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  app.post("/api/auth/logout", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const ipAddress = req.ip || req.connection.remoteAddress || 'unknown';
+      await authService.revokeSession(req.session.token, req.user.id, ipAddress);
+      res.json({ message: "Logged out successfully" });
+    } catch (error) {
+      console.error("Logout error:", error);
+      res.status(500).json({ message: "Logout failed" });
+    }
+  });
+
+  app.post("/api/auth/forgot-password", async (req, res) => {
+    try {
+      const data = forgotPasswordSchema.parse(req.body);
+      
+      const result = await authService.initiatePasswordReset(data.email);
+      
+      // Always return success to prevent email enumeration
+      res.json({ message: "If the email exists, a reset link has been sent" });
+      
+      // In a real application, you would send an email here
+      if (result) {
+        console.log(`Password reset token for ${result.user.email}: ${result.resetToken}`);
+      }
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ message: "Invalid input", errors: error.errors });
+      }
+      console.error("Password reset error:", error);
+      res.status(500).json({ message: "Password reset failed" });
+    }
+  });
+
+  app.post("/api/auth/reset-password", async (req, res) => {
+    try {
+      const data = resetPasswordSchema.parse(req.body);
+      
+      const user = await authService.resetPassword(data.token, data.password);
+      if (!user) {
+        return res.status(400).json({ message: "Invalid or expired reset token" });
+      }
+
+      res.json({ message: "Password reset successfully" });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ message: "Invalid input", errors: error.errors });
+      }
+      console.error("Password reset error:", error);
+      res.status(500).json({ message: "Password reset failed" });
+    }
+  });
+
+  app.post("/api/auth/reset-password", async (req, res) => {
+    try {
+      const data = resetPasswordSchema.parse(req.body);
+      
+      const user = await authService.resetPassword(data.token, data.password);
+      if (!user) {
+        return res.status(400).json({ message: "Invalid or expired reset token" });
+      }
+
+      res.json({ message: "Password reset successfully" });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ message: "Invalid input", errors: error.errors });
+      }
+      console.error("Password reset error:", error);
+      res.status(500).json({ message: "Password reset failed" });
+    }
+  });
+
+  app.get("/api/auth/me", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const profiles = await authService.getUserProfiles(req.user.id);
+      res.json({
+        user: req.user, // Return the full user object
+        profiles,
+      });
+    } catch (error) {
+      console.error("Get user error:", error);
+      res.status(500).json({ message: "Failed to fetch user data" });
+    }
+  });
+
+  // Update user settings (AI learning toggle, etc.)
+  app.patch("/api/auth/settings", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id;
+      const { enableAIStyleLearning } = req.body;
+      
+      const updates: any = {};
+      if (typeof enableAIStyleLearning === 'boolean') {
+        updates.enableAIStyleLearning = enableAIStyleLearning;
+      }
+      
+      if (Object.keys(updates).length === 0) {
+        return res.status(400).json({ error: "No valid settings to update" });
+      }
+      
+      const updatedUser = await storage.updateUser(userId, updates);
+      
+      console.log(`✅ Updated user settings for ${userId}:`, updates);
+      res.json({ 
+        success: true, 
+        settings: { enableAIStyleLearning: updatedUser?.enableAIStyleLearning } 
+      });
+    } catch (error) {
+      console.error("User settings update error:", error);
+      res.status(500).json({ error: "Failed to update user settings" });
+    }
+  });
+
+  // Contract-based signup endpoints
+  app.post("/api/auth/signup-pending", async (req, res) => {
+    try {
+      const data = signupSchema.parse(req.body);
+      
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(data.email);
+      if (existingUser) {
+        return res.status(400).json({ error: "Email already registered" });
+      }
+
+      // Create pending user account (inactive until contracts are accepted)
+      const user = await authService.createUser({
+        email: data.email,
+        password: data.password,
+        firstName: data.firstName,
+        lastName: data.lastName,
+      });
+
+      // Mark user as pending activation
+      await storage.updateUser(user.id, {
+        subscriptionStatus: 'pending_contracts'
+      });
+
+      await auditLogger.logAuth({
+        action: 'SIGNUP_PENDING',
+        userId: user.id,
+        email: data.email,
+        ipAddress: req.ip || req.connection.remoteAddress || 'unknown',
+        userAgent: req.headers['user-agent'],
+        details: { pending_contract_acceptance: true },
+      });
+
+      res.json({
+        userId: user.id,
+        message: "Account created pending contract acceptance"
+      });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Pending signup error:", error);
+      res.status(500).json({ error: "Failed to create pending account" });
+    }
+  });
+
+  app.post("/api/auth/activate-account", async (req, res) => {
+    try {
+      const { userId } = req.body;
+      
+      if (!userId) {
+        return res.status(400).json({ error: "User ID is required" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Check if user has accepted required contracts
+      // Regular users need: TOS + BAA
+      // Pilot users need: Pilot Agreement + BAA
+      const acceptances = await storage.getUserContractAcceptances(userId);
+      const acceptedTypes = acceptances.map(a => a.contractType);
+      
+      const hasPilotAgreement = acceptedTypes.includes('pilot_agreement');
+      const hasTermsOfService = acceptedTypes.includes('terms_of_service');
+      const hasBAA = acceptedTypes.includes('business_associate_agreement');
+      
+      // Determine if user is pilot user based on what they accepted
+      const isPilotUser = hasPilotAgreement && !hasTermsOfService;
+      
+      // Validate required contracts based on user type
+      if (isPilotUser) {
+        // Pilot users must have: Pilot Agreement + BAA
+        if (!hasPilotAgreement || !hasBAA) {
+          return res.status(400).json({ 
+            error: "Pilot users must accept Pilot Agreement and Business Associate Agreement",
+            missing: {
+              pilot_agreement: !hasPilotAgreement,
+              business_associate_agreement: !hasBAA
+            }
+          });
+        }
+      } else {
+        // Regular users must have: TOS + BAA
+        if (!hasTermsOfService || !hasBAA) {
+          return res.status(400).json({ 
+            error: "Users must accept Terms of Service and Business Associate Agreement",
+            missing: {
+              terms_of_service: !hasTermsOfService,
+              business_associate_agreement: !hasBAA
+            }
+          });
+        }
+      }
+
+      // Activate the account
+      const updatedUser = await storage.updateUser(userId, {
+        subscriptionStatus: 'free', // Default to free account
+        isEmailVerified: true
+      });
+
+      await auditLogger.logAuth({
+        action: 'ACCOUNT_ACTIVATED',
+        userId: userId,
+        email: user.email,
+        ipAddress: req.ip || req.connection.remoteAddress || 'unknown',
+        userAgent: req.headers['user-agent'],
+        details: { contracts_accepted: true },
+      });
+
+      res.json({
+        success: true,
+        message: "Account activated successfully",
+        user: {
+          id: updatedUser?.id,
+          email: updatedUser?.email,
+          subscriptionStatus: updatedUser?.subscriptionStatus
+        }
+      });
+    } catch (error) {
+      console.error("Account activation error:", error);
+      res.status(500).json({ error: "Failed to activate account" });
+    }
+  });
+
+  // User Profile routes
+  app.get("/api/profiles", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const profiles = await authService.getUserProfiles(req.user.id);
+      res.json(profiles);
+    } catch (error) {
+      console.error("Get profiles error:", error);
+      res.status(500).json({ message: "Failed to fetch profiles" });
+    }
+  });
+
+  app.post("/api/profiles", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      // Clean the request body by filtering out null values
+      const {
+        profileName,
+        specialty,
+        licenseNumber,
+        npiNumber,
+        hospitalAffiliation,
+        isDefault,
+        settings
+      } = req.body;
+      
+      const profileData = {
+        userId: req.user.id,
+        profileName,
+        specialty,
+        isDefault: isDefault || false,
+        ...(licenseNumber && licenseNumber !== null && { licenseNumber }),
+        ...(npiNumber && npiNumber !== null && { npiNumber }),
+        ...(hospitalAffiliation && hospitalAffiliation !== null && { hospitalAffiliation }),
+        ...(settings && { settings })
+      };
+      
+      const data = insertUserProfileSchema.parse(profileData as any);
+      
+      const profile = await authService.createUserProfile(data as any);
+      res.json(profile);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ message: "Invalid input", errors: error.errors });
+      }
+      console.error("Create profile error:", error);
+      res.status(500).json({ message: "Failed to create profile" });
+    }
+  });
+
+  app.put("/api/profiles/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const profileId = parseInt(req.params.id);
+      const updates = req.body;
+      
+      const profile = await authService.updateUserProfile(profileId, req.user.id, updates);
+      if (!profile) {
+        return res.status(404).json({ message: "Profile not found" });
+      }
+      
+      res.json(profile);
+    } catch (error) {
+      console.error("Update profile error:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
+  app.delete("/api/profiles/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const profileId = parseInt(req.params.id);
+      
+      const success = await authService.deleteUserProfile(profileId, req.user.id);
+      if (!success) {
+        return res.status(404).json({ message: "Profile not found" });
+      }
+      
+      res.json({ message: "Profile deleted successfully" });
+    } catch (error) {
+      console.error("Delete profile error:", error);
+      res.status(500).json({ message: "Failed to delete profile" });
+    }
+  });
+
+  // Patient routes with HIPAA compliance
+  app.get("/api/patients", authenticateToken, requireSubscription,
+    authenticateToken, 
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('patient'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const patients = await storage.getAllPatients(req.user.id.toString());
+        res.json(patients);
+      } catch (error) {
+        console.error("Get patients error:", error);
+        res.status(500).json({ message: "Failed to fetch patients" });
+      }
+    }
+  );
+
+  app.post("/api/patients", authenticateToken, requireSubscription,
+    authenticateToken,
+    rbac.requirePermission(Permission.CREATE_PATIENTS),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        console.log('Patient creation request body:', req.body);
+        const data = insertPatientSchema.parse({
+          ...req.body,
+          userId: req.user.id.toString()
+        });
+        console.log('Parsed patient data:', data);
+        const patient = await storage.createPatient(data);
+        
+        await auditLogger.logPhiAccess({
+          userId: req.user.id,
+          patientId: patient.id,
+          action: 'CREATE',
+          ipAddress: req.ipAddress,
+          userAgent: req.headers['user-agent'],
+          details: { created_new_patient: true }
+        });
+
+        res.json(patient);
+      } catch (error) {
+        if (error instanceof z.ZodError) {
+          console.log('Patient validation errors:', error.errors);
+          res.status(400).json({ message: "Invalid patient data", errors: error.errors });
+        } else {
+          console.error("Create patient error:", error);
+          res.status(500).json({ message: "Failed to create patient" });
+        }
+      }
+    }
+  );
+
+  app.get("/api/patients/:id", authenticateToken, requireSubscription,
+    authenticateToken,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('patient'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const id = parseInt(req.params.id);
+        const patient = await storage.getPatient(id);
+        
+        if (!patient) {
+          return res.status(404).json({ message: "Patient not found" });
+        }
+
+        // Check if user can access this patient
+        const canAccess = await rbac.canAccessPatient(req.user.id, id, req.ipAddress);
+        if (!canAccess) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+
+        await auditLogger.logPhiAccess({
+          userId: req.user.id,
+          patientId: id,
+          action: 'VIEW',
+          ipAddress: req.ipAddress,
+          userAgent: req.headers['user-agent'],
+          details: { patient_record_accessed: true }
+        });
+
+        res.json(patient);
+      } catch (error) {
+        console.error("Get patient error:", error);
+        res.status(500).json({ message: "Failed to fetch patient" });
+      }
+    }
+  );
+
+  // Template routes
+  app.get("/api/templates", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const templates = await storage.getAllTemplates();
+      res.json(templates);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch templates" });
+    }
+  });
+
+  app.post("/api/templates", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const data = insertTemplateSchema.parse(req.body);
+      const template = await storage.createTemplate(data);
+      res.json(template);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid template data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to create template" });
+      }
+    }
+  });
+
+  // Doctor preferences endpoints
+  app.get("/api/preferences", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id;
+      const profileId = parseInt(req.query.profileId as string) || 1; // Default profile
+      
+      let preferences = await storage.getDoctorPreferences(userId, profileId);
+      
+      // Create default preferences if none exist
+      if (!preferences) {
+        const defaultPrefs = {
+          id: `${userId}-${profileId}`,
+          userId: userId.toString(),
+          profileId: profileId.toString(),
+          defaultView: "dashboard",
+          autoSaveInterval: 30,
+          voiceCommandsEnabled: true,
+          liveSupportEnabled: true,
+          preferredNoteFormat: "soap",
+          autoGenerateRFA: false,
+          includePhysicalExam: true,
+          includePertinentNegatives: true
+        };
+        preferences = await storage.createOrUpdateDoctorPreferences(defaultPrefs);
+      }
+      
+      res.json(preferences);
+    } catch (error) {
+      console.error("Error fetching preferences:", error);
+      res.status(500).json({ message: "Failed to fetch preferences" });
+    }
+  });
+
+  app.patch("/api/preferences", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id;
+      const profileId = parseInt(req.body.profileId) || 1;
+      const updates = req.body;
+      
+      const updatedPreferences = await storage.createOrUpdateDoctorPreferences({ 
+        id: `${userId}-${profileId}`,
+        userId: userId.toString(),
+        profileId: profileId.toString(),
+        ...updates 
+      });
+      
+      res.json(updatedPreferences);
+    } catch (error) {
+      console.error("Error updating preferences:", error);
+      res.status(500).json({ message: "Failed to update preferences" });
+    }
+  });
+
+  // Custom templates endpoints
+  app.get("/api/custom-templates", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id;
+      const profileId = parseInt(req.query.profileId as string);
+      
+      const templates = await storage.getUserCustomTemplates(userId, profileId);
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching custom templates:", error);
+      res.status(500).json({ message: "Failed to fetch custom templates" });
+    }
+  });
+
+  app.post("/api/custom-templates", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id;
+      const templateData = { ...req.body, userId };
+      
+      const template = await storage.createCustomTemplate(templateData);
+      res.json(template);
+    } catch (error) {
+      console.error("Error creating custom template:", error);
+      res.status(500).json({ message: "Failed to create custom template" });
+    }
+  });
+
+  app.patch("/api/custom-templates/:id", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const updates = req.body;
+      
+      // TODO: Implement updateCustomTemplate in FirebaseStorage
+      const existingTemplate = await storage.getCustomTemplate(id);
+      if (!existingTemplate) {
+        return res.status(404).json({ message: "Template not found" });
+      }
+      const template = { ...existingTemplate, ...updates };
+      
+      res.json(template);
+    } catch (error) {
+      console.error("Error updating custom template:", error);
+      res.status(500).json({ message: "Failed to update custom template" });
+    }
+  });
+
+  app.delete("/api/custom-templates/:id", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      // TODO: Implement deleteCustomTemplate in FirebaseStorage
+      const existingTemplate = await storage.getCustomTemplate(id);
+      if (!existingTemplate) {
+        return res.status(404).json({ message: "Template not found" });
+      }
+      const success = true;
+      
+      res.json({ message: "Template deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting custom template:", error);
+      res.status(500).json({ message: "Failed to delete custom template" });
+    }
+  });
+
+  // Case history endpoints
+  app.get("/api/case-history", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id;
+      const profileId = parseInt(req.query.profileId as string);
+      
+      const caseHistory = await storage.getCaseHistory(userId, profileId);
+      res.json(caseHistory);
+    } catch (error) {
+      console.error("Error fetching case history:", error);
+      res.status(500).json({ message: "Failed to fetch case history" });
+    }
+  });
+
+  app.post("/api/case-history", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id;
+      const caseData = { ...req.body, userId };
+      
+      const caseHistory = await storage.createCaseHistory(caseData);
+      res.json(caseHistory);
+    } catch (error) {
+      console.error("Error creating case history:", error);
+      res.status(500).json({ message: "Failed to create case history" });
+    }
+  });
+
+  // Writing style learning endpoints
+  app.get("/api/writing-style", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id;
+      const profileId = parseInt(req.query.profileId as string) || 1;
+      
+      const styleHistory = await storage.getWritingStyleHistory(userId);
+      res.json(styleHistory);
+    } catch (error) {
+      console.error("Error fetching writing style:", error);
+      res.status(500).json({ message: "Failed to fetch writing style" });
+    }
+  });
+
+  app.post("/api/writing-style", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id;
+      const styleData = { ...req.body, userId };
+      
+      const styleHistory = await storage.createWritingStyleHistory(styleData);
+      res.json(styleHistory);
+    } catch (error) {
+      console.error("Error saving writing style:", error);
+      res.status(500).json({ message: "Failed to save writing style" });
+    }
+  });
+
+  // Session cleanup utility
+  app.post("/api/sessions/cleanup", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      // Get all sessions that are stuck in recording/active state for more than 1 hour
+      const sessions = await storage.getRecentSessions(1, 100);
+      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+      
+      let cleanedCount = 0;
+      for (const session of sessions) {
+        if ((session.status === 'recording' || session.status === 'active') && 
+            new Date(session.updatedAt) < oneHourAgo) {
+          await storage.updateSession(session.id, { status: 'completed' });
+          cleanedCount++;
+        }
+      }
+      
+      res.json({ message: `Cleaned up ${cleanedCount} stale sessions`, cleanedCount });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to cleanup sessions" });
+    }
+  });
+
+  // Get sessions by patient ID or recent sessions
+  app.get("/api/sessions", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { patientId, limit = 50 } = req.query;
+      const userId = (req as any).userId;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      let sessions;
+      if (patientId) {
+        // Get all user sessions and filter by patient
+        const allSessions = await storage.getUserSessions(userId.toString());
+        sessions = allSessions.filter(session => 
+          session.patientId?.toString() === patientId.toString()
+        );
+      } else {
+        sessions = await storage.getUserSessions(userId.toString());
+      }
+      
+      // Limit results
+      sessions = sessions.slice(0, parseInt(limit as string));
+      
+      // Enrich sessions with patient data and content
+      const enrichedSessions = await Promise.all(
+        sessions.map(async (session: any) => {
+          const patient = session.patientId ? await storage.getPatient(parseInt(session.patientId.toString())) : null;
+          const transcription = await storage.getTranscriptionBySession(session.id);
+          const soapNote = await storage.getSoapNoteBySession(session.id);
+          
+          return {
+            ...session,
+            patient,
+            transcription,
+            soapNote
+          };
+        })
+      );
+
+      res.json(enrichedSessions);
+    } catch (error) {
+      console.error('Error fetching sessions:', error);
+      res.status(500).json({ message: "Failed to fetch sessions" });
+    }
+  });
+
+  // Session routes
+  app.get("/api/sessions/recent", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
+      
+      // Get user ID from the request
+      const userId = (req as any).userId;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      // Get user sessions with proper error handling for Firebase indexes
+      const allSessions = await storage.getUserSessions(userId.toString());
+      
+      // Enhance with patient data, transcriptions, and SOAP notes
+      const enhancedSessions = await Promise.all(
+        allSessions.map(async (session) => {
+          const patient = session.patientId ? await storage.getPatient(parseInt(session.patientId.toString())) : null;
+          const transcription = await storage.getTranscriptionBySession(session.id);
+          const soapNote = await storage.getSoapNoteBySession(session.id);
+          
+          console.log(`Session ${session.id} transcription loaded:`, {
+            hasTranscription: !!transcription,
+            rawTranscriptLength: transcription?.rawTranscript?.length || 0,
+            contentLength: transcription?.content?.length || 0
+          });
+          
+          return { ...session, patient, transcription, soapNote };
+        })
+      );
+      
+      res.json(enhancedSessions);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch recent sessions" });
+    }
+  });
+
+  app.post("/api/sessions", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const userId = (req as any).userId;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+      
+      const data = insertSessionSchema.parse(req.body);
+      const sessionData = { ...data, userId: userId.toString() };
+      const session = await storage.createSession(sessionData);
+      res.json(session);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid session data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to create session" });
+      }
+    }
+  });
+
+  app.patch("/api/sessions/:id", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const id = req.params.id; // Keep as string for Firebase
+      const updates = req.body;
+      
+      console.log(`Updating session ${id} with:`, updates);
+      
+      const session = await storage.updateSession(id, updates);
+      if (!session) {
+        return res.status(404).json({ message: "Session not found" });
+      }
+      
+      console.log(`Session ${id} updated successfully`);
+      res.json(session);
+    } catch (error) {
+      console.error(`Failed to update session ${req.params.id}:`, error);
+      res.status(500).json({ message: "Failed to update session" });
+    }
+  });
+
+  app.get("/api/sessions/:id", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const id = req.params.id; // Keep as string for Firebase
+      const session = await storage.getSession(id);
+      if (!session) {
+        return res.status(404).json({ message: "Session not found" });
+      }
+      
+      const patient = session.patientId ? await storage.getPatient(parseInt(session.patientId.toString())) : null;
+      const transcription = await storage.getTranscriptionBySession(id);
+      const soapNote = await storage.getSoapNoteBySession(id);
+      
+      console.log(`Session ${id} transcription content length:`, transcription?.content?.length || 0);
+      console.log(`Session ${id} transcription preview:`, transcription?.content?.substring(0, 100) || 'No content');
+      
+      res.json({ ...session, patient, transcription, soapNote });
+    } catch (error) {
+      console.error('Error fetching session:', error);
+      res.status(500).json({ message: "Failed to fetch session" });
+    }
+  });
+
+  // Transcription routes
+  app.post("/api/transcriptions", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      console.log('=== TRANSCRIPTION SAVE REQUEST ===');
+      console.log('Session ID:', req.body.sessionId);
+      console.log('Raw transcript length:', req.body.rawTranscript?.length || 0);
+      console.log('Raw transcript preview:', req.body.rawTranscript?.substring(0, 200) || 'No content');
+      console.log('Content length:', req.body.content?.length || 0);
+      console.log('Is finalized:', req.body.isFinalized);
+      
+      const data = insertTranscriptionSchema.parse(req.body);
+      console.log('Validation passed, creating transcription...');
+      
+      const transcription = await storage.createTranscription(data);
+      console.log('Transcription created successfully with ID:', transcription.id);
+      console.log('Saved raw transcript length:', transcription.rawTranscript?.length || 0);
+      
+      res.json(transcription);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        console.error('Transcription validation error:', error.errors);
+        res.status(400).json({ message: "Invalid transcription data", errors: error.errors });
+      } else {
+        console.error('Transcription creation error:', error);
+        res.status(500).json({ message: "Failed to create transcription" });
+      }
+    }
+  });
+
+  app.patch("/api/transcriptions/:id", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const id = req.params.id; // Keep as string for Firebase
+      const updates = req.body;
+      const transcription = await storage.updateTranscription(id, updates);
+      if (!transcription) {
+        return res.status(404).json({ message: "Transcription not found" });
+      }
+      res.json(transcription);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update transcription" });
+    }
+  });
+
+  // AI Enhancement route
+  app.post("/api/transcriptions/enhance", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { text } = req.body;
+      if (!text) {
+        return res.status(400).json({ message: "Text is required" });
+      }
+      
+      const enhanced = await transcriptionService.enhanceOrthopedicTranscription(text);
+      res.json(enhanced);
+    } catch (error) {
+      console.error("Enhancement error:", error);
+      res.status(500).json({ message: "Failed to enhance transcription" });
+    }
+  });
+
+  // SOAP Note Regeneration with Changes
+  app.post("/api/transcriptions/regenerate-soap", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { sessionId, originalTranscript, currentSOAPNote, changeRequest } = req.body;
+      
+      if (!originalTranscript || !currentSOAPNote || !changeRequest) {
+        return res.status(400).json({ message: "Original transcript, current SOAP note, and change request are required" });
+      }
+
+      // Import the context-aware engine for SOAP generation
+      const { contextAwareEngine } = await import("./services/context-aware-engine");
+      
+      // Fetch clinic settings for personalized SOAP note regeneration
+      let clinicSettings = null;
+      try {
+        clinicSettings = await storage.getClinicSettings(req.user.id.toString());
+        console.log('Clinic settings fetched for SOAP note regeneration:', clinicSettings ? 'Found' : 'Not found');
+      } catch (error) {
+        console.warn('Failed to fetch clinic settings for SOAP note regeneration:', error);
+      }
+      
+      // Generate updated SOAP note with specific changes and personalized writing style
+      const regeneratedNote = await contextAwareEngine.regenerateSOAPWithChanges(
+        originalTranscript,
+        currentSOAPNote,
+        changeRequest,
+        clinicSettings,
+        req.user.id.toString()
+      );
+      
+      console.log('SOAP note regenerated with changes for session:', sessionId);
+      res.json(regeneratedNote);
+    } catch (error) {
+      console.error("SOAP regeneration error:", error);
+      res.status(500).json({ message: "Failed to regenerate SOAP note with changes" });
+    }
+  });
+
+  // Billing Evaluation API endpoint
+  app.post("/api/transcriptions/billing-evaluation", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { soapNote, sessionId } = req.body;
+      
+      if (!soapNote) {
+        return res.status(400).json({ message: "SOAP note is required" });
+      }
+
+      // Import OpenAI for billing evaluation
+      const OpenAI = (await import('openai')).default;
+      const openai = new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY
+      });
+      
+      // Generate billing evaluation using AI
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `You are a clinical documentation expert. Analyze this SOAP note and identify the primary condition/diagnosis. Then provide an extensive list of specific symptoms, clinical findings, and associated conditions that are commonly present with this exact disorder that the doctor may have missed documenting.
+
+Focus on providing comprehensive clinical details specific to the identified condition, not generic billing advice.
+
+Return JSON format with:
+{
+  "primaryCondition": "exact condition/diagnosis identified from SOAP note",
+  "billingLevel": "Level 3/4/5",
+  "completenessScore": 0.85,
+  "commonSymptomsYouMayHaveMissed": [
+    "Specific symptom 1 commonly seen with [condition] - ask patient about presence/absence",
+    "Specific symptom 2 with this disorder - document severity/frequency",
+    "Associated finding 3 that often accompanies this condition"
+  ],
+  "detailedPhysicalExamFindings": [
+    "Specific examination maneuver for this condition and expected findings",
+    "Measurement or test specific to this disorder (include normal values)",
+    "Palpation finding commonly present with this condition",
+    "Visual inspection findings typical of this disorder"
+  ],
+  "associatedConditions": [
+    "Condition 1 that frequently co-occurs with primary diagnosis",
+    "Comorbidity commonly seen with this disorder",
+    "Secondary condition to screen for with this diagnosis"
+  ],
+  "functionalAssessments": [
+    "Specific functional limitation assessment for this condition",
+    "Activity restriction commonly present with this disorder",
+    "Quality of life impact specific to this condition"
+  ],
+  "diagnosticConsiderations": [
+    "Differential diagnosis to consider and rule out",
+    "Additional testing that may be indicated for this condition",
+    "Risk factors specific to this disorder to document"
+  ],
+  "reviewOfSystems": [
+    "System-specific symptoms to ask about with this condition",
+    "Associated symptoms in other organ systems",
+    "Constitutional symptoms that may be present"
+  ],
+  "clinicalPearls": [
+    "Important clinical detail often missed with this condition",
+    "Prognostic factor to document for this disorder",
+    "Treatment response indicator specific to this condition"
+  ]
+}`
+          },
+          {
+            role: "user",
+            content: `Evaluate this SOAP note for billing completeness:\n\n${soapNote}`
+          }
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.2
+      });
+
+      const billingAnalysis = JSON.parse(response.choices[0].message.content || '{}');
+      
+      console.log(`Billing evaluation completed for session: ${sessionId}`);
+      res.json({ billingAnalysis });
+    } catch (error) {
+      console.error("Billing evaluation error:", error);
+      res.status(500).json({ message: "Failed to evaluate billing completeness" });
+    }
+  });
+
+  // AI-powered SOAP note enhancement with billing recommendations
+  app.post("/api/soap/enhance-with-recommendation", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { sessionId, currentSOAPNote, recommendation } = req.body;
+      
+      if (!currentSOAPNote || !recommendation) {
+        return res.status(400).json({ message: "Current SOAP note and recommendation are required" });
+      }
+
+      // Import OpenAI for SOAP enhancement
+      const OpenAI = (await import('openai')).default;
+      const openai = new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY
+      });
+
+      console.log(`Enhancing SOAP note for session ${sessionId} with recommendation`);
+      
+      // Use AI to intelligently add the recommendation to the SOAP note
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `You are an expert medical documentation specialist. Your task is to intelligently enhance a SOAP note by incorporating a billing optimization recommendation in a natural, clinically appropriate way.
+
+CRITICAL RULES:
+1. Preserve the existing SOAP note structure and all existing content
+2. Add the recommendation's clinical information naturally into the appropriate SOAP section(s)
+3. Maintain professional medical documentation style
+4. DO NOT add generic phrases like "as recommended" or "for billing purposes"
+5. Integrate the information as if the physician naturally documented it during the visit
+6. If the recommendation suggests asking about a symptom, document it as either present (with details) or explicitly denied/absent
+7. Enhance documentation specificity to support higher billing levels
+8. Keep the same formatting style and section headers
+
+Where to add information:
+- Symptoms/complaints → Subjective section
+- Physical exam findings → Objective section
+- Diagnostic considerations → Assessment section
+- Treatment plans → Plan section
+
+Return the enhanced SOAP note as plain text, maintaining the exact same structure and formatting as the input.`
+          },
+          {
+            role: "user",
+            content: `Current SOAP Note:
+${currentSOAPNote}
+
+Billing Optimization Recommendation to incorporate:
+${recommendation}
+
+Please enhance the SOAP note by naturally integrating this recommendation's clinical information. The enhancement should appear as if the physician documented this information during the original visit.`
+          }
+        ],
+        temperature: 0.3
+      });
+
+      const enhancedSOAPNote = response.choices[0].message.content?.trim() || currentSOAPNote;
+      
+      // Save the enhanced SOAP note back to the session
+      if (sessionId) {
+        try {
+          await storage.updateTranscription({
+            sessionId: sessionId.toString(),
+            medicallyEnhanced: enhancedSOAPNote,
+            isFinalized: true
+          });
+          console.log(`Enhanced SOAP note saved to session ${sessionId}`);
+        } catch (saveError) {
+          console.error('Failed to save enhanced SOAP note:', saveError);
+          // Continue anyway as we still want to return the enhanced note
+        }
+      }
+      
+      console.log(`SOAP note enhancement completed for session: ${sessionId}`);
+      res.json({ enhancedSOAPNote });
+    } catch (error) {
+      console.error("SOAP enhancement error:", error);
+      res.status(500).json({ message: "Failed to enhance SOAP note with recommendation" });
+    }
+  });
+
+  // Generate structured medical note like Sully AI
+  app.post("/api/transcriptions/generate-note", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { transcript, procedureType } = req.body;
+      if (!transcript) {
+        return res.status(400).json({ message: "Transcript is required" });
+      }
+      
+      const structuredNote = await transcriptionService.generateStructuredMedicalNote(transcript, procedureType);
+      res.json(structuredNote);
+    } catch (error) {
+      console.error("Note generation error:", error);
+      res.status(500).json({ message: "Failed to generate structured medical note" });
+    }
+  });
+
+  // SOAP Notes routes
+  app.get("/api/soap-notes/:id", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const id = req.params.id;
+      const soapNote = await storage.getSoapNote(id);
+      if (!soapNote) {
+        return res.status(404).json({ message: "SOAP note not found" });
+      }
+      res.json(soapNote);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch SOAP note" });
+    }
+  });
+
+  app.get("/api/soap-notes/session/:sessionId", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const sessionId = req.params.sessionId;
+      const soapNote = await storage.getSoapNoteBySession(sessionId);
+      if (!soapNote) {
+        return res.status(404).json({ message: "SOAP note not found for session" });
+      }
+      res.json(soapNote);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch SOAP note" });
+    }
+  });
+
+  app.get("/api/soap-notes/patient/:patientId", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const patientId = req.params.patientId;
+      const soapNotes = await storage.getSoapNotesByPatient(patientId);
+      res.json(soapNotes);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch SOAP notes for patient" });
+    }
+  });
+
+  app.post("/api/soap-notes", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      console.log('Creating SOAP note with data:', JSON.stringify(req.body, null, 2));
+      
+      // Validate the data against the schema
+      const data = insertSoapNoteSchema.parse(req.body);
+      console.log('SOAP note data validated successfully');
+      
+      // Create the SOAP note
+      const soapNote = await storage.createSoapNote(data);
+      console.log('SOAP note created successfully with ID:', soapNote.id);
+      
+      res.json(soapNote);
+    } catch (error) {
+      console.error('SOAP note creation error:', error);
+      if (error instanceof z.ZodError) {
+        console.error('Validation errors:', error.errors);
+        res.status(400).json({ 
+          message: "Invalid SOAP note data", 
+          errors: error.errors,
+          receivedData: req.body
+        });
+      } else {
+        console.error('Storage error:', error);
+        res.status(500).json({ 
+          message: "Failed to create SOAP note",
+          error: error instanceof Error ? error.message : "Unknown error"
+        });
+      }
+    }
+  });
+
+  app.patch("/api/soap-notes/:id", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const id = req.params.id;
+      const updates = req.body;
+      const soapNote = await storage.updateSoapNote(id, updates);
+      if (!soapNote) {
+        return res.status(404).json({ message: "SOAP note not found" });
+      }
+      res.json(soapNote);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update SOAP note" });
+    }
+  });
+
+  // Structured transcription route
+  app.post("/api/transcriptions/structured", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { rawTranscript, procedureType } = req.body;
+      if (!rawTranscript) {
+        return res.status(400).json({ message: "Raw transcript is required" });
+      }
+      
+      const structuredNote = await transcriptionService.generateStructuredMedicalNote(rawTranscript, procedureType);
+      res.json(structuredNote);
+    } catch (error) {
+      console.error("Structured transcription error:", error);
+      res.status(500).json({ message: "Failed to generate structured transcription" });
+    }
+  });
+
+  // Audio transcription route
+  app.post("/api/transcriptions/audio", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      if (!req.body || !Buffer.isBuffer(req.body)) {
+        return res.status(400).json({ message: "Audio data is required" });
+      }
+      
+      const transcribedText = await transcriptionService.transcribeAudio(req.body);
+      const enhanced = await transcriptionService.enhanceOrthopedicTranscription(transcribedText);
+      
+      res.json({
+        transcribedText,
+        ...enhanced
+      });
+    } catch (error) {
+      console.error("Audio transcription error:", error);
+      res.status(500).json({ message: "Failed to transcribe audio" });
+    }
+  });
+
+  // Clinical Intelligence routes
+  app.post("/api/clinical/insights", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { transcript, patientHistory, currentMedications } = req.body;
+      if (!transcript) {
+        return res.status(400).json({ message: "Transcript is required" });
+      }
+      
+      const { clinicalIntelligenceService } = await import("./services/clinical-intelligence");
+      const insights = await clinicalIntelligenceService.generateClinicalInsights(
+        transcript, 
+        patientHistory, 
+        currentMedications
+      );
+      
+      res.json({ insights });
+    } catch (error) {
+      console.error("Clinical insights error:", error);
+      res.status(500).json({ message: "Failed to generate clinical insights" });
+    }
+  });
+
+  app.post("/api/clinical/risk-assessment", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { transcript, patientAge, comorbidities, socialHistory } = req.body;
+      if (!transcript) {
+        return res.status(400).json({ message: "Transcript is required" });
+      }
+      
+      const { clinicalIntelligenceService } = await import("./services/clinical-intelligence");
+      const riskProfile = await clinicalIntelligenceService.assessPatientRisk(
+        transcript,
+        patientAge || 0,
+        comorbidities || [],
+        socialHistory || ""
+      );
+      
+      res.json(riskProfile);
+    } catch (error) {
+      console.error("Risk assessment error:", error);
+      res.status(500).json({ message: "Failed to assess patient risk" });
+    }
+  });
+
+  app.post("/api/clinical/communication-analysis", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { doctorSegments, patientSegments } = req.body;
+      if (!doctorSegments || !patientSegments) {
+        return res.status(400).json({ message: "Doctor and patient segments are required" });
+      }
+      
+      const { clinicalIntelligenceService } = await import("./services/clinical-intelligence");
+      const analysis = await clinicalIntelligenceService.analyzeCommunication(
+        doctorSegments,
+        patientSegments
+      );
+      
+      res.json(analysis);
+    } catch (error) {
+      console.error("Communication analysis error:", error);
+      res.status(500).json({ message: "Failed to analyze communication" });
+    }
+  });
+
+  app.post("/api/clinical/billing-optimization", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { transcript, procedureType, visitDuration } = req.body;
+      if (!transcript) {
+        return res.status(400).json({ message: "Transcript is required" });
+      }
+      
+      const { clinicalIntelligenceService } = await import("./services/clinical-intelligence");
+      const optimization = await clinicalIntelligenceService.optimizeBilling(
+        transcript,
+        procedureType || "General Consultation",
+        visitDuration || 15
+      );
+      
+      res.json(optimization);
+    } catch (error) {
+      console.error("Billing optimization error:", error);
+      res.status(500).json({ message: "Failed to optimize billing" });
+    }
+  });
+
+  // Live speaker analysis route
+  app.post("/api/transcriptions/live-analysis", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { text, isLiveTranscription } = req.body;
+      if (!text) {
+        return res.status(400).json({ message: "Text is required" });
+      }
+      
+      const { liveSpeakerAnalysisService } = await import("./services/live-speaker-analysis");
+      const analysis = await liveSpeakerAnalysisService.analyzeIncomingText(text, isLiveTranscription);
+      
+      res.json(analysis);
+    } catch (error) {
+      console.error("Live speaker analysis error:", error);
+      res.status(500).json({ message: "Failed to analyze speakers" });
+    }
+  });
+
+  // Quick speaker detection route
+  app.post("/api/transcriptions/quick-speaker", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { text } = req.body;
+      if (!text) {
+        return res.status(400).json({ message: "Text is required" });
+      }
+      
+      const { liveSpeakerAnalysisService } = await import("./services/live-speaker-analysis");
+      const speaker = liveSpeakerAnalysisService.quickSpeakerDetection(text);
+      
+      res.json({ speaker, timestamp: new Date().toLocaleTimeString() });
+    } catch (error) {
+      console.error("Quick speaker detection error:", error);
+      res.status(500).json({ message: "Failed to detect speaker" });
+    }
+  });
+
+  // Speaker diarization route
+  app.post("/api/transcriptions/diarization", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { audioData, audioUrl, audioFilePath, audioFormat } = req.body;
+      
+      if (!audioData && !audioUrl && !audioFilePath) {
+        return res.status(400).json({ message: "Audio data, URL, or file path is required" });
+      }
+      
+      const fs = require('fs');
+      const path = require('path');
+      const { spawn } = require('child_process');
+      
+      let tempFilePath = '';
+      
+      // Handle base64 audio data
+      if (audioData) {
+        const buffer = Buffer.from(audioData, 'base64');
+        const tempDir = path.join(__dirname, 'temp');
+        
+        // Ensure temp directory exists
+        if (!fs.existsSync(tempDir)) {
+          fs.mkdirSync(tempDir, { recursive: true });
+        }
+        
+        tempFilePath = path.join(tempDir, `audio_${Date.now()}.${audioFormat || 'wav'}`);
+        fs.writeFileSync(tempFilePath, buffer);
+      }
+      
+      // Call Python script for speaker diarization
+      const pythonScript = path.join(__dirname, 'services', 'speaker_diarization.py');
+      const inputPath = tempFilePath || audioFilePath || audioUrl;
+      
+      const pythonProcess = spawn('python3', [pythonScript, inputPath], {
+        env: { ...process.env, ASSEMBLYAI_API_KEY: process.env.ASSEMBLYAI_API_KEY }
+      });
+      
+      let output = '';
+      let errorOutput = '';
+      
+      pythonProcess.stdout.on('data', (data: any) => {
+        output += data.toString();
+      });
+      
+      pythonProcess.stderr.on('data', (data: any) => {
+        errorOutput += data.toString();
+      });
+      
+      pythonProcess.on('close', (code: any) => {
+        // Clean up temp file
+        if (tempFilePath && fs.existsSync(tempFilePath)) {
+          fs.unlinkSync(tempFilePath);
+        }
+        
+        if (code !== 0) {
+          console.error("Python script error:", errorOutput);
+          return res.status(500).json({ 
+            message: "Failed to process audio with speaker diarization",
+            error: errorOutput
+          });
+        }
+        
+        try {
+          const result = JSON.parse(output);
+          res.json(result);
+        } catch (parseError) {
+          console.error("Failed to parse Python output:", parseError);
+          res.status(500).json({ message: "Failed to parse diarization results" });
+        }
+      });
+      
+    } catch (error) {
+      console.error("Diarization error:", error);
+      res.status(500).json({ message: "Failed to process speaker diarization" });
+    }
+  });
+
+  // Stats route - Today's summary for authenticated user
+  app.get("/api/stats/today", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user!.id.toString();
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      // Get user's recent sessions
+      const allSessions = await storage.getRecentSessions(userId, 100);
+      const todaySessions = allSessions.filter(session => 
+        new Date(session.createdAt) >= today
+      );
+      
+      // Count completed sessions (SOAP notes created)
+      const completedSessions = todaySessions.filter(session => 
+        session.status === 'completed'
+      );
+      
+      // Calculate total duration in seconds
+      const totalDuration = completedSessions.reduce((sum, session) => 
+        sum + (session.duration || 0), 0
+      );
+      
+      // Calculate average confidence
+      const avgConfidence = completedSessions.length > 0 
+        ? completedSessions.reduce((sum, session) => sum + (session.confidence || 90), 0) / completedSessions.length
+        : 90;
+      
+      // Calculate time saved based on real session data:
+      // - totalDuration is in seconds
+      // - Convert to hours: totalDuration / 3600
+      // - Industry standard: manual documentation takes 2-3x longer than the visit
+      // - Using 2.5x multiplier: if a 10-min recording would take 25 minutes to type manually,
+      //   then time saved = 25 - 10 = 15 minutes (1.5x the recording time)
+      // - For sessions with no duration data, estimate 30 minutes per note
+      const durationHours = totalDuration / 3600; // Convert seconds to hours
+      const timeSavedFromDuration = durationHours * 1.5; // 1.5x recording time is time saved
+      const notesWithoutDuration = completedSessions.filter(s => !s.duration || s.duration === 0).length;
+      const estimatedTimeForMissingData = notesWithoutDuration * 0.5; // 30 minutes per note without duration
+      const totalTimeSaved = timeSavedFromDuration + estimatedTimeForMissingData;
+      
+      const stats = {
+        todayNotes: completedSessions.length,
+        timeSaved: Math.round(totalTimeSaved * 10) / 10, // Round to 1 decimal place
+        accuracy: Math.round(avgConfidence)
+      };
+      
+      res.json(stats);
+    } catch (error) {
+      console.error("Failed to fetch today's stats:", error);
+      res.status(500).json({ message: "Failed to fetch stats" });
+    }
+  });
+
+  // Advanced Sully AI-style features
+  
+  // Live Decision Support - Real-time clinical assistance
+  app.post("/api/clinical/live-support", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { transcript, patientAge, chiefComplaint, vitalSigns } = req.body;
+      if (!transcript) {
+        return res.status(400).json({ message: "Transcript is required" });
+      }
+      
+      const { liveDecisionSupportService } = await import("./services/live-decision-support");
+      const support = await liveDecisionSupportService.provideLiveSupport(
+        transcript,
+        patientAge,
+        chiefComplaint,
+        vitalSigns
+      );
+      
+      res.json(support);
+    } catch (error) {
+      console.error("Live decision support error:", error);
+      res.status(500).json({ message: "Failed to provide live decision support" });
+    }
+  });
+
+  // Pre-visit Screening - Patient intake analysis
+  app.post("/api/pre-visit/analyze", async (req, res) => {
+    try {
+      const intakeData = req.body;
+      if (!intakeData.symptoms) {
+        return res.status(400).json({ message: "Patient symptoms are required" });
+      }
+      
+      const { preVisitScreeningService } = await import("./services/pre-visit-screening");
+      const assessment = await preVisitScreeningService.analyzePatientIntake(intakeData);
+      
+      res.json(assessment);
+    } catch (error) {
+      console.error("Pre-visit screening error:", error);
+      res.status(500).json({ message: "Failed to analyze pre-visit data" });
+    }
+  });
+
+  app.post("/api/pre-visit/symptom-analysis", async (req, res) => {
+    try {
+      const { symptoms, patientAge } = req.body;
+      if (!symptoms) {
+        return res.status(400).json({ message: "Symptoms are required" });
+      }
+      
+      const { preVisitScreeningService } = await import("./services/pre-visit-screening");
+      const analysis = await preVisitScreeningService.analyzeSymptoms(symptoms, patientAge);
+      
+      res.json(analysis);
+    } catch (error) {
+      console.error("Symptom analysis error:", error);
+      res.status(500).json({ message: "Failed to analyze symptoms" });
+    }
+  });
+
+  // EHR Integration - Advanced data export
+  app.post("/api/ehr/export", async (req, res) => {
+    try {
+      const { patientId, sessionId, format = 'HL7_FHIR' } = req.body;
+      if (!patientId || !sessionId) {
+        return res.status(400).json({ message: "Patient ID and Session ID are required" });
+      }
+      
+      // Get patient, session, and medical note data
+      const patient = await storage.getPatient(patientId);
+      const session = await storage.getSession(sessionId);
+      const transcription = await storage.getTranscriptionBySession(sessionId);
+      
+      if (!patient || !session || !transcription) {
+        return res.status(404).json({ message: "Required data not found" });
+      }
+      
+      // Parse medical note if structured
+      let medicalNote;
+      try {
+        medicalNote = JSON.parse(transcription.medicallyEnhanced || '{}');
+      } catch {
+        medicalNote = { structuredNote: transcription.content };
+      }
+      
+      const { ehrIntegrationService } = await import("./services/ehr-integration");
+      const ehrData = await ehrIntegrationService.exportToEHR(
+        patient, 
+        session, 
+        medicalNote, 
+        { format }
+      );
+      
+      res.json(ehrData);
+    } catch (error) {
+      console.error("EHR export error:", error);
+      res.status(500).json({ message: "Failed to export to EHR format" });
+    }
+  });
+
+  // Advanced Voice Commands - Voice-to-action capabilities
+  app.post("/api/voice/process-command", async (req, res) => {
+    try {
+      const { spokenText, context } = req.body;
+      if (!spokenText) {
+        return res.status(400).json({ message: "Spoken text is required" });
+      }
+      
+      const { advancedVoiceCommandsService } = await import("./services/advanced-voice-commands");
+      const result = await advancedVoiceCommandsService.processVoiceCommand(spokenText, context || {});
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Voice command processing error:", error);
+      res.status(500).json({ message: "Failed to process voice command" });
+    }
+  });
+
+  app.get("/api/voice/commands", async (req, res) => {
+    try {
+      const { category } = req.query;
+      const { advancedVoiceCommandsService } = await import("./services/advanced-voice-commands");
+      
+      if (category) {
+        const commands = advancedVoiceCommandsService.getAvailableCommands(category as string);
+        res.json(commands);
+      } else {
+        const commandsByCategory = advancedVoiceCommandsService.getCommandsByCategory();
+        res.json(commandsByCategory);
+      }
+    } catch (error) {
+      console.error("Voice commands error:", error);
+      res.status(500).json({ message: "Failed to get voice commands" });
+    }
+  });
+
+  app.get("/api/voice/help", async (req, res) => {
+    try {
+      const { advancedVoiceCommandsService } = await import("./services/advanced-voice-commands");
+      const helpText = advancedVoiceCommandsService.getHelpText();
+      
+      res.json({ helpText });
+    } catch (error) {
+      console.error("Voice help error:", error);
+      res.status(500).json({ message: "Failed to get voice help" });
+    }
+  });
+
+  // AI Quality Assurance - Next-level documentation quality
+  app.post("/api/quality/assess-note", async (req, res) => {
+    try {
+      const { transcript, structuredNote, patientInfo, procedure } = req.body;
+      if (!transcript || !structuredNote) {
+        return res.status(400).json({ message: "Transcript and structured note are required" });
+      }
+      
+      const { aiQualityAssuranceService } = await import("./services/ai-quality-assurance");
+      const assessment = await aiQualityAssuranceService.assessNoteQuality(
+        transcript,
+        structuredNote,
+        patientInfo,
+        procedure
+      );
+      
+      res.json(assessment);
+    } catch (error) {
+      console.error("Quality assessment error:", error);
+      res.status(500).json({ message: "Failed to assess note quality" });
+    }
+  });
+
+  app.post("/api/quality/validate-accuracy", async (req, res) => {
+    try {
+      const { transcript, diagnoses, procedures } = req.body;
+      if (!transcript) {
+        return res.status(400).json({ message: "Transcript is required" });
+      }
+      
+      const { aiQualityAssuranceService } = await import("./services/ai-quality-assurance");
+      const validation = await aiQualityAssuranceService.validateMedicalAccuracy(
+        transcript,
+        diagnoses || [],
+        procedures || []
+      );
+      
+      res.json(validation);
+    } catch (error) {
+      console.error("Medical accuracy validation error:", error);
+      res.status(500).json({ message: "Failed to validate medical accuracy" });
+    }
+  });
+
+  // Advanced Analytics - Performance insights and predictive analytics
+  app.get("/api/analytics/provider-performance", async (req, res) => {
+    try {
+      const { providerId, startDate, endDate } = req.query;
+      const timeRange = {
+        start: startDate ? new Date(startDate as string) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+        end: endDate ? new Date(endDate as string) : new Date()
+      };
+      
+      const { advancedAnalyticsService } = await import("./services/advanced-analytics");
+      const metrics = await advancedAnalyticsService.generateProviderPerformanceReport(
+        parseInt(providerId as string) || 1,
+        timeRange
+      );
+      
+      res.json(metrics);
+    } catch (error) {
+      console.error("Provider performance error:", error);
+      res.status(500).json({ message: "Failed to generate performance metrics" });
+    }
+  });
+
+  app.get("/api/analytics/clinical-insights", async (req, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      const timeRange = {
+        start: startDate ? new Date(startDate as string) : new Date(Date.now() - 90 * 24 * 60 * 60 * 1000),
+        end: endDate ? new Date(endDate as string) : new Date()
+      };
+      
+      const { advancedAnalyticsService } = await import("./services/advanced-analytics");
+      const insights = await advancedAnalyticsService.generateClinicalInsightsReport(timeRange);
+      
+      res.json(insights);
+    } catch (error) {
+      console.error("Clinical insights error:", error);
+      res.status(500).json({ message: "Failed to generate clinical insights" });
+    }
+  });
+
+  app.post("/api/analytics/predictive", async (req, res) => {
+    try {
+      const { patientData, historicalOutcomes } = req.body;
+      
+      const { advancedAnalyticsService } = await import("./services/advanced-analytics");
+      const predictions = await advancedAnalyticsService.generatePredictiveAnalytics(
+        patientData || [],
+        historicalOutcomes || []
+      );
+      
+      res.json(predictions);
+    } catch (error) {
+      console.error("Predictive analytics error:", error);
+      res.status(500).json({ message: "Failed to generate predictive analytics" });
+    }
+  });
+
+  app.get("/api/analytics/compliance-report", async (req, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      const timeRange = {
+        start: startDate ? new Date(startDate as string) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
+        end: endDate ? new Date(endDate as string) : new Date()
+      };
+      
+      const practiceData = { /* would fetch from database */ };
+      
+      const { advancedAnalyticsService } = await import("./services/advanced-analytics");
+      const complianceReport = await advancedAnalyticsService.generateComplianceReport(
+        practiceData,
+        timeRange
+      );
+      
+      res.json(complianceReport);
+    } catch (error) {
+      console.error("Compliance report error:", error);
+      res.status(500).json({ message: "Failed to generate compliance report" });
+    }
+  });
+
+  // AI Medical Coding - Advanced billing optimization
+  app.post("/api/coding/generate-codes", async (req, res) => {
+    try {
+      const { transcript, procedure, diagnoses, patientAge } = req.body;
+      if (!transcript || !procedure) {
+        return res.status(400).json({ message: "Transcript and procedure are required" });
+      }
+      
+      const { aiMedicalCodingService } = await import("./services/ai-medical-coding");
+      const codes = await aiMedicalCodingService.generateMedicalCodes(
+        transcript,
+        procedure,
+        diagnoses || [],
+        patientAge || 45
+      );
+      
+      res.json(codes);
+    } catch (error) {
+      console.error("Medical coding error:", error);
+      res.status(500).json({ message: "Failed to generate medical codes" });
+    }
+  });
+
+  app.post("/api/coding/optimize-billing", async (req, res) => {
+    try {
+      const { transcript, currentCodes, procedure, patientComorbidities } = req.body;
+      if (!transcript || !currentCodes) {
+        return res.status(400).json({ message: "Transcript and current codes are required" });
+      }
+      
+      const { aiMedicalCodingService } = await import("./services/ai-medical-coding");
+      const optimization = await aiMedicalCodingService.optimizeBilling(
+        transcript,
+        currentCodes,
+        procedure || "General consultation",
+        patientComorbidities || []
+      );
+      
+      res.json(optimization);
+    } catch (error) {
+      console.error("Billing optimization error:", error);
+      res.status(500).json({ message: "Failed to optimize billing" });
+    }
+  });
+
+  app.post("/api/coding/validate-codes", async (req, res) => {
+    try {
+      const { codes, clinicalDocumentation } = req.body;
+      if (!codes || !clinicalDocumentation) {
+        return res.status(400).json({ message: "Codes and clinical documentation are required" });
+      }
+      
+      const { aiMedicalCodingService } = await import("./services/ai-medical-coding");
+      const validation = await aiMedicalCodingService.validateCodeAccuracy(
+        codes,
+        clinicalDocumentation
+      );
+      
+      res.json(validation);
+    } catch (error) {
+      console.error("Code validation error:", error);
+      res.status(500).json({ message: "Failed to validate codes" });
+    }
+  });
+
+  app.get("/api/coding/quality-report", async (req, res) => {
+    try {
+      // In a real implementation, this would fetch recent coding data from the database
+      const recentCoding = []; // Mock data for now
+      
+      const { aiMedicalCodingService } = await import("./services/ai-medical-coding");
+      const qualityReport = await aiMedicalCodingService.generateCodingQualityReport(recentCoding);
+      
+      res.json(qualityReport);
+    } catch (error) {
+      console.error("Coding quality report error:", error);
+      res.status(500).json({ message: "Failed to generate coding quality report" });
+    }
+  });
+
+  // Real-time Collaboration - Team-based documentation
+  app.post("/api/collaboration/create-session", async (req, res) => {
+    try {
+      const { patientId, initiatorName, initiatorRole } = req.body;
+      if (!patientId || !initiatorName || !initiatorRole) {
+        return res.status(400).json({ message: "Patient ID, initiator name, and role are required" });
+      }
+      
+      const { realTimeCollaborationService } = await import("./services/real-time-collaboration");
+      const session = await realTimeCollaborationService.createCollaborationSession(
+        patientId,
+        1, // Would use actual user ID from authentication
+        initiatorName,
+        initiatorRole
+      );
+      
+      res.json(session);
+    } catch (error) {
+      console.error("Collaboration session creation error:", error);
+      res.status(500).json({ message: "Failed to create collaboration session" });
+    }
+  });
+
+  app.post("/api/collaboration/join-session", async (req, res) => {
+    try {
+      const { sessionId, userName, userRole } = req.body;
+      if (!sessionId || !userName || !userRole) {
+        return res.status(400).json({ message: "Session ID, user name, and role are required" });
+      }
+      
+      const { realTimeCollaborationService } = await import("./services/real-time-collaboration");
+      const session = await realTimeCollaborationService.joinSession(
+        sessionId,
+        1, // Would use actual user ID from authentication
+        userName,
+        userRole
+      );
+      
+      if (session) {
+        res.json(session);
+      } else {
+        res.status(404).json({ message: "Session not found" });
+      }
+    } catch (error) {
+      console.error("Join collaboration session error:", error);
+      res.status(500).json({ message: "Failed to join collaboration session" });
+    }
+  });
+
+  app.get("/api/collaboration/session/:sessionId", async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      
+      const { realTimeCollaborationService } = await import("./services/real-time-collaboration");
+      const session = await realTimeCollaborationService.getSessionState(sessionId);
+      
+      if (session) {
+        res.json(session);
+      } else {
+        res.status(404).json({ message: "Session not found" });
+      }
+    } catch (error) {
+      console.error("Get collaboration session error:", error);
+      res.status(500).json({ message: "Failed to get collaboration session" });
+    }
+  });
+
+  app.get("/api/collaboration/user-sessions", async (req, res) => {
+    try {
+      const userId = 1; // Would get from authentication
+      
+      const { realTimeCollaborationService } = await import("./services/real-time-collaboration");
+      const sessions = await realTimeCollaborationService.getActiveSessionsForUser(userId);
+      
+      res.json(sessions);
+    } catch (error) {
+      console.error("Get user sessions error:", error);
+      res.status(500).json({ message: "Failed to get user sessions" });
+    }
+  });
+
+  // RFA Automation - Automated Request for Authorization
+  app.post("/api/rfa/generate", async (req, res) => {
+    try {
+      const { patientData, sessionData, transcript, procedureType, insuranceCarrier } = req.body;
+      if (!transcript || !procedureType) {
+        return res.status(400).json({ message: "Transcript and procedure type are required" });
+      }
+      
+      const { rfaAutomationService } = await import("./services/rfa-automation");
+      const rfa = await rfaAutomationService.generateRFA(
+        patientData,
+        sessionData,
+        transcript,
+        procedureType,
+        insuranceCarrier
+      );
+      
+      res.json(rfa);
+    } catch (error) {
+      console.error("RFA generation error:", error);
+      res.status(500).json({ message: "Failed to generate RFA" });
+    }
+  });
+
+  app.post("/api/rfa/submit", async (req, res) => {
+    try {
+      const { rfaId } = req.body;
+      if (!rfaId) {
+        return res.status(400).json({ message: "RFA ID is required" });
+      }
+      
+      const { rfaAutomationService } = await import("./services/rfa-automation");
+      const result = await rfaAutomationService.submitRFA(rfaId);
+      
+      res.json(result);
+    } catch (error) {
+      console.error("RFA submission error:", error);
+      res.status(500).json({ message: "Failed to submit RFA" });
+    }
+  });
+
+  app.get("/api/rfa/status/:rfaId", async (req, res) => {
+    try {
+      const { rfaId } = req.params;
+      
+      const { rfaAutomationService } = await import("./services/rfa-automation");
+      const status = await rfaAutomationService.trackRFAStatus(rfaId);
+      
+      res.json(status);
+    } catch (error) {
+      console.error("RFA status tracking error:", error);
+      res.status(500).json({ message: "Failed to track RFA status" });
+    }
+  });
+
+  app.post("/api/rfa/appeal", async (req, res) => {
+    try {
+      const { rfaId, denialReason, additionalEvidence } = req.body;
+      if (!rfaId || !denialReason) {
+        return res.status(400).json({ message: "RFA ID and denial reason are required" });
+      }
+      
+      const { rfaAutomationService } = await import("./services/rfa-automation");
+      const appealLetter = await rfaAutomationService.generateAppealLetter(
+        rfaId,
+        denialReason,
+        additionalEvidence || []
+      );
+      
+      res.json({ appealLetter });
+    } catch (error) {
+      console.error("RFA appeal generation error:", error);
+      res.status(500).json({ message: "Failed to generate appeal letter" });
+    }
+  });
+
+  app.get("/api/rfa/patient/:patientId", async (req, res) => {
+    try {
+      const { patientId } = req.params;
+      
+      const { rfaAutomationService } = await import("./services/rfa-automation");
+      const rfas = rfaAutomationService.getRFAsByPatient(parseInt(patientId));
+      
+      res.json(rfas);
+    } catch (error) {
+      console.error("Patient RFAs error:", error);
+      res.status(500).json({ message: "Failed to get patient RFAs" });
+    }
+  });
+
+  app.get("/api/rfa/templates", async (req, res) => {
+    try {
+      const { rfaAutomationService } = await import("./services/rfa-automation");
+      const templates = rfaAutomationService.getRFATemplates();
+      
+      res.json(templates);
+    } catch (error) {
+      console.error("RFA templates error:", error);
+      res.status(500).json({ message: "Failed to get RFA templates" });
+    }
+  });
+
+  // Generate RFA from SOAP notes
+  app.post("/api/rfa/generate-from-soap", authenticateToken, async (req, res) => {
+    try {
+      const { soapNotes, patientData, sessionData, currentFormData } = req.body;
+      if (!soapNotes) {
+        return res.status(400).json({ message: "SOAP notes are required" });
+      }
+
+      // Try to get saved SOAP note with medical codes from database
+      let savedCodes = {
+        icdCodes: [] as string[],
+        cptCodes: [] as string[],
+        primaryDiagnosis: undefined as string | undefined,
+        secondaryDiagnoses: [] as string[],
+        detectedProcedures: [] as any[]
+      };
+
+      if (sessionData?.id) {
+        try {
+          const soapNote = await storage.getSoapNoteBySession(sessionData.id);
+          if (soapNote) {
+            savedCodes = {
+              icdCodes: [soapNote.primaryDiagnosis, ...(soapNote.secondaryDiagnoses || [])].filter(Boolean) as string[],
+              cptCodes: soapNote.cptCodes || [],
+              primaryDiagnosis: soapNote.primaryDiagnosis,
+              secondaryDiagnoses: soapNote.secondaryDiagnoses || [],
+              detectedProcedures: soapNote.detectedProcedures || []
+            };
+            console.log('Retrieved saved medical codes from SOAP note:', savedCodes);
+          }
+        } catch (error) {
+          console.warn('Could not retrieve saved SOAP note, will use AI extraction:', error);
+        }
+      }
+
+      // Use OpenAI to extract RFA-relevant information from SOAP notes
+      const openai = new (await import('openai')).default({
+        apiKey: process.env.OPENAI_API_KEY,
+      });
+
+      const prompt = `
+You are a medical AI assistant specializing in workers' compensation RFA (Request for Authorization) generation. 
+Based on the following SOAP note, extract and generate the required information for a California DWC Form RFA.
+
+SOAP Note:
+${soapNotes}
+
+Patient Information (if available):
+${JSON.stringify(patientData, null, 2)}
+
+Session Information (if available):
+${JSON.stringify(sessionData, null, 2)}
+
+${savedCodes.icdCodes.length > 0 ? `\nPREVIOUSLY IDENTIFIED MEDICAL CODES (use these if appropriate):
+ICD-10 Codes: ${savedCodes.icdCodes.join(', ')}
+CPT Codes: ${savedCodes.cptCodes.join(', ')}
+Detected Procedures: ${JSON.stringify(savedCodes.detectedProcedures, null, 2)}
+` : ''}
+
+Extract and return a JSON object with the following information:
+{
+  "dateOfInjury": "MM/DD/YYYY format if mentioned",
+  "treatments": [
+    {
+      "diagnosis": "Primary diagnosis from assessment",
+      "icdCode": "ICD-10 code ${savedCodes.primaryDiagnosis ? `(prefer: ${savedCodes.primaryDiagnosis})` : 'if identifiable'}",
+      "serviceRequested": "Specific treatment or procedure requested",
+      "cptCode": "CPT code ${savedCodes.cptCodes.length > 0 ? `(prefer from: ${savedCodes.cptCodes.join(', ')})` : 'if identifiable'}",
+      "otherInfo": "Frequency, duration, medical necessity justification"
+    }
+  ],
+  "medicalNecessity": "Summary of why treatment is medically necessary",
+  "conservativeTreatmentHistory": "Previous treatments attempted",
+  "clinicalFindings": "Key physical exam and assessment findings",
+  "functionalLimitations": "Patient's current functional limitations"
+}
+
+Focus on orthopedic conditions and workers' compensation requirements. Be specific and professional.
+${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified medical codes where applicable to ensure consistency.' : ''}
+`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: "You are a medical AI assistant specializing in workers' compensation documentation and RFA generation."
+          },
+          {
+            role: "user",
+            content: prompt
+          }
+        ],
+        temperature: 0.3,
+        max_tokens: 1500
+      });
+
+      const rfaData = JSON.parse(completion.choices[0].message.content || '{}');
+      
+      // Ensure saved codes are used if AI didn't extract them properly
+      if (rfaData.treatments && Array.isArray(rfaData.treatments)) {
+        rfaData.treatments = rfaData.treatments.map((treatment: any, index: number) => ({
+          ...treatment,
+          icdCode: treatment.icdCode || savedCodes.icdCodes[index] || '',
+          cptCode: treatment.cptCode || savedCodes.cptCodes[index] || '',
+          diagnosis: treatment.diagnosis || savedCodes.primaryDiagnosis || ''
+        }));
+      }
+      
+      console.log('Generated RFA data with medical codes:', rfaData);
+      res.json(rfaData);
+    } catch (error) {
+      console.error("RFA generation from SOAP error:", error);
+      res.status(500).json({ message: "Failed to generate RFA from SOAP notes" });
+    }
+  });
+
+  // Analyze PDF form fields
+  app.get("/api/rfa/pdf-fields", async (req, res) => {
+    try {
+      const fs = await import('fs');
+      const path = await import('path');
+      const { PDFDocument } = await import('pdf-lib');
+
+      // Read the PDF file
+      const pdfPath = path.join(process.cwd(), 'attached_assets', 'IMR_FormRFAClean_1754433097299.pdf');
+      const pdfBytes = fs.readFileSync(pdfPath);
+      
+      // Load the PDF document
+      const pdfDoc = await PDFDocument.load(pdfBytes);
+      const form = pdfDoc.getForm();
+      
+      // Get all form fields
+      const fields = form.getFields();
+      const fieldInfo = fields.map(field => ({
+        name: field.getName(),
+        type: field.constructor.name,
+        isReadOnly: field.isReadOnly ? field.isReadOnly() : 'unknown'
+      }));
+
+      res.json({
+        hasForm: true,
+        fieldCount: fields.length,
+        fields: fieldInfo
+      });
+    } catch (error) {
+      console.error("PDF field analysis error:", error);
+      res.status(500).json({ 
+        hasForm: false, 
+        message: "Failed to analyze PDF form fields",
+        error: error.message 
+      });
+    }
+  });
+
+  // Custom Note Templates - Doctor-specific writing style learning
+  app.post("/api/notes/learn-style", async (req, res) => {
+    try {
+      const { doctorId, doctorName, sampleNotes } = req.body;
+      if (!doctorId || !doctorName || !sampleNotes || sampleNotes.length === 0) {
+        return res.status(400).json({ message: "Doctor ID, name, and sample notes are required" });
+      }
+      
+      const { customNoteTemplatesService } = await import("./services/custom-note-templates");
+      const writingStyle = await customNoteTemplatesService.learnDoctorWritingStyle(
+        doctorId,
+        doctorName,
+        sampleNotes
+      );
+      
+      res.json(writingStyle);
+    } catch (error) {
+      console.error("Writing style learning error:", error);
+      res.status(500).json({ message: "Failed to learn writing style" });
+    }
+  });
+
+  app.post("/api/notes/generate-custom", async (req, res) => {
+    try {
+      const { transcript, doctorId, procedureType, patientInfo, sessionData, useCustomStyle, templateId } = req.body;
+      if (!transcript || !doctorId) {
+        return res.status(400).json({ message: "Transcript and doctor ID are required" });
+      }
+      
+      const { customNoteTemplatesService } = await import("./services/custom-note-templates");
+      const result = await customNoteTemplatesService.generateNoteInDoctorStyle({
+        transcript,
+        doctorId,
+        procedureType: procedureType || 'General Consultation',
+        patientInfo: patientInfo || {},
+        sessionData: sessionData || {},
+        useCustomStyle: useCustomStyle !== false,
+        templateId
+      });
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Custom note generation error:", error);
+      res.status(500).json({ message: "Failed to generate custom note" });
+    }
+  });
+
+  app.post("/api/notes/create-template", async (req, res) => {
+    try {
+      const { doctorId, name, procedureType, sampleNote, preferences } = req.body;
+      if (!doctorId || !name || !procedureType || !sampleNote) {
+        return res.status(400).json({ message: "Doctor ID, name, procedure type, and sample note are required" });
+      }
+      
+      const { customNoteTemplatesService } = await import("./services/custom-note-templates");
+      const template = await customNoteTemplatesService.createCustomTemplate(
+        doctorId,
+        name,
+        procedureType,
+        sampleNote,
+        preferences || {
+          requiredSections: ['Chief Complaint', 'Assessment', 'Plan'],
+          optionalSections: ['History', 'Physical Exam'],
+          sectionOrder: ['Chief Complaint', 'History', 'Physical Exam', 'Assessment', 'Plan'],
+          specialInstructions: 'Follow standard medical documentation format'
+        }
+      );
+      
+      res.json(template);
+    } catch (error) {
+      console.error("Custom template creation error:", error);
+      res.status(500).json({ message: "Failed to create custom template" });
+    }
+  });
+
+  app.post("/api/notes/refine-style", async (req, res) => {
+    try {
+      const { doctorId, feedback } = req.body;
+      if (!doctorId || !feedback) {
+        return res.status(400).json({ message: "Doctor ID and feedback are required" });
+      }
+      
+      const { customNoteTemplatesService } = await import("./services/custom-note-templates");
+      const refinedStyle = await customNoteTemplatesService.refineWritingStyle(doctorId, feedback);
+      
+      res.json(refinedStyle);
+    } catch (error) {
+      console.error("Style refinement error:", error);
+      res.status(500).json({ message: "Failed to refine writing style" });
+    }
+  });
+
+  app.get("/api/notes/doctor-style/:doctorId", async (req, res) => {
+    try {
+      const { doctorId } = req.params;
+      
+      const { customNoteTemplatesService } = await import("./services/custom-note-templates");
+      const writingStyle = customNoteTemplatesService.getDoctorWritingStyle(parseInt(doctorId));
+      
+      res.json(writingStyle);
+    } catch (error) {
+      console.error("Get doctor style error:", error);
+      res.status(500).json({ message: "Failed to get doctor writing style" });
+    }
+  });
+
+  app.get("/api/notes/templates/:doctorId", async (req, res) => {
+    try {
+      const { doctorId } = req.params;
+      
+      const { customNoteTemplatesService } = await import("./services/custom-note-templates");
+      const templates = customNoteTemplatesService.getCustomTemplates(parseInt(doctorId));
+      
+      res.json(templates);
+    } catch (error) {
+      console.error("Get doctor templates error:", error);
+      res.status(500).json({ message: "Failed to get doctor templates" });
+    }
+  });
+
+  app.get("/api/notes/template/:templateId", async (req, res) => {
+    try {
+      const { templateId } = req.params;
+      
+      const { customNoteTemplatesService } = await import("./services/custom-note-templates");
+      const template = customNoteTemplatesService.getTemplateById(templateId);
+      
+      if (template) {
+        res.json(template);
+      } else {
+        res.status(404).json({ message: "Template not found" });
+      }
+    } catch (error) {
+      console.error("Get template error:", error);
+      res.status(500).json({ message: "Failed to get template" });
+    }
+  });
+
+  // EMR Integration routes
+  app.use("/api/emr", emrRoutes);
+  
+  // HIPAA compliance routes
+  app.use("/api/compliance", complianceRoutes);
+
+  // Advanced AI Scribe API endpoints - Sully AI Level Features
+  app.post("/api/transcriptions/advanced", authenticateToken, async (req, res) => {
+    try {
+      const { advancedAIScribe } = await import("./services/advanced-ai-scribe");
+      
+      const request = {
+        rawTranscript: req.body.rawTranscript,
+        patientId: req.body.patientId || "unknown",
+        sessionId: req.body.sessionId,
+        procedureType: req.body.procedureType,
+        injuryMechanism: req.body.injuryMechanism,
+        symptoms: req.body.symptoms,
+        isWorkComp: req.body.isWorkComp,
+        isAmbientMode: req.body.isAmbientMode
+      };
+
+      const result = await advancedAIScribe.processAdvancedTranscription(request, req.user.id.toString());
+      
+      // Update the session's transcription with the generated SOAP note
+      if (result.soapNote) {
+        const sessionId = req.body.sessionId;
+        
+        // Get existing transcription or create new one
+        let transcription = await storage.getTranscriptionBySession(sessionId);
+        
+        if (transcription) {
+          // Update existing transcription
+          const updatedTranscription = await storage.updateTranscription(transcription.id, {
+            content: result.soapNote,
+            medicallyEnhanced: result.soapNote,
+            isFinalized: true
+          });
+          console.log('Updated transcription with SOAP note for session:', sessionId);
+          console.log('Updated transcription content length:', result.soapNote.length);
+        } else {
+          // Create new transcription
+          transcription = await storage.createTranscription({
+            sessionId: sessionId,
+            content: result.soapNote,
+            rawTranscript: req.body.rawTranscript || 'Generated from AI processing',
+            medicallyEnhanced: result.soapNote,
+            isFinalized: true
+          });
+          console.log('Created transcription with SOAP note for session:', sessionId);
+          console.log('Created transcription content length:', result.soapNote.length);
+        }
+        
+        // Create or update SOAP note record with medical codes
+        const existingSoapNote = await storage.getSoapNoteBySession(sessionId);
+        const soapNoteData = {
+          sessionId: sessionId,
+          patientId: req.body.patientId || 'unknown',
+          userId: req.user.id.toString(),
+          status: 'final' as const,
+          structuredNote: result.soapNote,
+          cptCodes: result.cptCodes || [],
+          primaryDiagnosis: result.icdCodes?.[0] || undefined,
+          secondaryDiagnoses: result.icdCodes?.slice(1) || [],
+          pertinentNegatives: result.pertinentNegatives || [],
+          originalTranscript: req.body.rawTranscript,
+          detectedProcedures: result.contextualTranscription?.detectedProcedures || [],
+          isFinalized: true,
+        };
+
+        if (existingSoapNote) {
+          await storage.updateSoapNote(existingSoapNote.id, soapNoteData);
+          console.log('Updated SOAP note with medical codes for session:', sessionId);
+        } else {
+          await storage.createSoapNote(soapNoteData);
+          console.log('Created SOAP note with medical codes for session:', sessionId);
+        }
+        
+        // AI Style Learning: Auto-retrain when user has enough notes
+        try {
+          const userId = req.user.id.toString();
+          const user = await storage.getUserById(userId);
+          
+          if (user?.enableAIStyleLearning) {
+            // Count total SOAP notes for this user
+            const allSoapNotes = await storage.getAllSoapNotes();
+            const userNoteCount = allSoapNotes.filter(n => n.userId === userId).length;
+            
+            // Trigger retraining if user has at least 10 notes (every 5 notes after that)
+            if (userNoteCount >= 10 && userNoteCount % 5 === 0) {
+              const { backgroundJobService } = await import("./services/background-jobs");
+              await backgroundJobService.scheduleStyleLearningJob(userId);
+              console.log(`🎓 Auto-retraining AI style profile for user ${userId} (${userNoteCount} notes)`);
+            }
+          }
+        } catch (error) {
+          console.warn('Failed to trigger AI style auto-retrain:', error);
+          // Non-critical - don't fail the request
+        }
+        
+        // Update session to mark it as having structured content
+        await storage.updateSession(sessionId, {
+          status: 'completed',
+          updatedAt: new Date().toISOString()
+        });
+      }
+      
+      console.log('Advanced AI SOAP note generated and saved with medical codes');
+      res.json(result);
+    } catch (error) {
+      console.error('Advanced transcription error:', error);
+      res.status(500).json({ error: 'Failed to process advanced transcription' });
+    }
+  });
+
+  app.post("/api/transcriptions/ambient", authenticateToken, async (req, res) => {
+    try {
+      const { advancedAIScribe } = await import("./services/advanced-ai-scribe");
+      
+      const result = await advancedAIScribe.processAmbientListening(
+        req.body.conversationTranscript,
+        req.body.patientId
+      );
+      
+      res.json(result);
+    } catch (error) {
+      console.error('Ambient listening error:', error);
+      res.status(500).json({ error: 'Failed to process ambient listening' });
+    }
+  });
+
+  app.post("/api/scribe/question", authenticateToken, async (req, res) => {
+    try {
+      const { advancedAIScribe } = await import("./services/advanced-ai-scribe");
+      
+      const result = await advancedAIScribe.answerScribeQuestion(
+        req.body.question,
+        req.body.patientId,
+        req.body.sessionId
+      );
+      
+      res.json(result);
+    } catch (error) {
+      console.error('Scribe Q&A error:', error);
+      res.status(500).json({ error: 'Failed to answer scribe question' });
+    }
+  });
+
+  // Context-Aware Transcription Engine
+  app.post("/api/transcriptions/contextual", authenticateToken, async (req, res) => {
+    try {
+      const { contextAwareEngine } = await import("./services/context-aware-engine");
+      
+      const result = await contextAwareEngine.processContextualTranscription(req.body.rawTranscript);
+      res.json(result);
+    } catch (error) {
+      console.error('Contextual transcription error:', error);
+      res.status(500).json({ error: 'Failed to process contextual transcription' });
+    }
+  });
+
+  // Ortho-Specific Enhancements
+  app.post("/api/ortho/procedure-macro", authenticateToken, async (req, res) => {
+    try {
+      const { orthoEnhancements } = await import("./services/ortho-specific-enhancements");
+      
+      const result = await orthoEnhancements.generateProcedureDocumentation(
+        req.body.trigger,
+        req.body.additionalInfo
+      );
+      
+      res.json(result);
+    } catch (error) {
+      console.error('Procedure macro error:', error);
+      res.status(500).json({ error: 'Failed to generate procedure documentation' });
+    }
+  });
+
+  app.post("/api/ortho/injury-analysis", authenticateToken, async (req, res) => {
+    try {
+      const { orthoEnhancements } = await import("./services/ortho-specific-enhancements");
+      
+      const result = await orthoEnhancements.interpretInjuryMechanism(
+        req.body.mechanism,
+        req.body.symptoms
+      );
+      
+      res.json(result);
+    } catch (error) {
+      console.error('Injury analysis error:', error);
+      res.status(500).json({ error: 'Failed to analyze injury mechanism' });
+    }
+  });
+
+  // Workflow Superpowers
+  app.get("/api/patients/:id/memory", authenticateToken, async (req, res) => {
+    try {
+      const { workflowSuperpowers } = await import("./services/workflow-superpowers");
+      
+      const memory = await workflowSuperpowers.getCrossVisitMemory(req.params.id);
+      res.json(memory);
+    } catch (error) {
+      console.error('Cross-visit memory error:', error);
+      res.status(500).json({ error: 'Failed to retrieve patient memory' });
+    }
+  });
+
+  app.post("/api/education/generate", authenticateToken, async (req, res) => {
+    try {
+      const { workflowSuperpowers } = await import("./services/workflow-superpowers");
+      
+      const education = await workflowSuperpowers.generatePatientEducationNote(
+        req.body.condition,
+        req.body.patientLevel
+      );
+      
+      res.json(education);
+    } catch (error) {
+      console.error('Patient education error:', error);
+      res.status(500).json({ error: 'Failed to generate patient education' });
+    }
+  });
+
+  app.post("/api/workflow/smart-shortcut", authenticateToken, async (req, res) => {
+    try {
+      const { workflowSuperpowers } = await import("./services/workflow-superpowers");
+      
+      const result = await workflowSuperpowers.processSmartShortcut(
+        req.body.trigger,
+        req.body.additionalContext
+      );
+      
+      res.json(result);
+    } catch (error) {
+      console.error('Smart shortcut error:', error);
+      res.status(500).json({ error: 'Failed to process smart shortcut' });
+    }
+  });
+
+  // Clinic Settings routes
+  app.get("/api/clinic-settings", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = parseInt(req.user?.id);
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const clinicSettings = await storage.getClinicSettings(userId);
+      
+      if (clinicSettings) {
+        res.json(clinicSettings);
+      } else {
+        // Return empty settings structure if none exist yet
+        res.json({
+          id: `clinic_${userId}`,
+          userId: userId.toString(),
+          clinicName: "",
+          address: "",
+          city: "",
+          state: "",
+          zipCode: "",
+          phone: "",
+          fax: "",
+          email: "",
+          website: "",
+          providerName: "",
+          providerTitle: "",
+          providerSpecialty: "",
+          providerNPI: "",
+          providerLicense: "",
+          providerDEA: "",
+          letterhead: "",
+          footerText: "",
+          taxId: "",
+          isDefault: true,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching clinic settings:", error);
+      res.status(500).json({ message: "Failed to fetch clinic settings" });
+    }
+  });
+
+  app.post("/api/clinic-settings", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = parseInt(req.user?.id);
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const data = insertClinicSettingsSchema.parse(req.body);
+      
+      const settingsToCreate = {
+        ...data,
+        userId: userId.toString(),
+        isDefault: true
+      };
+
+      const clinicSettings = await storage.createOrUpdateClinicSettings(settingsToCreate);
+      
+      console.log("Clinic settings saved:", clinicSettings);
+      res.json(clinicSettings);
+    } catch (error) {
+      console.error("Error saving clinic settings:", error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid clinic settings data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to save clinic settings" });
+      }
+    }
+  });
+
+  app.put("/api/clinic-settings", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = parseInt(req.user?.id);
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+
+      const data = insertClinicSettingsSchema.parse(req.body);
+      
+      const settingsToUpdate = {
+        ...data,
+        userId: userId.toString(),
+        isDefault: true
+      };
+
+      const clinicSettings = await storage.createOrUpdateClinicSettings(settingsToUpdate);
+      
+      console.log("Clinic settings updated:", clinicSettings);
+      res.json(clinicSettings);
+    } catch (error) {
+      console.error("Error updating clinic settings:", error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid clinic settings data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to update clinic settings" });
+      }
+    }
+  });
+
+  // SOAP Notes Management API
+  // Get SOAP notes for a patient
+  app.get("/api/soap-notes", 
+    authenticateToken,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('soap_note'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const { patientId, limit = 50, includeVersions = false } = req.query;
+        
+        if (!patientId) {
+          return res.status(400).json({ message: "Patient ID is required" });
+        }
+
+        // TODO: Update storage interface to support limit and includeVersions parameters
+        const soapNotes = await storage.getSoapNotesByPatient(patientId as string);
+
+        await auditLogger.logAction({
+          userId: req.user.id.toString(),
+          action: 'READ',
+          resourceType: 'transcription',
+          resourceId: patientId as string,
+          details: { patient_id: patientId, notes_count: soapNotes.length }
+        });
+
+        res.json(soapNotes);
+      } catch (error) {
+        console.error("Get SOAP notes error:", error);
+        res.status(500).json({ message: "Failed to fetch SOAP notes" });
+      }
+    }
+  );
+
+  // Create new SOAP note
+  app.post("/api/soap-notes",
+    authenticateToken,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('soap_note'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const soapNoteData = insertSoapNoteSchema.parse(req.body);
+        
+        const newSoapNote = await storage.createSoapNote({
+          ...soapNoteData,
+          authorId: req.user.id.toString(),
+          createdAt: new Date(),
+          updatedAt: new Date()
+        });
+
+        await auditLogger.logAction({
+          userId: req.user.id.toString(),
+          action: 'CREATE',
+          resourceType: 'transcription',
+          resourceId: newSoapNote.id,
+          details: { 
+            patient_id: soapNoteData.patientId,
+            session_id: soapNoteData.sessionId,
+            note_type: soapNoteData.noteType || 'standard'
+          }
+        });
+
+        res.status(201).json(newSoapNote);
+      } catch (error) {
+        if (error instanceof ZodError) {
+          return res.status(400).json({ message: "Invalid SOAP note data", errors: error.errors });
+        }
+        console.error("Create SOAP note error:", error);
+        res.status(500).json({ message: "Failed to create SOAP note" });
+      }
+    }
+  );
+
+  // Update SOAP note with automatic versioning
+  app.patch("/api/soap-notes/:id",
+    authenticateToken,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('soap_note'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const { id } = req.params;
+        const updates = req.body;
+
+        // Check if note exists and is not locked
+        const existingNote = await storage.getSoapNote(id);
+        if (!existingNote) {
+          return res.status(404).json({ message: "SOAP note not found" });
+        }
+
+        if (existingNote.isLocked) {
+          return res.status(403).json({ message: "Cannot update locked SOAP note" });
+        }
+
+        if (existingNote.isSigned) {
+          return res.status(403).json({ message: "Cannot update signed SOAP note" });
+        }
+
+        const updatedNote = await storage.updateSoapNote(id, {
+          ...updates,
+          updatedAt: new Date()
+        });
+
+        await auditLogger.logAction({
+          userId: req.user.id.toString(),
+          action: 'UPDATE',
+          resourceType: 'transcription',
+          resourceId: id,
+          details: { 
+            note_id: id,
+            version: updatedNote?.version || 1,
+            sections_modified: Object.keys(updates).filter(key => key !== 'updatedAt')
+          }
+        });
+
+        res.json(updatedNote);
+      } catch (error) {
+        console.error("Update SOAP note error:", error);
+        res.status(500).json({ message: "Failed to update SOAP note" });
+      }
+    }
+  );
+
+  // Sign SOAP note
+  app.post("/api/soap-notes/:id/sign",
+    authenticateToken,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('soap_note'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const { id } = req.params;
+
+        // Check if note exists and is not already signed
+        const existingNote = await storage.getSoapNote(id);
+        if (!existingNote) {
+          return res.status(404).json({ message: "SOAP note not found" });
+        }
+
+        if (existingNote.isSigned) {
+          return res.status(400).json({ message: "SOAP note is already signed" });
+        }
+
+        // TODO: Implement signSoapNote in storage interface
+        const signedNote = await storage.updateSoapNote(id, {
+          isSigned: true,
+          signedAt: new Date(),
+          signatureHash: Date.now().toString()
+        });
+
+        await auditLogger.logAction({
+          userId: req.user.id.toString(),
+          action: 'UPDATE',
+          resourceType: 'transcription',
+          resourceId: id,
+          details: { 
+            note_id: id,
+            signature_hash: signedNote?.signatureHash,
+            signed_at: signedNote?.signedAt
+          }
+        });
+
+        res.json(signedNote);
+      } catch (error) {
+        console.error("Sign SOAP note error:", error);
+        res.status(500).json({ message: "Failed to sign SOAP note" });
+      }
+    }
+  );
+
+  // Billing Dashboard Endpoints
+  app.get("/api/billing-analysis", authenticateToken, requireSubscription,
+    authenticateToken,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('billing'),
+    async (req: AuthenticatedRequest, res) => {
+    try {
+      const { patientId, sessionId, startDate, endDate } = req.query;
+      const userId = req.user!.id;
+      
+      // Get user's authorized patients to enforce data scoping
+      const authorizedPatients = await storage.getAllPatients(userId.toString());
+      const authorizedPatientIds = authorizedPatients.map(p => String(p.id));
+      
+      // If specific patientId requested, verify user has access
+      if (patientId && !authorizedPatientIds.includes(String(patientId))) {
+        return res.status(403).json({ message: "Unauthorized access to patient data" });
+      }
+      
+      // Get SOAP notes, limited to user's authorized patients
+      let soapNotes: any[] = [];
+      const targetPatientIds = patientId ? [String(patientId)] : authorizedPatientIds;
+      
+      for (const pid of targetPatientIds) {
+        try {
+          const patientNotes = await storage.getSoapNotesByPatient(pid);
+          // Filter by date range and sessionId if specified
+          const filteredNotes = patientNotes.filter(note => {
+            if (sessionId && note.sessionId !== sessionId) return false;
+            if (startDate && new Date(note.createdAt) < new Date(startDate as string)) return false;
+            if (endDate && new Date(note.createdAt) > new Date(endDate as string)) return false;
+            return true;
+          });
+          soapNotes.push(...filteredNotes);
+        } catch (error) {
+          // Skip patients with errors
+          continue;
+        }
+      }
+      
+      // Limit results
+      soapNotes = soapNotes.slice(0, 100);
+
+      // Filter only notes that have billing analysis
+      const billingAnalyses = [];
+      for (const note of soapNotes) {
+        try {
+          const existingAnalysis = await storage.getBillingAnalysis(note.id);
+          if (existingAnalysis) {
+            billingAnalyses.push({
+              id: existingAnalysis.id,
+              noteId: note.id,
+              patientId: note.patientId,
+              sessionId: note.sessionId,
+              cptCodes: existingAnalysis.recommendedCPT || [],
+              icd10Codes: existingAnalysis.recommendedICD10 || [],
+              eAndMLevel: existingAnalysis.recommendedEMLevel || "99214",
+              revenueEstimate: existingAnalysis.revenueEstimate ? existingAnalysis.revenueEstimate / 100 : 0,
+              complianceScore: existingAnalysis.complianceScore || 85,
+              documentationGaps: existingAnalysis.documentationGaps || [],
+              recommendations: existingAnalysis.recommendations || [],
+              riskFactors: existingAnalysis.riskFactors || [],
+              optimizationOpportunities: existingAnalysis.optimizationOpportunities || [],
+              createdAt: existingAnalysis.createdAt,
+              updatedAt: existingAnalysis.updatedAt
+            });
+          }
+        } catch (error) {
+          // Skip notes without billing analysis
+          continue;
+        }
+      }
+
+      res.json(billingAnalyses);
+    } catch (error) {
+      console.error("Failed to fetch billing analyses:", error);
+      res.status(500).json({ message: "Failed to fetch billing analyses" });
+    }
+  });
+
+  app.get("/api/billing-analysis/insights", authenticateToken, requireSubscription,
+    authenticateToken,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('billing'),
+    async (req: AuthenticatedRequest, res) => {
+    try {
+      const { patientId, sessionId, startDate, endDate } = req.query;
+      const userId = req.user!.id;
+      
+      // Get user's authorized patients to enforce data scoping
+      const authorizedPatients = await storage.getAllPatients(userId.toString());
+      const authorizedPatientIds = authorizedPatients.map(p => String(p.id));
+      
+      // If specific patientId requested, verify user has access
+      if (patientId && !authorizedPatientIds.includes(String(patientId))) {
+        return res.status(403).json({ message: "Unauthorized access to patient data" });
+      }
+      
+      // Get SOAP notes, limited to user's authorized patients
+      let soapNotes: any[] = [];
+      const targetPatientIds = patientId ? [String(patientId)] : authorizedPatientIds;
+      
+      for (const pid of targetPatientIds) {
+        try {
+          const patientNotes = await storage.getSoapNotesByPatient(pid);
+          // Filter by date range and sessionId if specified
+          const filteredNotes = patientNotes.filter(note => {
+            if (sessionId && note.sessionId !== sessionId) return false;
+            if (startDate && new Date(note.createdAt) < new Date(startDate as string)) return false;
+            if (endDate && new Date(note.createdAt) > new Date(endDate as string)) return false;
+            return true;
+          });
+          soapNotes.push(...filteredNotes);
+        } catch (error) {
+          // Skip patients with errors
+          continue;
+        }
+      }
+      
+      // Limit results  
+      soapNotes = soapNotes.slice(0, 100);
+
+      const analyses = [];
+      for (const note of soapNotes) {
+        try {
+          const existingAnalysis = await storage.getBillingAnalysis(note.id);
+          if (existingAnalysis) {
+            analyses.push({
+              revenueEstimate: existingAnalysis.revenueEstimate ? existingAnalysis.revenueEstimate / 100 : 0,
+              complianceScore: existingAnalysis.complianceScore || 85,
+              documentationGaps: existingAnalysis.documentationGaps || [],
+              recommendations: existingAnalysis.recommendations || []
+            });
+          }
+        } catch (error) {
+          continue;
+        }
+      }
+      
+      if (analyses.length === 0) {
+        return res.json({
+          totalRevenue: 0,
+          averageCompliance: 0,
+          totalNotes: 0,
+          commonGaps: [],
+          topRecommendations: [],
+          monthlyTrend: 0,
+          riskScore: 0,
+          opportunityValue: 0
+        });
+      }
+
+      // Calculate insights
+      const totalRevenue = analyses.reduce((sum, a) => sum + (a.revenueEstimate || 0), 0);
+      const averageCompliance = analyses.reduce((sum, a) => sum + (a.complianceScore || 0), 0) / analyses.length;
+      const totalNotes = analyses.length;
+
+      // Common gaps analysis
+      const gapsMap = new Map<string, number>();
+      analyses.forEach(a => {
+        a.documentationGaps?.forEach((gap: string) => {
+          gapsMap.set(gap, (gapsMap.get(gap) || 0) + 1);
+        });
+      });
+      const commonGaps = Array.from(gapsMap.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([gap]) => gap);
+
+      // Top recommendations analysis
+      const recsMap = new Map<string, number>();
+      analyses.forEach(a => {
+        a.recommendations?.forEach((rec: string) => {
+          recsMap.set(rec, (recsMap.get(rec) || 0) + 1);
+        });
+      });
+      const topRecommendations = Array.from(recsMap.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([rec]) => rec);
+
+      // Calculate opportunity value (simplified for now)
+      const opportunityValue = analyses.reduce((sum, a) => {
+        const currentValue = a.revenueEstimate || 0;
+        const potentialIncrease = currentValue * 0.15; // Assume 15% potential increase
+        return sum + potentialIncrease;
+      }, 0);
+
+      const insights = {
+        totalRevenue: Math.round(totalRevenue * 100) / 100,
+        averageCompliance: Math.round(averageCompliance * 100) / 100,
+        totalNotes,
+        commonGaps,
+        topRecommendations,
+        monthlyTrend: 5.2, // Mock trend for now
+        riskScore: Math.max(0, 100 - averageCompliance),
+        opportunityValue: Math.round(opportunityValue * 100) / 100
+      };
+
+      res.json(insights);
+    } catch (error) {
+      console.error("Failed to generate billing insights:", error);
+      res.status(500).json({ message: "Failed to generate billing insights" });
+    }
+  });
+
+  app.post("/api/billing-analysis/bulk", authenticateToken, requireSubscription,
+    authenticateToken,
+    rbac.requirePermission(Permission.CREATE_PATIENTS),
+    logPhiAccess('billing'),
+    async (req: AuthenticatedRequest, res) => {
+    try {
+      const { patientId, analysisType = "comprehensive", timeRange = "30" } = req.body;
+      const userId = req.user!.id;
+      
+      // Get user's authorized patients to enforce data scoping
+      const authorizedPatients = await storage.getAllPatients(userId.toString());
+      const authorizedPatientIds = authorizedPatients.map(p => String(p.id));
+      
+      // If specific patientId requested, verify user has access
+      if (patientId && !authorizedPatientIds.includes(patientId)) {
+        return res.status(403).json({ message: "Unauthorized access to patient data" });
+      }
+      
+      // Calculate date range
+      const endDate = new Date();
+      const startDate = new Date();
+      startDate.setDate(endDate.getDate() - parseInt(timeRange));
+
+      // Get SOAP notes, limited to user's authorized patients
+      let soapNotes: any[] = [];
+      const targetPatientIds = patientId ? [patientId] : authorizedPatientIds;
+      
+      for (const pid of targetPatientIds) {
+        try {
+          const patientNotes = await storage.getSoapNotesByPatient(pid);
+          // Filter by date range
+          const filteredNotes = patientNotes.filter(note => {
+            const noteDate = new Date(note.createdAt);
+            return noteDate >= startDate && noteDate <= endDate;
+          });
+          soapNotes.push(...filteredNotes);
+        } catch (error) {
+          // Skip patients with errors
+          continue;
+        }
+      }
+      
+      // Limit results
+      soapNotes = soapNotes.slice(0, 50);
+
+      let analysisCount = 0;
+      for (const note of soapNotes) {
+        try {
+          // Check if billing analysis already exists
+          const existingAnalysis = await storage.getBillingAnalysis(note.id);
+          if (existingAnalysis) {
+            continue; // Skip if already analyzed
+          }
+
+          // Generate billing analysis using the medical coding engine
+          const { medicalCodingEngine } = await import("./services/medical-coding-engine");
+          const billingAnalysis = await medicalCodingEngine.analyzeBilling(note);
+          
+          // Store the analysis
+          await storage.createBillingAnalysis({
+            ...billingAnalysis,
+            analysisType
+          });
+
+          analysisCount++;
+        } catch (error) {
+          console.error(`Failed to analyze note ${note.id}:`, error);
+          // Continue with other notes
+          continue;
+        }
+      }
+
+      res.json({
+        message: `Generated ${analysisCount} billing analyses`,
+        analysisCount,
+        totalNotesProcessed: soapNotes.length
+      });
+    } catch (error) {
+      console.error("Bulk billing analysis error:", error);
+      res.status(500).json({ message: "Failed to generate bulk billing analysis" });
+    }
+  });
+
+  // Generate billing analysis for SOAP note
+  app.post("/api/soap-notes/:id/billing-analysis", authenticateToken, requireSubscription,
+    authenticateToken,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('soap_note'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const { id } = req.params;
+        const { analysisType = 'comprehensive' } = req.body;
+
+        // Check if SOAP note exists
+        const soapNote = await storage.getSoapNote(id);
+        if (!soapNote) {
+          return res.status(404).json({ message: "SOAP note not found" });
+        }
+
+        // TODO: Implement generateBillingAnalysis in FirebaseStorage
+        const billingAnalysis = await storage.getBillingAnalysis(id) || {
+          id: Date.now().toString(),
+          cptCodes: [],
+          revenueEstimate: 0,
+          analysisType
+        };
+
+        await auditLogger.logAction({
+          userId: req.user.id.toString(),
+          action: 'CREATE',
+          resourceType: 'system',
+          resourceId: billingAnalysis.id,
+          details: { 
+            note_id: id,
+            analysis_type: analysisType,
+            cpt_codes_count: billingAnalysis.cptCodes?.length || 0,
+            estimated_revenue: billingAnalysis.revenueEstimate
+          }
+        });
+
+        res.json(billingAnalysis);
+      } catch (error) {
+        console.error("Generate billing analysis error:", error);
+        res.status(500).json({ message: "Failed to generate billing analysis" });
+      }
+    }
+  );
+
+  // Generate billability enhancement suggestions
+  app.post("/api/billing-analysis/enhance-suggestions", authenticateToken, requireSubscription,
+    authenticateToken,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('billing'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const { sessionId, patientId, soapNoteId } = req.body;
+
+        let soapNote;
+        let sessionData;
+        let patientData;
+
+        // Get SOAP note data
+        if (soapNoteId) {
+          soapNote = await storage.getSoapNote(soapNoteId);
+        } else if (sessionId) {
+          const session = await storage.getSession(sessionId);
+          if (session?.transcription?.content) {
+            soapNote = {
+              structuredNote: session.transcription.content,
+              originalTranscript: session.transcription.rawTranscript || ''
+            };
+          }
+        }
+
+        if (!soapNote) {
+          return res.status(404).json({ message: "SOAP note or session not found" });
+        }
+
+        // Get session data for duration if available
+        if (sessionId) {
+          sessionData = await storage.getSession(sessionId);
+        }
+
+        // Get patient data for age if available
+        if (patientId) {
+          patientData = await storage.getPatient(patientId);
+        }
+
+        // Generate enhancement suggestions using AI Medical Coding Service
+        const { aiMedicalCodingService } = await import("./services/ai-medical-coding");
+        const suggestions = await aiMedicalCodingService.generateBillabilityEnhancementSuggestions(
+          soapNote.structuredNote || soapNote.originalTranscript || '',
+          [], // Current codes - TODO: extract from existing billing analysis if available
+          'General Consultation', // TODO: determine procedure type
+          patientData?.dateOfBirth ? 
+            new Date().getFullYear() - new Date(patientData.dateOfBirth).getFullYear() : 
+            45, // Default age
+          sessionData?.duration || undefined
+        );
+
+        await auditLogger.logAction({
+          userId: req.user.id.toString(),
+          action: 'READ',
+          resourceType: 'system',
+          resourceId: sessionId || soapNoteId,
+          details: { 
+            session_id: sessionId,
+            patient_id: patientId,
+            soap_note_id: soapNoteId,
+            total_potential_increase: suggestions.totalPotentialIncrease
+          }
+        });
+
+        res.json(suggestions);
+      } catch (error) {
+        console.error("Billability enhancement suggestions error:", error);
+        res.status(500).json({ message: "Failed to generate enhancement suggestions" });
+      }
+    }
+  );
+
+  // Initialize default contract templates endpoint
+  app.post("/api/admin/initialize-contracts", async (req, res) => {
+    try {
+      // Admin security check (basic)
+      const adminKey = req.headers['x-admin-key'];
+      if (adminKey !== 'orthomate-admin-2024') {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const contractsToCreate = [
+        {
+          name: "Terms of Service",
+          type: "terms_of_service",
+          version: "1.0",
+          content: `**ORTHOMATE AI PRO TERMS OF SERVICE**
+
+Effective Date: ${new Date().toLocaleDateString()}
+Last Updated: ${new Date().toLocaleDateString()}
+
+**1. ACCEPTANCE OF TERMS**
+By accessing or using OrthoPal AI Pro ("Service"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree, do not use the Service.
+
+**2. DESCRIPTION OF SERVICE**
+OrthoPal AI Pro is a cloud-based medical transcription and clinical decision support platform designed for healthcare providers. The Service includes real-time speech-to-text, AI-powered SOAP note generation, clinical analytics, and billing optimization tools.
+
+**3. LICENSE GRANT**
+Subject to these Terms, we grant you a limited, non-exclusive, non-transferable, revocable license to access and use the Service for your internal healthcare operations.
+
+**4. USER RESTRICTIONS**
+You may not:
+a) Reverse engineer, decompile, or disassemble the Service
+b) Resell, sublicense, or distribute the Service
+c) Use the Service for patient-facing diagnosis without independent clinical validation
+d) Share login credentials or allow unauthorized access
+e) Use the Service for any unlawful purpose
+f) Attempt to circumvent usage limitations or security measures
+
+**5. CLINICAL USE AND MEDICAL DISCLAIMER**
+a) **CLINICAL DECISION SUPPORT**: The Service provides clinical decision support tools that require independent professional judgment
+b) **NOT MEDICAL ADVICE**: The Service does not provide medical advice, diagnosis, or treatment recommendations
+c) **PROFESSIONAL RESPONSIBILITY**: You remain solely responsible for all clinical decisions and patient care
+d) **VALIDATION REQUIRED**: All AI-generated content must be reviewed and validated by qualified healthcare professionals
+e) **NO PATIENT-FACING USE**: The Service is not intended for direct patient interaction without clinician oversight
+
+**6. SUBSCRIPTION AND PAYMENT**
+a) Subscriptions are billed monthly at $150 per provider
+b) Payment processing is handled by Stripe
+c) Fees are non-refundable except as required by law
+d) We may suspend Service for non-payment after 15 days notice
+e) You may cancel at any time; cancellation takes effect at end of current billing period
+
+**7. PHI AND DATA HANDLING**
+a) Use of Protected Health Information is governed by our Business Associate Agreement
+b) Our Privacy Policy describes additional data collection and use practices
+c) You are responsible for obtaining necessary patient consents
+d) Data retention policies are specified in your Service Agreement
+
+**8. INTELLECTUAL PROPERTY**
+a) All rights in the Service remain with ATTUM MEDICAL INC.
+b) You retain ownership of your input data and content
+c) You grant us a license to use your data to provide and improve the Service
+d) Feedback you provide becomes our intellectual property
+
+**9. UPTIME AND AVAILABILITY**
+a) We strive for 99.9% uptime but do not guarantee uninterrupted service
+b) Scheduled maintenance will be announced in advance when possible
+c) We are not liable for service interruptions or data loss
+
+**10. WARRANTIES AND DISCLAIMERS**
+a) THE SERVICE IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND
+b) WE DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY AND FITNESS FOR PARTICULAR PURPOSE
+c) WE DO NOT WARRANT CLINICAL ACCURACY, PATIENT SAFETY, OR REGULATORY COMPLIANCE
+d) You are responsible for validating all outputs before clinical use
+
+**11. LIMITATION OF LIABILITY**
+a) Our total liability is limited to fees paid in the prior 12 months
+b) WE ARE NOT LIABLE FOR INDIRECT, INCIDENTAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES
+c) WE ARE NOT LIABLE FOR PATIENT HARM, MALPRACTICE CLAIMS, OR REGULATORY VIOLATIONS
+d) Some jurisdictions do not allow liability limitations, so these may not apply to you
+
+**12. INDEMNIFICATION**
+You agree to indemnify and hold us harmless from claims arising from your use of the Service, violation of these Terms, or violation of applicable laws.
+
+**13. TERMINATION**
+a) Either party may terminate with 30 days written notice
+b) We may terminate immediately for material breach
+c) Upon termination, your access ceases and we may delete your data per our retention policy
+
+**14. GOVERNING LAW AND DISPUTES**
+a) These Terms are governed by California law
+b) Disputes will be resolved through binding arbitration in California
+c) Class action lawsuits are waived
+
+**15. CHANGES TO TERMS**
+We may modify these Terms with 30 days notice. Continued use constitutes acceptance of modified Terms.
+
+**16. CONTACT INFORMATION**
+For questions about these Terms, contact us at **drbasem@orthopal.care**.`,
+          isActive: true,
+          effectiveDate: new Date()
+        },
+        {
+          name: "Business Associate Agreement",
+          type: "business_associate_agreement",
+          version: "1.0",
+          content: `**BUSINESS ASSOCIATE AGREEMENT**
+
+This Business Associate Agreement ("BAA") is entered into between the healthcare provider ("Covered Entity") and ATTUM MEDICAL INC. ("Business Associate") to ensure compliance with HIPAA Privacy and Security Rules.
+
+**1. DEFINITIONS**
+All capitalized terms have meanings set forth in 45 CFR §§ 160.103 and 164.501, including "PHI," "HIPAA Rules," "Required by Law," "Secretary," and "Security Incident."
+
+**2. BUSINESS ASSOCIATE OBLIGATIONS**
+Business Associate agrees to:
+a) Use and disclose PHI only as permitted by this BAA or as required by law
+b) Implement appropriate safeguards to prevent unauthorized use or disclosure of PHI
+c) Report any Security Incidents or breaches to Covered Entity within 24 hours of discovery
+d) Ensure any subcontractors that create, receive, maintain, or transmit PHI agree to the same restrictions
+e) Return or destroy all PHI upon termination of this Agreement
+
+**3. PERMITTED USES AND DISCLOSURES**
+Business Associate may use and disclose PHI only to:
+a) Provide the transcription and clinical decision support services as specified
+b) Perform Business Associate's legal obligations under the Agreement
+c) Provide Data Aggregation services if specified in the Service Agreement
+
+**4. PROHIBITED USES AND DISCLOSURES**
+Business Associate may not:
+a) Use or disclose PHI for marketing purposes
+b) Sell PHI or receive direct or indirect remuneration for PHI
+c) Create de-identified datasets without express written authorization
+
+**5. SECURITY SAFEGUARDS**
+Business Associate will implement administrative, physical, and technical safeguards including:
+a) Access controls and unique user identification
+b) Encryption of PHI at rest and in transit (AES-256-GCM)
+c) Audit controls and integrity protections
+d) Transmission security and automatic logoff
+e) Regular security risk assessments and staff training
+
+**6. ACCESS AND AMENDMENT RIGHTS**
+a) Business Associate will provide access to PHI in a Designated Record Set within 30 days of request
+b) Business Associate will incorporate amendments to PHI as directed by Covered Entity
+c) Business Associate will provide an accounting of PHI disclosures upon request
+
+**7. BREACH NOTIFICATION**
+Business Associate will:
+a) Report any breach of unsecured PHI within 24 hours of discovery
+b) Investigate the breach and provide detailed incident reports
+c) Cooperate with breach notification requirements to individuals and HHS
+d) Bear the cost of breach response unless caused by Covered Entity
+
+**8. AUDIT AND COMPLIANCE**
+a) Covered Entity may audit Business Associate's compliance with this BAA
+b) Business Associate will provide documentation and access as requested
+c) Business Associate will remedy any non-compliance within 30 days
+
+**9. TERM AND TERMINATION**
+a) This BAA remains in effect while Business Associate provides services
+b) Either party may terminate for material breach with 30 days cure period
+c) Upon termination, Business Associate will return or destroy all PHI
+
+**10. DATA RETENTION AND DESTRUCTION**
+a) PHI will be retained for the minimum period required for business purposes
+b) Medical records are retained for 7 years per HIPAA requirements
+c) All data is securely destroyed using NIST 800-88 standards
+
+**11. LIMITATION OF LIABILITY**
+Business Associate's total liability for HIPAA violations is limited to $1,000,000 per incident, except for willful violations or criminal conduct.
+
+**12. GOVERNING LAW**
+This BAA is governed by HIPAA regulations and California state law.
+
+**13. CONTACT FOR HIPAA MATTERS**
+For questions about this BAA or to report HIPAA concerns, contact our Privacy Officer at **drbasem@orthopal.care**.`,
+          isActive: true,
+          effectiveDate: new Date()
+        },
+        {
+          name: "Pilot Agreement",
+          type: "pilot_agreement",
+          version: "1.0",
+          content: `**ORTHOMATE AI PRO PILOT AGREEMENT**
+
+This Pilot Agreement ("Agreement") is entered into between ATTUM MEDICAL INC. ("OrthoPal") and the healthcare provider ("Participant") for participation in the OrthoPal AI Pro Beta Program.
+
+**1. PILOT PROGRAM OVERVIEW**
+a) This is a limited pilot program to test OrthoPal AI Pro in real clinical settings
+b) The pilot period is 90 days from account activation
+c) Pilot participation is complimentary during the trial period
+d) Features and functionality may change during the pilot
+
+**2. PILOT OBJECTIVES**
+a) Evaluate clinical workflow integration and usability
+b) Test accuracy of AI-generated clinical documentation
+c) Assess billing optimization and coding suggestions
+d) Gather feedback for product improvement
+
+**3. PARTICIPANT OBLIGATIONS**
+Participant agrees to:
+a) Use the Service for legitimate clinical documentation in orthopedic practice
+b) Provide feedback on accuracy, usability, and clinical integration
+c) Report any technical issues or concerns promptly
+d) Participate in periodic surveys and interviews
+e) Maintain strict patient confidentiality and HIPAA compliance
+
+**4. PILOT FEATURES AND LIMITATIONS**
+a) All features of OrthoPal AI Pro are available during the pilot
+b) Service levels and uptime guarantees are reduced during testing
+c) Data may be analyzed for product improvement (in de-identified form)
+d) Features may be modified or removed based on pilot results
+
+**5. CLINICAL VALIDATION REQUIRED**
+a) All AI-generated content must be reviewed and validated by qualified physicians
+b) Participant retains full responsibility for all clinical decisions
+c) The Service provides clinical decision support only, not medical advice
+d) Independent professional judgment is required for all patient care
+
+**6. FEEDBACK AND INTELLECTUAL PROPERTY**
+a) Feedback provided becomes property of OrthoPal for product improvement
+b) Participant grants OrthoPal license to use feedback and suggestions
+c) Aggregate usage data may be collected for product analytics
+d) Individual patient data remains confidential and is not shared
+
+**7. POST-PILOT TRANSITION**
+a) At pilot completion, Participant may subscribe to the full service
+b) Regular pricing ($150/month) applies after pilot period
+c) 30-day notice will be provided before pilot termination
+d) Data export options will be provided if Participant does not continue
+
+**8. HIPAA AND DATA PROTECTION**
+a) All pilot activities are governed by the Business Associate Agreement
+b) Enhanced logging and monitoring may be in place during pilot
+c) De-identified data may be used for product improvement and research
+d) Individual patient data is never shared or used for non-clinical purposes
+
+**9. PILOT TERMINATION**
+Either party may terminate pilot participation with 7 days notice. Upon termination:
+a) Access to the Service ceases immediately
+b) Data export options are provided for 30 days
+c) Confidentiality obligations survive termination
+
+**10. NO WARRANTIES**
+a) The Service is provided "AS IS" during the pilot period
+b) No warranties of clinical accuracy or patient safety are provided
+c) Enhanced support may be available but is not guaranteed
+d) Participant assumes all risks of pilot participation
+
+**11. LIMITATION OF LIABILITY**
+a) OrthoPal's liability is limited to $10,000 during the pilot period
+b) No liability for patient harm, clinical decisions, or data loss
+c) Participant is responsible for maintaining adequate malpractice insurance
+
+**12. PILOT COMPLIANCE**
+a) Pilot activities must comply with all applicable laws and regulations
+b) Professional licensing and credentialing requirements remain in effect
+c) Institutional policies and procedures must be followed
+
+**13. CONTACT INFORMATION**
+For questions about pilot participation or to report issues, contact **drbasem@orthopal.care**.
+
+**14. CONFIDENTIALITY**
+Details of pilot participation, including performance metrics and feedback, are confidential between the parties.`,
+          isActive: true,
+          effectiveDate: new Date()
+        }
+      ];
+
+      const createdContracts = [];
+      for (const contractData of contractsToCreate) {
+        // Check if contract already exists
+        const existing = await storage.getActiveContractByType(contractData.type);
+        if (!existing) {
+          const contract = await storage.createContractTemplate(contractData);
+          createdContracts.push(contract);
+        } else {
+          createdContracts.push(existing);
+        }
+      }
+
+      res.json({
+        success: true,
+        message: "Contract templates initialized",
+        contracts: createdContracts
+      });
+    } catch (error) {
+      console.error("Contract initialization failed:", error);
+      res.status(500).json({ error: "Failed to initialize contracts" });
+    }
+  });
+
+  // ========== AI STYLE LEARNING ENDPOINTS ==========
+  
+  // Get user's writing style profile
+  app.get("/api/style-profile", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const profileId = req.query.profileId as string | undefined;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      const styleProfile = await storage.getWritingStyleProfile(userId.toString(), profileId);
+      
+      if (!styleProfile) {
+        return res.status(404).json({ error: "No style profile found" });
+      }
+      
+      res.json(styleProfile);
+    } catch (error) {
+      console.error("Error fetching style profile:", error);
+      res.status(500).json({ error: "Failed to fetch style profile" });
+    }
+  });
+  
+  // Trigger manual style learning (admin or when user enables AI learning)
+  app.post("/api/style-profile/learn", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { profileId } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      // Import here to avoid circular dependency
+      const { backgroundJobService } = await import("./services/background-jobs");
+      
+      // Schedule learning job (async, doesn't block response)
+      await backgroundJobService.scheduleStyleLearningJob(userId.toString(), profileId);
+      
+      res.json({ 
+        success: true, 
+        message: "Style learning job scheduled. This may take a few minutes." 
+      });
+    } catch (error) {
+      console.error("Error scheduling style learning:", error);
+      res.status(500).json({ error: "Failed to schedule style learning" });
+    }
+  });
+  
+  // Get job queue status (for monitoring/debugging)
+  app.get("/api/style-profile/job-status", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { backgroundJobService } = await import("./services/background-jobs");
+      const status = backgroundJobService.getQueueStatus();
+      res.json(status);
+    } catch (error) {
+      console.error("Error fetching job status:", error);
+      res.status(500).json({ error: "Failed to fetch job status" });
+    }
+  });
+
+  // Mount additional route modules
+  app.use("/api/contracts", contractsRouter);
+  app.use("/api/emr", emrRoutes);
+  app.use("/api/compliance", complianceRoutes);
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

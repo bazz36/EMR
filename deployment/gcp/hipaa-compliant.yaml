@@ -1,0 +1,335 @@
+# Google Cloud Deployment Manager Template for HIPAA-Compliant OrthoMate AI
+# This template creates a HIPAA-compliant infrastructure on GCP
+
+imports:
+- path: compute.py
+- path: sql.py
+
+resources:
+# VPC Network with private subnets
+- name: orthomate-network
+  type: compute.v1.network
+  properties:
+    autoCreateSubnetworks: false
+    description: "HIPAA-compliant VPC for OrthoMate AI"
+
+# Private subnet for application
+- name: orthomate-private-subnet
+  type: compute.v1.subnetwork
+  properties:
+    network: $(ref.orthomate-network.selfLink)
+    ipCidrRange: 10.0.1.0/24
+    region: us-central1
+    privateIpGoogleAccess: true
+    description: "Private subnet for application servers"
+
+# Database subnet
+- name: orthomate-db-subnet
+  type: compute.v1.subnetwork
+  properties:
+    network: $(ref.orthomate-network.selfLink)
+    ipCidrRange: 10.0.2.0/24
+    region: us-central1
+    privateIpGoogleAccess: true
+    description: "Private subnet for database"
+
+# Firewall rules - HIPAA compliant (deny all by default)
+- name: orthomate-firewall-https
+  type: compute.v1.firewall
+  properties:
+    network: $(ref.orthomate-network.selfLink)
+    allowed:
+    - IPProtocol: TCP
+      ports: ["443"]
+    sourceRanges: ["0.0.0.0/0"]
+    targetTags: ["https-server"]
+    description: "Allow HTTPS traffic only"
+
+- name: orthomate-firewall-internal
+  type: compute.v1.firewall
+  properties:
+    network: $(ref.orthomate-network.selfLink)
+    allowed:
+    - IPProtocol: TCP
+      ports: ["5000"]
+    sourceRanges: ["10.0.0.0/16"]
+    targetTags: ["orthomate-app"]
+    description: "Allow internal communication"
+
+- name: orthomate-firewall-db
+  type: compute.v1.firewall
+  properties:
+    network: $(ref.orthomate-network.selfLink)
+    allowed:
+    - IPProtocol: TCP
+      ports: ["5432"]
+    sourceRanges: ["10.0.1.0/24"]
+    targetTags: ["orthomate-db"]
+    description: "Allow database access from app subnet only"
+
+# KMS key for encryption
+- name: orthomate-kms-keyring
+  type: cloudkms.v1.keyRing
+  properties:
+    keyRing: orthomate-hipaa-keyring
+    location: us-central1
+
+- name: orthomate-kms-key
+  type: cloudkms.v1.cryptoKey
+  properties:
+    parent: $(ref.orthomate-kms-keyring.name)
+    cryptoKeyId: orthomate-hipaa-key
+    purpose: ENCRYPT_DECRYPT
+    versionTemplate:
+      protectionLevel: SOFTWARE
+      algorithm: GOOGLE_SYMMETRIC_ENCRYPTION
+
+# Cloud SQL PostgreSQL instance with encryption
+- name: orthomate-db-instance
+  type: sqladmin.v1beta4.instance
+  properties:
+    databaseVersion: POSTGRES_15
+    region: us-central1
+    settings:
+      tier: db-custom-2-4096
+      diskSize: 100
+      diskType: PD_SSD
+      diskEncryptionConfiguration:
+        kmsKeyName: $(ref.orthomate-kms-key.name)
+      backupConfiguration:
+        enabled: true
+        pointInTimeRecoveryEnabled: true
+        retentionDays: 2557  # 7 years for HIPAA
+        transactionLogRetentionDays: 7
+      databaseFlags:
+      - name: log_statement
+        value: "all"
+      - name: log_min_duration_statement
+        value: "0"
+      ipConfiguration:
+        privateNetwork: $(ref.orthomate-network.selfLink)
+        requireSsl: true
+        authorizedNetworks: []
+      maintenanceWindow:
+        hour: 3
+        day: 7
+        updateTrack: stable
+      dataDiskSizeGb: 100
+      storageAutoResize: true
+      storageAutoResizeLimit: 1000
+      availabilityType: REGIONAL  # High availability for HIPAA
+      insights:
+        enabled: true
+        queryInsightsEnabled: true
+        recordApplicationTags: true
+        recordClientAddress: true
+
+# Cloud SQL database
+- name: orthomate-database
+  type: sqladmin.v1beta4.database
+  properties:
+    instance: $(ref.orthomate-db-instance.name)
+    name: orthomate
+
+# Service account for application
+- name: orthomate-service-account
+  type: iam.v1.serviceAccount
+  properties:
+    accountId: orthomate-hipaa-sa
+    displayName: "OrthoMate HIPAA Service Account"
+
+# IAM binding for service account
+- name: orthomate-sa-binding
+  type: cloudresourcemanager.v1.projectIamPolicy
+  properties:
+    bindings:
+    - role: roles/cloudsql.client
+      members:
+      - serviceAccount:$(ref.orthomate-service-account.email)
+    - role: roles/cloudkms.cryptoKeyEncrypterDecrypter
+      members:
+      - serviceAccount:$(ref.orthomate-service-account.email)
+    - role: roles/logging.logWriter
+      members:
+      - serviceAccount:$(ref.orthomate-service-account.email)
+
+# Instance template for managed instance group
+- name: orthomate-instance-template
+  type: compute.v1.instanceTemplate
+  properties:
+    properties:
+      machineType: e2-standard-2
+      disks:
+      - deviceName: boot
+        type: PERSISTENT
+        boot: true
+        autoDelete: true
+        initializeParams:
+          sourceImage: projects/cos-cloud/global/images/family/cos-stable
+          diskType: pd-ssd
+          diskSizeGb: 50
+          diskEncryptionKey:
+            kmsKeyName: $(ref.orthomate-kms-key.name)
+      networkInterfaces:
+      - network: $(ref.orthomate-network.selfLink)
+        subnetwork: $(ref.orthomate-private-subnet.selfLink)
+        accessConfigs: []  # No external IP for HIPAA compliance
+      serviceAccounts:
+      - email: $(ref.orthomate-service-account.email)
+        scopes:
+        - https://www.googleapis.com/auth/cloud-platform
+      tags:
+        items: ["orthomate-app", "https-server"]
+      metadata:
+        items:
+        - key: startup-script
+          value: |
+            #!/bin/bash
+            # Install Docker
+            curl -fsSL https://get.docker.com -o get-docker.sh
+            sh get-docker.sh
+            
+            # Pull and run the application
+            docker pull gcr.io/PROJECT_ID/orthomate:latest
+            docker run -d \
+              --name orthomate-app \
+              -p 5000:5000 \
+              -e NODE_ENV=production \
+              -e DATABASE_URL="postgresql://postgres:PASSWORD@DB_HOST:5432/orthomate?sslmode=require" \
+              -e ENCRYPTION_KEY="$(gcloud kms keys versions get-public-key 1 --key orthomate-hipaa-key --keyring orthomate-hipaa-keyring --location us-central1)" \
+              gcr.io/PROJECT_ID/orthomate:latest
+
+# Health check
+- name: orthomate-health-check
+  type: compute.v1.httpHealthCheck
+  properties:
+    port: 5000
+    requestPath: /api/health
+    checkIntervalSec: 30
+    timeoutSec: 10
+    unhealthyThreshold: 3
+    healthyThreshold: 2
+
+# Managed instance group
+- name: orthomate-instance-group
+  type: compute.v1.instanceGroupManager
+  properties:
+    zone: us-central1-a
+    targetSize: 2
+    instanceTemplate: $(ref.orthomate-instance-template.selfLink)
+    autoHealingPolicies:
+    - healthCheck: $(ref.orthomate-health-check.selfLink)
+      initialDelaySec: 300
+
+# Load balancer backend service
+- name: orthomate-backend-service
+  type: compute.v1.backendService
+  properties:
+    loadBalancingScheme: EXTERNAL
+    protocol: HTTPS
+    port: 443
+    portName: https
+    timeoutSec: 30
+    backends:
+    - group: $(ref.orthomate-instance-group.instanceGroup)
+      balancingMode: UTILIZATION
+      maxUtilization: 0.8
+    healthChecks:
+    - $(ref.orthomate-health-check.selfLink)
+    securityPolicy: $(ref.orthomate-security-policy.selfLink)
+
+# Cloud Armor security policy
+- name: orthomate-security-policy
+  type: compute.v1.securityPolicy
+  properties:
+    description: "HIPAA-compliant security policy for OrthoMate"
+    rules:
+    - action: "allow"
+      priority: 1000
+      match:
+        versionedExpr: "SRC_IPS_V1"
+        config:
+          srcIpRanges: ["*"]
+      description: "Default allow rule"
+    - action: "rate_based_ban"
+      priority: 900
+      match:
+        versionedExpr: "SRC_IPS_V1"
+        config:
+          srcIpRanges: ["*"]
+      rateLimitOptions:
+        rateLimitThreshold:
+          count: 100
+          intervalSec: 60
+        banThreshold:
+          count: 1000
+          intervalSec: 3600
+        banDurationSec: 3600
+      description: "Rate limiting rule"
+
+# URL map
+- name: orthomate-url-map
+  type: compute.v1.urlMap
+  properties:
+    defaultService: $(ref.orthomate-backend-service.selfLink)
+
+# SSL certificate
+- name: orthomate-ssl-cert
+  type: compute.v1.sslCertificate
+  properties:
+    managed:
+      domains:
+      - orthomate.yourdomain.com
+
+# Target HTTPS proxy
+- name: orthomate-https-proxy
+  type: compute.v1.targetHttpsProxy
+  properties:
+    urlMap: $(ref.orthomate-url-map.selfLink)
+    sslCertificates:
+    - $(ref.orthomate-ssl-cert.selfLink)
+
+# Global forwarding rule
+- name: orthomate-forwarding-rule
+  type: compute.v1.globalForwardingRule
+  properties:
+    IPProtocol: TCP
+    portRange: 443
+    target: $(ref.orthomate-https-proxy.selfLink)
+
+# Cloud NAT for outbound internet access
+- name: orthomate-router
+  type: compute.v1.router
+  properties:
+    network: $(ref.orthomate-network.selfLink)
+    region: us-central1
+
+- name: orthomate-nat
+  type: compute.v1.routerNat
+  properties:
+    router: $(ref.orthomate-router.name)
+    region: us-central1
+    natIpAllocateOption: AUTO_ONLY
+    sourceSubnetworkIpRangesToNat: ALL_SUBNETWORKS_ALL_IP_RANGES
+    logConfig:
+      enable: true
+      filter: ALL
+
+# Logging sink for HIPAA audit trail
+- name: orthomate-audit-sink
+  type: logging.v2.sink
+  properties:
+    destination: storage.googleapis.com/orthomate-audit-logs
+    filter: |
+      resource.type="gce_instance" OR
+      resource.type="cloudsql_database" OR
+      resource.type="gcs_bucket"
+    includeChildren: true
+    
+outputs:
+- name: load-balancer-ip
+  value: $(ref.orthomate-forwarding-rule.IPAddress)
+- name: database-connection
+  value: $(ref.orthomate-db-instance.connectionName)
+- name: service-account-email
+  value: $(ref.orthomate-service-account.email)

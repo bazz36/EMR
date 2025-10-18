@@ -1,0 +1,463 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: orthomate-hipaa
+  labels:
+    hipaa-compliant: "true"
+    istio-injection: enabled
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: orthomate-secrets
+  namespace: orthomate-hipaa
+type: Opaque
+stringData:
+  database-url: "postgresql://postgres:REPLACE_WITH_PASSWORD@orthomate-db:5432/orthomate?sslmode=require"
+  encryption-key: "REPLACE_WITH_32_BYTE_KEY"
+  session-secret: "REPLACE_WITH_SESSION_SECRET"
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orthomate-config
+  namespace: orthomate-hipaa
+data:
+  NODE_ENV: "production"
+  PORT: "5000"
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orthomate-app
+  namespace: orthomate-hipaa
+  labels:
+    app: orthomate-app
+    version: v1
+    tier: frontend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: orthomate-app
+  template:
+    metadata:
+      labels:
+        app: orthomate-app
+        version: v1
+        tier: frontend
+      annotations:
+        sidecar.istio.io/inject: "true"
+    spec:
+      serviceAccountName: orthomate-service-account
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: orthomate-app
+        image: your-registry/orthomate:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 5000
+          name: http
+        env:
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: orthomate-config
+              key: NODE_ENV
+        - name: PORT
+          valueFrom:
+            configMapKeyRef:
+              name: orthomate-config
+              key: PORT
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: orthomate-secrets
+              key: database-url
+        - name: ENCRYPTION_KEY
+          valueFrom:
+            secretKeyRef:
+              name: orthomate-secrets
+              key: encryption-key
+        - name: SESSION_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: orthomate-secrets
+              key: session-secret
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: 5000
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp-volume
+          mountPath: /tmp
+        - name: logs-volume
+          mountPath: /app/logs
+      volumes:
+      - name: tmp-volume
+        emptyDir: {}
+      - name: logs-volume
+        emptyDir: {}
+      nodeSelector:
+        kubernetes.io/os: linux
+      tolerations:
+      - key: "hipaa-workload"
+        operator: "Equal"
+        value: "true"
+        effect: "NoSchedule"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orthomate-app-service
+  namespace: orthomate-hipaa
+  labels:
+    app: orthomate-app
+spec:
+  selector:
+    app: orthomate-app
+  ports:
+  - port: 80
+    targetPort: 5000
+    protocol: TCP
+    name: http
+  type: ClusterIP
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: orthomate-db
+  namespace: orthomate-hipaa
+  labels:
+    app: orthomate-db
+spec:
+  serviceName: orthomate-db-service
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orthomate-db
+  template:
+    metadata:
+      labels:
+        app: orthomate-db
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+      containers:
+      - name: postgres
+        image: postgres:15-alpine
+        env:
+        - name: POSTGRES_DB
+          value: "orthomate"
+        - name: POSTGRES_USER
+          value: "postgres"
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: orthomate-db-secret
+              key: password
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        ports:
+        - containerPort: 5432
+          name: postgres
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "500m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        livenessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - postgres
+            - -d
+            - orthomate
+          initialDelaySeconds: 60
+          periodSeconds: 30
+        readinessProbe:
+          exec:
+            command:
+            - pg_isready
+            - -U
+            - postgres
+            - -d
+            - orthomate
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: postgres-data
+          mountPath: /var/lib/postgresql/data
+        - name: postgres-config
+          mountPath: /etc/postgresql
+        - name: postgres-tmp
+          mountPath: /tmp
+        - name: postgres-run
+          mountPath: /var/run/postgresql
+      volumes:
+      - name: postgres-config
+        configMap:
+          name: postgres-config
+      - name: postgres-tmp
+        emptyDir: {}
+      - name: postgres-run
+        emptyDir: {}
+  volumeClaimTemplates:
+  - metadata:
+      name: postgres-data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      storageClassName: "encrypted-ssd"
+      resources:
+        requests:
+          storage: 100Gi
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orthomate-db-service
+  namespace: orthomate-hipaa
+  labels:
+    app: orthomate-db
+spec:
+  selector:
+    app: orthomate-db
+  ports:
+  - port: 5432
+    targetPort: 5432
+    protocol: TCP
+    name: postgres
+  type: ClusterIP
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: orthomate-db-secret
+  namespace: orthomate-hipaa
+type: Opaque
+stringData:
+  password: "REPLACE_WITH_DB_PASSWORD"
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  namespace: orthomate-hipaa
+data:
+  postgresql.conf: |
+    # HIPAA-compliant PostgreSQL configuration
+    ssl = on
+    ssl_cert_file = '/etc/ssl/certs/server.crt'
+    ssl_key_file = '/etc/ssl/private/server.key'
+    
+    # Logging for audit trail
+    log_statement = 'all'
+    log_min_duration_statement = 0
+    log_connections = on
+    log_disconnections = on
+    log_hostname = on
+    log_line_prefix = '%t [%p]: [%l-1] user=%u,db=%d,app=%a,client=%h '
+    
+    # Performance and security
+    shared_preload_libraries = 'pg_stat_statements'
+    pg_stat_statements.max = 10000
+    pg_stat_statements.track = all
+    
+    # Security settings
+    authentication_timeout = 60s
+    password_encryption = scram-sha-256
+    
+  pg_hba.conf: |
+    # HIPAA-compliant authentication
+    local   all             all                                     scram-sha-256
+    host    all             all             127.0.0.1/32            scram-sha-256
+    host    all             all             ::1/128                 scram-sha-256
+    hostssl all             all             0.0.0.0/0               scram-sha-256
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orthomate-service-account
+  namespace: orthomate-hipaa
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: orthomate-role
+  namespace: orthomate-hipaa
+rules:
+- apiGroups: [""]
+  resources: ["pods", "services", "configmaps", "secrets"]
+  verbs: ["get", "list", "watch"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: orthomate-role-binding
+  namespace: orthomate-hipaa
+subjects:
+- kind: ServiceAccount
+  name: orthomate-service-account
+  namespace: orthomate-hipaa
+roleRef:
+  kind: Role
+  name: orthomate-role
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: orthomate-network-policy
+  namespace: orthomate-hipaa
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: istio-system
+    ports:
+    - protocol: TCP
+      port: 5000
+  - from:
+    - podSelector:
+        matchLabels:
+          app: orthomate-app
+    - podSelector:
+        matchLabels:
+          app: orthomate-db
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app: orthomate-db
+    ports:
+    - protocol: TCP
+      port: 5432
+  - to: []
+    ports:
+    - protocol: TCP
+      port: 53
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 443
+
+---
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: orthomate-gateway
+  namespace: orthomate-hipaa
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+  - port:
+      number: 443
+      name: https
+      protocol: HTTPS
+    tls:
+      mode: SIMPLE
+      credentialName: orthomate-tls-cert
+    hosts:
+    - orthomate.yourdomain.com
+
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: orthomate-virtual-service
+  namespace: orthomate-hipaa
+spec:
+  hosts:
+  - orthomate.yourdomain.com
+  gateways:
+  - orthomate-gateway
+  http:
+  - match:
+    - uri:
+        prefix: /
+    route:
+    - destination:
+        host: orthomate-app-service
+        port:
+          number: 80
+    headers:
+      request:
+        add:
+          X-Forwarded-Proto: "https"
+      response:
+        add:
+          Strict-Transport-Security: "max-age=31536000; includeSubDomains; preload"
+          X-Content-Type-Options: "nosniff"
+          X-Frame-Options: "DENY"
+          X-XSS-Protection: "1; mode=block"
+
+---
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: orthomate-peer-auth
+  namespace: orthomate-hipaa
+spec:
+  mtls:
+    mode: STRICT

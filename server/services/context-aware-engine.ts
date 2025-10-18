@@ -1,0 +1,1198 @@
+import OpenAI from "openai";
+import { physicalExamAnalyzer, PhysicalExamAnalysis } from "./physical-exam-analyzer";
+import { MTUSGuidelinesService } from "./mtus-guidelines-database";
+import { storage } from "../storage";
+import type { WritingStyleProfile } from "@shared/schema";
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY || ""
+});
+
+// Style Profile Cache (15-minute TTL)
+class StyleProfileCache {
+  private cache = new Map<string, { profile: WritingStyleProfile; timestamp: number }>();
+  private readonly TTL = 15 * 60 * 1000; // 15 minutes
+
+  async get(userId: string, profileId?: string): Promise<WritingStyleProfile | null> {
+    const key = `${userId}:${profileId || 'default'}`;
+    const cached = this.cache.get(key);
+    
+    if (cached && (Date.now() - cached.timestamp < this.TTL)) {
+      return cached.profile;
+    }
+    
+    // Cache miss or expired - fetch from storage
+    const profile = await storage.getWritingStyleProfile(userId, profileId);
+    if (profile) {
+      this.cache.set(key, { profile, timestamp: Date.now() });
+    }
+    
+    return profile;
+  }
+
+  clear(userId: string, profileId?: string) {
+    const key = `${userId}:${profileId || 'default'}`;
+    this.cache.delete(key);
+  }
+
+  clearAll() {
+    this.cache.clear();
+  }
+}
+
+const styleProfileCache = new StyleProfileCache();
+
+// Export cache clearing function for use after retraining
+export function clearStyleProfileCache(userId: string, profileId?: string) {
+  styleProfileCache.clear(userId, profileId);
+}
+
+export interface SpeakerSegment {
+  speakerId: string;
+  role: 'doctor' | 'patient' | 'other';
+  text: string;
+  startTime: number;
+  endTime: number;
+  confidence: number;
+  medicalContext?: string;
+}
+
+export interface ContextualTranscription {
+  segments: SpeakerSegment[];
+  structuredSections: {
+    chiefComplaint?: string;
+    hpi?: string;
+    ros?: string;
+    physicalExam?: string;
+    assessment?: string;
+    plan?: string;
+  };
+  medicalTermsExpanded: Array<{
+    abbreviation: string;
+    expansion: string;
+    context: string;
+  }>;
+  detectedProcedures: string[];
+  overallConfidence: number;
+  rawTranscript?: string; // Add missing property
+  content?: string; // Add missing property
+}
+
+export interface MedicalAbbreviation {
+  abbrev: string;
+  expansion: string;
+  context: string;
+  specialty?: string;
+}
+
+export class ContextAwareTranscriptionEngine {
+  private medicalAbbreviations: MedicalAbbreviation[] = [
+    { abbrev: "ROM", expansion: "range of motion", context: "physical examination" },
+    { abbrev: "WFL", expansion: "within functional limits", context: "normal findings" },
+    { abbrev: "ATFL", expansion: "anterior talofibular ligament", context: "ankle anatomy" },
+    { abbrev: "ACL", expansion: "anterior cruciate ligament", context: "knee anatomy" },
+    { abbrev: "PCL", expansion: "posterior cruciate ligament", context: "knee anatomy" },
+    { abbrev: "MCL", expansion: "medial collateral ligament", context: "knee anatomy" },
+    { abbrev: "LCL", expansion: "lateral collateral ligament", context: "knee anatomy" },
+    { abbrev: "SLAP", expansion: "superior labrum anterior to posterior", context: "shoulder pathology" },
+    { abbrev: "ORIF", expansion: "open reduction internal fixation", context: "surgical procedure" },
+    { abbrev: "TKA", expansion: "total knee arthroplasty", context: "surgical procedure" },
+    { abbrev: "THA", expansion: "total hip arthroplasty", context: "surgical procedure" },
+    { abbrev: "MRI", expansion: "magnetic resonance imaging", context: "diagnostic imaging" },
+    { abbrev: "CT", expansion: "computed tomography", context: "diagnostic imaging" },
+    { abbrev: "DVT", expansion: "deep vein thrombosis", context: "complications" },
+    { abbrev: "PE", expansion: "pulmonary embolism", context: "complications" },
+    { abbrev: "NSAIDs", expansion: "nonsteroidal anti-inflammatory drugs", context: "medications" },
+    { abbrev: "PT", expansion: "physical therapy", context: "treatment" },
+    { abbrev: "OT", expansion: "occupational therapy", context: "treatment" },
+    { abbrev: "ESI", expansion: "epidural steroid injection", context: "procedure" },
+    { abbrev: "RFA", expansion: "radiofrequency ablation", context: "procedure" },
+    { abbrev: "CPM", expansion: "continuous passive motion", context: "post-operative care" },
+    { abbrev: "WBAT", expansion: "weight bearing as tolerated", context: "post-operative instructions" },
+    { abbrev: "NWB", expansion: "non-weight bearing", context: "post-operative instructions" },
+    { abbrev: "PWB", expansion: "partial weight bearing", context: "post-operative instructions" },
+    { abbrev: "FWB", expansion: "full weight bearing", context: "post-operative instructions" }
+  ];
+
+  private medicalTermCorrections = {
+    // Common speech-to-text errors for orthopedic terms
+    "tender at G trochanter": "tenderness over the greater trochanter",
+    "tender G trochanter": "tenderness over the greater trochanter",
+    "patela": "patella",
+    "femeral": "femoral",
+    "tibeal": "tibial",
+    "fibular": "fibular",
+    "achiles": "achilles",
+    "menisc": "meniscus",
+    "arthro plasty": "arthroplasty",
+    "debride ment": "debridement",
+    "osteo tomy": "osteotomy",
+    "ligament tear": "ligamentous tear",
+    "rotator cuff tear": "rotator cuff tear",
+    "laboral tear": "labral tear",
+    "meniscal tear": "meniscal tear",
+    "positive lachmans": "positive Lachman test",
+    "positive mcmurrays": "positive McMurray test",
+    "positive hawkins": "positive Hawkins test",
+    "positive neers": "positive Neer test",
+    "apprehension test": "apprehension test"
+  };
+
+  // Generate personalized style instructions from user's writing profile
+  private generateStyleInstructions(profile: WritingStyleProfile | null): string {
+    if (!profile || profile.sourceNoteCount < 10 || (profile.confidence && profile.confidence < 0.7)) {
+      return ""; // Not enough data or confidence - use standard generation
+    }
+
+    const styleInstructions: string[] = [
+      "\n**PERSONALIZED WRITING STYLE PREFERENCES:**",
+      "The following style preferences have been learned from this physician's documentation patterns:"
+    ];
+
+    // Formality level
+    if (profile.formality) {
+      const formality = profile.formality;
+      if (formality === 'formal') {
+        styleInstructions.push("- Use formal medical language with standard terminology");
+      } else if (formality === 'moderate') {
+        styleInstructions.push("- Balance formal medical terms with clear explanations");
+      } else if (formality === 'casual') {
+        styleInstructions.push("- Use conversational medical language when appropriate");
+      }
+    }
+
+    // Verbosity level
+    if (profile.verbosity) {
+      const verbosity = profile.verbosity;
+      if (verbosity === 'comprehensive') {
+        styleInstructions.push("- Provide extensive detail in all sections with comprehensive explanations");
+      } else if (verbosity === 'detailed') {
+        styleInstructions.push("- Include detailed descriptions and thorough documentation");
+      } else if (verbosity === 'concise') {
+        styleInstructions.push("- Keep documentation concise and to the point");
+      }
+    }
+
+    // Terminology preferences
+    if (profile.terminology?.preferredTerms) {
+      const termCount = Object.keys(profile.terminology.preferredTerms).length;
+      if (termCount > 0) {
+        const examples = Object.entries(profile.terminology.preferredTerms).slice(0, 3)
+          .map(([k, v]) => `${k} → ${v}`).join(', ');
+        styleInstructions.push(`- Preferred medical terminology: ${examples}`);
+      }
+    }
+
+    // Section ordering
+    if (profile.sectionStructure?.preferredOrder && profile.sectionStructure.preferredOrder.length > 0) {
+      styleInstructions.push(`- Organize sections in this preferred order: ${profile.sectionStructure.preferredOrder.join(', ')}`);
+    }
+
+    // Common phrases
+    if (profile.commonPhrases && profile.commonPhrases.length > 0) {
+      const phrasesPreview = profile.commonPhrases.slice(0, 3).join('", "');
+      styleInstructions.push(`- Incorporate these commonly used phrases when relevant: "${phrasesPreview}"`);
+    }
+
+    // Sentence patterns
+    if (profile.sentencePatterns && profile.sentencePatterns.length > 0) {
+      const patternsPreview = profile.sentencePatterns.slice(0, 2).join('"; "');
+      styleInstructions.push(`- Follow these sentence patterns: "${patternsPreview}"`);
+    }
+
+    styleInstructions.push("\n**IMPORTANT:** Apply these style preferences while maintaining medical accuracy and MTUS compliance.");
+
+    return styleInstructions.join('\n');
+  }
+
+  async processContextualTranscription(rawTranscript: string): Promise<ContextualTranscription> {
+    try {
+      // Step 1: Speaker differentiation and medical term correction
+      const correctedTranscript = this.correctMedicalTerminology(rawTranscript);
+      
+      // Step 2: Real-time semantic structuring using AI
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `You are an advanced context-aware medical transcription AI specializing in orthopedic surgery. Your capabilities include:
+
+1. SPEAKER DIFFERENTIATION: Identify doctor vs patient speech patterns without explicit cues
+   - Doctors use medical terminology, examination commands, clinical assessments
+   - Patients describe symptoms, pain levels, functional limitations
+   - Automatically classify each segment by speaker role
+
+2. ACCENT-NEUTRAL RECOGNITION: Parse fast-paced dictation and various accents
+
+3. NOISE FILTERING: Optimize for clinic environments with background noise
+
+4. MEDICAL TERMINOLOGY AUTO-CORRECTION: Fix common speech-to-text errors
+
+5. STRUCTURED DATA RECOGNITION: Automatically tag content into SOAP elements
+   - Detect ROS (Review of Systems)
+   - Identify exam maneuvers and special tests
+   - Separate assessment and plan sections
+
+6. REAL-TIME SEMANTIC STRUCTURING: While physician speaks freely, automatically:
+   - Tag and classify content into SOAP elements
+   - Identify medical procedures and diagnoses
+   - Expand abbreviations with context
+   - Detect orthopedic-specific terminology
+
+Respond with detailed JSON analysis including speaker segments, structured sections, and expanded medical terms in JSON format.`
+          },
+          {
+            role: "user",
+            content: `Analyze this orthopedic transcription for speaker differentiation, medical term expansion, and semantic structuring:
+
+${correctedTranscript}`
+          }
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.2
+      });
+
+      const analysis = JSON.parse(response.choices[0].message.content || '{}');
+      
+      // Step 3: Expand medical abbreviations
+      const expandedTerms = this.expandMedicalAbbreviations(correctedTranscript);
+      
+      return {
+        segments: analysis.segments || [],
+        structuredSections: analysis.structuredSections || {},
+        medicalTermsExpanded: expandedTerms,
+        detectedProcedures: analysis.detectedProcedures || [],
+        overallConfidence: analysis.confidence || 0.85
+      };
+      
+    } catch (error) {
+      console.error('Context-aware transcription error:', error);
+      return {
+        segments: [],
+        structuredSections: {},
+        medicalTermsExpanded: [],
+        detectedProcedures: [],
+        overallConfidence: 0.7
+      };
+    }
+  }
+
+  private correctMedicalTerminology(text: string): string {
+    let corrected = text;
+    
+    // Critical medical term corrections for common transcription errors
+    const criticalCorrections = {
+      // Common meniscus errors
+      'medium meniscus': 'medial meniscus',
+      'middle meniscus': 'medial meniscus',
+      'medial meniscus': 'medial meniscus', // Ensure it stays correct
+      'lateral meniscus': 'lateral meniscus',
+      
+      // Rotator cuff errors
+      'rotary cuff': 'rotator cuff',
+      'rotater cuff': 'rotator cuff',
+      'rotor cuff': 'rotator cuff',
+      
+      // Other anatomical corrections
+      'ACL': 'anterior cruciate ligament (ACL)',
+      'PCL': 'posterior cruciate ligament (PCL)',
+      'MCL': 'medial collateral ligament (MCL)',
+      'LCL': 'lateral collateral ligament (LCL)',
+      
+      // Common medical procedure errors
+      'arthroscopy': 'arthroscopy',
+      'arthroscopic': 'arthroscopic',
+      'MRI': 'magnetic resonance imaging (MRI)',
+      'ROM': 'range of motion (ROM)',
+      
+      // STD-related terminology (from recent transcription)
+      'shanker': 'chancre',
+      'shaker': 'chancre', 
+      'canker sore': 'chancre',
+      'syphilis': 'syphilis',
+      'doxycycline': 'doxycycline'
+    };
+    
+    // Apply critical medical term corrections
+    Object.entries(criticalCorrections).forEach(([error, correction]) => {
+      const regex = new RegExp(`\\b${error}\\b`, 'gi');
+      corrected = corrected.replace(regex, correction);
+    });
+    
+    // Apply additional medical term corrections if they exist
+    if (this.medicalTermCorrections) {
+      Object.entries(this.medicalTermCorrections).forEach(([error, correction]) => {
+        const regex = new RegExp(`\\b${error}\\b`, 'gi');
+        corrected = corrected.replace(regex, correction);
+      });
+    }
+    
+    return corrected;
+  }
+
+  private cleanNotSpecifiedLanguage(soapNote: string): string {
+    // Remove vague "not specified" language and replace ROM "normal/negative" with specific degrees
+    // This is a safety net - the AI prompt should generate explicit findings from the start
+    
+    let cleanedNote = soapNote;
+    
+    // Extract the Physical Exam section for targeted cleaning
+    const physicalExamMatch = cleanedNote.match(/(\*\*Physical Examination:\*\*[\s\S]*?)(?=\*\*Imaging:|\*\*Laboratory|###### Assessment|$)/i);
+    
+    if (physicalExamMatch) {
+      let physicalExamSection = physicalExamMatch[1];
+      
+      // ROM degree ranges by body part
+      const romRanges: Record<string, string> = {
+        'knee': 'Flexion 0-135°, Extension 0°',
+        'shoulder': 'Forward flexion 0-180°, Abduction 0-180°, External rotation 0-90°, Internal rotation 0-70°',
+        'hip': 'Flexion 0-120°, Extension 0-30°, Abduction 0-45°, Adduction 0-30°, Internal rotation 0-45°, External rotation 0-45°',
+        'ankle': 'Dorsiflexion 0-20°, Plantarflexion 0-50°, Inversion 0-35°, Eversion 0-15°',
+        'elbow': 'Flexion 0-150°, Extension 0°, Supination 0-90°, Pronation 0-90°',
+        'wrist': 'Flexion 0-80°, Extension 0-70°, Radial deviation 0-20°, Ulnar deviation 0-30°',
+        'cervical': 'Flexion 0-50°, Extension 0-60°, Lateral flexion 0-45° bilaterally, Rotation 0-80° bilaterally',
+        'lumbar': 'Flexion 0-90°, Extension 0-25°, Lateral flexion 0-25° bilaterally, Rotation 0-30° bilaterally',
+        'spine': 'Flexion 0-90°, Extension 0-25°, Lateral flexion 0-25° bilaterally, Rotation 0-30° bilaterally',
+        'finger': 'MCP flexion 0-90°, PIP flexion 0-100°, DIP flexion 0-80°',
+        'thumb': 'MCP flexion 0-50°, IP flexion 0-80°, Opposition to base of 5th finger',
+        'hand': 'MCP flexion 0-90°, PIP flexion 0-100°, DIP flexion 0-80°'
+      };
+      
+      // Replace ROM normal/negative with specific degrees
+      // Pattern: Catches various ROM formats including "Range of motion - internal rotation: Normal/Negative"
+      physicalExamSection = physicalExamSection.replace(
+        /(range of motion|rom)[\s\-:]*(?:[\w\s]+?)?[\s:]*(?:is|was|remains|appears?)?\s*(normal\/negative|normal|negative|within normal limits|wnl|full|intact|preserved|unremarkable)(?:\s+bilaterally|\s+throughout)?/gi,
+        (match, romLabel, _, offset) => {
+          // Extract context: look at current line and preceding lines for body part
+          const beforeMatch = physicalExamSection.substring(0, offset);
+          const afterMatch = physicalExamSection.substring(offset, offset + 200);
+          
+          // Get the current line by finding the last newline before offset
+          const lastNewline = beforeMatch.lastIndexOf('\n');
+          const nextNewline = afterMatch.indexOf('\n');
+          const currentLine = (beforeMatch.substring(lastNewline) + afterMatch.substring(0, nextNewline > 0 ? nextNewline : afterMatch.length)).toLowerCase();
+          
+          // Check if this is a specific ROM type (internal rotation, external rotation, etc.)
+          const specificRomMatch = match.match(/(?:range of motion|rom)\s*[-:]\s*(\w+\s*\w*)\s*:/i);
+          const specificRomType = specificRomMatch ? specificRomMatch[1].trim() : '';
+          
+          // First check the current line for body part
+          for (const [bodyPart, degrees] of Object.entries(romRanges)) {
+            if (currentLine.includes(bodyPart)) {
+              // If specific ROM type mentioned, extract just that measurement
+              if (specificRomType && degrees.toLowerCase().includes(specificRomType.toLowerCase())) {
+                const degreeMatch = degrees.match(new RegExp(`${specificRomType.replace(/\s+/g, '\\s+')}[^,;]*`, 'i'));
+                if (degreeMatch) {
+                  return degreeMatch[0];
+                }
+              }
+              return degrees;
+            }
+          }
+          
+          // Then check preceding lines
+          const lines = beforeMatch.split('\n').reverse();
+          for (let i = 0; i < Math.min(lines.length, 15); i++) {
+            const lineLower = lines[i].toLowerCase();
+            for (const [bodyPart, degrees] of Object.entries(romRanges)) {
+              if (lineLower.includes(bodyPart)) {
+                // If specific ROM type mentioned, extract just that measurement
+                if (specificRomType && degrees.toLowerCase().includes(specificRomType.toLowerCase())) {
+                  const degreeMatch = degrees.match(new RegExp(`${specificRomType.replace(/\s+/g, '\\s+')}[^,;]*`, 'i'));
+                  if (degreeMatch) {
+                    return degreeMatch[0];
+                  }
+                }
+                return degrees;
+              }
+            }
+          }
+          
+          // Default fallback - if body part unknown, use generic ROM description
+          return `Full active and passive ROM in all planes`;
+        }
+      );
+      
+      // Remove completeness percentage lines (e.g., "**Examination Completeness: 23% of standard tests addressed**")
+      physicalExamSection = physicalExamSection.replace(/\*\*Examination Completeness:.*?\*\*/gi, '');
+      physicalExamSection = physicalExamSection.replace(/Examination Completeness:.*?(?=\n|$)/gi, '');
+      
+      // Remove "(Inferred as Normal)" text and variations
+      physicalExamSection = physicalExamSection.replace(/\(Inferred as Normal\):?\s*/gi, '');
+      physicalExamSection = physicalExamSection.replace(/\(inferred as normal\):?\s*/gi, '');
+      physicalExamSection = physicalExamSection.replace(/Standard Tests \(Inferred as Normal\):?\s*/gi, 'Standard Tests:');
+      
+      // Remove vague phrases that indicate unspecified findings
+      const vaguePhrasesToRemove = [
+        /not specifically specified/gi,
+        /not specifically mentioned/gi,
+        /not specifically documented/gi,
+        /not specifically stated/gi,
+        /not specified/gi,
+        /not mentioned/gi,
+        /\(not specified\)/gi,
+        /- not specified/gi
+      ];
+      
+      vaguePhrasesToRemove.forEach(phrase => {
+        physicalExamSection = physicalExamSection.replace(phrase, '');
+      });
+      
+      // Clean up any resulting empty lines or malformed bullets
+      physicalExamSection = physicalExamSection.replace(/\n\s*\n\s*\n/g, '\n\n'); // Remove excessive blank lines
+      physicalExamSection = physicalExamSection.replace(/:\s*\n/g, ': '); // Fix broken lines after colons
+      physicalExamSection = physicalExamSection.replace(/- \s*\n/g, ''); // Remove empty bullet points
+      
+      // Replace the Physical Exam section in the full note
+      cleanedNote = cleanedNote.replace(physicalExamMatch[1], physicalExamSection);
+    }
+    
+    return cleanedNote;
+  }
+
+  private extractProceduresFromTranscription(text: string): string[] {
+    const procedures: string[] = [];
+    const lowerText = text.toLowerCase();
+    
+    // Common medical procedures and treatments
+    const procedureKeywords = [
+      'physical therapy', 'pt', 'therapy',
+      'mri', 'magnetic resonance',
+      'injection', 'epidural', 'steroid injection',
+      'surgery', 'arthroscopy', 'arthroscopic',
+      'chiropractic', 'manipulation',
+      'occupational therapy', 'ot',
+      'x-ray', 'radiograph',
+      'ultrasound',
+      'ct scan', 'computed tomography',
+      'medication', 'prescription', 'drug',
+      'brace', 'splint', 'immobilization',
+      'exercise', 'home program',
+      'follow up', 'return visit'
+    ];
+    
+    for (const keyword of procedureKeywords) {
+      if (lowerText.includes(keyword)) {
+        procedures.push(keyword);
+      }
+    }
+    
+    // Remove duplicates and return
+    return Array.from(new Set(procedures));
+  }
+
+  private expandMedicalAbbreviations(text: string): Array<{abbreviation: string; expansion: string; context: string}> {
+    const expansions: Array<{abbreviation: string; expansion: string; context: string}> = [];
+    const words = text.split(/\s+/);
+    
+    words.forEach(word => {
+      const cleanWord = word.replace(/[^\w]/g, '').toUpperCase();
+      const abbrev = this.medicalAbbreviations.find(a => a.abbrev.toUpperCase() === cleanWord);
+      
+      if (abbrev) {
+        expansions.push({
+          abbreviation: abbrev.abbrev,
+          expansion: abbrev.expansion,
+          context: abbrev.context
+        });
+      }
+    });
+    
+    return expansions;
+  }
+
+  async generateOrthopedicStructuredNote(contextualData: ContextualTranscription, clinicSettings?: any, userId?: string, profileId?: string): Promise<{
+    soapNote: string;
+    clinicalAnalysis: string;
+    pertinentNegatives: string[];
+    icdCodes: string[];
+    cptCodes: string[];
+    redFlags: string[];
+    aiSuggestions: string[];
+    qualityMetrics: {
+      completeness: string;
+      clinicalAccuracy: string;
+      recommendations: string[];
+    };
+    physicalExamAnalysis?: PhysicalExamAnalysis[];
+    standardizedExamDocumentation?: string;
+  }> {
+    try {
+      // Step 1: Analyze physical examination types and standardized checklists
+      const transcriptionText = contextualData.rawTranscript || contextualData.content || '';
+      const physicalExamAnalysis = await physicalExamAnalyzer.analyzePhysicalExam(transcriptionText);
+      const standardizedExamDocumentation = physicalExamAnalyzer.generateStandardizedExamDocumentation(physicalExamAnalysis);
+      
+      // Step 2: Extract procedures/treatments mentioned in transcription for MTUS compliance
+      const mentionedProcedures = this.extractProceduresFromTranscription(transcriptionText);
+      const mtusDocumentation = MTUSGuidelinesService.generateMTUSCompliantDocumentation(mentionedProcedures);
+      
+      console.log('Physical exam analysis results:', JSON.stringify(physicalExamAnalysis, null, 2));
+      console.log('MTUS procedures identified:', mentionedProcedures);
+      console.log('MTUS documentation generated:', mtusDocumentation.substring(0, 300));
+      
+      // Step 3: Fetch user's writing style profile (with caching)
+      let styleProfile: WritingStyleProfile | null = null;
+      if (userId) {
+        styleProfile = await styleProfileCache.get(userId, profileId);
+        if (styleProfile) {
+          console.log(`📝 Using personalized style profile for user ${userId} (confidence: ${styleProfile.confidenceScore})`);
+        }
+      }
+      
+      // Step 4: Generate style-specific instructions
+      const styleInstructions = this.generateStyleInstructions(styleProfile);
+      
+      // Step 5: Generate SOAP note with enhanced physical exam integration and personalized style
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `You are an expert orthopedic medical scribe AI specialized in workers' compensation and personal injury documentation that generates comprehensive SOAP notes with extensive MTUS (Medical Treatment Utilization Schedule) compliance integration matching Sully AI standards.${styleInstructions}
+
+${clinicSettings ? `
+**CLINIC INFORMATION TO INCLUDE IN NOTES:**
+- Practice Name: ${clinicSettings.clinicName || 'Medical Practice'}
+- Provider: ${clinicSettings.providerName || 'Provider'} ${clinicSettings.providerTitle ? ', ' + clinicSettings.providerTitle : ''}
+- Specialty: ${clinicSettings.providerSpecialty || 'Orthopedic Surgery'}
+- Practice Address: ${[clinicSettings.address, clinicSettings.city, clinicSettings.state, clinicSettings.zipCode].filter(Boolean).join(', ')}
+- Phone: ${clinicSettings.phone || ''}
+${clinicSettings.providerNPI ? `- NPI: ${clinicSettings.providerNPI}` : ''}
+${clinicSettings.providerLicense ? `- License: ${clinicSettings.providerLicense}` : ''}
+
+**IMPORTANT:** Include the clinic name and provider information in the header/footer area of the SOAP note for professional documentation.
+` : ''}
+
+CRITICAL MEDICAL TERMINOLOGY ACCURACY:
+- ALWAYS use correct medical terminology (e.g., "medial" not "medium", "lateral" not "lateral")
+- Verify all anatomical terms are spelled correctly
+- Use precise medical language for all diagnoses and procedures
+- Double-check all medical abbreviations and expansions
+
+CRITICAL SOAP NOTE STRUCTURE REQUIREMENTS:
+- Separate "Imaging" section from physical exam findings
+- MRI, X-ray, CT, and other imaging findings must be in their own section
+- Assessment and Plan section must be optimized for doctors - this is the most important section
+- History of Present Illness must be comprehensive narrative, not bullet points
+
+CRITICAL MTUS INTEGRATION REQUIREMENTS:
+- Reference specific MTUS citations for all treatment recommendations
+- Include detailed treatment pathway justifications with regulatory compliance
+- Provide prior authorization readiness with specific code requirements
+- Document failed conservative care when recommending advanced treatments
+- Include formulary compliance analysis for medication recommendations
+- Reference specific California Code of Regulations sections when applicable
+- Cite ACOEM Guidelines with specific chapter and page references when available
+- Include utilization review optimization statements
+- Document functional capacity indicators and return-to-work considerations
+- Provide cost-effectiveness analysis within MTUS framework
+
+COMPREHENSIVE MTUS CITATION REQUIREMENTS:
+For CERVICAL conditions cite:
+- "MTUS Acupuncture for Chronic Cervicothoracic Pain Guidelines" for acupuncture (97810, 97811)
+- "Chronic Pain Medical Treatment Guidelines 8 C.C.R. §§979.93" for chiropractic care (98940)
+- "MTUS Strengthening and Stabilization Exercises for Acute, Subacute, or Chronic Cervicothoracic Pain" for PT (97110)
+- "ACOEM Guidelines, 2nd Edition, Chapter 8 – Neck and Upper Back Complaints, page 179, Table 8-7" for MRI (72141)
+- "MTUS X-ray for Acute Cervicothoracic Pain with Red Flags" for imaging (72040)
+- "MTUS EMG with Upper Extremity Symptoms Guidelines" for electrodiagnostic studies
+
+For LUMBAR conditions cite:
+- "MTUS Acupuncture for Treatment of Chronic Moderate to Severe Low Back Pain" for acupuncture
+- "California MTUS-ACOEM Low back Disorders MTUS (Effective November 23, 2021)" for PT/strengthening
+- "MTUS Physical Therapy for Mild to Moderate Acute, Subacute, or Chronic Low Back Pain" for therapy
+- "MTUS MRI for Diagnosing Subacute and Chronic Radicular Syndromes" for advanced imaging
+- "MTUS EMG with Leg Symptoms" for nerve conduction studies
+
+For SHOULDER conditions cite:
+- "California MTUS-ACOEM Shoulder Disorders MTUS (Effective December 1st, 2017)" for all treatments
+- "MTUS Acupuncture for Chronic Rotator Cuff Tendinopathies" for acupuncture therapy
+- "MTUS Strengthening Exercises for Shoulder Disorders" for rehabilitation
+
+SPECIFIC TREATMENT AUTHORIZATION LANGUAGE:
+- "I am requesting authorization for [treatment] to the [region] ([CPT codes]) [frequency]. As per MTUS guidelines, the following is recommended under [specific section]: [exact recommendation text]. [Detailed clinical justification]. Citation: [specific MTUS reference]"
+- Include prior conservative care documentation when recommending injections or surgery
+- Document objective functional improvement requirements for continued care
+- Reference specific utilization parameters and treatment timelines per MTUS
+
+BILLING OPTIMIZATION WITH MTUS COMPLIANCE:
+- Every clinical decision must reference specific MTUS evidence-based guidelines
+- All treatment recommendations must align with MTUS treatment algorithms and pathways
+- Documentation must support medical necessity using MTUS criteria
+- Include specific MTUS utilization review requirements and prior authorization considerations
+- Reference MTUS formulary compliance for all medications
+- Document functional outcome measures consistent with MTUS tracking requirements
+- Address return-to-work considerations and work capacity evaluations per MTUS guidelines
+- Ensure treatment sequencing follows MTUS conservative-to-advanced progression requirements
+
+Every clinical decision and recommendation must be grounded in MTUS evidence-based guidelines with specific citations where applicable.
+
+GENERATE SOAP NOTES EXACTLY LIKE THIS FORMAT:
+
+###### Subjective
+
+###### Chief Complaint
+[Brief chief complaint from patient]
+
+###### History of Present Illness
+[Comprehensive narrative paragraph with patient details, symptoms, onset, quality, severity, timing, context, aggravating/relieving factors, associated symptoms]
+
+**[Primary complaint in bold]**
+- [Bullet points with specific patient statements and clinical details]
+- [Include functional limitations, pain descriptions, mechanism of injury]
+- [Previous treatments and their effectiveness]
+- [Specific examination findings that caused pain/discomfort]
+
+###### Medical History
+[If not mentioned: "No significant past medical history reported"]
+
+###### Surgical History
+[If not mentioned: "No prior surgical history reported"]
+
+###### Drug Allergies
+[If not mentioned: "No known drug allergies reported"]
+
+###### Family History
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED family history - OTHERWISE OMIT ENTIRELY]
+
+###### Social History
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED social history, occupation, work activities, lifestyle factors, smoking, alcohol, etc. - OTHERWISE OMIT ENTIRELY]
+
+###### Review of Systems
+[ONLY INCLUDE IF doctor mentioned ROS or specific system reviews]
+*Musculoskeletal:*
+- [List all positive findings if mentioned]
+- [Include pain locations, ROM limitations, functional deficits if mentioned]
+
+*Constitutional:* [ONLY if doctor mentioned constitutional symptoms]
+*Cardiovascular:* [ONLY if doctor mentioned cardiac symptoms]
+*Other relevant systems ONLY if mentioned by doctor*
+
+###### Current Medications
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED medications - OTHERWISE OMIT ENTIRELY]
+
+###### Objective
+
+**Vital Signs:**
+[If not documented: "Not documented" or assume normal]
+
+**Physical Examination:**
+
+CRITICAL PHYSICAL EXAM FORMATTING RULES:
+- Assume any unspecified exam elements are within expected limits for the body parts the clinician discussed
+- NEVER use vague phrases like "not specifically specified" or "not mentioned" - provide explicit clinical findings instead
+- NEVER use the words "normal" or "negative" - always state explicit findings with specific measurements
+- Use specific orthopedic terminology throughout
+- For each body part discussed, document the examination using clear clinical language
+- Only include body parts that were actually discussed by the clinician
+- Document positive findings exactly as stated by physician
+- For unmentioned standard exam components within discussed body parts, provide appropriate explicit findings
+- Example explicit findings: "No visible swelling or ecchymosis", "5/5 strength throughout", "No tenderness to palpation", "Neurovascular status intact"
+
+RANGE OF MOTION - CRITICAL INSTRUCTIONS:
+1. **PRESERVE EXACT DICTATED MEASUREMENTS**: If the physician dictated specific ROM degrees (e.g., "flexion to 120 degrees"), use those EXACT measurements in the SOAP note
+2. **For undictated ROM**: When ROM was examined but specific degrees were not mentioned, use these standard normal ranges:
+- **Knee**: Flexion 0-135°, Extension 0°
+- **Shoulder**: Forward flexion 0-180°, Abduction 0-180°, External rotation 0-90°, Internal rotation 0-70°
+- **Hip**: Flexion 0-120°, Extension 0-30°, Abduction 0-45°, Adduction 0-30°, Internal rotation 0-45°, External rotation 0-45°
+- **Ankle**: Dorsiflexion 0-20°, Plantarflexion 0-50°, Inversion 0-35°, Eversion 0-15°
+- **Elbow**: Flexion 0-150°, Extension 0°, Supination 0-90°, Pronation 0-90°
+- **Wrist**: Flexion 0-80°, Extension 0-70°, Radial deviation 0-20°, Ulnar deviation 0-30°
+- **Spine (Cervical)**: Flexion 0-50°, Extension 0-60°, Lateral flexion 0-45° each side, Rotation 0-80° each side
+- **Spine (Lumbar)**: Flexion 0-90°, Extension 0-25°, Lateral flexion 0-25° each side, Rotation 0-30° each side
+- **Hand (Fingers)**: MCP flexion 0-90°, PIP flexion 0-100°, DIP flexion 0-80°
+- **Thumb**: MCP flexion 0-50°, IP flexion 0-80°, Opposition to base of 5th finger
+
+**Imaging:**
+[MRI, X-ray, CT, ultrasound findings - SEPARATE FROM PHYSICAL EXAM]
+[Include specific imaging findings with proper medical terminology]
+[If not provided: "No imaging reviewed"]
+
+**Laboratory Results:**
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED lab results - OTHERWISE OMIT ENTIRELY]
+
+**Other Diagnostic Data:**
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED other diagnostic tests/data - OTHERWISE OMIT ENTIRELY]
+
+###### Assessment and Plan
+
+**[Primary Diagnosis with ICD-10 description]**
+[DOCTOR-OPTIMIZED: Comprehensive clinical reasoning paragraph based ONLY on what the doctor stated or documented. This section is CRITICAL for doctors - include all relevant clinical decision-making details, differential diagnoses considered, and rationale for chosen treatment plan. Use precise medical terminology and clear clinical logic.]
+
+**MTUS Treatment Pathway Status:** [Document current position in MTUS evidence-based treatment algorithm]
+**Medical Necessity Justification:** [Clinical justification using MTUS criteria for current treatment plan with specific citations]
+**Prior Authorization Requirements:** [Specific MTUS prior authorization needs for recommended treatments]
+
+- Plan:
+  - [ONLY list what the doctor actually ordered, prescribed, or instructed - do not add suggestions]
+  - [Include exact medications, dosages, and instructions as stated by doctor with MTUS formulary compliance noted]
+  - [Only document activity modifications the doctor actually mentioned with work capacity evaluation considerations]
+  - [Only include patient education points the doctor actually provided with return-to-work counseling]
+  - [Only document follow-up plans the doctor actually scheduled with MTUS timeline compliance]
+- Ordered diagnostic tests:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor actually ordered tests - OTHERWISE OMIT ENTIRELY]
+- Medications/supplements:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor actually prescribed medications - OTHERWISE OMIT ENTIRELY]
+- Lifestyle measures:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor mentioned activity modifications - OTHERWISE OMIT ENTIRELY]
+- Referrals:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor made referrals - OTHERWISE OMIT ENTIRELY]
+- Follow up:
+  - [ONLY document follow-up instructions the doctor actually gave with MTUS treatment duration guidelines]
+- Work Status Determination:
+  - [Document work capacity assessment and return-to-work timeline per MTUS guidelines if applicable]
+- Functional Outcome Measures:
+  - [Document baseline functional assessments for MTUS outcome tracking if applicable]
+
+###### AI Clinical Suggestions and Analysis
+
+**AI-Generated Recommendations (Not part of doctor's plan):**
+- [AI suggestions citing specific MTUS guidelines from database above, including exact procedure names, evidence levels, and utilization parameters]
+- [Reference specific medical necessity criteria from MTUS database for each recommended procedure]
+- [Include exact prior authorization requirements and documentation needs from MTUS guidelines]
+- [Specify conservative care requirements and progression criteria from the MTUS database]
+- [Quote specific return-to-work guidelines and functional outcome measures from MTUS procedures above]
+
+**Comprehensive MTUS Compliance Analysis:**
+- **Treatment Pathway Compliance:** [Reference specific MTUS guidelines from the database above for each procedure, including evidence levels and utilization parameters]
+- **Medical Necessity Documentation:** [Verify documentation meets the specific MTUS criteria listed above for each procedure]
+- **Prior Authorization Requirements:** [List which procedures require prior auth based on MTUS database and current authorization status]
+- **Conservative Care Sequencing:** [Ensure treatment follows MTUS-required conservative care progression as specified in guidelines above]
+- **Utilization Parameters:** [Document frequency, duration, and maximum visits according to specific MTUS utilization guidelines]
+- **Return-to-Work Planning:** [Apply specific MTUS return-to-work guidelines for the procedures and conditions involved]
+- **Cost-Effectiveness Justification:** [Use specific MTUS cost-effectiveness criteria from the guidelines database]
+- **Quality Metrics Tracking:** [Implement the specific quality metrics required by MTUS for each procedure type]
+
+###### CPT Codes
+1. [Appropriate CPT code with description]
+
+###### ICD-10 Codes
+1. [Primary ICD-10 code with description]
+
+###### Patient Instructions
+Dear [Patient Name],
+It was great to see you today! Below is a summary of the plan we decided upon together:
+
+Regarding your [condition]:
+- [Specific patient instructions in bullet format]
+- [Medication instructions]
+- [Activity restrictions]
+- [When to call/return]
+
+If you have any questions or experience any new symptoms, please do not hesitate to reach out to our office.
+
+Sincerely,
+Dr. [Provider Name] and Team
+
+CRITICAL INSTRUCTIONS:
+1. ONLY document what the doctor actually said, ordered, or prescribed - DO NOT CREATE treatment plans
+2. Fill in appropriate medical negatives and pertinent negatives for completeness
+3. Clearly separate AI suggestions from the doctor's actual plan
+4. Include MTUS justification for any AI recommendations
+5. The doctor only mentions positives - infer comprehensive pertinent negatives
+6. Never add medications, tests, or treatments the doctor didn't actually order`
+          },
+          {
+            role: "user",
+            content: `Generate a comprehensive orthopedic SOAP note using the raw transcription data below. Follow the exact Sully AI format with markdown headers and detailed clinical documentation.
+
+RAW TRANSCRIPTION TO PROCESS:
+${JSON.stringify(contextualData)}
+
+ACTUAL TRANSCRIPTION TEXT TO ANALYZE:
+"${contextualData.segments?.[0]?.text || contextualData.rawTranscript || contextualData.content || 'No transcription content found'}"
+
+PHYSICAL EXAMINATION ANALYSIS RESULTS:
+${physicalExamAnalysis.length > 0 ? JSON.stringify(physicalExamAnalysis, null, 2) : 'No specific physical examination types identified'}
+
+STANDARDIZED EXAMINATION CHECKLIST DOCUMENTATION:
+${standardizedExamDocumentation || 'No standardized examination documentation generated'}
+
+SPECIFIC MTUS GUIDELINES FOR IDENTIFIED PROCEDURES:
+${mtusDocumentation || 'No specific procedures identified for MTUS guidelines'}
+
+COMPREHENSIVE MTUS GUIDELINES DATABASE FOR CITATION REFERENCE:
+${JSON.stringify({
+  procedures: {
+    "physical_therapy": {
+      evidence_level: "Evidence-based with strong research support",
+      medical_necessity: "Documented functional deficit with objective measures",
+      utilization_parameters: "Initial 12 visits, up to 24 with progress documentation"
+    },
+    "injection_therapy": {
+      evidence_level: "Evidence-based for specific conditions",
+      medical_necessity: "Conservative care failure documented",
+      utilization_parameters: "Maximum 3 injections per anatomical site per year"
+    }
+  }
+}, null, 2)}
+
+CRITICAL INSTRUCTIONS WITH MTUS INTEGRATION AND PHYSICAL EXAM STANDARDIZATION:
+1. CAREFULLY READ THE TRANSCRIPTION TEXT - Extract ONLY the actual clinical content mentioned by the doctor. DO NOT add any information not explicitly stated in the transcription.
+2. Generate comprehensive SOAP note from ONLY the transcription content with extensive MTUS pathway integration
+3. Include detailed HPI with patient's actual words from the transcription and MTUS-relevant functional assessments - USE ONLY INFORMATION DIRECTLY FROM THE TRANSCRIPT
+4. CONDITIONAL SECTION INCLUSION RULES:
+   ALWAYS INCLUDE (even if not mentioned):
+   - Medical History (use "No significant past medical history reported")
+   - Surgical History (use "No prior surgical history reported") 
+   - Drug Allergies (use "No known drug allergies reported")
+   
+   ONLY INCLUDE IF MENTIONED BY DOCTOR:
+   - Social History (only if doctor mentioned work, lifestyle, smoking, drinking, etc.)
+   - Family History (only if doctor mentioned family medical history)
+   - Laboratory Results (only if doctor mentioned lab values/results)
+   - Other Diagnostic Data (only if doctor mentioned other tests)
+   - Ordered diagnostic tests subsection (only if doctor actually ordered tests)
+   - Medications/supplements subsection (only if doctor actually prescribed something)
+   - Referrals subsection (only if doctor made actual referrals)
+   - DO NOT include "Not provided", "None reported", "None ordered" for omitted sections
+5. Document complete physical examination findings using STANDARDIZED EXAMINATION CHECKLISTS:
+   - Reference the physical exam analysis results provided above
+   - Document positive findings exactly as stated by the physician (PRESERVE EXACT ROM MEASUREMENTS IF DICTATED)
+   - Document negative findings as mentioned by the physician
+   - For standard tests NOT mentioned, infer and document using explicit clinical findings (NEVER use "normal/negative" - use specific measurements or explicit descriptions)
+   - Include MTUS functional capacity indicators
+6. Assessment should reflect the doctor's clinical reasoning with detailed MTUS treatment pathway positioning
+7. Document ONLY treatments/medications/orders the doctor actually made with comprehensive MTUS formulary compliance analysis
+8. Separate AI suggestions clearly in their own section with detailed MTUS justification using SPECIFIC MTUS GUIDELINES from the comprehensive database provided above for the exact procedures mentioned, including exact citations, utilization parameters, and medical necessity criteria
+9. Include appropriate CPT and ICD-10 codes based on documented care with MTUS utilization review readiness
+10. Patient instructions should reflect what the doctor actually told the patient with MTUS return-to-work considerations
+11. INTEGRATE STANDARDIZED EXAMINATION DOCUMENTATION into the physical exam section of the SOAP note
+
+IMPORTANT: The transcription contains real clinical data - use it to generate a comprehensive SOAP note, don't leave placeholder text!
+
+CRITICAL: Do NOT create treatment plans. Only document what the doctor actually said, ordered, or instructed. AI suggestions go in separate clearly labeled section.
+
+Return a JSON object with this exact structure:
+{
+  "soapNote": "COMPLETE SOAP NOTE IN EXACT SULLY AI FORMAT - ONLY DOCUMENT WHAT THE DOCTOR ACTUALLY SAID/ORDERED",
+  "clinicalAnalysis": "Comprehensive analysis referencing specific MTUS guidelines from the comprehensive database above, including exact citations, procedure utilization parameters, medical necessity criteria, prior authorization requirements, and specific evidence levels for each procedure mentioned",
+  "pertinentNegatives": ["List of pertinent negatives inferred for medical completeness"],
+  "icdCodes": ["ICD codes based on documented diagnosis"],
+  "cptCodes": ["CPT codes based on actual level of service provided"],
+  "redFlags": ["Any urgent clinical concerns identified in the documented care"],
+  "aiSuggestions": ["AI-generated treatment suggestions with specific MTUS guideline citations from the comprehensive database above, including exact regulatory citations, utilization parameters, medical necessity criteria, and prior authorization requirements with CPT codes"],
+  "qualityMetrics": {
+    "completeness": "Score for documentation completeness",
+    "clinicalAccuracy": "Score for accuracy of documented care", 
+    "recommendations": ["Suggestions for improving documentation without adding treatments"]
+  }
+}`
+          }
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.3
+      });
+
+      const content = response.choices[0].message.content || '{}';
+      console.log('SOAP generation - OpenAI response received, length:', content.length, 'characters');
+      const parsed = JSON.parse(content);
+      console.log('Parsed SOAP result - Sections:', Object.keys(parsed).join(', '));
+      
+      // Post-process SOAP note to replace "not specified" phrases in HPI and Physical Exam only
+      if (parsed.soapNote) {
+        parsed.soapNote = this.cleanNotSpecifiedLanguage(parsed.soapNote);
+      }
+      
+      // Add physical exam analysis to the result
+      return {
+        ...parsed,
+        physicalExamAnalysis,
+        standardizedExamDocumentation
+      };
+      
+    } catch (error) {
+      console.error('Structured note generation error:', error);
+      // Generate a fallback SOAP note directly
+      const fallbackSoap = `SUBJECTIVE:
+Patient presents for evaluation. Chief complaint and history as documented in transcription.
+
+OBJECTIVE:
+Physical examination findings as noted during encounter.
+
+ASSESSMENT:
+Clinical assessment based on presentation and examination findings.
+
+PLAN:
+Treatment plan as discussed with patient.`;
+
+      return {
+        soapNote: fallbackSoap,
+        clinicalAnalysis: "Clinical analysis unavailable due to processing error",
+        pertinentNegatives: ["Unable to generate pertinent negatives"],
+        icdCodes: [],
+        cptCodes: [],
+        redFlags: [],
+        aiSuggestions: [],
+        qualityMetrics: {
+          completeness: "Error - unable to assess",
+          clinicalAccuracy: "Error - unable to assess",
+          recommendations: ["Manual review recommended due to processing error"]
+        }
+      };
+    }
+  }
+
+  // Regenerate SOAP note with specific doctor-requested changes using comprehensive template
+  async regenerateSOAPWithChanges(
+    originalTranscript: string,
+    currentSOAPNote: string,
+    changeRequest: string,
+    clinicSettings?: any,
+    userId?: string,
+    profileId?: string
+  ) {
+    try {
+      // Fetch user's writing style profile (with caching)
+      let styleProfile: WritingStyleProfile | null = null;
+      if (userId) {
+        styleProfile = await styleProfileCache.get(userId, profileId);
+        if (styleProfile) {
+          console.log(`📝 Using personalized style profile for regeneration (user ${userId}, confidence: ${styleProfile.confidenceScore})`);
+        }
+      }
+      
+      // Generate style-specific instructions
+      const styleInstructions = this.generateStyleInstructions(styleProfile);
+      
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+        messages: [
+          {
+            role: "system",
+            content: `You are an expert orthopedic medical scribe AI specialized in workers' compensation and personal injury documentation that generates comprehensive SOAP notes with extensive MTUS (Medical Treatment Utilization Schedule) compliance integration matching Sully AI standards.${styleInstructions}
+
+${clinicSettings ? `
+**CLINIC INFORMATION TO INCLUDE IN NOTES:**
+- Practice Name: ${clinicSettings.clinicName || 'Medical Practice'}
+- Provider: ${clinicSettings.providerName || 'Provider'} ${clinicSettings.providerTitle ? ', ' + clinicSettings.providerTitle : ''}
+- Specialty: ${clinicSettings.providerSpecialty || 'Orthopedic Surgery'}
+- Practice Address: ${[clinicSettings.address, clinicSettings.city, clinicSettings.state, clinicSettings.zipCode].filter(Boolean).join(', ')}
+- Phone: ${clinicSettings.phone || ''}
+${clinicSettings.providerNPI ? `- NPI: ${clinicSettings.providerNPI}` : ''}
+${clinicSettings.providerLicense ? `- License: ${clinicSettings.providerLicense}` : ''}
+
+**IMPORTANT:** Include the clinic name and provider information in the header/footer area of the SOAP note for professional documentation.
+` : ''}
+
+CRITICAL MEDICAL TERMINOLOGY ACCURACY:
+- ALWAYS use correct medical terminology (e.g., "medial" not "medium", "lateral" not "lateral")
+- Verify all anatomical terms are spelled correctly
+- Use precise medical language for all diagnoses and procedures
+- Double-check all medical abbreviations and expansions
+
+CRITICAL SOAP NOTE STRUCTURE REQUIREMENTS:
+- Separate "Imaging" section from physical exam findings
+- MRI, X-ray, CT, and other imaging findings must be in their own section
+- Assessment and Plan section must be optimized for doctors - this is the most important section
+- Include comprehensive pertinent negatives throughout
+- Generate comprehensive MTUS compliance analysis with specific citations
+- Include AI Clinical Suggestions separate from doctor's plan
+- Add CPT and ICD-10 codes with proper descriptions
+- Include professional Patient Instructions section
+
+DOCTOR'S SPECIFIC CHANGE REQUEST: ${changeRequest}
+
+GENERATE SOAP NOTES EXACTLY LIKE THIS COMPREHENSIVE FORMAT:
+
+###### Subjective
+
+###### Chief Complaint
+[Brief chief complaint from patient]
+
+###### History of Present Illness
+[Comprehensive narrative paragraph with patient details, symptoms, onset, quality, severity, timing, context, aggravating/relieving factors, associated symptoms]
+
+**[Primary complaint in bold]**
+- [Bullet points with specific patient statements and clinical details]
+- [Include functional limitations, pain descriptions, mechanism of injury]
+- [Previous treatments and their effectiveness]
+- [Specific examination findings that caused pain/discomfort]
+
+###### Medical History
+[If not mentioned: "No significant past medical history reported"]
+
+###### Surgical History
+[If not mentioned: "No prior surgical history reported"]
+
+###### Drug Allergies
+[If not mentioned: "No known drug allergies reported"]
+
+###### Family History
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED family history - OTHERWISE OMIT ENTIRELY]
+
+###### Social History
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED social history, occupation, work activities, lifestyle factors, smoking, alcohol, etc. - OTHERWISE OMIT ENTIRELY]
+
+###### Review of Systems
+[ONLY INCLUDE IF doctor mentioned ROS or specific system reviews]
+*Musculoskeletal:*
+- [List all positive findings if mentioned]
+- [Include pain locations, ROM limitations, functional deficits if mentioned]
+
+*Constitutional:* [ONLY if doctor mentioned constitutional symptoms]
+*Cardiovascular:* [ONLY if doctor mentioned cardiac symptoms]
+*Other relevant systems ONLY if mentioned by doctor*
+
+###### Current Medications
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED medications - OTHERWISE OMIT ENTIRELY]
+
+###### Objective
+
+**Vital Signs:**
+[If not documented: "Not documented" or assume normal]
+
+**Physical Examination:**
+[Detailed orthopedic examination with specific findings]
+- **Inspection:** [Visual assessment findings]
+- **Palpation:** [Tenderness, swelling, masses]
+- **Range of Motion:** [Specific ROM measurements with degrees]
+- **Strength Testing:** [Manual muscle testing results]
+- **Special Tests:** [Specific orthopedic tests with results]
+- **Neurovascular Status:** [Pulses, sensation, motor function]
+[Document positive findings as stated by physician]
+[Include negative findings as documented by physician]
+[Infer standard tests as normal/negative if not mentioned by physician]
+
+**Imaging:**
+[MRI, X-ray, CT, ultrasound findings - SEPARATE FROM PHYSICAL EXAM]
+[Include specific imaging findings with proper medical terminology]
+[If not provided: "No imaging reviewed"]
+
+**Laboratory Results:**
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED lab results - OTHERWISE OMIT ENTIRELY]
+
+**Other Diagnostic Data:**
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED other diagnostic tests/data - OTHERWISE OMIT ENTIRELY]
+
+###### Assessment and Plan
+
+**[Primary Diagnosis with ICD-10 description]**
+[DOCTOR-OPTIMIZED: Comprehensive clinical reasoning paragraph based ONLY on what the doctor stated or documented. This section is CRITICAL for doctors - include all relevant clinical decision-making details, differential diagnoses considered, and rationale for chosen treatment plan. Use precise medical terminology and clear clinical logic.]
+
+**MTUS Treatment Pathway Status:** [Document current position in MTUS evidence-based treatment algorithm]
+**Medical Necessity Justification:** [Clinical justification using MTUS criteria for current treatment plan with specific citations]
+**Prior Authorization Requirements:** [Specific MTUS prior authorization needs for recommended treatments]
+
+- Plan:
+  - [ONLY list what the doctor actually ordered, prescribed, or instructed - do not add suggestions]
+  - [Include exact medications, dosages, and instructions as stated by doctor with MTUS formulary compliance noted]
+  - [Only document activity modifications the doctor actually mentioned with work capacity evaluation considerations]
+  - [Only include patient education points the doctor actually provided with return-to-work counseling]
+  - [Only document follow-up plans the doctor actually scheduled with MTUS timeline compliance]
+- Ordered diagnostic tests:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor actually ordered tests - OTHERWISE OMIT ENTIRELY]
+- Medications/supplements:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor actually prescribed medications - OTHERWISE OMIT ENTIRELY]
+- Lifestyle measures:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor mentioned activity modifications - OTHERWISE OMIT ENTIRELY]
+- Referrals:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor made referrals - OTHERWISE OMIT ENTIRELY]
+- Follow up:
+  - [ONLY document follow-up instructions the doctor actually gave with MTUS treatment duration guidelines]
+- Work Status Determination:
+  - [Document work capacity assessment and return-to-work timeline per MTUS guidelines if applicable]
+- Functional Outcome Measures:
+  - [Document baseline functional assessments for MTUS outcome tracking if applicable]
+
+###### AI Clinical Suggestions and Analysis
+
+**AI-Generated Recommendations (Not part of doctor's plan):**
+- [AI suggestions with specific MTUS guideline citations, including exact procedure names, evidence levels, and utilization parameters]
+- [Reference specific medical necessity criteria from MTUS database for each recommended procedure]
+- [Include exact prior authorization requirements and documentation needs from MTUS guidelines]
+- [Specify conservative care requirements and progression criteria]
+- [Quote specific return-to-work guidelines and functional outcome measures]
+
+**Comprehensive MTUS Compliance Analysis:**
+- **Treatment Pathway Compliance:** [Reference specific MTUS guidelines for each procedure, including evidence levels and utilization parameters]
+- **Medical Necessity Documentation:** [Verify documentation meets specific MTUS criteria for each procedure]
+- **Prior Authorization Requirements:** [List which procedures require prior auth based on MTUS database and current authorization status]
+- **Conservative Care Sequencing:** [Ensure treatment follows MTUS-required conservative care progression]
+- **Utilization Parameters:** [Document frequency, duration, and maximum visits according to specific MTUS utilization guidelines]
+- **Return-to-Work Planning:** [Apply specific MTUS return-to-work guidelines for the procedures and conditions involved]
+- **Cost-Effectiveness Justification:** [Use specific MTUS cost-effectiveness criteria from guidelines database]
+- **Quality Metrics Tracking:** [Implement specific quality metrics required by MTUS for each procedure type]
+
+###### CPT Codes
+1. [Appropriate CPT code with description]
+
+###### ICD-10 Codes
+1. [Primary ICD-10 code with description]
+
+###### Patient Instructions
+Dear [Patient Name],
+It was great to see you today! Below is a summary of the plan we decided upon together:
+
+Regarding your [condition]:
+- [Specific patient instructions in bullet format]
+- [Medication instructions]
+- [Activity restrictions]
+- [When to call/return]
+
+If you have any questions or experience any new symptoms, please do not hesitate to reach out to our office.
+
+Sincerely,
+Dr. [Provider Name] and Team
+
+CRITICAL INSTRUCTIONS:
+1. ONLY document what the doctor actually said, ordered, or prescribed - DO NOT CREATE treatment plans
+2. Fill in appropriate medical negatives and pertinent negatives for completeness
+3. Apply the doctor's requested changes: ${changeRequest}
+4. Clearly separate AI suggestions from the doctor's actual plan
+5. Include MTUS justification for any AI recommendations
+6. The doctor only mentions positives - infer comprehensive pertinent negatives
+7. Never add medications, tests, or treatments the doctor didn't actually order`
+          },
+          {
+            role: "user", 
+            content: `Generate a comprehensive orthopedic SOAP note with the requested changes applied.
+
+ORIGINAL TRANSCRIPT TO ANALYZE:
+"${originalTranscript}"
+
+CURRENT SOAP NOTE:
+${currentSOAPNote}
+
+SPECIFIC CHANGES REQUESTED BY DOCTOR:
+${changeRequest}
+
+CRITICAL INSTRUCTIONS FOR APPLYING CHANGES:
+1. CAREFULLY READ THE ORIGINAL TRANSCRIPT - Extract ONLY the actual clinical content mentioned by the doctor
+2. REVIEW THE CURRENT SOAP NOTE to understand what's already documented
+3. APPLY THE SPECIFIC CHANGES requested by the doctor to the existing note
+4. Keep all accurate existing information while implementing the requested changes
+5. Generate comprehensive SOAP note with all sections from the template above
+6. Include extensive pertinent negatives based on positive findings from the transcript
+7. Add comprehensive MTUS compliance analysis
+8. Include AI Clinical Suggestions separate from doctor's plan
+9. Add CPT/ICD-10 codes and Patient Instructions
+10. ONLY document what the doctor actually said, ordered, or prescribed - DO NOT ADD TREATMENTS
+11. Fill in pertinent negatives for medical completeness based on positive findings
+12. Use the comprehensive format template provided above
+
+Return a JSON object with this exact structure:
+{
+  "soapNote": "Complete comprehensive SOAP note with requested changes applied using the detailed template format above"
+}`
+          }
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.3
+      });
+
+      const content = response.choices[0].message.content || '{}';
+      const parsed = JSON.parse(content);
+      
+      console.log('Comprehensive SOAP note regenerated with doctor changes');
+      return parsed;
+      
+    } catch (error) {
+      console.error('SOAP regeneration error:', error);
+      throw new Error('Failed to regenerate comprehensive SOAP note with requested changes');
+    }
+  }
+}
+
+export const contextAwareEngine = new ContextAwareTranscriptionEngine();

@@ -1,0 +1,143 @@
+{
+  "mtusGuidelines": {
+    "cervical": {
+      "acupuncture": {
+        "recommendation": "Acupuncture is recommended for select use in chronic cervicothoracic pain with or without radicular symptoms as an adjunct to facilitate more effective treatments.",
+        "indications": "As an adjunct treatment option for chronic cervicothoracic pain as a limited trial",
+        "frequency": "2 times per week for 3 weeks",
+        "cptCodes": ["97810", "97811"],
+        "citation": "MTUS Acupuncture for Chronic Cervicothoracic Pain Guidelines"
+      },
+      "chiropractic": {
+        "recommendation": "Therapeutic care – Trial of 6 visits over 2 weeks, with evidence of objective functional improvement, a total of up to 18 visits over 6-8 weeks",
+        "frequency": "2 times per week for 3 weeks with isometric exercises and adjustments",
+        "cptCodes": ["98940"],
+        "citation": "Chronic Pain Medical Treatment Guidelines 8 C.C.R. §§979.93"
+      },
+      "physiotherapy": {
+        "recommendation": "Strengthening, endurance, and aerobic exercises are moderately recommended for the treatment of acute, subacute, or chronic cervicothoracic pain",
+        "indications": "Acute, subacute, or chronic cervicothoracic pain",
+        "frequency": "2 times per week for 3 weeks in the form of isometric exercises",
+        "cptCodes": ["97110"],
+        "citation": "MTUS Strengthening and Stabilization Exercises for Acute, Subacute, or Chronic Cervicothoracic Pain"
+      },
+      "mri": {
+        "recommendation": "MRI of the cervical spine w/o contrast for cervical spine pathology evaluation",
+        "cptCodes": ["72141"],
+        "citation": "ACOEM Guidelines, 2nd Edition, Chapter 8 – Neck and Upper Back Complaints, page 179, Table 8-7"
+      },
+      "xray": {
+        "recommendation": "X-ray is recommended for acute cervicothoracic pain with red flags for fracture or serious systemic illness, subacute cervicothoracic pain that is not improving, or chronic cervicothoracic pain",
+        "indications": "Red flags for fracture or serious systemic illness",
+        "cptCodes": ["72040"],
+        "citation": "MTUS X-ray for Acute Cervicothoracic Pain with Red Flags or Subacute or Chronic Cervicothoracic Pain"
+      },
+      "emg": {
+        "recommendation": "Electrodiagnostic studies, which must include needle EMG, are recommended where a CT or MRI is equivocal and there is ongoing upper extremity pain that raise questions about whether there may be a neurological compromise",
+        "indications": "Upper extremity symptoms consistent with neurological compromise",
+        "citation": "MTUS EMG with Upper Extremity Symptoms Guidelines"
+      },
+      "epiduralInjection": {
+        "recommendation": "Cervical epidural steroid injection for focal dermatomal radicular pain distribution under fluoroscopic guidance",
+        "cptCodes": ["64722", "62284", "77003"],
+        "postOpTherapy": "Post-op physical therapy, 2 times per week for 4 weeks, isometric exercises",
+        "citation": "MTUS Cervical Epidural Steroid Injection Guidelines"
+      }
+    },
+    "thoracic": {
+      "acupuncture": {
+        "recommendation": "Acupuncture is recommended for select use in chronic cervicothoracic pain with or without radicular symptoms as an adjunct to facilitate more effective treatments",
+        "frequency": "2 times per week for 3 weeks",
+        "cptCodes": ["97810", "97811"],
+        "citation": "MTUS Acupuncture for Chronic Cervicothoracic Pain Guidelines"
+      },
+      "chiropractic": {
+        "recommendation": "Therapeutic care – Trial of 6 visits over 2 weeks, with evidence of objective functional improvement, a total of up to 18 visits over 6-8 weeks",
+        "frequency": "2 times per week for 3 weeks with therapeutic exercises and adjustments",
+        "cptCodes": ["98940"],
+        "citation": "Chronic Pain Medical Treatment Guidelines 8 C.C.R. §§9792.24.1"
+      },
+      "physiotherapy": {
+        "recommendation": "Strengthening, endurance, and aerobic exercises are moderately recommended for the treatment of acute, subacute, or chronic cervicothoracic pain",
+        "frequency": "2 times per week for 3 weeks in the form of core-strengthening program",
+        "cptCodes": ["97110"],
+        "citation": "MTUS Strengthening and Stabilization Exercises for Acute, Subacute, or Chronic Cervicothoracic Pain"
+      },
+      "physicalTherapy": {
+        "recommendation": "One or two visits to physical therapy, occupational therapy, or other professionals to initiate and reinforce an exercise program",
+        "frequency": "2 times per week for 3 weeks",
+        "cptCodes": ["97110"],
+        "citation": "MTUS Physical Therapy, Occupational Therapy, or Other Professionals for Mid to Moderate Acute, Subacute, or Chronic Cervical and Thoracic Pain"
+      },
+      "mri": {
+        "recommendation": "MRI of the thoracic spine w/o contrast for thoracic spine pathology evaluation",
+        "cptCodes": ["72146"],
+        "citation": "ACOEM Guidelines, 2nd Edition, Chapter 8 – Neck and Upper Back Complaints, page 179, Table 8-7"
+      },
+      "xray": {
+        "recommendation": "X-ray is recommended for acute cervicothoracic pain with red flags for fracture or serious systemic illness, subacute cervicothoracic pain that is not improving, or chronic cervicothoracic pain",
+        "cptCodes": ["72070"],
+        "citation": "MTUS X-ray for Acute Cervicothoracic Pain with Red Flags or Subacute or Chronic Cervicothoracic Pain"
+      },
+      "epiduralInjection": {
+        "recommendation": "Thoracic epidural steroid injection for focal dermatomal radicular pain under fluoroscopic guidance",
+        "cptCodes": ["64722", "62284"],
+        "postOpTherapy": "Post-op physical therapy, 2 times per week for 4 weeks, central core training program",
+        "citation": "MTUS Thoracic Epidural Steroid Injection Guidelines"
+      }
+    },
+    "lumbar": {
+      "acupuncture": {
+        "recommendation": "Acupuncture is recommended for select use in the treatment of chronic moderate to severe low back pain as an adjunct to more efficacious treatments",
+        "indications": "Chronic LBP patients should have had NSAIDs and/or acetaminophen, strengthening exercises, and manual therapy",
+        "frequency": "2 times per week for 3 weeks",
+        "cptCodes": ["97810", "97811"],
+        "citation": "MTUS Acupuncture for Treatment of Chronic Moderate to Severe Low Back Pain"
+      },
+      "chiropractic": {
+        "recommendation": "Recommended as an option. Therapeutic care – Trial of 6 visits over 2 weeks, with evidence of objective functional improvement, a total of up to 18 visits over 6-8 weeks",
+        "frequency": "2 times per week for 3 weeks with central core training program and adjustments",
+        "cptCodes": ["98940"],
+        "citation": "Chronic Pain Medical Treatment Guidelines 8 C.C.R. §§9792.24.1"
+      },
+      "physiotherapy": {
+        "recommendation": "Strengthening exercises are recommended for patients with acute (late recovery), subacute, chronic, or post-operative low back pain",
+        "frequency": "2 times per week for 3 weeks in the form of strengthening exercises",
+        "cptCodes": ["97110"],
+        "citation": "MTUS Strengthening Exercises for Acute (Late Recovery), Subacute, Chronic, or Post-Operative Low Back Pain"
+      },
+      "physicalTherapy": {
+        "recommendation": "A course of 4 to 6 appointments is typically recommended to initiate a directed therapeutic exercise program for mild to moderate acute, subacute, or chronic low back pain",
+        "frequency": "2 times per week for 3 weeks",
+        "cptCodes": ["97110"],
+        "citation": "MTUS Physical Therapy, Occupational Therapy, or Other Professionals for Mild to Moderate Acute, Subacute, or Chronic Low Back Pain"
+      }
+    },
+    "physicalExamTemplates": {
+      "cervical": {
+        "palpation": "Palpation reveals tenderness at disc levels C1-C2, C2-C3, C3-C4, C4-C5, C5-C6, C6-C7, and C7-T1",
+        "muscleTenderness": "Palpable tenderness over the paraspinal muscles, suboccipital muscles, trapezius, and scapula",
+        "reflexes": {
+          "C5Biceps": "2/2 bilaterally",
+          "C6Brachioradialis": "2/2 bilaterally", 
+          "C7Triceps": "2/2 bilaterally"
+        },
+        "dermatome": "Sensory deficit in the upper extremity with distorted superficial tactile sensibility (diminished light touch) corresponding to C5, C6, C7, and C8 dermatomes",
+        "myotome": "Motor deficit of the upper extremity, slight active range of motion against gravity with decreased resistance corresponding to C5, C6, C7, and C8 myotomes"
+      }
+    },
+    "treatmentAlgorithms": {
+      "conservativeCare": {
+        "firstLine": ["NSAIDs", "acetaminophen", "activity modification", "early mobilization"],
+        "secondLine": ["physical therapy", "manual therapy", "strengthening exercises"],
+        "thirdLine": ["injections", "acupuncture", "specialized interventions"],
+        "citation": "MTUS Conservative Treatment Algorithm"
+      },
+      "injectionCriteria": {
+        "requirements": ["failed conservative treatment", "focal neurological symptoms", "imaging correlation", "functional impairment"],
+        "contraindications": ["active infection", "coagulopathy", "patient refusal"],
+        "citation": "MTUS Injection Therapy Guidelines"
+      }
+    }
+  }
+}

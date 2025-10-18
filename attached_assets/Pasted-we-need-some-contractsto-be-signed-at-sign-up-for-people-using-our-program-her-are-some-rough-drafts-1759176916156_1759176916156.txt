@@ -1,0 +1,71 @@
+we need some contractsto be signed at sign up for people using our program her are some rough drafts make them better and implement them PILOT AGREEMENT
+
+This Pilot Agreement (“Agreement”) is entered into as of [Date] by and between ATTUM MEDICAL INC. (“Company”) and [Customer] (“Customer”).
+
+Purpose. Company will provide Customer with access to the OrthoMate AI Pro (Beta) platform (“Software”) for evaluation only.
+
+Term. The Pilot runs for [X] months unless terminated earlier.
+
+Fees. [Free / discounted fee] for pilot term. No production use is authorized.
+
+License. Company grants a limited, non-exclusive, revocable license to use the Software solely for evaluation.
+
+Data & PHI. Customer is responsible for compliance with HIPAA. Company will process PHI only as a Business Associate (if BAA is executed). Data used in pilot may be deleted at Company’s discretion after pilot.
+
+Feedback. Customer agrees to provide feedback. All feedback becomes Company IP.
+
+Disclaimer. SOFTWARE IS PROVIDED “AS IS,” WITHOUT WARRANTY. COMPANY DISCLAIMS ALL WARRANTIES OF MERCHANTABILITY, FITNESS, OR NON-INFRINGEMENT.
+
+Limitation of Liability. Company’s liability under this Agreement is capped at [$1,000 / fees paid]. No indirect or consequential damages.
+
+Termination. Either party may terminate at any time with written notice.
+
+Governing Law. [Delaware/California] law governs this Agreement.BUSINESS ASSOCIATE AGREEMENT
+
+This BAA (“Agreement”) is entered into between [Covered Entity] (“Covered Entity”) and ATTUM MEDICAL INC. (“Business Associate”).
+
+Definitions. Terms “PHI,” “HIPAA Rules,” etc. have the meanings set forth in HIPAA.
+
+Obligations of Business Associate.
+a. Use/disclose PHI only as permitted or required.
+b. Implement safeguards per HIPAA Security Rule.
+c. Report breaches of PHI to Covered Entity without unreasonable delay.
+d. Ensure subcontractors who handle PHI sign written agreements.
+e. Make PHI available for access/amendment as required.
+f. Maintain audit and disclosure accounting.
+
+Permitted Uses. Business Associate may:
+a. Use PHI for proper management and administration.
+b. Provide services described in the underlying SaaS Agreement.
+
+Term & Termination.
+a. Term: coterminous with the underlying services agreement.
+b. Termination for cause if BA materially breaches this Agreement.
+c. Upon termination, BA will return or destroy PHI.
+
+Miscellaneous.
+a. Governing law: HIPAA + [state law].
+b. Amendments required by law will be incorporated automatically.
+TERMS OF SERVICE
+
+Effective Date: [Insert Date]
+
+Acceptance. By using OrthoMate AI Pro, you agree to these Terms.
+
+License. You receive a limited, non-exclusive, non-transferable right to use the Software for clinical documentation and decision support.
+
+Restrictions. You may not: (a) reverse engineer, (b) resell or sublicense, (c) use for patient-facing diagnosis without clinician review.
+
+Clinical Disclaimer. The Software is intended to support, not replace, the professional judgment of healthcare providers. Outputs are recommendations only. The Software does not provide medical advice or diagnosis.
+
+Privacy & PHI. Use of PHI is governed by our HIPAA Business Associate Agreement (if applicable). Our Privacy Policy describes additional data handling.
+
+Payment. Subscriptions are billed via Stripe. Failure to pay may result in suspension.
+
+Intellectual Property. All rights in the Software remain with ATTUM MEDICAL INC.
+
+Warranties. The Software is provided “AS IS.” No warranty of accuracy or fitness is given.
+
+Limitation of Liability. Company’s liability is limited to the fees paid in the prior 12 months. No liability for indirect damages.
+
+Governing Law. Governed by [Delaware/California] law. Disputes resolved in [state/federal courts].
