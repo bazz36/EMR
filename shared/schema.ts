@@ -1,6 +1,245 @@
 import { z } from "zod";
+import { pgTable, text, boolean, timestamp, integer, real, jsonb, varchar } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { sql } from "drizzle-orm";
 
-// Authentication and User Management
+// Drizzle Table Definitions (for database)
+
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  isEmailVerified: boolean("is_email_verified").default(false).notNull(),
+  resetToken: text("reset_token"),
+  resetTokenExpiry: timestamp("reset_token_expiry"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  stripeCustomerId: text("stripe_customer_id"),
+  subscriptionStatus: text("subscription_status").default("free").notNull(),
+  subscriptionId: text("subscription_id"),
+  enableAIStyleLearning: boolean("enable_ai_style_learning").default(false).notNull(),
+});
+
+export const userProfiles = pgTable("user_profiles", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileName: text("profile_name").notNull(),
+  specialty: text("specialty").notNull(),
+  licenseNumber: text("license_number"),
+  npiNumber: text("npi_number"),
+  hospitalAffiliation: text("hospital_affiliation"),
+  isDefault: boolean("is_default").default(false).notNull(),
+  settings: jsonb("settings"),
+  aiStyleLearningEnabled: boolean("ai_style_learning_enabled").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const clinicSettings = pgTable("clinic_settings", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id"),
+  clinicName: text("clinic_name").notNull(),
+  address: text("address").notNull(),
+  city: text("city").notNull(),
+  state: text("state").notNull(),
+  zipCode: text("zip_code").notNull(),
+  phone: text("phone").notNull(),
+  fax: text("fax"),
+  email: text("email"),
+  website: text("website"),
+  providerName: text("provider_name").notNull(),
+  providerTitle: text("provider_title"),
+  providerSpecialty: text("provider_specialty"),
+  providerNPI: text("provider_npi"),
+  providerLicense: text("provider_license"),
+  providerDEA: text("provider_dea"),
+  logoUrl: text("logo_url"),
+  letterhead: text("letterhead"),
+  footerText: text("footer_text"),
+  taxId: text("tax_id"),
+  isDefault: boolean("is_default").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const patients = pgTable("patients", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id"),
+  name: text("name").notNull(),
+  mrn: text("mrn").notNull(),
+  dateOfBirth: text("date_of_birth").notNull(),
+  defaultProcedure: text("default_procedure"),
+  preferredVisitTypes: text("preferred_visit_types"),
+  primaryAnatomicalCategory: text("primary_anatomical_category"),
+  commonChiefComplaints: text("common_chief_complaints"),
+  lastVisitType: text("last_visit_type"),
+  lastVisitCategory: text("last_visit_category"),
+  lastChiefComplaint: text("last_chief_complaint"),
+  emrSystemId: text("emr_system_id"),
+  fhirId: text("fhir_id"),
+  lastSyncAt: timestamp("last_sync_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const procedureTemplates = pgTable("procedure_templates", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id"),
+  profileId: text("profile_id"),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  category: text("category").notNull(),
+  content: text("content").notNull(),
+  isDefault: boolean("is_default").default(false).notNull(),
+  isCustom: boolean("is_custom").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const transcriptionSessions = pgTable("transcription_sessions", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id"),
+  profileId: text("profile_id"),
+  patientId: text("patient_id"),
+  templateId: text("template_id"),
+  procedure: text("procedure").notNull(),
+  visitType: text("visit_type").default("initial_consultation").notNull(),
+  visitCategory: text("visit_category").default("general").notNull(),
+  chiefComplaint: text("chief_complaint"),
+  clinicalSummary: text("clinical_summary"),
+  status: text("status").notNull(),
+  duration: integer("duration").default(0).notNull(),
+  wordCount: integer("word_count").default(0).notNull(),
+  confidence: real("confidence").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const transcriptions = pgTable("transcriptions", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  sessionId: text("session_id").notNull(),
+  content: text("content").notNull(),
+  rawTranscript: text("raw_transcript"),
+  medicallyEnhanced: text("medically_enhanced"),
+  isFinalized: boolean("is_finalized").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const soapNotes = pgTable("soap_notes", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  sessionId: text("session_id").notNull(),
+  patientId: text("patient_id").notNull(),
+  userId: text("user_id").notNull(),
+  status: text("status").default("draft").notNull(),
+  title: text("title"),
+  version: integer("version").default(1).notNull(),
+  subjective: text("subjective"),
+  objective: text("objective"),
+  assessment: text("assessment"),
+  plan: text("plan"),
+  structuredData: jsonb("structured_data"),
+  problems: jsonb("problems").$type<string[]>(),
+  examFindings: jsonb("exam_findings").$type<string[]>(),
+  orders: jsonb("orders").$type<string[]>(),
+  procedures: jsonb("procedures").$type<string[]>(),
+  medications: jsonb("medications").$type<string[]>(),
+  vitals: jsonb("vitals"),
+  riskFactors: jsonb("risk_factors").$type<string[]>(),
+  primaryDiagnosis: text("primary_diagnosis"),
+  secondaryDiagnoses: jsonb("secondary_diagnoses").$type<string[]>(),
+  cptCodes: jsonb("cpt_codes").$type<string[]>(),
+  modifiers: jsonb("modifiers").$type<string[]>(),
+  emLevel: text("em_level"),
+  chiefComplaint: text("chief_complaint"),
+  historyOfPresentIllness: text("history_of_present_illness"),
+  pastMedicalHistory: text("past_medical_history"),
+  physicalExamination: text("physical_examination"),
+  imaging: text("imaging"),
+  pertinentNegatives: jsonb("pertinent_negatives").$type<string[]>(),
+  medicalTermsUsed: jsonb("medical_terms_used").$type<string[]>(),
+  confidence: real("confidence").default(0).notNull(),
+  codingRationale: jsonb("coding_rationale"),
+  originalTranscript: text("original_transcript"),
+  lockedAt: timestamp("locked_at"),
+  signedAt: timestamp("signed_at"),
+  signedBy: text("signed_by"),
+  signature: text("signature"),
+  structuredNote: text("structured_note"),
+  detectedProcedures: jsonb("detected_procedures"),
+  rfaGenerated: boolean("rfa_generated").default(false).notNull(),
+  isFinalized: boolean("is_finalized").default(false).notNull(),
+  qualityRating: integer("quality_rating"),
+  wasStyleLearned: boolean("was_style_learned").default(false).notNull(),
+  styleProfileVersion: integer("style_profile_version"),
+  styleProfileId: text("style_profile_id"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const writingStyleProfiles = pgTable("writing_style_profiles", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id"),
+  formality: text("formality").default("moderate").notNull(),
+  verbosity: text("verbosity").default("detailed").notNull(),
+  terminology: jsonb("terminology"),
+  sectionOrder: jsonb("section_order").$type<string[]>(),
+  commonPhrases: jsonb("common_phrases").$type<string[]>(),
+  sentencePatterns: jsonb("sentence_patterns").$type<string[]>(),
+  sectionPreferences: jsonb("section_preferences"),
+  confidence: real("confidence").default(0).notNull(),
+  lastTrainedAt: timestamp("last_trained_at"),
+  sourceNoteCount: integer("source_note_count").default(0).notNull(),
+  sourceNoteIds: jsonb("source_note_ids").$type<string[]>(),
+  isActive: boolean("is_active").default(true).notNull(),
+  version: integer("version").default(1).notNull(),
+  qualityScore: real("quality_score"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const contractTemplates = pgTable("contract_templates", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  name: text("name").notNull(),
+  type: text("type").notNull(),
+  version: text("version").default("1.0").notNull(),
+  content: text("content").notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  effectiveDate: timestamp("effective_date").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const contractAcceptances = pgTable("contract_acceptances", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  contractTemplateId: text("contract_template_id").notNull(),
+  contractType: text("contract_type").notNull(),
+  contractVersion: text("contract_version").notNull(),
+  acceptedAt: timestamp("accepted_at").notNull(),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  digitalSignature: text("digital_signature"),
+  isValid: boolean("is_valid").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const contractVersions = pgTable("contract_versions", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  contractTemplateId: text("contract_template_id").notNull(),
+  version: text("version").notNull(),
+  changes: text("changes").notNull(),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Zod Validation Schemas (keep for runtime validation)
+
 export const userSchema = z.object({
   id: z.string(),
   email: z.string().email(),
@@ -185,75 +424,6 @@ export const soapNoteSchema = z.object({
   updatedAt: z.date(),
 });
 
-// ... and so on for the rest of the schemas
-
-// Export types
-export type User = z.infer<typeof userSchema>;
-export type InsertUser = z.infer<typeof userSchema>;
-export type UserProfile = z.infer<typeof userProfileSchema>;
-export type InsertUserProfile = z.infer<typeof userProfileSchema>;
-export const insertTemplateSchema = z.object({
-  userId: z.string().optional(),
-  profileId: z.string().optional(),
-  name: z.string(),
-  description: z.string(),
-  category: z.string(),
-  content: z.string(),
-  isDefault: z.boolean().default(false),
-  isCustom: z.boolean().default(false),
-});
-
-export type ProcedureTemplate = z.infer<typeof procedureTemplateSchema>;
-
-// ... and so on for the rest of the types
-
-export const authSessionSchema = z.object({
-  id: z.string(),
-  userId: z.string(),
-  token: z.string(),
-  expiresAt: z.date(),
-  createdAt: z.date(),
-});
-
-export type AuthSession = z.infer<typeof authSessionSchema>;
-
-export const loginSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-});
-
-export const signupSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  confirmPassword: z.string(),
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().min(1, "Last name is required"),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-});
-
-export const forgotPasswordSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
-});
-
-export type Patient = z.infer<typeof patientSchema>;
-export const insertPatientSchema = patientSchema.omit({ id: true, createdAt: true, updatedAt: true });
-export type InsertPatient = z.infer<typeof insertPatientSchema>;
-
-export type TranscriptionSession = z.infer<typeof transcriptionSessionSchema>;
-export const insertSessionSchema = transcriptionSessionSchema.omit({ id: true, createdAt: true, updatedAt: true });
-export type InsertSession = z.infer<typeof insertSessionSchema>;
-
-export type Transcription = z.infer<typeof transcriptionSchema>;
-export const insertTranscriptionSchema = transcriptionSchema.omit({ id: true, createdAt: true, updatedAt: true });
-export type InsertTranscription = z.infer<typeof insertTranscriptionSchema>;
-
-export type SoapNote = z.infer<typeof soapNoteSchema>;
-export const insertSoapNoteSchema = soapNoteSchema.omit({ id: true, createdAt: true, updatedAt: true });
-export type InsertSoapNote = z.infer<typeof insertSoapNoteSchema>;
-
-// AI Style Learning - Writing Style Profiles
 export const writingStyleProfileSchema = z.object({
   id: z.string(),
   userId: z.string(),
@@ -284,24 +454,6 @@ export const writingStyleProfileSchema = z.object({
   updatedAt: z.date(),
 });
 
-export type WritingStyleProfile = z.infer<typeof writingStyleProfileSchema>;
-export const insertWritingStyleProfileSchema = writingStyleProfileSchema.omit({ id: true, createdAt: true, updatedAt: true });
-export type InsertWritingStyleProfile = z.infer<typeof insertWritingStyleProfileSchema>;
-
-export const resetPasswordSchema = z.object({
-  token: z.string(),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-});
-
-export const insertUserProfileSchema = userProfileSchema.omit({ id: true, createdAt: true, updatedAt: true });
-
-export const insertClinicSettingsSchema = clinicSettingsSchema.omit({ id: true, userId: true, createdAt: true, updatedAt: true });
-
-// Contract Management
 export const contractTemplateSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -337,15 +489,89 @@ export const contractVersionSchema = z.object({
   createdAt: z.date(),
 });
 
-// Contract types
-export type ContractTemplate = z.infer<typeof contractTemplateSchema>;
-export type InsertContractTemplate = z.infer<typeof contractTemplateSchema>;
-export type ContractAcceptance = z.infer<typeof contractAcceptanceSchema>;
-export type InsertContractAcceptance = z.infer<typeof contractAcceptanceSchema>;
-export type ContractVersion = z.infer<typeof contractVersionSchema>;
-export type InsertContractVersion = z.infer<typeof contractVersionSchema>;
+export const authSessionSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  token: z.string(),
+  expiresAt: z.date(),
+  createdAt: z.date(),
+});
 
-// Insert schemas for contracts
+export const loginSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+});
+
+export const signupSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  confirmPassword: z.string(),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string(),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
+// Type exports from Drizzle tables
+export type User = typeof users.$inferSelect;
+export type InsertUser = typeof users.$inferInsert;
+export type UserProfile = typeof userProfiles.$inferSelect;
+export type InsertUserProfile = typeof userProfiles.$inferInsert;
+export type ClinicSettings = typeof clinicSettings.$inferSelect;
+export type InsertClinicSettings = typeof clinicSettings.$inferInsert;
+export type Patient = typeof patients.$inferSelect;
+export type InsertPatient = typeof patients.$inferInsert;
+export type ProcedureTemplate = typeof procedureTemplates.$inferSelect;
+export type InsertProcedureTemplate = typeof procedureTemplates.$inferInsert;
+export type TranscriptionSession = typeof transcriptionSessions.$inferSelect;
+export type InsertTranscriptionSession = typeof transcriptionSessions.$inferInsert;
+export type Transcription = typeof transcriptions.$inferSelect;
+export type InsertTranscription = typeof transcriptions.$inferInsert;
+export type SoapNote = typeof soapNotes.$inferSelect;
+export type InsertSoapNote = typeof soapNotes.$inferInsert;
+export type WritingStyleProfile = typeof writingStyleProfiles.$inferSelect;
+export type InsertWritingStyleProfile = typeof writingStyleProfiles.$inferInsert;
+export type ContractTemplate = typeof contractTemplates.$inferSelect;
+export type InsertContractTemplate = typeof contractTemplates.$inferInsert;
+export type ContractAcceptance = typeof contractAcceptances.$inferSelect;
+export type InsertContractAcceptance = typeof contractAcceptances.$inferInsert;
+export type ContractVersion = typeof contractVersions.$inferSelect;
+export type InsertContractVersion = typeof contractVersions.$inferInsert;
+export type AuthSession = z.infer<typeof authSessionSchema>;
+
+// Additional Zod insert schemas for backward compatibility
+export const insertPatientSchema = patientSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertSessionSchema = transcriptionSessionSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertSession = z.infer<typeof insertSessionSchema>;
+export const insertTranscriptionSchema = transcriptionSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertSoapNoteSchema = soapNoteSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertWritingStyleProfileSchema = writingStyleProfileSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertUserProfileSchema = userProfileSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertClinicSettingsSchema = clinicSettingsSchema.omit({ id: true, userId: true, createdAt: true, updatedAt: true });
 export const insertContractTemplateSchema = contractTemplateSchema.omit({ id: true, createdAt: true, updatedAt: true });
 export const insertContractAcceptanceSchema = contractAcceptanceSchema.omit({ id: true, createdAt: true });
 export const insertContractVersionSchema = contractVersionSchema.omit({ id: true, createdAt: true });
+export const insertTemplateSchema = z.object({
+  userId: z.string().optional(),
+  profileId: z.string().optional(),
+  name: z.string(),
+  description: z.string(),
+  category: z.string(),
+  content: z.string(),
+  isDefault: z.boolean().default(false),
+  isCustom: z.boolean().default(false),
+});
