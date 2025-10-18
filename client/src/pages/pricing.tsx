@@ -1,57 +1,18 @@
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { loadStripe } from "@stripe/stripe-js";
 import { useState } from "react";
 import { CheckCircle, Zap, Brain, Shield, Star, Heart, Activity, ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
 
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_live_51SBnDlFCZQKLcuT4SHB3i4Sl9m2B3j0XJFLGnWDzj7E8jQFn2D7bffgkbzKJmbVTZK8VDMVAFYjVzcHsrRU8omBK00bFjBS3pj');
+// Stripe disabled - standalone mode
 
 export default function PricingPage() {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubscribe = async () => {
-    setIsLoading(true);
-    try {
-      console.log("1. Starting handleSubscribe...");
-      const token = localStorage.getItem("auth_token");
-      console.log("2. Auth token:", token ? "found" : "not found");
-
-      const res = await fetch("/api/stripe/create-checkout-session", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ priceId: import.meta.env.VITE_STRIPE_PRICE_ID || "price_1SBnwoFCZQKLcuT4dQPpkOwk" }),
-      });
-
-      console.log("3. Received response from server with status:", res.status);
-      console.log("4. Response ok:", res.ok);
-
-      const responseData = await res.json();
-      console.log("5. Parsed response data:", responseData);
-
-      if (!res.ok) {
-        throw new Error(responseData.message || 'Request failed');
-      }
-
-      const { sessionId } = responseData;
-      console.log("6. Extracted sessionId:", sessionId);
-
-      const stripe = await stripePromise;
-      if (stripe) {
-        console.log("7. Redirecting to Stripe with sessionId:", sessionId);
-        stripe.redirectToCheckout({ sessionId });
-      } else {
-        console.error("8. Stripe.js not loaded");
-      }
-    } catch (error) {
-      console.error("FINAL CATCH BLOCK - Error creating checkout session:", error);
-    } finally {
-      setIsLoading(false);
-    }
+    // Standalone mode - no payment required
+    alert("This is a standalone demo version. All features are available without payment.");
   };
 
   const features = [
