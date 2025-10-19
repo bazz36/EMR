@@ -11,7 +11,7 @@ export default function Home() {
 
   const navigationCards = [
     {
-      title: "Live Transcription",
+      title: "New Clinic Note",
       description: "Start recording and transcribing patient encounters with AI-enhanced medical terminology",
       icon: "fas fa-microphone",
       path: "/transcription",

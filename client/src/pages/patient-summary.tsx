@@ -84,7 +84,7 @@ export default function PatientSummary() {
     }));
 
   const quickActions = [
-    { label: "Live Transcription", path: "/dashboard", icon: Activity, color: "from-teal-500 to-teal-600" },
+    { label: "New Clinic Note", path: "/dashboard", icon: Activity, color: "from-teal-500 to-teal-600" },
     { label: "Patient Notes", path: "/patients", icon: FileText, color: "from-blue-500 to-blue-600" },
     { label: "Billing Dashboard", path: "/billing", icon: ClipboardList, color: "from-purple-500 to-purple-600" },
     { label: "Export", path: "/export", icon: Upload, color: "from-green-500 to-green-600" },

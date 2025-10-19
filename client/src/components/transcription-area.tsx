@@ -258,7 +258,7 @@ export default function TranscriptionArea({
     <Card className={isFullscreen ? "fixed inset-4 z-50" : ""}>
       <CardContent className="p-6 flex flex-col h-full">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-slate-900">Live Transcription</h3>
+          <h3 className="text-lg font-semibold text-slate-900">New Clinic Note</h3>
           <div className="flex items-center space-x-2">
             <div className="flex items-center space-x-2">
               <Switch

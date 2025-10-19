@@ -445,7 +445,7 @@ export default function Dashboard() {
             {!isRecording ? (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h1 className="text-3xl font-bold gradient-text">Live Transcription</h1>
+                  <h1 className="text-3xl font-bold gradient-text">New Clinic Note</h1>
                   <div className="flex items-center space-x-4">
                     <Badge variant="outline" className="text-sm">
                       {Array.isArray(patients) ? patients.length : 0} Patients
@@ -711,7 +711,7 @@ export default function Dashboard() {
                     <CardHeader>
                       <CardTitle className="flex items-center">
                         <Mic className="h-5 w-5 mr-2 text-red-500" />
-                        Live Transcription
+                        New Clinic Note
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
