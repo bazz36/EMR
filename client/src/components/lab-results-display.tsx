@@ -241,7 +241,7 @@ export default function LabResultsDisplay({ patientId }: LabResultsDisplayProps)
                             variant={lab.status === "normal" ? "secondary" : "destructive"}
                             className="ml-4"
                           >
-                            {lab.status.toUpperCase()}
+                            {(lab.status || "pending").toUpperCase()}
                           </Badge>
                         </div>
                       </div>
