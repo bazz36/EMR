@@ -138,7 +138,7 @@ export default function PatientSelection() {
             {/* Action Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
               {/* Search Existing Patient */}
-              <div className="animate-fadeInUp opacity-0 [animation-delay:100ms] [animation-fill-mode:forwards]">
+              <div className="animate-fadeInUp" style={{ animationDelay: '100ms' }}>
                 <Card className="border-2 border-blue-200 hover:border-blue-400 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-blue-200/50 dark:hover:shadow-blue-500/20 hover:-translate-y-2 hover:scale-[1.02] group">
                   <CardHeader>
                     <div className="flex items-center space-x-4">
@@ -178,7 +178,7 @@ export default function PatientSelection() {
               </div>
 
               {/* Add New Patient */}
-              <div className="animate-fadeInUp opacity-0 [animation-delay:200ms] [animation-fill-mode:forwards]">
+              <div className="animate-fadeInUp" style={{ animationDelay: '200ms' }}>
                 <Card className="border-2 border-green-200 hover:border-green-400 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-green-200/50 dark:hover:shadow-green-500/20 hover:-translate-y-2 hover:scale-[1.02] group">
                   <CardHeader>
                     <div className="flex items-center space-x-4">
@@ -339,7 +339,7 @@ export default function PatientSelection() {
 
             {/* Patient List */}
             {searchTerm && (
-              <div className="animate-fadeInUp opacity-0 [animation-fill-mode:forwards]">
+              <div className="animate-fadeInUp">
                 <Card>
                   <CardHeader>
                     <CardTitle>Search Results ({filteredPatients.length})</CardTitle>
@@ -365,8 +365,8 @@ export default function PatientSelection() {
                         {filteredPatients.map((patient, index) => (
                           <div
                             key={patient.id}
-                            className="animate-slideInLeft opacity-0"
-                            style={{ animationDelay: `${index * 50}ms`, animationFillMode: 'forwards' }}
+                            className="animate-slideInLeft"
+                            style={{ animationDelay: `${index * 50}ms` }}
                           >
                             <button
                               onClick={() => handleSelectPatient(patient)}
