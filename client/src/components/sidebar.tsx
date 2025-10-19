@@ -1,30 +1,39 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
+import { usePatient } from "@/contexts/PatientContext";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { LogOut, User, Menu, X } from "lucide-react";
+import { LogOut, User, Menu, X, UserCheck, Calendar } from "lucide-react";
 import { useState } from "react";
 
 export default function Sidebar() {
   const [location] = useLocation();
   const { user, logout } = useAuth();
+  const { selectedPatient, clearPatient } = usePatient();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Determine subscription path based on user status
   const subscriptionPath = user?.subscriptionStatus === 'pro' ? '/account' : '/pricing';
   const subscriptionLabel = user?.subscriptionStatus === 'pro' ? 'Account' : 'Subscription';
 
-  const menuItems = [
-    { path: "/", icon: "fas fa-home", label: "Home", active: location === "/" },
-    { path: "/transcription", icon: "fas fa-microphone", label: "Live Transcription", active: location === "/transcription" || location === "/live-transcription" || location === "/dashboard" },
-    { path: "/patients", icon: "fas fa-file-medical", label: "Patient Notes", active: location === "/patients" },
-    { path: "/billing", icon: "fas fa-chart-line", label: "Billing Dashboard", active: location === "/billing" },
-    { path: "/templates", icon: "fas fa-clipboard-list", label: "Templates", active: location === "/templates" },
-    { path: "/export", icon: "fas fa-download", label: "Export", active: location === "/export" },
+  // Menu items that are always available
+  const generalMenuItems = [
+    { path: "/", icon: "fas fa-home", label: "Select Patient", active: location === "/" },
     { path: "/clinic-settings", icon: "fas fa-building", label: "Clinic Settings", active: location === "/clinic-settings" },
     { path: "/settings", icon: "fas fa-cog", label: "Settings", active: location === "/settings" },
     { path: subscriptionPath, icon: "fas fa-credit-card", label: subscriptionLabel, active: location === "/pricing" || location === "/account" },
   ];
+
+  // Menu items only available when patient is selected
+  const patientMenuItems = selectedPatient ? [
+    { path: "/dashboard", icon: "fas fa-microphone", label: "Live Transcription", active: location === "/transcription" || location === "/live-transcription" || location === "/dashboard" },
+    { path: "/patients", icon: "fas fa-file-medical", label: "Patient Notes", active: location === "/patients" },
+    { path: "/billing", icon: "fas fa-chart-line", label: "Billing Dashboard", active: location === "/billing" },
+    { path: "/templates", icon: "fas fa-clipboard-list", label: "Templates", active: location === "/templates" },
+    { path: "/export", icon: "fas fa-download", label: "Export", active: location === "/export" },
+  ] : [];
+
+  const menuItems = [...generalMenuItems.slice(0, 1), ...patientMenuItems, ...generalMenuItems.slice(1)];
 
   const handleLogout = async () => {
     try {
@@ -77,6 +86,48 @@ export default function Sidebar() {
           </div>
         </div>
       </div>
+
+      {/* Current Patient Display */}
+      {selectedPatient && (
+        <div className="p-6 border-b border-slate-200/50 dark:border-slate-700/50 bg-gradient-to-br from-blue-50/50 to-indigo-50/50 dark:from-blue-900/20 dark:to-indigo-900/20">
+          <div className="flex items-start justify-between">
+            <div className="flex items-start space-x-3 flex-1 min-w-0">
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-md flex-shrink-0">
+                <UserCheck className="h-5 w-5 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Current Patient</p>
+                <p className="font-bold text-slate-900 dark:text-slate-100 truncate text-base mt-1">
+                  {selectedPatient.name}
+                </p>
+                <div className="mt-2 space-y-1">
+                  <p className="text-xs text-slate-600 dark:text-slate-400 truncate">
+                    <span className="font-medium">MRN:</span> {selectedPatient.mrn}
+                  </p>
+                  {selectedPatient.dateOfBirth && (
+                    <p className="text-xs text-slate-600 dark:text-slate-400 flex items-center">
+                      <Calendar className="h-3 w-3 mr-1" />
+                      {selectedPatient.dateOfBirth}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                clearPatient();
+                window.location.href = '/';
+              }}
+              className="ml-2 h-8 text-xs text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
+              title="Change patient"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Premium Navigation */}
       <nav className="flex-1 p-6 min-h-0">
