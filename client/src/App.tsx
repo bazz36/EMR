@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { PatientProvider } from "@/contexts/PatientContext";
 import Home from "@/pages/home";
 import PatientSelection from "@/pages/patient-selection";
+import PatientSummary from "@/pages/patient-summary";
 import Dashboard from "@/pages/dashboard-optimized";
 import PatientNotes from "@/pages/patient-notes";
 import Templates from "@/pages/templates";
@@ -67,6 +68,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={PatientSelection} />
+      <Route path="/patient-summary" component={PatientSummary} />
       <Route path="/home" component={Home} />
       <Route path="/transcription" component={Dashboard} />
       <Route path="/live-transcription" component={Dashboard} />

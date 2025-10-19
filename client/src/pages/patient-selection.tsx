@@ -98,7 +98,7 @@ export default function PatientSelection() {
       title: "Patient Selected",
       description: `Now working with ${patient.name}`,
     });
-    setLocation("/dashboard");
+    setLocation("/patient-summary");
   };
 
   const onSubmit = (data: z.infer<typeof patientFormSchema>) => {

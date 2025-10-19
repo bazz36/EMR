@@ -250,6 +250,22 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(patients).where(eq(patients.userId, userId));
   }
 
+  async getPatientSessions(patientId: string): Promise<TranscriptionSession[]> {
+    return await db
+      .select()
+      .from(transcriptionSessions)
+      .where(eq(transcriptionSessions.patientId, patientId))
+      .orderBy(desc(transcriptionSessions.createdAt));
+  }
+
+  async getPatientSOAPNotes(patientId: string): Promise<SoapNote[]> {
+    return await db
+      .select()
+      .from(soapNotes)
+      .where(eq(soapNotes.patientId, patientId))
+      .orderBy(desc(soapNotes.createdAt));
+  }
+
   async getPatients(userId: number | string): Promise<Patient[]> {
     return this.getUserPatients(userId.toString());
   }

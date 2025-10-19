@@ -686,6 +686,83 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
+  // Get patient sessions (visit history)
+  app.get("/api/patients/:id/sessions", authenticateToken, requireSubscription,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('patient'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const patientId = req.params.id;
+        
+        // Check if user can access this patient
+        const canAccess = await rbac.canAccessPatient(req.user.id, parseInt(patientId), req.ipAddress);
+        if (!canAccess) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+
+        const sessions = await storage.getPatientSessions(patientId);
+        
+        // Transform for frontend with visit date
+        const visitHistory = sessions.map(session => ({
+          id: session.id,
+          visitDate: session.createdAt,
+          visitType: session.visitType,
+          visitCategory: session.visitCategory,
+          chiefComplaint: session.chiefComplaint,
+          procedure: session.procedure,
+          status: session.status,
+        }));
+
+        await auditLogger.logPhiAccess({
+          userId: req.user.id,
+          patientId: parseInt(patientId),
+          action: 'VIEW',
+          ipAddress: req.ipAddress,
+          userAgent: req.headers['user-agent'],
+          details: { accessed_visit_history: true }
+        });
+
+        res.json(visitHistory);
+      } catch (error) {
+        console.error("Get patient sessions error:", error);
+        res.status(500).json({ message: "Failed to fetch patient sessions" });
+      }
+    }
+  );
+
+  // Get patient SOAP notes (diagnoses, imaging, etc.)
+  app.get("/api/patients/:id/soap-notes", authenticateToken, requireSubscription,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('patient'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const patientId = req.params.id;
+        
+        // Check if user can access this patient
+        const canAccess = await rbac.canAccessPatient(req.user.id, parseInt(patientId), req.ipAddress);
+        if (!canAccess) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+
+        const soapNotes = await storage.getPatientSOAPNotes(patientId);
+
+        await auditLogger.logPhiAccess({
+          userId: req.user.id,
+          patientId: parseInt(patientId),
+          action: 'VIEW',
+          ipAddress: req.ipAddress,
+          userAgent: req.headers['user-agent'],
+          details: { accessed_soap_notes: true }
+        });
+
+        res.json(soapNotes);
+      } catch (error) {
+        console.error("Get patient SOAP notes error:", error);
+        res.status(500).json({ message: "Failed to fetch patient SOAP notes" });
+      }
+    }
+  );
+
   // Template routes
   app.get("/api/templates", authenticateToken, requireSubscription, async (req, res) => {
     try {
