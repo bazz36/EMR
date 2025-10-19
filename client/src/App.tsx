@@ -5,7 +5,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { PatientProvider } from "@/contexts/PatientContext";
 import Home from "@/pages/home";
+import PatientSelection from "@/pages/patient-selection";
 import Dashboard from "@/pages/dashboard-optimized";
 import PatientNotes from "@/pages/patient-notes";
 import Templates from "@/pages/templates";
@@ -64,7 +66,8 @@ function Router() {
 
   return (
     <Switch>
-      <Route path="/" component={Home} />
+      <Route path="/" component={PatientSelection} />
+      <Route path="/home" component={Home} />
       <Route path="/transcription" component={Dashboard} />
       <Route path="/live-transcription" component={Dashboard} />
       <Route path="/dashboard" component={Dashboard} />
@@ -91,13 +94,15 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <ThemeProvider defaultTheme="system" storageKey="orthomate-ui-theme">
-          <TooltipProvider>
-            <Toaster />
-            <Router />
-            <CopyrightFooter />
-          </TooltipProvider>
-        </ThemeProvider>
+        <PatientProvider>
+          <ThemeProvider defaultTheme="system" storageKey="orthomate-ui-theme">
+            <TooltipProvider>
+              <Toaster />
+              <Router />
+              <CopyrightFooter />
+            </TooltipProvider>
+          </ThemeProvider>
+        </PatientProvider>
       </AuthProvider>
     </QueryClientProvider>
   );
