@@ -19,6 +19,7 @@ import { PhysicalExamDisplay } from "@/components/physical-exam-display";
 import RFAForm from "../components/rfa-form";
 import PatientHistorySummary from "@/components/patient-history-summary";
 import SoapNoteEditor from "@/components/soap-note-editor";
+import SOAPProofreader from "@/components/soap-proofreader";
 import jsPDF from "jspdf";
 
 interface SessionWithPatient extends TranscriptionSession {
@@ -2391,6 +2392,14 @@ export default function PatientNotes() {
                         <i className="fas fa-download mr-2"></i>
                         Download SOAP Note
                       </Button>
+                      {selectedSession.soapNote?.id && (
+                        <SOAPProofreader 
+                          soapNoteId={selectedSession.soapNote.id} 
+                          onIssuesResolved={() => {
+                            // User can now edit the note to address issues
+                          }}
+                        />
+                      )}
                       <Button
                         onClick={() => setShowRFAModal(true)}
                         className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700"
