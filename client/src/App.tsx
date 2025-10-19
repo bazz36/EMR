@@ -54,7 +54,7 @@ function Router() {
         <Route path="/contract-acceptance" component={ContractAcceptance} />
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/features" component={Features} />
-        <Route path="/" component={Login} />
+        <Route path="/" component={Features} />
         <Route component={NotFound} />
       </Switch>
     );
