@@ -17,6 +17,7 @@ import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 import type { Patient } from "@shared/schema";
 import Sidebar from "@/components/sidebar";
+import { motion } from "framer-motion";
 
 const patientFormSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -138,68 +139,105 @@ export default function PatientSelection() {
             {/* Action Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
               {/* Search Existing Patient */}
-              <Card className="border-2 border-blue-200 hover:border-blue-400 transition-all duration-300 shadow-lg hover:shadow-xl">
-                <CardHeader>
-                  <div className="flex items-center space-x-4">
-                    <div className="p-4 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg">
-                      <Search className="h-8 w-8 text-white" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-2xl">Find Patient</CardTitle>
-                      <CardDescription>Search by name, MRN, DOB, or phone</CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" />
-                      <Input
-                        placeholder="Search patients..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="pl-10 h-12 text-lg"
-                        data-testid="input-patient-search"
-                      />
-                    </div>
-                    <div className="text-sm text-slate-600 dark:text-slate-400">
-                      <p>You can search by:</p>
-                      <ul className="list-disc list-inside mt-2 space-y-1">
-                        <li>Patient Name</li>
-                        <li>Medical Record Number (MRN)</li>
-                        <li>Date of Birth</li>
-                        <li>Phone Number</li>
-                      </ul>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.1 }}
+              >
+                <motion.div
+                  whileHover={{ scale: 1.02, y: -5 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                >
+                  <Card className="border-2 border-blue-200 hover:border-blue-400 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-blue-200/50 dark:hover:shadow-blue-500/20">
+                    <CardHeader>
+                      <div className="flex items-center space-x-4">
+                        <motion.div 
+                          className="p-4 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg"
+                          whileHover={{ rotate: [0, -10, 10, -10, 0], scale: 1.1 }}
+                          transition={{ duration: 0.5 }}
+                        >
+                          <Search className="h-8 w-8 text-white" />
+                        </motion.div>
+                        <div>
+                          <CardTitle className="text-2xl">Find Patient</CardTitle>
+                          <CardDescription>Search by name, MRN, DOB, or phone</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <motion.div 
+                          className="relative"
+                          whileFocus={{ scale: 1.02 }}
+                        >
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" />
+                          <Input
+                            placeholder="Search patients..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="pl-10 h-12 text-lg"
+                            data-testid="input-patient-search"
+                          />
+                        </motion.div>
+                        <div className="text-sm text-slate-600 dark:text-slate-400">
+                          <p>You can search by:</p>
+                          <ul className="list-disc list-inside mt-2 space-y-1">
+                            <li>Patient Name</li>
+                            <li>Medical Record Number (MRN)</li>
+                            <li>Date of Birth</li>
+                            <li>Phone Number</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              </motion.div>
 
               {/* Add New Patient */}
-              <Card className="border-2 border-green-200 hover:border-green-400 transition-all duration-300 shadow-lg hover:shadow-xl">
-                <CardHeader>
-                  <div className="flex items-center space-x-4">
-                    <div className="p-4 bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg">
-                      <UserPlus className="h-8 w-8 text-white" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-2xl">New Patient</CardTitle>
-                      <CardDescription>Register a new patient in the system</CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button 
-                        size="lg" 
-                        className="w-full h-16 text-lg bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800"
-                        data-testid="button-add-new-patient"
-                      >
-                        <UserPlus className="mr-2 h-6 w-6" />
-                        Add New Patient
-                      </Button>
-                    </DialogTrigger>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+              >
+                <motion.div
+                  whileHover={{ scale: 1.02, y: -5 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                >
+                  <Card className="border-2 border-green-200 hover:border-green-400 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-green-200/50 dark:hover:shadow-green-500/20">
+                    <CardHeader>
+                      <div className="flex items-center space-x-4">
+                        <motion.div 
+                          className="p-4 bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg"
+                          whileHover={{ rotate: [0, -10, 10, -10, 0], scale: 1.1 }}
+                          transition={{ duration: 0.5 }}
+                        >
+                          <UserPlus className="h-8 w-8 text-white" />
+                        </motion.div>
+                        <div>
+                          <CardTitle className="text-2xl">New Patient</CardTitle>
+                          <CardDescription>Register a new patient in the system</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                        <DialogTrigger asChild>
+                          <motion.div
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                          >
+                            <Button 
+                              size="lg" 
+                              className="w-full h-16 text-lg bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 shadow-md hover:shadow-lg"
+                              data-testid="button-add-new-patient"
+                            >
+                              <UserPlus className="mr-2 h-6 w-6" />
+                              Add New Patient
+                            </Button>
+                          </motion.div>
+                        </DialogTrigger>
                     <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                       <DialogHeader>
                         <DialogTitle>Add New Patient</DialogTitle>
@@ -331,59 +369,83 @@ export default function PatientSelection() {
                   </Dialog>
                 </CardContent>
               </Card>
+                </motion.div>
+              </motion.div>
             </div>
 
             {/* Patient List */}
             {searchTerm && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Search Results ({filteredPatients.length})</CardTitle>
-                  <CardDescription>
-                    {filteredPatients.length === 0 
-                      ? "No patients found matching your search"
-                      : "Click on a patient to select them"}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {isLoading ? (
-                    <div className="text-center py-8">
-                      <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
-                      <p className="text-slate-600 mt-4">Loading patients...</p>
-                    </div>
-                  ) : filteredPatients.length === 0 ? (
-                    <div className="text-center py-8 text-slate-500">
-                      <User className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                      <p>No patients found</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {filteredPatients.map((patient) => (
-                        <button
-                          key={patient.id}
-                          onClick={() => handleSelectPatient(patient)}
-                          className="w-full p-4 text-left border-2 rounded-lg hover:border-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all duration-200 group"
-                          data-testid={`patient-${patient.id}`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-4">
-                              <div className="p-3 bg-gradient-to-br from-teal-500 to-teal-600 rounded-lg group-hover:shadow-lg transition-shadow">
-                                <User className="h-6 w-6 text-white" />
-                              </div>
-                              <div>
-                                <p className="font-semibold text-lg text-slate-800 dark:text-slate-200">
-                                  {patient.name}
-                                </p>
-                                <div className="flex items-center space-x-4 mt-1 text-sm text-slate-600 dark:text-slate-400">
-                                  <span className="flex items-center">
-                                    <span className="font-medium mr-1">MRN:</span>
-                                    {patient.mrn}
-                                  </span>
-                                  <span className="flex items-center">
-                                    <Calendar className="h-3 w-3 mr-1" />
-                                    {patient.dateOfBirth}
-                                  </span>
-                                  {patient.phoneNumber && (
-                                    <span className="flex items-center">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+              >
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Search Results ({filteredPatients.length})</CardTitle>
+                    <CardDescription>
+                      {filteredPatients.length === 0 
+                        ? "No patients found matching your search"
+                        : "Click on a patient to select them"}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {isLoading ? (
+                      <div className="text-center py-8">
+                        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
+                        <p className="text-slate-600 mt-4">Loading patients...</p>
+                      </div>
+                    ) : filteredPatients.length === 0 ? (
+                      <motion.div 
+                        className="text-center py-8 text-slate-500"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: 0.3 }}
+                      >
+                        <User className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                        <p>No patients found</p>
+                      </motion.div>
+                    ) : (
+                      <div className="space-y-2">
+                        {filteredPatients.map((patient, index) => (
+                          <motion.div
+                            key={patient.id}
+                            initial={{ opacity: 0, x: -20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ duration: 0.3, delay: index * 0.05 }}
+                          >
+                            <motion.button
+                              onClick={() => handleSelectPatient(patient)}
+                              className="w-full p-4 text-left border-2 rounded-lg hover:border-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all duration-200 group"
+                              data-testid={`patient-${patient.id}`}
+                              whileHover={{ scale: 1.01, x: 5 }}
+                              whileTap={{ scale: 0.98 }}
+                              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                            >
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-4">
+                                  <motion.div 
+                                    className="p-3 bg-gradient-to-br from-teal-500 to-teal-600 rounded-lg group-hover:shadow-lg transition-shadow"
+                                    whileHover={{ rotate: 360, scale: 1.1 }}
+                                    transition={{ duration: 0.6 }}
+                                  >
+                                    <User className="h-6 w-6 text-white" />
+                                  </motion.div>
+                                  <div>
+                                    <p className="font-semibold text-lg text-slate-800 dark:text-slate-200">
+                                      {patient.name}
+                                    </p>
+                                    <div className="flex items-center space-x-4 mt-1 text-sm text-slate-600 dark:text-slate-400">
+                                      <span className="flex items-center">
+                                        <span className="font-medium mr-1">MRN:</span>
+                                        {patient.mrn}
+                                      </span>
+                                      <span className="flex items-center">
+                                        <Calendar className="h-3 w-3 mr-1" />
+                                        {patient.dateOfBirth}
+                                      </span>
+                                      {patient.phoneNumber && (
+                                        <span className="flex items-center">
                                       <Phone className="h-3 w-3 mr-1" />
                                       {patient.phoneNumber}
                                     </span>
@@ -395,12 +457,14 @@ export default function PatientSelection() {
                               →
                             </div>
                           </div>
-                        </button>
+                        </motion.button>
+                      </motion.div>
                       ))}
                     </div>
                   )}
                 </CardContent>
               </Card>
+            </motion.div>
             )}
           </div>
         </div>
