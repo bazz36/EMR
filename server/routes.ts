@@ -763,6 +763,222 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
+  // Get patient lab results
+  app.get("/api/patients/:id/lab-results",
+    authenticateToken,
+    requireSubscription,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('patient'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const patientId = req.params.id;
+        
+        const canAccess = await rbac.canAccessPatient(req.user.id, parseInt(patientId), req.ipAddress);
+        if (!canAccess) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+
+        const labResults = await storage.getPatientLabResults(patientId);
+
+        await auditLogger.logPhiAccess({
+          userId: req.user.id,
+          patientId: parseInt(patientId),
+          action: 'VIEW',
+          ipAddress: req.ipAddress,
+          userAgent: req.headers['user-agent'],
+          details: { accessed_lab_results: true }
+        });
+
+        res.json(labResults);
+      } catch (error) {
+        console.error("Get patient lab results error:", error);
+        res.status(500).json({ message: "Failed to fetch patient lab results" });
+      }
+    }
+  );
+
+  // Extract and create lab results from document text
+  app.post("/api/patients/:id/lab-results/extract",
+    authenticateToken,
+    requireSubscription,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const patientId = req.params.id;
+        const { documentText, category = "lab_results" } = req.body;
+
+        if (!documentText) {
+          return res.status(400).json({ message: "Document text is required" });
+        }
+
+        const canAccess = await rbac.canAccessPatient(req.user.id, parseInt(patientId), req.ipAddress);
+        if (!canAccess) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+
+        const { extractLabResultsFromText } = await import("./services/lab-extraction");
+        const extractionResult = await extractLabResultsFromText(documentText);
+
+        const createdLabResults = [];
+        for (const lab of extractionResult.labResults) {
+          const labResult = await storage.createLabResult({
+            patientId,
+            userId: req.user.id.toString(),
+            testName: lab.testName,
+            testCode: lab.testCode,
+            value: lab.value,
+            unit: lab.unit,
+            normalRangeLow: lab.normalRangeLow,
+            normalRangeHigh: lab.normalRangeHigh,
+            status: lab.status,
+            category: lab.category,
+            orderedBy: lab.orderedBy,
+            labName: lab.labName,
+            specimenType: lab.specimenType,
+            collectedAt: lab.collectedAt,
+            resultedAt: lab.resultedAt,
+            notes: lab.notes,
+          });
+          createdLabResults.push(labResult);
+        }
+
+        await auditLogger.logPhiAccess({
+          userId: req.user.id,
+          patientId: parseInt(patientId),
+          action: 'CREATE',
+          ipAddress: req.ipAddress,
+          userAgent: req.headers['user-agent'],
+          details: { 
+            extracted_lab_results: createdLabResults.length,
+            extraction_confidence: extractionResult.extractionConfidence
+          }
+        });
+
+        res.json({
+          success: true,
+          labResults: createdLabResults,
+          extractionConfidence: extractionResult.extractionConfidence,
+          documentType: extractionResult.documentType
+        });
+      } catch (error) {
+        console.error("Lab extraction error:", error);
+        res.status(500).json({ message: "Failed to extract lab results" });
+      }
+    }
+  );
+
+  // Create manual lab result
+  app.post("/api/lab-results",
+    authenticateToken,
+    requireSubscription,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const labData = {
+          ...req.body,
+          userId: req.user.id.toString()
+        };
+
+        const canAccess = await rbac.canAccessPatient(req.user.id, parseInt(labData.patientId), req.ipAddress);
+        if (!canAccess) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+
+        const labResult = await storage.createLabResult(labData);
+
+        await auditLogger.logPhiAccess({
+          userId: req.user.id,
+          patientId: parseInt(labData.patientId),
+          action: 'CREATE',
+          ipAddress: req.ipAddress,
+          userAgent: req.headers['user-agent'],
+          details: { created_lab_result: labResult.id }
+        });
+
+        res.json(labResult);
+      } catch (error) {
+        console.error("Create lab result error:", error);
+        res.status(500).json({ message: "Failed to create lab result" });
+      }
+    }
+  );
+
+  // Update lab result
+  app.patch("/api/lab-results/:id",
+    authenticateToken,
+    requireSubscription,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const { id } = req.params;
+        const labResult = await storage.getLabResult(id);
+
+        if (!labResult) {
+          return res.status(404).json({ message: "Lab result not found" });
+        }
+
+        const canAccess = await rbac.canAccessPatient(req.user.id, parseInt(labResult.patientId), req.ipAddress);
+        if (!canAccess) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+
+        const updated = await storage.updateLabResult(id, req.body);
+
+        await auditLogger.logPhiAccess({
+          userId: req.user.id,
+          patientId: parseInt(labResult.patientId),
+          action: 'UPDATE',
+          ipAddress: req.ipAddress,
+          userAgent: req.headers['user-agent'],
+          details: { updated_lab_result: id }
+        });
+
+        res.json(updated);
+      } catch (error) {
+        console.error("Update lab result error:", error);
+        res.status(500).json({ message: "Failed to update lab result" });
+      }
+    }
+  );
+
+  // Delete lab result
+  app.delete("/api/lab-results/:id",
+    authenticateToken,
+    requireSubscription,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const { id } = req.params;
+        const labResult = await storage.getLabResult(id);
+
+        if (!labResult) {
+          return res.status(404).json({ message: "Lab result not found" });
+        }
+
+        const canAccess = await rbac.canAccessPatient(req.user.id, parseInt(labResult.patientId), req.ipAddress);
+        if (!canAccess) {
+          return res.status(403).json({ message: "Access denied" });
+        }
+
+        await storage.deleteLabResult(id);
+
+        await auditLogger.logPhiAccess({
+          userId: req.user.id,
+          patientId: parseInt(labResult.patientId),
+          action: 'DELETE',
+          ipAddress: req.ipAddress,
+          userAgent: req.headers['user-agent'],
+          details: { deleted_lab_result: id }
+        });
+
+        res.json({ success: true });
+      } catch (error) {
+        console.error("Delete lab result error:", error);
+        res.status(500).json({ message: "Failed to delete lab result" });
+      }
+    }
+  );
+
   // Template routes
   app.get("/api/templates", authenticateToken, requireSubscription, async (req, res) => {
     try {

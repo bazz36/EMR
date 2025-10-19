@@ -270,6 +270,76 @@ export class DatabaseStorage implements IStorage {
     return this.getUserPatients(userId.toString());
   }
 
+  // Lab Results management
+  async createLabResult(labResult: any): Promise<any> {
+    const { labResults } = await import("@shared/schema");
+    const [newLabResult] = await db.insert(labResults).values(labResult).returning();
+    return newLabResult;
+  }
+
+  async getLabResult(id: string): Promise<any> {
+    const { labResults } = await import("@shared/schema");
+    const [labResult] = await db.select().from(labResults).where(eq(labResults.id, id));
+    return labResult || undefined;
+  }
+
+  async getPatientLabResults(patientId: string): Promise<any[]> {
+    const { labResults } = await import("@shared/schema");
+    return await db
+      .select()
+      .from(labResults)
+      .where(eq(labResults.patientId, patientId))
+      .orderBy(desc(labResults.resultedAt));
+  }
+
+  async updateLabResult(id: string, updates: any): Promise<any> {
+    const { labResults } = await import("@shared/schema");
+    const [updated] = await db
+      .update(labResults)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(labResults.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteLabResult(id: string): Promise<boolean> {
+    const { labResults } = await import("@shared/schema");
+    await db.delete(labResults).where(eq(labResults.id, id));
+    return true;
+  }
+
+  // Medical Records upload management
+  async createUploadedMedicalRecord(record: any): Promise<any> {
+    const { uploadedMedicalRecords } = await import("@shared/schema");
+    const [newRecord] = await db.insert(uploadedMedicalRecords).values(record).returning();
+    return newRecord;
+  }
+
+  async getUploadedMedicalRecord(id: string): Promise<any> {
+    const { uploadedMedicalRecords } = await import("@shared/schema");
+    const [record] = await db.select().from(uploadedMedicalRecords).where(eq(uploadedMedicalRecords.id, id));
+    return record || undefined;
+  }
+
+  async getPatientUploadedMedicalRecords(patientId: string): Promise<any[]> {
+    const { uploadedMedicalRecords } = await import("@shared/schema");
+    return await db
+      .select()
+      .from(uploadedMedicalRecords)
+      .where(eq(uploadedMedicalRecords.patientId, patientId))
+      .orderBy(desc(uploadedMedicalRecords.uploadedAt));
+  }
+
+  async updateUploadedMedicalRecord(id: string, updates: any): Promise<any> {
+    const { uploadedMedicalRecords } = await import("@shared/schema");
+    const [updated] = await db
+      .update(uploadedMedicalRecords)
+      .set(updates)
+      .where(eq(uploadedMedicalRecords.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
   async getPatientsByProfile(profileId: number | string): Promise<Patient[]> {
     return await db.select().from(patients).where(eq(patients.profileId, profileId.toString()));
   }
