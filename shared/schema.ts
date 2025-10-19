@@ -238,6 +238,44 @@ export const contractVersions = pgTable("contract_versions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const uploadedMedicalRecords = pgTable("uploaded_medical_records", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  patientId: text("patient_id").notNull(),
+  userId: text("user_id").notNull(),
+  fileName: text("file_name").notNull(),
+  fileType: text("file_type").notNull(),
+  fileSize: integer("file_size").notNull(),
+  fileUrl: text("file_url").notNull(),
+  category: text("category").notNull(),
+  extractionStatus: text("extraction_status").default("pending").notNull(),
+  extractedData: jsonb("extracted_data"),
+  uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
+  processedAt: timestamp("processed_at"),
+});
+
+export const labResults = pgTable("lab_results", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  patientId: text("patient_id").notNull(),
+  userId: text("user_id").notNull(),
+  uploadedRecordId: text("uploaded_record_id"),
+  testName: text("test_name").notNull(),
+  testCode: text("test_code"),
+  value: text("value").notNull(),
+  unit: text("unit"),
+  normalRangeLow: text("normal_range_low"),
+  normalRangeHigh: text("normal_range_high"),
+  status: text("status").notNull(),
+  category: text("category"),
+  orderedBy: text("ordered_by"),
+  labName: text("lab_name"),
+  specimenType: text("specimen_type"),
+  collectedAt: timestamp("collected_at"),
+  resultedAt: timestamp("resulted_at"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Zod Validation Schemas (keep for runtime validation)
 
 export const userSchema = z.object({
@@ -497,6 +535,44 @@ export const authSessionSchema = z.object({
   createdAt: z.date(),
 });
 
+export const uploadedMedicalRecordSchema = z.object({
+  id: z.string(),
+  patientId: z.string(),
+  userId: z.string(),
+  fileName: z.string(),
+  fileType: z.string(),
+  fileSize: z.number(),
+  fileUrl: z.string(),
+  category: z.enum(["lab_results", "imaging", "consultation_notes", "other"]),
+  extractionStatus: z.enum(["pending", "processing", "completed", "failed"]).default("pending"),
+  extractedData: z.any().optional(),
+  uploadedAt: z.date(),
+  processedAt: z.date().optional(),
+});
+
+export const labResultSchema = z.object({
+  id: z.string(),
+  patientId: z.string(),
+  userId: z.string(),
+  uploadedRecordId: z.string().optional(),
+  testName: z.string(),
+  testCode: z.string().optional(),
+  value: z.string(),
+  unit: z.string().optional(),
+  normalRangeLow: z.string().optional(),
+  normalRangeHigh: z.string().optional(),
+  status: z.enum(["normal", "abnormal", "critical", "pending"]),
+  category: z.string().optional(),
+  orderedBy: z.string().optional(),
+  labName: z.string().optional(),
+  specimenType: z.string().optional(),
+  collectedAt: z.date().optional(),
+  resultedAt: z.date().optional(),
+  notes: z.string().optional(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
 export const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
@@ -552,6 +628,10 @@ export type InsertContractAcceptance = typeof contractAcceptances.$inferInsert;
 export type ContractVersion = typeof contractVersions.$inferSelect;
 export type InsertContractVersion = typeof contractVersions.$inferInsert;
 export type AuthSession = z.infer<typeof authSessionSchema>;
+export type UploadedMedicalRecord = typeof uploadedMedicalRecords.$inferSelect;
+export type InsertUploadedMedicalRecord = typeof uploadedMedicalRecords.$inferInsert;
+export type LabResult = typeof labResults.$inferSelect;
+export type InsertLabResult = typeof labResults.$inferInsert;
 
 // Additional Zod insert schemas for backward compatibility
 export const insertPatientSchema = patientSchema.omit({ id: true, createdAt: true, updatedAt: true });
@@ -575,3 +655,6 @@ export const insertTemplateSchema = z.object({
   isDefault: z.boolean().default(false),
   isCustom: z.boolean().default(false),
 });
+
+export const insertUploadedMedicalRecordSchema = uploadedMedicalRecordSchema.omit({ id: true });
+export const insertLabResultSchema = labResultSchema.omit({ id: true, createdAt: true, updatedAt: true });
