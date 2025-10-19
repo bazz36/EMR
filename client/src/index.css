@@ -33,50 +33,50 @@
 
 @layer base {
   :root:not(.dark) {
-    /* Apple-inspired warm light mode */
-    --background: 40 30% 98%;
-    --foreground: 220 15% 20%;
-    --card: 40 35% 99%;
-    --card-foreground: 220 15% 20%;
-    --popover: 40 35% 99%;
-    --popover-foreground: 220 15% 20%;
-    --primary: 207 95% 58%;
+    /* Premium Modern - Indigo & Violet */
+    --background: 0 0% 99%;
+    --foreground: 240 10% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 15%;
+    --primary: 244 79% 58%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 40 25% 96%;
-    --secondary-foreground: 220 15% 20%;
-    --muted: 40 20% 95%;
-    --muted-foreground: 220 10% 50%;
-    --accent: 180 85% 95%;
-    --accent-foreground: 180 90% 35%;
+    --secondary: 256 92% 76%;
+    --secondary-foreground: 240 10% 15%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
+    --accent: 259 90% 66%;
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 85% 62%;
     --destructive-foreground: 0 0% 100%;
-    --border: 40 15% 88%;
-    --input: 40 20% 94%;
-    --ring: 207 95% 58%;
+    --border: 240 6% 90%;
+    --input: 240 6% 90%;
+    --ring: 244 79% 58%;
     --radius: 0.75rem;
   }
 
   .dark {
-    /* Dark theme with medical sophistication */
-    --background: 210 30% 8%;
-    --foreground: 210 20% 92%;
-    --card: 210 25% 10%;
-    --card-foreground: 210 20% 92%;
-    --popover: 210 25% 10%;
-    --popover-foreground: 210 20% 92%;
-    --primary: 180 78% 55%;
-    --primary-foreground: 210 30% 8%;
-    --secondary: 210 20% 15%;
-    --secondary-foreground: 210 20% 85%;
-    --muted: 210 20% 13%;
-    --muted-foreground: 210 15% 70%;
-    --accent: 180 50% 20%;
-    --accent-foreground: 180 78% 75%;
+    /* Premium Modern Dark - Indigo & Violet */
+    --background: 240 10% 8%;
+    --foreground: 0 0% 95%;
+    --card: 240 8% 12%;
+    --card-foreground: 0 0% 95%;
+    --popover: 240 8% 12%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 244 79% 68%;
+    --primary-foreground: 240 10% 8%;
+    --secondary: 256 92% 80%;
+    --secondary-foreground: 240 10% 8%;
+    --muted: 240 8% 18%;
+    --muted-foreground: 240 5% 65%;
+    --accent: 259 90% 70%;
+    --accent-foreground: 240 10% 8%;
     --destructive: 0 75% 60%;
-    --destructive-foreground: 210 30% 8%;
-    --border: 210 20% 18%;
-    --input: 210 20% 15%;
-    --ring: 180 78% 65%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 8% 20%;
+    --input: 240 8% 18%;
+    --ring: 244 79% 68%;
   }
 }
 
@@ -90,73 +90,73 @@
 }
 
 :root:not(.dark) {
-  --background: hsl(40, 30%, 98%);
-  --foreground: hsl(220, 15%, 20%);
-  --muted: hsl(40, 20%, 95%);
-  --muted-foreground: hsl(220, 10%, 50%);
-  --popover: hsl(40, 35%, 99%);
-  --popover-foreground: hsl(220, 15%, 20%);
-  --card: hsl(40, 35%, 99%);
-  --card-foreground: hsl(220, 15%, 20%);
-  --border: hsl(40, 15%, 88%);
-  --input: hsl(40, 20%, 94%);
-  --primary: hsl(207, 95%, 58%);
+  --background: hsl(0, 0%, 99%);
+  --foreground: hsl(240, 10%, 15%);
+  --muted: hsl(240, 5%, 96%);
+  --muted-foreground: hsl(240, 4%, 46%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(240, 10%, 15%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(240, 10%, 15%);
+  --border: hsl(240, 6%, 90%);
+  --input: hsl(240, 6%, 90%);
+  --primary: hsl(244, 79%, 58%);
   --primary-foreground: hsl(0, 0%, 100%);
-  --secondary: hsl(40, 25%, 96%);
-  --secondary-foreground: hsl(220, 15%, 20%);
-  --accent: hsl(180, 85%, 95%);
-  --accent-foreground: hsl(180, 90%, 35%);
+  --secondary: hsl(256, 92%, 76%);
+  --secondary-foreground: hsl(240, 10%, 15%);
+  --accent: hsl(259, 90%, 66%);
+  --accent-foreground: hsl(0, 0%, 100%);
   --destructive: hsl(0, 85%, 62%);
   --destructive-foreground: hsl(0, 0%, 100%);
-  --ring: hsl(207, 95%, 58%);
+  --ring: hsl(244, 79%, 58%);
   --radius: 0.5rem;
   
-  /* Medical theme colors - more vibrant in light mode */
-  --medical-blue: hsl(207, 95%, 58%);
-  --medical-deep: hsl(207, 90%, 48%);
-  --medical-success: hsl(142, 80%, 42%);
+  /* Premium Modern theme colors - Indigo & Violet */
+  --medical-blue: hsl(244, 79%, 58%);
+  --medical-deep: hsl(244, 85%, 48%);
+  --medical-success: hsl(84, 81%, 44%);
   --medical-error: hsl(0, 85%, 62%);
   --medical-warning: hsl(36, 100%, 55%);
   
-  /* Text with better warmth */
-  --text-primary: hsl(220, 15%, 20%);
-  --text-secondary: hsl(220, 10%, 50%);
-  --text-muted: hsl(220, 8%, 60%);
+  /* Text colors for premium modern look */
+  --text-primary: hsl(240, 10%, 15%);
+  --text-secondary: hsl(240, 5%, 45%);
+  --text-muted: hsl(240, 4%, 55%);
 }
 
 .dark {
-  --background: hsl(220, 20%, 18%);
+  --background: hsl(240, 10%, 8%);
   --foreground: hsl(0, 0%, 95%);
-  --muted: hsl(220, 18%, 28%);
-  --muted-foreground: hsl(240, 5%, 80%);
-  --popover: hsl(220, 18%, 24%);
-  --popover-foreground: hsl(0, 0%, 98%);
-  --card: hsl(220, 18%, 24%);
-  --card-foreground: hsl(0, 0%, 98%);
-  --border: hsl(220, 18%, 38%);
-  --input: hsl(220, 18%, 38%);
-  --primary: hsl(207, 90%, 54%);
-  --primary-foreground: hsl(211, 100%, 99%);
-  --secondary: hsl(220, 18%, 28%);
-  --secondary-foreground: hsl(0, 0%, 98%);
-  --accent: hsl(220, 18%, 28%);
-  --accent-foreground: hsl(0, 0%, 98%);
-  --destructive: hsl(0, 62.8%, 50.6%);
-  --destructive-foreground: hsl(0, 0%, 98%);
-  --ring: hsl(240, 4.9%, 83.9%);
+  --muted: hsl(240, 8%, 18%);
+  --muted-foreground: hsl(240, 5%, 65%);
+  --popover: hsl(240, 8%, 12%);
+  --popover-foreground: hsl(0, 0%, 95%);
+  --card: hsl(240, 8%, 12%);
+  --card-foreground: hsl(0, 0%, 95%);
+  --border: hsl(240, 8%, 20%);
+  --input: hsl(240, 8%, 18%);
+  --primary: hsl(244, 79%, 68%);
+  --primary-foreground: hsl(240, 10%, 8%);
+  --secondary: hsl(256, 92%, 80%);
+  --secondary-foreground: hsl(240, 10%, 8%);
+  --accent: hsl(259, 90%, 70%);
+  --accent-foreground: hsl(240, 10%, 8%);
+  --destructive: hsl(0, 75%, 60%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --ring: hsl(244, 79%, 68%);
   --radius: 0.5rem;
   
-  /* Dark mode medical colors with better contrast */
-  --medical-blue: hsl(207, 90%, 64%);
-  --medical-deep: hsl(207, 90%, 54%);
-  --medical-success: hsl(142, 76%, 46%);
+  /* Premium Modern dark mode colors */
+  --medical-blue: hsl(244, 79%, 68%);
+  --medical-deep: hsl(244, 85%, 58%);
+  --medical-success: hsl(84, 81%, 54%);
   --medical-error: hsl(0, 84%, 70%);
   --medical-warning: hsl(36, 100%, 60%);
   
   /* Dark mode text improvements */
   --text-primary-dark: hsl(0, 0%, 95%);
-  --text-secondary-dark: hsl(240, 5%, 82%);
-  --text-muted-dark: hsl(240, 5%, 72%);
+  --text-secondary-dark: hsl(240, 5%, 75%);
+  --text-muted-dark: hsl(240, 5%, 65%);
 }
 
 @layer base {
