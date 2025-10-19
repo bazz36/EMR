@@ -3451,6 +3451,50 @@ ${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified med
     }
   );
 
+  // Proofread SOAP note
+  app.post("/api/soap-notes/:id/proofread",
+    authenticateToken,
+    requireSubscription,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('soap_note'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const { id } = req.params;
+        const { proofreadSOAPNote } = await import("./services/soap-proofreader");
+
+        const soapNote = await storage.getSoapNote(id);
+        if (!soapNote) {
+          return res.status(404).json({ message: "SOAP note not found" });
+        }
+
+        const result = await proofreadSOAPNote({
+          subjective: soapNote.subjective,
+          objective: soapNote.objective,
+          assessment: soapNote.assessment,
+          plan: soapNote.plan,
+          imaging: soapNote.imaging
+        });
+
+        await auditLogger.logAction({
+          userId: req.user.id.toString(),
+          action: 'VIEW',
+          resourceType: 'soap_note',
+          resourceId: id,
+          details: { 
+            proofreading_performed: true,
+            issues_found: result.issues.length,
+            overall_quality: result.overallQuality
+          }
+        });
+
+        res.json(result);
+      } catch (error) {
+        console.error("Proofreading error:", error);
+        res.status(500).json({ message: "Failed to proofread SOAP note" });
+      }
+    }
+  );
+
   // Generate billability enhancement suggestions
   app.post("/api/billing-analysis/enhance-suggestions", authenticateToken, requireSubscription,
     authenticateToken,
