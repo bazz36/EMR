@@ -26,7 +26,7 @@ export default function Sidebar() {
 
   // Menu items only available when patient is selected
   const patientMenuItems = selectedPatient ? [
-    { path: "/dashboard", icon: "fas fa-microphone", label: "Live Transcription", active: location === "/transcription" || location === "/live-transcription" || location === "/dashboard" },
+    { path: "/dashboard", icon: "fas fa-microphone", label: "New Clinic Note", active: location === "/transcription" || location === "/live-transcription" || location === "/dashboard" },
     { path: "/patients", icon: "fas fa-file-medical", label: "Patient Notes", active: location === "/patients" },
     { path: "/billing", icon: "fas fa-chart-line", label: "Billing Dashboard", active: location === "/billing" },
     { path: "/templates", icon: "fas fa-clipboard-list", label: "Templates", active: location === "/templates" },
