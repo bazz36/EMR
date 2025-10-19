@@ -9,6 +9,7 @@ import { usePatient } from "@/contexts/PatientContext";
 import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
+import LabResultsDisplay from "@/components/lab-results-display";
 
 interface VisitSummary {
   id: string;
@@ -306,25 +307,10 @@ export default function PatientSummary() {
                 </CardContent>
               </Card>
 
-              {/* Lab Results - Placeholder */}
-              <Card className="border-2">
-                <CardHeader>
-                  <div className="flex items-center space-x-3">
-                    <div className="p-2 bg-gradient-to-br from-green-500 to-green-600 rounded-lg">
-                      <TestTube className="h-5 w-5 text-white" />
-                    </div>
-                    <div>
-                      <CardTitle>Lab Results</CardTitle>
-                      <CardDescription>Pertinent laboratory findings</CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-center py-8 text-slate-500">
-                    <TestTube className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                    <p className="mb-2">Lab results feature coming soon</p>
-                    <p className="text-xs text-slate-400">Will display lab values, trends, and abnormal results</p>
-                  </div>
+              {/* Lab Results - Full Width */}
+              <Card className="border-2 lg:col-span-2">
+                <CardContent className="pt-6">
+                  <LabResultsDisplay patientId={selectedPatient.id} />
                 </CardContent>
               </Card>
 
