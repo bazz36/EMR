@@ -73,7 +73,11 @@ async function makeApiRequest(url: string, method: string = 'GET', data?: any, h
   
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({ message: 'Request failed' }));
-    throw new Error(errorData.message || `HTTP ${response.status}`);
+    // Create error with additional data for contract acceptance
+    const error: any = new Error(errorData.message || `HTTP ${response.status}`);
+    error.requiresContractAcceptance = errorData.requiresContractAcceptance;
+    error.userId = errorData.userId;
+    throw error;
   }
 
   return response.json();

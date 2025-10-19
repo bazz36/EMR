@@ -40,6 +40,16 @@ export default function Login() {
       // Redirect to home page - user state should be updated now
       setLocation("/");
     } catch (err: any) {
+      // Check if user needs to complete contract acceptance
+      if (err.requiresContractAcceptance && err.userId) {
+        toast({
+          title: "Account Setup Required",
+          description: "Please complete contract acceptance to activate your account",
+        });
+        // Redirect to contract acceptance page with userId
+        setLocation(`/contract-acceptance?userId=${err.userId}`);
+        return;
+      }
       setError(err.message || "Login failed. Please try again.");
     }
   };

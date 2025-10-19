@@ -22,6 +22,7 @@ import NotFound from "@/pages/not-found";
 import PricingPage from "@/pages/pricing";
 import AccountPage from "@/pages/account";
 import ContractManagement from "@/pages/contract-management";
+import ContractAcceptance from "@/pages/contract-acceptance";
 import CopyrightFooter from "@/components/copyright-footer";
 
 import SubscriptionSuccessPage from "@/pages/subscription-success";
@@ -47,6 +48,7 @@ function Router() {
       <Switch>
         <Route path="/login" component={Login} />
         <Route path="/signup" component={Signup} />
+        <Route path="/contract-acceptance" component={ContractAcceptance} />
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/features" component={Features} />
         <Route path="/" component={Login} />
