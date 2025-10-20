@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { usePatient } from "@/contexts/PatientContext";
 import { type Patient, type TranscriptionSession, type Transcription, type SoapNote } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
 import Sidebar from "@/components/sidebar";
@@ -55,9 +56,9 @@ const VISIT_CATEGORIES = [
 ];
 
 export default function PatientNotes() {
+  const { selectedPatient } = usePatient();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSession, setSelectedSession] = useState<SessionWithPatient | null>(null);
-  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [editingNote, setEditingNote] = useState("");
   const [generatedSOAPNote, setGeneratedSOAPNote] = useState("");
   const [clinicalAnalysis, setClinicalAnalysis] = useState<any>(null);
@@ -69,52 +70,39 @@ export default function PatientNotes() {
   const [isEnhancingSOAP, setIsEnhancingSOAP] = useState(false);
   const [visitTypeFilter, setVisitTypeFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [viewMode, setViewMode] = useState<"sessions" | "patients">("patients");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Fetch only sessions for the selected patient
   const { data: sessions = [], isLoading } = useQuery<SessionWithPatient[]>({
-    queryKey: ["/api/sessions/recent"],
+    queryKey: ["/api/sessions/recent", selectedPatient?.id],
     queryFn: async () => {
+      if (!selectedPatient?.id) return [];
       const response = await apiRequest("GET", "/api/sessions/recent?limit=50");
-      const sessions = await response.json();
+      const allSessions = await response.json();
       
-      console.log('Raw sessions from API:', sessions?.length, 'sessions');
+      // Filter to only show sessions for the selected patient
+      const patientSessions = allSessions.filter(
+        (session: SessionWithPatient) => session.patientId === selectedPatient.id
+      );
       
-      // Sessions already include SOAP notes and transcriptions from the enhanced backend
-      return sessions;
-    }
+      console.log(`Patient Notes: Showing ${patientSessions.length} sessions for patient ${selectedPatient.name}`);
+      
+      return patientSessions;
+    },
+    enabled: !!selectedPatient?.id
   });
 
-  // Filter sessions by visit type and category
+  // Filter sessions by search term, visit type and category (for current patient only)
   const filteredSessions = sessions.filter(session => {
     const matchesSearch = !searchTerm || 
-      session.patient?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      session.patient?.mrn.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      session.procedure.toLowerCase().includes(searchTerm.toLowerCase());
+      session.procedure.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      session.chiefComplaint?.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesVisitType = visitTypeFilter === "all" || session.visitType === visitTypeFilter;
     const matchesCategory = categoryFilter === "all" || session.visitCategory === categoryFilter;
     
     return matchesSearch && matchesVisitType && matchesCategory;
-  });
-
-  // Group sessions by patient for organized view
-  const sessionsByPatient = filteredSessions.reduce((acc, session) => {
-    if (!session.patient) return acc;
-    const patientId = session.patient.id;
-    if (!acc[patientId]) {
-      acc[patientId] = {
-        patient: session.patient,
-        sessions: []
-      };
-    }
-    acc[patientId].sessions.push(session);
-    return acc;
-  }, {} as Record<string, { patient: Patient; sessions: SessionWithPatient[] }>);
-
-  const { data: patients = [] } = useQuery<Patient[]>({
-    queryKey: ["/api/patients"]
   });
 
   // Get patient visit history for selected patient
@@ -1392,48 +1380,36 @@ export default function PatientNotes() {
         <div className="backdrop-blur-xl dark:bg-slate-900/80 border-b border-slate-200/50 dark:border-slate-700/50 px-8 py-6">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h1 className="text-3xl font-semibold text-black">Patient Notes</h1>
-              <p className="text-black mt-1">Review and manage patient documentation</p>
-            </div>
-            
-            {/* Streamlined View Toggle */}
-            <div className="flex bg-slate-50 rounded-lg p-1 border border-slate-200">
-              <button
-                onClick={() => setViewMode("patients")}
-                className={`px-6 py-3 rounded-md text-sm font-medium transition-all duration-200 ${
-                  viewMode === "patients"
-                    ? "bg-white text-blue-600 shadow-sm border border-blue-200"
-                    : "text-black hover:text-blue-600"
-                }`}
-              >
-                <i className="fas fa-folder-open mr-2"></i>
-                Patient Folders
-              </button>
-              <button
-                onClick={() => setViewMode("sessions")}
-                className={`px-6 py-3 rounded-md text-sm font-medium transition-all duration-200 ${
-                  viewMode === "sessions"
-                    ? "bg-white text-blue-600 shadow-sm border border-blue-200"
-                    : "text-black hover:text-blue-600"
-                }`}
-              >
-                <i className="fas fa-list mr-2"></i>
-                All Sessions
-              </button>
+              <h1 className="text-3xl font-semibold text-black">
+                {selectedPatient ? (
+                  <>
+                    Notes for {selectedPatient.name}
+                    <Badge className="ml-3 bg-blue-500 text-white">MRN: {selectedPatient.mrn}</Badge>
+                  </>
+                ) : (
+                  "Patient Notes"
+                )}
+              </h1>
+              <p className="text-black mt-1">
+                {selectedPatient 
+                  ? `All clinic notes and documentation for this patient`
+                  : 'Select a patient to view their notes'}
+              </p>
             </div>
           </div>
           
-          {/* Optimized Filters */}
-          <div className="flex flex-wrap gap-4 items-center">
-            <div className="relative flex-1 min-w-80 max-w-md">
-              <i className="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-black"></i>
-              <Input
-                placeholder="Search patients, procedures, or notes..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-12 h-11 border-black focus:border-blue-500 focus:ring-blue-500 bg-white placeholder:text-black text-black"
-              />
-            </div>
+          {/* Optimized Filters - Only show when patient is selected */}
+          {selectedPatient && (
+            <div className="flex flex-wrap gap-4 items-center">
+              <div className="relative flex-1 min-w-80 max-w-md">
+                <i className="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-black"></i>
+                <Input
+                  placeholder="Search procedures or notes..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-12 h-11 border-black focus:border-blue-500 focus:ring-blue-500 bg-white placeholder:text-black text-black"
+                />
+              </div>
             
             <Select value={visitTypeFilter} onValueChange={setVisitTypeFilter}>
               <SelectTrigger className="w-44 h-11 border-black bg-white text-black [&>span]:text-black">
@@ -1464,11 +1440,24 @@ export default function PatientNotes() {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+            </div>
+          )}
         </div>
 
         <div className="flex-1 p-8 overflow-auto bg-slate-50 [&_*]:text-black">
-          {isLoading ? (
+          {!selectedPatient ? (
+            <div className="text-center py-16">
+              <i className="fas fa-user-circle text-6xl text-black mb-4"></i>
+              <h3 className="text-xl font-semibold text-black mb-2">No Patient Selected</h3>
+              <p className="text-black mb-6">
+                Please select a patient from the Patient Selection page to view their notes.
+              </p>
+              <Button onClick={() => window.location.href = '/'} className="bg-blue-500 hover:bg-blue-600">
+                <i className="fas fa-arrow-left mr-2"></i>
+                Go to Patient Selection
+              </Button>
+            </div>
+          ) : isLoading ? (
             <div className="space-y-4">
               {[1, 2, 3, 4, 5].map((i) => (
                 <div key={i} className="bg-white rounded-xl border border-slate-200 p-6">
@@ -1480,89 +1469,19 @@ export default function PatientNotes() {
                 </div>
               ))}
             </div>
-          ) : viewMode === "patients" ? (
-            // Patient Folder View
-            <div className="space-y-6">
-              {Object.values(sessionsByPatient).map(({ patient, sessions }) => (
-                <div key={patient.id} className="bg-white rounded-xl border border-slate-200 hover:shadow-md transition-all duration-200">
-                  <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-4 border-b border-slate-200 rounded-t-xl">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-4">
-                        <div className="bg-blue-100 p-3 rounded-lg">
-                          <i className="fas fa-folder-open text-blue-600 text-lg"></i>
-                        </div>
-                        <div>
-                          <h3 className="text-xl font-semibold text-black">{patient.name}</h3>
-                          <p className="text-sm text-black mt-0.5">MRN: {patient.mrn} • {sessions.length} visits</p>
-                        </div>
-                      </div>
-                      <Badge className="bg-blue-100 text-blue-700 px-3 py-1">Active</Badge>
-                    </div>
-                  </div>
-                  <div className="p-6">
-                    <div className="space-y-4">
-                      {sessions.map((session) => {
-                        const visitType = VISIT_TYPES.find(t => t.value === session.visitType);
-                        const category = VISIT_CATEGORIES.find(c => c.value === session.visitCategory);
-                        
-                        return (
-                          <div 
-                            key={session.id} 
-                            className="bg-slate-50 border border-slate-200 rounded-lg p-4 hover:bg-white hover:border-blue-200 transition-all duration-200"
-                          >
-                            <div className="flex items-center justify-between">
-                              <div className="flex-1 space-y-2">
-                                <div className="flex items-center space-x-4">
-                                  <span className="text-sm font-semibold text-black">
-                                    {formatSessionDate(session.createdAt)}
-                                  </span>
-                                  {visitType && (
-                                    <div className="flex items-center space-x-2">
-                                      <i className={`${visitType.icon} text-${visitType.color}-600`}></i>
-                                      <span className="text-sm text-black">{visitType.label}</span>
-                                    </div>
-                                  )}
-                                  {category && (
-                                    <div className="flex items-center space-x-2">
-                                      <i className={`${category.icon} text-black`}></i>
-                                      <span className="text-xs text-black">{category.label}</span>
-                                    </div>
-                                  )}
-                                </div>
-                                
-                                <div className="flex items-center space-x-3">
-                                  <Badge className={`text-xs ${getStatusColor(session.status)}`}>
-                                    {session.status}
-                                  </Badge>
-                                  {(session.soapNote || hasSOAPStructure(session.transcription?.content || '')) && (
-                                    <Badge className="bg-green-100 text-green-700 text-xs">
-                                      <i className="fas fa-file-medical mr-1"></i>SOAP Note
-                                    </Badge>
-                                  )}
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleViewNote(session);
-                                    }}
-                                    className="text-xs h-8 px-3 bg-white hover:bg-blue-50 hover:border-blue-300"
-                                  >
-                                    <i className="fas fa-eye mr-2"></i>
-                                    View Note
-                                  </Button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              ))}
+          ) : filteredSessions.length === 0 ? (
+            <div className="text-center py-16">
+              <i className="fas fa-file-medical text-6xl text-black mb-4"></i>
+              <h3 className="text-xl font-semibold text-black mb-2">No Notes Found</h3>
+              <p className="text-black mb-6">
+                {searchTerm ? 'No notes match your search criteria.' : `No clinic notes found for ${selectedPatient.name}.`}
+              </p>
+              <Button onClick={() => window.location.href = '/transcription'} className="bg-blue-500 hover:bg-blue-600">
+                <i className="fas fa-plus mr-2"></i>
+                Create New Note
+              </Button>
             </div>
-          ) : filteredSessions.length > 0 ? (
+          ) : (
             <div className="space-y-4">
               {filteredSessions.map((session) => (
                 <div key={session.id} className="bg-white rounded-xl border border-slate-200 hover:shadow-lg transition-all duration-200">
@@ -1694,20 +1613,6 @@ export default function PatientNotes() {
                 </div>
               ))}
             </div>
-          ) : (
-            <Card>
-              <CardContent className="p-12 text-center">
-                <i className="fas fa-file-medical text-6xl text-black mb-4"></i>
-                <h3 className="text-xl font-semibold text-black mb-2">No Notes Found</h3>
-                <p className="text-black mb-6">
-                  {searchTerm ? 'No notes match your search criteria.' : 'Start creating transcription sessions to see notes here.'}
-                </p>
-                <Button onClick={() => window.location.href = '/'}>
-                  <i className="fas fa-plus mr-2"></i>
-                  Start New Transcription
-                </Button>
-              </CardContent>
-            </Card>
           )}
         </div>
       </div>
