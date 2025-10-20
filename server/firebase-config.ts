@@ -77,8 +77,6 @@ if (false) {
     console.error('Firebase initialization failed:', error);
     console.warn('Falling back to in-memory storage.');
   }
-} else if (getApps().length > 0) {
-  app = getApps()[0];
 }
 
 export const db = null;
