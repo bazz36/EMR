@@ -83,8 +83,6 @@ export default function PatientNotes() {
       
       // Sessions already include SOAP notes and transcriptions from the enhanced backend
       return sessions;
-      
-      return sessionsWithContent;
     }
   });
 
