@@ -2647,6 +2647,39 @@ ${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified med
     }
   });
 
+  // Analyze RFA approval likelihood and provide recommendations
+  app.post("/api/rfa/analyze-approval", authenticateToken, async (req, res) => {
+    try {
+      const { soapNote, procedure, icdCodes, cptCodes, patientAge, insuranceType } = req.body;
+      
+      if (!soapNote) {
+        return res.status(400).json({ message: "SOAP note is required" });
+      }
+
+      const { rfaApprovalAnalyzer } = await import("./services/rfa-approval-analyzer");
+      
+      const analysis = await rfaApprovalAnalyzer.analyzeSOAPForRFAApproval(
+        soapNote,
+        procedure || 'Unknown procedure',
+        icdCodes || [],
+        cptCodes || [],
+        patientAge || 0,
+        insuranceType || 'workers_comp'
+      );
+      
+      console.log('RFA approval analysis completed:', {
+        overallScore: analysis.overallScore,
+        approvalLikelihood: analysis.approvalLikelihood,
+        riskFactors: analysis.denialRiskFactors.length
+      });
+      
+      res.json(analysis);
+    } catch (error) {
+      console.error("RFA approval analysis error:", error);
+      res.status(500).json({ message: "Failed to analyze RFA approval likelihood" });
+    }
+  });
+
   // Analyze PDF form fields
   app.get("/api/rfa/pdf-fields", async (req, res) => {
     try {

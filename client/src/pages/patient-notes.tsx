@@ -21,6 +21,7 @@ import RFAForm from "../components/rfa-form";
 import PatientHistorySummary from "@/components/patient-history-summary";
 import SoapNoteEditor from "@/components/soap-note-editor";
 import SOAPProofreader from "@/components/soap-proofreader";
+import RFAApprovalAnalyzer from "@/components/rfa-approval-analyzer";
 import jsPDF from "jspdf";
 
 interface SessionWithPatient extends TranscriptionSession {
@@ -1808,12 +1809,16 @@ export default function PatientNotes() {
 
                         {/* SOAP Note Display - Professional vs AI Generated */}
                         <Tabs defaultValue="ai-generated" className="w-full">
-                          <TabsList className="grid w-full grid-cols-2">
+                          <TabsList className="grid w-full grid-cols-3">
                             <TabsTrigger value="ai-generated" data-testid="tab-ai-generated">
                               AI Generated
                             </TabsTrigger>
                             <TabsTrigger value="professional" data-testid="tab-professional">
                               Professional Editor
+                            </TabsTrigger>
+                            <TabsTrigger value="rfa-approval" data-testid="tab-rfa-approval" className="text-purple-600">
+                              <i className="fas fa-shield-check mr-2"></i>
+                              RFA Approval Analysis
                             </TabsTrigger>
                           </TabsList>
                           
@@ -1959,6 +1964,27 @@ export default function PatientNotes() {
                                 }}
                                 data-testid="professional-soap-editor"
                               />
+                            )}
+                          </TabsContent>
+
+                          <TabsContent value="rfa-approval" className="mt-4">
+                            {/* RFA Approval Analyzer */}
+                            {selectedSession && generatedSOAPNote && (
+                              <RFAApprovalAnalyzer
+                                soapNote={generatedSOAPNote}
+                                procedure={selectedSession.procedure || "Unknown procedure"}
+                                icdCodes={selectedSession.soapNote?.secondaryDiagnoses || []}
+                                cptCodes={selectedSession.soapNote?.cptCodes || []}
+                                patientAge={selectedSession.patient?.dateOfBirth ? new Date().getFullYear() - new Date(selectedSession.patient.dateOfBirth).getFullYear() : 0}
+                                sessionId={selectedSession.id?.toString()}
+                              />
+                            )}
+                            {!generatedSOAPNote && (
+                              <div className="text-center py-12">
+                                <i className="fas fa-exclamation-triangle text-6xl text-gray-400 mb-4"></i>
+                                <p className="text-lg text-black font-semibold mb-2">No SOAP Note Available</p>
+                                <p className="text-black">Generate a SOAP note first to analyze RFA approval likelihood.</p>
+                              </div>
                             )}
                           </TabsContent>
                         </Tabs>
