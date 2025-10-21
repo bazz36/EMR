@@ -3,6 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePatient } from "@/contexts/PatientContext";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NotificationCenter } from "@/components/notification-center";
 import { LogOut, User, Menu, X, UserCheck, Calendar } from "lucide-react";
 import { useState } from "react";
 
@@ -173,7 +174,8 @@ export default function Sidebar() {
         </div>
         
         <div className="space-y-3">
-          <div className="flex justify-center">
+          <div className="flex items-center justify-center gap-2">
+            <NotificationCenter />
             <ThemeToggle />
           </div>
           <Button
