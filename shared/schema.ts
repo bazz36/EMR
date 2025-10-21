@@ -276,6 +276,36 @@ export const labResults = pgTable("lab_results", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const notifications = pgTable("notifications", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  type: text("type").notNull(),
+  priority: text("priority").notNull().default("normal"),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  actionUrl: text("action_url"),
+  relatedEntityId: text("related_entity_id"),
+  relatedEntityType: text("related_entity_type"),
+  isRead: boolean("is_read").default(false).notNull(),
+  readAt: timestamp("read_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const notificationPreferences = pgTable("notification_preferences", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull().unique(),
+  appointmentReminders: boolean("appointment_reminders").default(true).notNull(),
+  reminderTimeBefore: integer("reminder_time_before").default(24).notNull(),
+  criticalAlerts: boolean("critical_alerts").default(true).notNull(),
+  abnormalLabResults: boolean("abnormal_lab_results").default(true).notNull(),
+  sessionCompleted: boolean("session_completed").default(true).notNull(),
+  soapNoteGenerated: boolean("soap_note_generated").default(true).notNull(),
+  systemUpdates: boolean("system_updates").default(false).notNull(),
+  emailNotifications: boolean("email_notifications").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Zod Validation Schemas (keep for runtime validation)
 
 export const userSchema = z.object({
@@ -573,6 +603,36 @@ export const labResultSchema = z.object({
   updatedAt: z.date(),
 });
 
+export const notificationSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  type: z.enum(["appointment_reminder", "critical_alert", "abnormal_lab", "session_completed", "soap_note_ready", "system_update"]),
+  priority: z.enum(["low", "normal", "high", "critical"]).default("normal"),
+  title: z.string(),
+  message: z.string(),
+  actionUrl: z.string().optional(),
+  relatedEntityId: z.string().optional(),
+  relatedEntityType: z.string().optional(),
+  isRead: z.boolean().default(false),
+  readAt: z.date().optional(),
+  createdAt: z.date(),
+});
+
+export const notificationPreferencesSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  appointmentReminders: z.boolean().default(true),
+  reminderTimeBefore: z.number().default(24),
+  criticalAlerts: z.boolean().default(true),
+  abnormalLabResults: z.boolean().default(true),
+  sessionCompleted: z.boolean().default(true),
+  soapNoteGenerated: z.boolean().default(true),
+  systemUpdates: z.boolean().default(false),
+  emailNotifications: z.boolean().default(false),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
 export const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
@@ -632,6 +692,10 @@ export type UploadedMedicalRecord = typeof uploadedMedicalRecords.$inferSelect;
 export type InsertUploadedMedicalRecord = typeof uploadedMedicalRecords.$inferInsert;
 export type LabResult = typeof labResults.$inferSelect;
 export type InsertLabResult = typeof labResults.$inferInsert;
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = typeof notifications.$inferInsert;
+export type NotificationPreferences = typeof notificationPreferences.$inferSelect;
+export type InsertNotificationPreferences = typeof notificationPreferences.$inferInsert;
 
 // Additional Zod insert schemas for backward compatibility
 export const insertPatientSchema = patientSchema.omit({ id: true, createdAt: true, updatedAt: true });
@@ -658,3 +722,5 @@ export const insertTemplateSchema = z.object({
 
 export const insertUploadedMedicalRecordSchema = uploadedMedicalRecordSchema.omit({ id: true });
 export const insertLabResultSchema = labResultSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertNotificationSchema = notificationSchema.omit({ id: true, createdAt: true });
+export const insertNotificationPreferencesSchema = notificationPreferencesSchema.omit({ id: true, createdAt: true, updatedAt: true });
