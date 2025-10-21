@@ -903,6 +903,209 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
+  // ============================================================
+  // Notification Routes
+  // ============================================================
+
+  // Get all notifications for user
+  app.get("/api/notifications",
+    authenticateToken,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+        const notifications = await storage.getNotifications(req.user.id.toString(), limit);
+        res.json(notifications);
+      } catch (error) {
+        console.error("Get notifications error:", error);
+        res.status(500).json({ message: "Failed to fetch notifications" });
+      }
+    }
+  );
+
+  // Get unread notifications
+  app.get("/api/notifications/unread",
+    authenticateToken,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const notifications = await storage.getUnreadNotifications(req.user.id.toString());
+        res.json(notifications);
+      } catch (error) {
+        console.error("Get unread notifications error:", error);
+        res.status(500).json({ message: "Failed to fetch unread notifications" });
+      }
+    }
+  );
+
+  // Get unread count
+  app.get("/api/notifications/unread/count",
+    authenticateToken,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const count = await storage.getUnreadNotificationCount(req.user.id.toString());
+        res.json({ count });
+      } catch (error) {
+        console.error("Get unread count error:", error);
+        res.status(500).json({ message: "Failed to fetch unread count" });
+      }
+    }
+  );
+
+  // Create notification (internal use)
+  app.post("/api/notifications",
+    authenticateToken,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const notificationData = {
+          userId: req.user.id.toString(),
+          type: req.body.type,
+          priority: req.body.priority || "normal",
+          title: req.body.title,
+          message: req.body.message,
+          actionUrl: req.body.actionUrl,
+          relatedEntityId: req.body.relatedEntityId,
+          relatedEntityType: req.body.relatedEntityType,
+        };
+
+        const notification = await storage.createNotification(notificationData);
+        res.json(notification);
+      } catch (error) {
+        console.error("Create notification error:", error);
+        res.status(500).json({ message: "Failed to create notification" });
+      }
+    }
+  );
+
+  // Mark notification as read
+  app.patch("/api/notifications/:id/read",
+    authenticateToken,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const notification = await storage.markNotificationAsRead(req.params.id);
+        if (!notification) {
+          return res.status(404).json({ message: "Notification not found" });
+        }
+        res.json(notification);
+      } catch (error) {
+        console.error("Mark notification as read error:", error);
+        res.status(500).json({ message: "Failed to mark notification as read" });
+      }
+    }
+  );
+
+  // Mark all notifications as read
+  app.patch("/api/notifications/read-all",
+    authenticateToken,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        await storage.markAllNotificationsAsRead(req.user.id.toString());
+        res.json({ success: true });
+      } catch (error) {
+        console.error("Mark all as read error:", error);
+        res.status(500).json({ message: "Failed to mark all as read" });
+      }
+    }
+  );
+
+  // Delete notification
+  app.delete("/api/notifications/:id",
+    authenticateToken,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        await storage.deleteNotification(req.params.id);
+        res.json({ success: true });
+      } catch (error) {
+        console.error("Delete notification error:", error);
+        res.status(500).json({ message: "Failed to delete notification" });
+      }
+    }
+  );
+
+  // Delete all notifications
+  app.delete("/api/notifications",
+    authenticateToken,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        await storage.deleteAllNotifications(req.user.id.toString());
+        res.json({ success: true });
+      } catch (error) {
+        console.error("Delete all notifications error:", error);
+        res.status(500).json({ message: "Failed to delete all notifications" });
+      }
+    }
+  );
+
+  // ============================================================
+  // Notification Preferences Routes
+  // ============================================================
+
+  // Get notification preferences
+  app.get("/api/notification-preferences",
+    authenticateToken,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        let prefs = await storage.getNotificationPreferences(req.user.id.toString());
+        
+        // Create default preferences if they don't exist
+        if (!prefs) {
+          prefs = await storage.createNotificationPreferences({
+            userId: req.user.id.toString(),
+            appointmentReminders: true,
+            reminderTimeBefore: 24,
+            criticalAlerts: true,
+            abnormalLabResults: true,
+            sessionCompleted: true,
+            soapNoteGenerated: true,
+            systemUpdates: false,
+            emailNotifications: false,
+          });
+        }
+        
+        res.json(prefs);
+      } catch (error) {
+        console.error("Get notification preferences error:", error);
+        res.status(500).json({ message: "Failed to fetch notification preferences" });
+      }
+    }
+  );
+
+  // Update notification preferences
+  app.patch("/api/notification-preferences",
+    authenticateToken,
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const updates = {
+          appointmentReminders: req.body.appointmentReminders,
+          reminderTimeBefore: req.body.reminderTimeBefore,
+          criticalAlerts: req.body.criticalAlerts,
+          abnormalLabResults: req.body.abnormalLabResults,
+          sessionCompleted: req.body.sessionCompleted,
+          soapNoteGenerated: req.body.soapNoteGenerated,
+          systemUpdates: req.body.systemUpdates,
+          emailNotifications: req.body.emailNotifications,
+        };
+
+        // Filter out undefined values
+        const filteredUpdates = Object.fromEntries(
+          Object.entries(updates).filter(([_, v]) => v !== undefined)
+        );
+
+        const prefs = await storage.updateNotificationPreferences(
+          req.user.id.toString(),
+          filteredUpdates
+        );
+
+        if (!prefs) {
+          return res.status(404).json({ message: "Notification preferences not found" });
+        }
+
+        res.json(prefs);
+      } catch (error) {
+        console.error("Update notification preferences error:", error);
+        res.status(500).json({ message: "Failed to update notification preferences" });
+      }
+    }
+  );
+
   // Update lab result
   app.patch("/api/lab-results/:id",
     authenticateToken,

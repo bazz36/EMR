@@ -15,6 +15,8 @@ import {
   contractAcceptances,
   contractVersions,
   clinicSettings,
+  notifications,
+  notificationPreferences,
   type User,
   type InsertUser,
   type UserProfile,
@@ -39,6 +41,10 @@ import {
   type InsertContractVersion,
   type ClinicSettings,
   type InsertClinicSettings,
+  type Notification,
+  type InsertNotification,
+  type NotificationPreferences,
+  type InsertNotificationPreferences,
 } from "@shared/schema";
 import { IStorage } from "./firebase-storage";
 
@@ -752,6 +758,83 @@ export class DatabaseStorage implements IStorage {
 
   async createPatientVisitHistory(history: any): Promise<any> {
     return undefined;
+  }
+
+  // Notification management
+  async getNotifications(userId: string, limit: number = 50): Promise<Notification[]> {
+    const notifs = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, userId))
+      .orderBy(desc(notifications.createdAt))
+      .limit(limit);
+    return notifs;
+  }
+
+  async getUnreadNotifications(userId: string): Promise<Notification[]> {
+    const notifs = await db
+      .select()
+      .from(notifications)
+      .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)))
+      .orderBy(desc(notifications.createdAt));
+    return notifs;
+  }
+
+  async getUnreadNotificationCount(userId: string): Promise<number> {
+    const notifs = await this.getUnreadNotifications(userId);
+    return notifs.length;
+  }
+
+  async createNotification(notification: InsertNotification): Promise<Notification> {
+    const [newNotification] = await db.insert(notifications).values(notification).returning();
+    return newNotification;
+  }
+
+  async markNotificationAsRead(id: string): Promise<Notification | undefined> {
+    const [updatedNotification] = await db
+      .update(notifications)
+      .set({ isRead: true, readAt: new Date() })
+      .where(eq(notifications.id, id))
+      .returning();
+    return updatedNotification || undefined;
+  }
+
+  async markAllNotificationsAsRead(userId: string): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ isRead: true, readAt: new Date() })
+      .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
+  }
+
+  async deleteNotification(id: string): Promise<void> {
+    await db.delete(notifications).where(eq(notifications.id, id));
+  }
+
+  async deleteAllNotifications(userId: string): Promise<void> {
+    await db.delete(notifications).where(eq(notifications.userId, userId));
+  }
+
+  // Notification preferences management
+  async getNotificationPreferences(userId: string): Promise<NotificationPreferences | undefined> {
+    const [prefs] = await db
+      .select()
+      .from(notificationPreferences)
+      .where(eq(notificationPreferences.userId, userId));
+    return prefs || undefined;
+  }
+
+  async createNotificationPreferences(prefs: InsertNotificationPreferences): Promise<NotificationPreferences> {
+    const [newPrefs] = await db.insert(notificationPreferences).values(prefs).returning();
+    return newPrefs;
+  }
+
+  async updateNotificationPreferences(userId: string, updates: Partial<NotificationPreferences>): Promise<NotificationPreferences | undefined> {
+    const [updatedPrefs] = await db
+      .update(notificationPreferences)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(notificationPreferences.userId, userId))
+      .returning();
+    return updatedPrefs || undefined;
   }
 }
 
