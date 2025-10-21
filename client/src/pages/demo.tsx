@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -280,6 +280,7 @@ function Demo() {
   const [isTyping, setIsTyping] = useState(false);
   const [displayedText, setDisplayedText] = useState("");
   const [aiProgress, setAiProgress] = useState<string[]>([]);
+  const demoContentRef = useRef<HTMLDivElement>(null);
   
   // Interactive controls state
   const [painLevel, setPainLevel] = useState(8);
@@ -599,6 +600,10 @@ function Demo() {
                 onClick={() => {
                   setActiveFeature(feature.id);
                   setIsTyping(false);
+                  // Smooth scroll to demo content
+                  setTimeout(() => {
+                    demoContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                  }, 100);
                 }}
               >
                 <CardHeader className={`bg-gradient-to-r ${feature.color} text-white rounded-t-lg`}>
@@ -615,8 +620,15 @@ function Demo() {
           </div>
 
           {/* Feature Demo Display */}
-          <Card className="border-2 border-indigo-200">
-            <CardContent className="p-8">
+          <div ref={demoContentRef} className="scroll-mt-6">
+            <div className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white p-4 rounded-t-lg mb-0">
+              <h3 className="text-xl font-bold flex items-center gap-2">
+                {features.find(f => f.id === activeFeature)?.icon}
+                {features.find(f => f.id === activeFeature)?.title} - Interactive Demo
+              </h3>
+            </div>
+            <Card className="border-2 border-indigo-200 rounded-t-none shadow-2xl">
+              <CardContent className="p-8">
               
               {/* AI Scribe */}
               {activeFeature === "ai-scribe" && (
@@ -1020,6 +1032,7 @@ function Demo() {
               )}
             </CardContent>
           </Card>
+          </div>
         </div>
       </div>
 
