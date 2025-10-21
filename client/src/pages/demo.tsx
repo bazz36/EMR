@@ -173,16 +173,21 @@ function Demo() {
               The most advanced AI-powered medical transcription platform for orthopedic practices
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
-              <Link href="/dashboard">
+              <Link href="/signup">
                 <Button size="lg" className="bg-white text-indigo-600 hover:bg-blue-50 px-8 py-6 text-lg">
                   <Play className="h-5 w-5 mr-2" />
-                  Try Live Demo
+                  Start Free Trial
+                </Button>
+              </Link>
+              <Link href="/login">
+                <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10 px-8 py-6 text-lg">
+                  Sign In
+                  <ArrowRight className="h-5 w-5 ml-2" />
                 </Button>
               </Link>
               <Link href="/features">
-                <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10 px-8 py-6 text-lg">
-                  Learn More
-                  <ArrowRight className="h-5 w-5 ml-2" />
+                <Button size="lg" variant="ghost" className="text-white hover:bg-white/10 px-8 py-6 text-lg">
+                  View All Features
                 </Button>
               </Link>
             </div>
@@ -466,15 +471,15 @@ function Demo() {
             Join orthopedic practices saving 15 minutes per visit while improving documentation quality and revenue
           </p>
           <div className="flex flex-wrap gap-4 justify-center">
-            <Link href="/dashboard">
+            <Link href="/signup">
               <Button size="lg" className="bg-white text-indigo-600 hover:bg-blue-50 px-8 py-6 text-lg">
                 <Play className="h-5 w-5 mr-2" />
                 Start Free Trial
               </Button>
             </Link>
-            <Link href="/features">
+            <Link href="/login">
               <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10 px-8 py-6 text-lg">
-                View All Features
+                Sign In
                 <ArrowRight className="h-5 w-5 ml-2" />
               </Button>
             </Link>

@@ -186,7 +186,17 @@ export default function Login() {
           <p>
             Secure medical transcription platform compliant with HIPAA regulations
           </p>
-          <div className="flex justify-center">
+          <div className="flex justify-center gap-3">
+            <Link href="/demo">
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs px-4 py-2 bg-gradient-to-r from-indigo-50 to-violet-50 dark:from-indigo-900/20 dark:to-violet-900/20 border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:from-indigo-100 hover:to-violet-100 dark:hover:from-indigo-800/30 dark:hover:to-violet-800/30 transition-all duration-200 transform hover:scale-105 interactive-hover"
+                data-testid="view-demo-button"
+              >
+                View Interactive Demo
+              </Button>
+            </Link>
             <Link href="/features">
               <Button
                 variant="outline"
@@ -194,7 +204,7 @@ export default function Login() {
                 className="text-xs px-4 py-2 bg-gradient-to-r from-teal-50 to-blue-50 dark:from-teal-900/20 dark:to-blue-900/20 border-teal-200 dark:border-teal-700 text-teal-700 dark:text-teal-300 hover:from-teal-100 hover:to-blue-100 dark:hover:from-teal-800/30 dark:hover:to-blue-800/30 transition-all duration-200 transform hover:scale-105 interactive-hover"
                 data-testid="learn-more-button"
               >
-                Learn More About OrthoPal AI Pro
+                Learn More
               </Button>
             </Link>
           </div>
