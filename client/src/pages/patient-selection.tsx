@@ -12,11 +12,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { usePatient } from "@/contexts/PatientContext";
-import { Search, UserPlus, User, Calendar, Phone, Stethoscope } from "lucide-react";
+import { Search, UserPlus, User, Calendar, Phone, Stethoscope, Users } from "lucide-react";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 import type { Patient } from "@shared/schema";
 import Sidebar from "@/components/sidebar";
+import { EmptyState } from "@/components/ui/empty-state";
+import { AnimatedWrapper, AnimatedCard } from "@/components/ui/animated-wrapper";
 
 const patientFormSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -111,32 +113,46 @@ export default function PatientSelection() {
       
       <div className="flex-1 flex flex-col overflow-hidden md:ml-0">
         {/* Header */}
-        <header className="backdrop-blur-xl bg-white/80 dark:bg-slate-900/80 shadow-lg border-b border-slate-200/60 dark:border-slate-700/60 px-4 md:px-8 py-6 pt-20 md:pt-6">
+        <header className="backdrop-blur-xl bg-white/80 dark:bg-slate-900/80 shadow-xl border-b border-slate-200/60 dark:border-slate-700/60 px-6 md:px-12 py-8 pt-24 md:pt-8">
           <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col space-y-2">
-              <div className="flex items-center space-x-3">
-                <div className="p-3 bg-gradient-to-br from-teal-500 to-teal-700 rounded-xl shadow-lg">
-                  <Stethoscope className="h-8 w-8 text-white" />
+            <AnimatedWrapper variant="slideDown">
+              <div className="flex items-center gap-5">
+                <div className="p-4 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl shadow-xl">
+                  <Stethoscope className="h-10 w-10 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-3xl md:text-4xl font-bold gradient-text">
+                  <h1 className="text-4xl md:text-5xl font-bold gradient-text">
                     Select Patient
                   </h1>
-                  <p className="text-sm md:text-base text-slate-500 dark:text-slate-400">
+                  <p className="text-base md:text-lg text-slate-500 dark:text-slate-400 mt-1">
                     Choose a patient to begin documentation
                   </p>
                 </div>
               </div>
-            </div>
+            </AnimatedWrapper>
           </div>
         </header>
 
         {/* Main Content */}
         <div className="flex-1 overflow-auto bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
-          <div className="max-w-7xl mx-auto px-4 md:px-8 py-8">
+          <div className="max-w-7xl mx-auto px-6 md:px-12 py-12">
+            
+            {/* Show empty state if no patients and not searching */}
+            {!searchTerm && patients.length === 0 && !isLoading && (
+              <AnimatedWrapper variant="fadeIn">
+                <EmptyState
+                  icon={Users}
+                  title="No Patients Yet"
+                  description="Get started by adding your first patient to the system. Once you've added patients, you can search for them and begin documentation."
+                  actionLabel="Add Your First Patient"
+                  onAction={() => setIsAddDialogOpen(true)}
+                />
+              </AnimatedWrapper>
+            )}
             
             {/* Action Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            {(searchTerm || patients.length > 0 || isLoading) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
               {/* Search Existing Patient */}
               <div className="animate-fadeInUp" style={{ animationDelay: '100ms' }}>
                 <Card className="border-2 border-blue-200 hover:border-blue-400 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-blue-200/50 dark:hover:shadow-blue-500/20 hover:-translate-y-2 hover:scale-[1.02] group">
@@ -203,7 +219,7 @@ export default function PatientSelection() {
                           Add New Patient
                         </Button>
                       </DialogTrigger>
-                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto backdrop-blur-xl bg-white/95 dark:bg-slate-900/95">
                       <DialogHeader>
                         <DialogTitle>Add New Patient</DialogTitle>
                         <DialogDescription>
@@ -336,6 +352,7 @@ export default function PatientSelection() {
               </Card>
               </div>
             </div>
+            )}
 
             {/* Patient List */}
             {searchTerm && (
@@ -356,10 +373,13 @@ export default function PatientSelection() {
                         <p className="text-slate-600 mt-4">Loading patients...</p>
                       </div>
                     ) : filteredPatients.length === 0 ? (
-                      <div className="text-center py-8 text-slate-500 animate-fadeIn">
-                        <User className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                        <p>No patients found</p>
-                      </div>
+                      <EmptyState
+                        icon={Users}
+                        title="No Patients Found"
+                        description="No patients match your search criteria. Try adjusting your search term or add a new patient to get started."
+                        actionLabel="Add New Patient"
+                        onAction={() => setIsAddDialogOpen(true)}
+                      />
                     ) : (
                       <div className="space-y-2">
                         {filteredPatients.map((patient, index) => (
