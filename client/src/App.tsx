@@ -21,6 +21,7 @@ import Login from "@/pages/login";
 import Signup from "@/pages/signup";
 import ForgotPassword from "@/pages/forgot-password";
 import Features from "@/pages/features";
+import Demo from "@/pages/demo";
 import NotFound from "@/pages/not-found";
 import PricingPage from "@/pages/pricing";
 import AccountPage from "@/pages/account";
@@ -54,6 +55,7 @@ function Router() {
         <Route path="/contract-acceptance" component={ContractAcceptance} />
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/features" component={Features} />
+        <Route path="/demo" component={Demo} />
         <Route path="/" component={Features} />
         <Route component={NotFound} />
       </Switch>
@@ -82,6 +84,7 @@ function Router() {
       <Route path="/billing">
         {() => <BillingDashboard className="p-6" />}
       </Route>
+      <Route path="/demo" component={Demo} />
       <Route path="/pricing" component={PricingPage} />
       <Route path="/account" component={AccountPage} />
       <Route path="/contracts" component={ContractManagement} />
