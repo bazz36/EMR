@@ -10,7 +10,7 @@ import {
   ArrowRight, Play, Sparkles, Activity
 } from "lucide-react";
 
-export default function Demo() {
+function Demo() {
   const [activeFeature, setActiveFeature] = useState<string>("ai-scribe");
 
   const features = [
@@ -484,3 +484,5 @@ export default function Demo() {
     </div>
   );
 }
+
+export default Demo;
