@@ -27,6 +27,7 @@ import PricingPage from "@/pages/pricing";
 import AccountPage from "@/pages/account";
 import ContractManagement from "@/pages/contract-management";
 import ContractAcceptance from "@/pages/contract-acceptance";
+import NotificationSettings from "@/pages/notification-settings";
 import CopyrightFooter from "@/components/copyright-footer";
 
 import SubscriptionSuccessPage from "@/pages/subscription-success";
@@ -80,6 +81,7 @@ function Router() {
       <Route path="/export" component={Export} />
       <Route path="/settings" component={Settings} />
       <Route path="/clinic-settings" component={ClinicSettings} />
+      <Route path="/notification-settings" component={NotificationSettings} />
       <Route path="/compliance" component={ComplianceDashboard} />
       <Route path="/billing">
         {() => <BillingDashboard className="p-6" />}
