@@ -613,7 +613,7 @@ export default function PatientNotes() {
       if (line.startsWith('######')) {
         const headerText = line.replace('######', '').trim();
         return (
-          <h6 key={index} className="font-bold text-blue-900 text-lg mb-3 mt-5 border-b-2 border-blue-300 pb-2">
+          <h6 key={index} className="font-bold text-slate-900 text-lg mb-3 mt-5 border-b-2 border-slate-300 pb-2">
             {headerText}
           </h6>
         );
@@ -622,7 +622,7 @@ export default function PatientNotes() {
       // Handle bold text
       if (line.startsWith('**') && line.endsWith('**')) {
         return (
-          <strong key={index} className="font-bold text-black block mt-3 mb-2 text-base">
+          <strong key={index} className="font-bold text-slate-900 block mt-3 mb-2 text-base">
             {line.replace(/\*\*/g, '')}
           </strong>
         );
@@ -631,7 +631,7 @@ export default function PatientNotes() {
       // Handle italic text with colons
       if (line.startsWith('*') && line.endsWith(':*')) {
         return (
-          <em key={index} className="font-medium text-blue-700 block mt-2 mb-1">
+          <em key={index} className="font-semibold text-slate-800 block mt-2 mb-1">
             {line.replace(/\*/g, '')}
           </em>
         );
@@ -645,7 +645,7 @@ export default function PatientNotes() {
         return (
           <div key={index} className="ml-4 mb-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
             <div className="flex justify-between items-start gap-3">
-              <div className="text-black flex-1 text-base leading-relaxed">
+              <div className="text-slate-900 flex-1 text-base leading-relaxed font-medium">
                 • {suggestion}
               </div>
               {!isAlreadyAdded && (
@@ -671,7 +671,7 @@ export default function PatientNotes() {
       // Handle regular bullet points
       if (line.startsWith('- ')) {
         return (
-          <div key={index} className="ml-4 mb-2 text-black font-medium">
+          <div key={index} className="ml-4 mb-2 text-slate-900 font-medium text-base">
             • {line.substring(2)}
           </div>
         );
@@ -680,7 +680,7 @@ export default function PatientNotes() {
       // Handle regular text with better readability
       if (line.trim()) {
         return (
-          <p key={index} className="mb-2 text-black leading-relaxed text-base font-medium">
+          <p key={index} className="mb-2 text-slate-900 leading-relaxed text-base font-medium">
             {line}
           </p>
         );
@@ -1736,15 +1736,15 @@ export default function PatientNotes() {
                     
                     {/* Main SOAP Note - Right Side */}
                     <div className="lg:col-span-3">
-                      <Card className="border-2 border-green-200 bg-green-50">
-                      <CardHeader className="bg-gradient-to-r from-green-100 to-emerald-100 border-b border-green-200">
-                        <CardTitle className="flex items-center text-green-800">
-                          <i className="fas fa-file-medical-alt text-green-600 mr-3"></i>
+                      <Card className="border-2 border-slate-200 bg-white">
+                      <CardHeader className="bg-gradient-to-r from-slate-50 to-slate-100 border-b border-slate-200">
+                        <CardTitle className="flex items-center text-slate-900">
+                          <i className="fas fa-file-medical-alt text-indigo-600 mr-3"></i>
                           Comprehensive AI-Generated SOAP Note
-                          <Badge className="ml-3 bg-green-200 text-green-800">✓ Doctor-Grade</Badge>
+                          <Badge className="ml-3 bg-green-100 text-green-800">✓ Doctor-Grade</Badge>
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="p-6 space-y-4">
+                      <CardContent className="p-6 space-y-4 bg-slate-50">
                         {/* SOAP Note Regeneration Section */}
                         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                           <h4 className="font-medium text-blue-800 mb-3 flex items-center">
@@ -1933,17 +1933,17 @@ export default function PatientNotes() {
 
                             {/* Original AI Generated SOAP Note Display or Editor */}
                             {isEditingAINote ? (
-                              <div className="bg-white border border-blue-300 rounded-lg p-4">
+                              <div className="bg-white border border-slate-300 rounded-lg p-4">
                                 <textarea
                                   value={editedSOAPNote}
                                   onChange={(e) => setEditedSOAPNote(e.target.value)}
-                                  className="w-full h-[600px] p-4 border border-gray-300 rounded-lg font-mono text-sm resize-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                  className="w-full h-[600px] p-4 border border-slate-300 rounded-lg font-mono text-sm text-slate-900 resize-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white"
                                   data-testid="textarea-edit-soap-note"
                                 />
                               </div>
                             ) : (
                               <div className="prose prose-sm max-w-none">
-                                <div className="text-base text-black bg-white border border-green-200 p-6 rounded-lg shadow-sm leading-relaxed">
+                                <div className="text-base bg-white border border-slate-300 p-8 rounded-lg shadow-sm leading-relaxed">
                                   {renderSOAPNoteWithButtons(generatedSOAPNote)}
                                 </div>
                               </div>
