@@ -5261,6 +5261,133 @@ Details of pilot participation, including performance metrics and feedback, are 
     }
   });
 
+  // ===== COMPREHENSIVE ANALYTICS DASHBOARD ENDPOINTS =====
+  
+  // Get provider performance metrics
+  app.get("/api/analytics/provider-performance", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Parse time range from query params
+      const startDate = req.query.start ? new Date(req.query.start as string) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const endDate = req.query.end ? new Date(req.query.end as string) : new Date();
+
+      const { advancedAnalyticsService } = await import("./services/advanced-analytics");
+      const metrics = await advancedAnalyticsService.generateProviderPerformanceReport(
+        userId.toString(),
+        { start: startDate, end: endDate }
+      );
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'READ',
+        resourceType: 'analytics',
+        details: { type: 'provider_performance', timeRange: { start: startDate, end: endDate } },
+      });
+
+      res.json(metrics);
+    } catch (error) {
+      console.error("Error fetching provider performance:", error);
+      res.status(500).json({ error: "Failed to fetch provider performance metrics" });
+    }
+  });
+
+  // Get outcome analytics
+  app.get("/api/analytics/outcome-analytics", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Parse time range from query params
+      const startDate = req.query.start ? new Date(req.query.start as string) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const endDate = req.query.end ? new Date(req.query.end as string) : new Date();
+
+      const { advancedAnalyticsService } = await import("./services/advanced-analytics");
+      const analytics = await advancedAnalyticsService.generateOutcomeAnalytics(
+        userId.toString(),
+        { start: startDate, end: endDate }
+      );
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'READ',
+        resourceType: 'analytics',
+        details: { type: 'outcome_analytics', timeRange: { start: startDate, end: endDate } },
+      });
+
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching outcome analytics:", error);
+      res.status(500).json({ error: "Failed to fetch outcome analytics" });
+    }
+  });
+
+  // Get collaboration statistics
+  app.get("/api/analytics/collaboration-stats", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { advancedAnalyticsService } = await import("./services/advanced-analytics");
+      const stats = await advancedAnalyticsService.generateCollaborationStats(userId.toString());
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'READ',
+        resourceType: 'analytics',
+        details: { type: 'collaboration_stats' },
+      });
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching collaboration stats:", error);
+      res.status(500).json({ error: "Failed to fetch collaboration statistics" });
+    }
+  });
+
+  // Get clinical insights report
+  app.get("/api/analytics/clinical-insights", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Parse time range from query params
+      const startDate = req.query.start ? new Date(req.query.start as string) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const endDate = req.query.end ? new Date(req.query.end as string) : new Date();
+
+      const { advancedAnalyticsService } = await import("./services/advanced-analytics");
+      const insights = await advancedAnalyticsService.generateClinicalInsightsReport(
+        userId.toString(),
+        { start: startDate, end: endDate }
+      );
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'READ',
+        resourceType: 'analytics',
+        details: { type: 'clinical_insights', timeRange: { start: startDate, end: endDate } },
+      });
+
+      res.json(insights);
+    } catch (error) {
+      console.error("Error fetching clinical insights:", error);
+      res.status(500).json({ error: "Failed to fetch clinical insights" });
+    }
+  });
+
   // Mount additional route modules
   app.use("/api/contracts", contractsRouter);
   app.use("/api/emr", emrRoutes);

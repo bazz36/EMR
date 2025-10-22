@@ -30,6 +30,7 @@ import ContractAcceptance from "@/pages/contract-acceptance";
 import NotificationSettings from "@/pages/notification-settings";
 import CareTeamPage from "@/pages/care-team";
 import SharedPatientsPage from "@/pages/shared-patients";
+import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import CopyrightFooter from "@/components/copyright-footer";
 
 import SubscriptionSuccessPage from "@/pages/subscription-success";
@@ -86,6 +87,7 @@ function Router() {
       <Route path="/notification-settings" component={NotificationSettings} />
       <Route path="/care-team" component={CareTeamPage} />
       <Route path="/shared-patients" component={SharedPatientsPage} />
+      <Route path="/analytics" component={AnalyticsDashboard} />
       <Route path="/compliance" component={ComplianceDashboard} />
       <Route path="/billing">
         {() => <BillingDashboard className="p-6" />}
