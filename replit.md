@@ -42,6 +42,7 @@ Preferred communication style: Simple, everyday language.
 - **HIPAA Compliance**: End-to-end PHI encryption (AES-256-GCM), comprehensive audit logging, session management with timeouts, role-based access control (RBAC), automated data retention policies, HTTPS enforcement, secure deletion procedures, secure API endpoints.
 - **Customizable Notification System**: In-app notifications for appointment reminders, critical alerts, and activity updates with user-customizable preferences, real-time polling, and priority-based display.
 - **RFA Approval Analyzer**: Pre-submission RFA analysis tool using AI to evaluate SOAP notes and provide recommendations to reduce authorization denial risk, assessing medical necessity, documentation completeness, and MTUS compliance.
+- **Collaborative Care Network**: Multi-provider care coordination system enabling seamless patient sharing and team collaboration. Features include: care team management with role-based permissions (primary care, specialist, consultant, resident), secure email-based invitation system with status tracking, patient sharing with granular access controls (view/comment/edit), case-level collaborative discussions with private notes and @mentions, real-time updates across care team, comprehensive audit trail, and HIPAA-compliant access management. Fully secured with Zod schema validation, ownership verification, and authorization controls.
 
 ## External Dependencies
 
