@@ -60,42 +60,35 @@ export class DataRetentionManager {
       });
 
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
       console.error('Data retention cleanup error:', error);
       await auditLogger.logAction({
         action: 'DELETE',
         resourceType: 'system',
-        details: { task: 'data_retention_cleanup_failed', error: error.message },
+        details: { task: 'data_retention_cleanup_failed', error: errorMessage },
       });
     }
   }
 
   /**
-   * Clean up expired sessions
+   * Clean up expired sessions (older than 30 days)
    */
   async cleanupExpiredSessions(): Promise<void> {
     const now = new Date();
+    const cutoffDate = new Date(now.getTime() - this.retentionPeriods.sessions);
     
     try {
-      // Find expired sessions using PostgreSQL query
-      const expiredSessions = await db.select().from(transcriptionSessions).where(lt(transcriptionSessions.expiresAt, now));
+      // Find old sessions using PostgreSQL query
+      const oldSessions = await db.select().from(transcriptionSessions).where(lt(transcriptionSessions.createdAt, cutoffDate));
       
-      if (expiredSessions.length === 0) {
-        console.log('[RETENTION] No expired sessions to delete');
-        await auditLogger.logAction({
-          action: 'DELETE',
-          resourceType: 'session',
-          details: { 
-            expired_sessions_deleted: 0,
-            retention_policy: 'expired_sessions',
-            cutoff_time: now.toISOString(),
-          },
-        });
+      if (oldSessions.length === 0) {
+        console.log('[RETENTION] No old sessions to delete');
         return;
       }
       
-      // Delete expired sessions
+      // Delete old sessions
       let sessionsDeleted = 0;
-      for (const session of expiredSessions) {
+      for (const session of oldSessions) {
         await storage.deleteSession(session.id);
         sessionsDeleted++;
       }
@@ -104,22 +97,23 @@ export class DataRetentionManager {
         action: 'DELETE',
         resourceType: 'session',
         details: {
-          expired_sessions_deleted: sessionsDeleted,
-          retention_policy: 'expired_sessions',
-          cutoff_time: now.toISOString(),
+          old_sessions_deleted: sessionsDeleted,
+          retention_policy: '30_days',
+          cutoff_date: cutoffDate.toISOString(),
           phi_disposed: false, // Sessions don't contain PHI
         },
       });
       
-      console.log(`[RETENTION] Deleted ${sessionsDeleted} expired sessions`);
+      console.log(`[RETENTION] Deleted ${sessionsDeleted} old sessions`);
       
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
       console.error('[RETENTION] Error during session cleanup:', error);
       await auditLogger.logAction({
         action: 'DELETE',
         resourceType: 'session',
         details: {
-          session_cleanup_error: error.message,
+          session_cleanup_error: errorMessage,
           cutoff_time: now.toISOString(),
         },
       });
@@ -154,12 +148,13 @@ export class DataRetentionManager {
       console.log(`[RETENTION] Deleted ${transcriptionsDeleted} old transcriptions and ${sessionsDeleted} old sessions`);
       
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
       console.error('[RETENTION] Error during transcription cleanup:', error);
       await auditLogger.logAction({
         action: 'DELETE',
         resourceType: 'transcription',
         details: {
-          retention_cleanup_error: error.message,
+          retention_cleanup_error: errorMessage,
           cutoff_date: cutoffDate.toISOString(),
         },
       });
@@ -198,8 +193,8 @@ export class DataRetentionManager {
 
       // Comprehensive audit of the secure deletion
       await auditLogger.logPhiAccess({
-        userId: userId.toString(),
-        patientId: patientId.toString(),
+        userId: typeof userId === 'number' ? userId : parseInt(userId, 10),
+        patientId: typeof patientId === 'number' ? patientId : parseInt(patientId, 10),
         action: 'DELETE',
         details: {
           secure_deletion: true,
