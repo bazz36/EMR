@@ -27,7 +27,11 @@ import {
   updateCaseCommentApiSchema,
   sharePatientApiSchema,
   updateSharedPatientAccessApiSchema,
-  addCareTeamMemberApiSchema
+  addCareTeamMemberApiSchema,
+  createPatientOutcomeApiSchema,
+  updatePatientOutcomeApiSchema,
+  createTreatmentProtocolApiSchema,
+  createPhysicianDecisionApiSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { ZodError } from "zod";
@@ -4903,6 +4907,357 @@ Details of pilot participation, including performance metrics and feedback, are 
     } catch (error) {
       console.error("Error updating access time:", error);
       res.status(500).json({ error: "Failed to update access time" });
+    }
+  });
+
+  // ========== OUTCOME TRACKING & PHYSICIAN-SPECIFIC AI ENDPOINTS ==========
+
+  // Get patient outcomes for a patient
+  app.get("/api/patients/:patientId/outcomes", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Verify patient belongs to user or is shared with user
+      const patient = await storage.getPatient(patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      
+      if (patient.userId !== userId.toString()) {
+        // Check if patient is shared with this user
+        const sharedAccess = await storage.getPatientsSharedWithUser(userId.toString());
+        const hasAccess = sharedAccess.some(access => access.patientId === patientId);
+        if (!hasAccess) {
+          return res.status(403).json({ error: "Forbidden: You do not have access to this patient" });
+        }
+      }
+
+      const outcomes = await storage.getPatientOutcomesByPatient(patientId);
+      res.json(outcomes);
+    } catch (error) {
+      console.error("Error fetching patient outcomes:", error);
+      res.status(500).json({ error: "Failed to fetch patient outcomes" });
+    }
+  });
+
+  // Get all outcomes for current user (for analytics)
+  app.get("/api/outcomes", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const outcomes = await storage.getPatientOutcomesByUser(userId.toString());
+      res.json(outcomes);
+    } catch (error) {
+      console.error("Error fetching outcomes:", error);
+      res.status(500).json({ error: "Failed to fetch outcomes" });
+    }
+  });
+
+  // Create a patient outcome
+  app.post("/api/outcomes", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Validate request body
+      const validatedData = createPatientOutcomeApiSchema.parse(req.body);
+
+      // Verify patient exists and belongs to user
+      const patient = await storage.getPatient(validatedData.patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      if (patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden: Patient does not belong to you" });
+      }
+
+      const outcomeData = {
+        ...validatedData,
+        id: `out_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        userId: userId.toString(),
+        outcomeDate: new Date(validatedData.outcomeDate),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      const outcome = await storage.createPatientOutcome(outcomeData);
+      res.json(outcome);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Error creating outcome:", error);
+      res.status(500).json({ error: "Failed to create outcome" });
+    }
+  });
+
+  // Update a patient outcome
+  app.patch("/api/outcomes/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Validate request body
+      const validatedData = updatePatientOutcomeApiSchema.parse(req.body);
+
+      // Verify outcome exists and belongs to user
+      const existingOutcome = await storage.getPatientOutcome(id);
+      if (!existingOutcome) {
+        return res.status(404).json({ error: "Outcome not found" });
+      }
+      if (existingOutcome.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden: You can only update your own outcomes" });
+      }
+
+      const outcome = await storage.updatePatientOutcome(id, validatedData);
+      res.json(outcome);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Error updating outcome:", error);
+      res.status(500).json({ error: "Failed to update outcome" });
+    }
+  });
+
+  // Get treatment protocols for a patient
+  app.get("/api/patients/:patientId/protocols", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Verify patient belongs to user or is shared with user
+      const patient = await storage.getPatient(patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      
+      if (patient.userId !== userId.toString()) {
+        // Check if patient is shared with this user
+        const sharedAccess = await storage.getPatientsSharedWithUser(userId.toString());
+        const hasAccess = sharedAccess.some(access => access.patientId === patientId);
+        if (!hasAccess) {
+          return res.status(403).json({ error: "Forbidden: You do not have access to this patient" });
+        }
+      }
+
+      const protocols = await storage.getTreatmentProtocolsByPatient(patientId);
+      res.json(protocols);
+    } catch (error) {
+      console.error("Error fetching treatment protocols:", error);
+      res.status(500).json({ error: "Failed to fetch treatment protocols" });
+    }
+  });
+
+  // Create a treatment protocol
+  app.post("/api/protocols", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Validate request body
+      const validatedData = createTreatmentProtocolApiSchema.parse(req.body);
+
+      // Verify patient exists and belongs to user
+      const patient = await storage.getPatient(validatedData.patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      if (patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden: Patient does not belong to you" });
+      }
+
+      const protocolData = {
+        ...validatedData,
+        id: `prot_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        userId: userId.toString(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      const protocol = await storage.createTreatmentProtocol(protocolData);
+      res.json(protocol);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Error creating protocol:", error);
+      res.status(500).json({ error: "Failed to create protocol" });
+    }
+  });
+
+  // Get physician decisions for current user
+  app.get("/api/physician-decisions", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { limit } = req.query;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const decisions = await storage.getPhysicianDecisionsByUser(
+        userId.toString(),
+        limit ? parseInt(limit as string) : undefined
+      );
+      res.json(decisions);
+    } catch (error) {
+      console.error("Error fetching physician decisions:", error);
+      res.status(500).json({ error: "Failed to fetch physician decisions" });
+    }
+  });
+
+  // Create a physician decision
+  app.post("/api/physician-decisions", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Validate request body
+      const validatedData = createPhysicianDecisionApiSchema.parse(req.body);
+
+      // Verify patient exists and belongs to user or is shared with user
+      const patient = await storage.getPatient(validatedData.patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      if (patient.userId !== userId.toString()) {
+        // Check if patient is shared with this user
+        const sharedAccess = await storage.getPatientsSharedWithUser(userId.toString());
+        const hasAccess = sharedAccess.some(access => access.patientId === validatedData.patientId);
+        if (!hasAccess) {
+          return res.status(403).json({ error: "Forbidden: You do not have access to this patient" });
+        }
+      }
+
+      const decisionData = {
+        ...validatedData,
+        id: `dec_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        userId: userId.toString(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      const decision = await storage.createPhysicianDecision(decisionData);
+      res.json(decision);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Error creating decision:", error);
+      res.status(500).json({ error: "Failed to create decision" });
+    }
+  });
+
+  // Get anonymized outcome analytics
+  app.get("/api/analytics/outcomes", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { treatmentType, diagnosis, minFollowUpWeeks } = req.query;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const filters: any = {};
+      if (treatmentType) filters.treatmentType = treatmentType as string;
+      if (diagnosis) filters.diagnosis = diagnosis as string;
+      if (minFollowUpWeeks) filters.minFollowUpWeeks = parseInt(minFollowUpWeeks as string);
+
+      const data = await storage.getAnonymizedOutcomeData(filters);
+      res.json(data);
+    } catch (error) {
+      console.error("Error fetching analytics:", error);
+      res.status(500).json({ error: "Failed to fetch analytics" });
+    }
+  });
+
+  // Predict treatment outcome
+  app.post("/api/predict/outcome", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { outcomePredictionService } = await import("./services/outcome-prediction");
+      const prediction = await outcomePredictionService.predictOutcome({
+        ...req.body,
+        userId: userId.toString(),
+      });
+
+      res.json(prediction);
+    } catch (error) {
+      console.error("Error predicting outcome:", error);
+      res.status(500).json({ error: "Failed to predict outcome" });
+    }
+  });
+
+  // Compare treatment options
+  app.post("/api/predict/compare-treatments", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { outcomePredictionService } = await import("./services/outcome-prediction");
+      const recommendations = await outcomePredictionService.compareTreatmentOptions({
+        ...req.body,
+        userId: userId.toString(),
+      });
+
+      res.json(recommendations);
+    } catch (error) {
+      console.error("Error comparing treatments:", error);
+      res.status(500).json({ error: "Failed to compare treatments" });
+    }
+  });
+
+  // Analyze physician decision patterns
+  app.get("/api/analytics/physician-patterns", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { outcomePredictionService } = await import("./services/outcome-prediction");
+      const analysis = await outcomePredictionService.analyzePhysicianPatterns(userId.toString());
+
+      res.json(analysis);
+    } catch (error) {
+      console.error("Error analyzing physician patterns:", error);
+      res.status(500).json({ error: "Failed to analyze physician patterns" });
     }
   });
 

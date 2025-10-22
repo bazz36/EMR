@@ -375,6 +375,70 @@ export const sharedPatientAccess = pgTable("shared_patient_access", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Outcome Tracking & Physician-Specific AI Tables
+export const patientOutcomes = pgTable("patient_outcomes", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  patientId: text("patient_id").notNull(),
+  sessionId: text("session_id"),
+  treatmentType: text("treatment_type").notNull(),
+  diagnosis: text("diagnosis").notNull(),
+  diagnosisICD: text("diagnosis_icd"),
+  procedure: text("procedure"),
+  procedureCPT: text("procedure_cpt"),
+  outcomeDate: timestamp("outcome_date").notNull(),
+  followUpWeeks: integer("follow_up_weeks").notNull(),
+  painLevelBefore: integer("pain_level_before"),
+  painLevelAfter: integer("pain_level_after").notNull(),
+  functionalStatus: text("functional_status").notNull(),
+  returnedToWork: boolean("returned_to_work"),
+  patientSatisfaction: integer("patient_satisfaction"),
+  complications: text("complications"),
+  reoperation: boolean("reoperation").default(false),
+  notes: text("notes"),
+  anonymizedData: jsonb("anonymized_data"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const treatmentProtocols = pgTable("treatment_protocols", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  patientId: text("patient_id").notNull(),
+  sessionId: text("session_id").notNull(),
+  diagnosis: text("diagnosis").notNull(),
+  diagnosisICD: text("diagnosis_icd"),
+  treatmentPlan: text("treatment_plan").notNull(),
+  treatmentType: text("treatment_type").notNull(),
+  mtusCompliant: boolean("mtus_compliant").default(true),
+  rationale: text("rationale"),
+  expectedOutcome: text("expected_outcome"),
+  alternativesConsidered: jsonb("alternatives_considered").$type<string[]>(),
+  outcomeId: text("outcome_id"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const physicianDecisions = pgTable("physician_decisions", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  patientId: text("patient_id").notNull(),
+  sessionId: text("session_id").notNull(),
+  clinicalScenario: jsonb("clinical_scenario").notNull(),
+  decisionType: text("decision_type").notNull(),
+  decisionMade: text("decision_made").notNull(),
+  influencingFactors: jsonb("influencing_factors").$type<string[]>(),
+  patientAge: integer("patient_age"),
+  patientGender: text("patient_gender"),
+  injuryDuration: text("injury_duration"),
+  priorTreatments: jsonb("prior_treatments").$type<string[]>(),
+  comorbidities: jsonb("comorbidities").$type<string[]>(),
+  outcomeId: text("outcome_id"),
+  decisionQuality: text("decision_quality"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Zod Validation Schemas (keep for runtime validation)
 
 export const userSchema = z.object({
@@ -770,6 +834,69 @@ export const sharedPatientAccessSchema = z.object({
   createdAt: z.date(),
 });
 
+export const patientOutcomeSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  patientId: z.string(),
+  sessionId: z.string().optional(),
+  treatmentType: z.string(),
+  diagnosis: z.string(),
+  diagnosisICD: z.string().optional(),
+  procedure: z.string().optional(),
+  procedureCPT: z.string().optional(),
+  outcomeDate: z.date(),
+  followUpWeeks: z.number(),
+  painLevelBefore: z.number().optional(),
+  painLevelAfter: z.number(),
+  functionalStatus: z.enum(["excellent", "good", "fair", "poor", "declined"]),
+  returnedToWork: z.boolean().optional(),
+  patientSatisfaction: z.number().min(1).max(5).optional(),
+  complications: z.string().optional(),
+  reoperation: z.boolean().default(false),
+  notes: z.string().optional(),
+  anonymizedData: z.any().optional(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export const treatmentProtocolSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  patientId: z.string(),
+  sessionId: z.string(),
+  diagnosis: z.string(),
+  diagnosisICD: z.string().optional(),
+  treatmentPlan: z.string(),
+  treatmentType: z.string(),
+  mtusCompliant: z.boolean().default(true),
+  rationale: z.string().optional(),
+  expectedOutcome: z.string().optional(),
+  alternativesConsidered: z.array(z.string()).optional(),
+  outcomeId: z.string().optional(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export const physicianDecisionSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  patientId: z.string(),
+  sessionId: z.string(),
+  clinicalScenario: z.any(),
+  decisionType: z.string(),
+  decisionMade: z.string(),
+  influencingFactors: z.array(z.string()).optional(),
+  patientAge: z.number().optional(),
+  patientGender: z.string().optional(),
+  injuryDuration: z.string().optional(),
+  priorTreatments: z.array(z.string()).optional(),
+  comorbidities: z.array(z.string()).optional(),
+  outcomeId: z.string().optional(),
+  decisionQuality: z.string().optional(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
 export const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
@@ -841,6 +968,12 @@ export type CaseComment = typeof caseComments.$inferSelect;
 export type InsertCaseComment = typeof caseComments.$inferInsert;
 export type SharedPatientAccess = typeof sharedPatientAccess.$inferSelect;
 export type InsertSharedPatientAccess = typeof sharedPatientAccess.$inferInsert;
+export type PatientOutcome = typeof patientOutcomes.$inferSelect;
+export type InsertPatientOutcome = typeof patientOutcomes.$inferInsert;
+export type TreatmentProtocol = typeof treatmentProtocols.$inferSelect;
+export type InsertTreatmentProtocol = typeof treatmentProtocols.$inferInsert;
+export type PhysicianDecision = typeof physicianDecisions.$inferSelect;
+export type InsertPhysicianDecision = typeof physicianDecisions.$inferInsert;
 
 // Additional Zod insert schemas for backward compatibility
 export const insertPatientSchema = patientSchema.omit({ id: true, createdAt: true, updatedAt: true });
@@ -873,6 +1006,9 @@ export const insertCareTeamMemberSchema = careTeamMemberSchema.omit({ id: true, 
 export const insertCareTeamInvitationSchema = careTeamInvitationSchema.omit({ id: true, createdAt: true });
 export const insertCaseCommentSchema = caseCommentSchema.omit({ id: true, createdAt: true, updatedAt: true });
 export const insertSharedPatientAccessSchema = sharedPatientAccessSchema.omit({ id: true, createdAt: true, sharedAt: true });
+export const insertPatientOutcomeSchema = patientOutcomeSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertTreatmentProtocolSchema = treatmentProtocolSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertPhysicianDecisionSchema = physicianDecisionSchema.omit({ id: true, createdAt: true, updatedAt: true });
 
 // API validation schemas (restrict what users can send in requests)
 export const createCareTeamInvitationApiSchema = z.object({
@@ -921,4 +1057,57 @@ export const addCareTeamMemberApiSchema = z.object({
   specialization: z.string().optional(),
   role: z.enum(["primary_care", "specialist", "consultant", "resident"]),
   permissions: z.array(z.string()).min(1)
+});
+
+// Outcome Tracking API Schemas
+export const createPatientOutcomeApiSchema = z.object({
+  patientId: z.string(),
+  sessionId: z.string().optional(),
+  treatmentType: z.string().min(1),
+  diagnosis: z.string().min(1),
+  diagnosisICD: z.string().optional(),
+  procedure: z.string().optional(),
+  procedureCPT: z.string().optional(),
+  outcomeDate: z.string(),
+  followUpWeeks: z.number().min(0),
+  painLevelBefore: z.number().min(0).max(10).optional(),
+  painLevelAfter: z.number().min(0).max(10),
+  functionalStatus: z.enum(["excellent", "good", "fair", "poor", "declined"]),
+  returnedToWork: z.boolean().optional(),
+  patientSatisfaction: z.number().min(1).max(5).optional(),
+  complications: z.string().optional(),
+  reoperation: z.boolean().optional(),
+  notes: z.string().optional(),
+});
+
+export const updatePatientOutcomeApiSchema = createPatientOutcomeApiSchema.partial();
+
+export const createTreatmentProtocolApiSchema = z.object({
+  patientId: z.string(),
+  sessionId: z.string(),
+  diagnosis: z.string().min(1),
+  diagnosisICD: z.string().optional(),
+  treatmentPlan: z.string().min(1),
+  treatmentType: z.string().min(1),
+  mtusCompliant: z.boolean().optional(),
+  rationale: z.string().optional(),
+  expectedOutcome: z.string().optional(),
+  alternativesConsidered: z.array(z.string()).optional(),
+  outcomeId: z.string().optional(),
+});
+
+export const createPhysicianDecisionApiSchema = z.object({
+  patientId: z.string(),
+  sessionId: z.string(),
+  clinicalScenario: z.any(),
+  decisionType: z.string().min(1),
+  decisionMade: z.string().min(1),
+  influencingFactors: z.array(z.string()).optional(),
+  patientAge: z.number().optional(),
+  patientGender: z.string().optional(),
+  injuryDuration: z.string().optional(),
+  priorTreatments: z.array(z.string()).optional(),
+  comorbidities: z.array(z.string()).optional(),
+  outcomeId: z.string().optional(),
+  decisionQuality: z.string().optional(),
 });

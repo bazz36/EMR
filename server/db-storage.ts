@@ -21,6 +21,9 @@ import {
   careTeamInvitations,
   caseComments,
   sharedPatientAccess,
+  patientOutcomes,
+  treatmentProtocols,
+  physicianDecisions,
   type User,
   type InsertUser,
   type UserProfile,
@@ -57,6 +60,12 @@ import {
   type InsertCaseComment,
   type SharedPatientAccess,
   type InsertSharedPatientAccess,
+  type PatientOutcome,
+  type InsertPatientOutcome,
+  type TreatmentProtocol,
+  type InsertTreatmentProtocol,
+  type PhysicianDecision,
+  type InsertPhysicianDecision,
 } from "@shared/schema";
 import { IStorage } from "./firebase-storage";
 
@@ -1015,6 +1024,185 @@ export class DatabaseStorage implements IStorage {
       .update(sharedPatientAccess)
       .set({ lastAccessedAt: new Date() })
       .where(eq(sharedPatientAccess.id, id));
+  }
+
+  // ========== OUTCOME TRACKING & PHYSICIAN-SPECIFIC AI ==========
+
+  // Patient Outcomes
+  async getPatientOutcome(id: string): Promise<PatientOutcome | undefined> {
+    const [outcome] = await db.select().from(patientOutcomes).where(eq(patientOutcomes.id, id));
+    return outcome || undefined;
+  }
+
+  async getPatientOutcomesByPatient(patientId: string): Promise<PatientOutcome[]> {
+    return await db
+      .select()
+      .from(patientOutcomes)
+      .where(eq(patientOutcomes.patientId, patientId))
+      .orderBy(desc(patientOutcomes.outcomeDate));
+  }
+
+  async getPatientOutcomesByUser(userId: string): Promise<PatientOutcome[]> {
+    return await db
+      .select()
+      .from(patientOutcomes)
+      .where(eq(patientOutcomes.userId, userId))
+      .orderBy(desc(patientOutcomes.outcomeDate));
+  }
+
+  async getPatientOutcomesByTreatment(treatmentType: string, userId?: string): Promise<PatientOutcome[]> {
+    if (userId) {
+      return await db
+        .select()
+        .from(patientOutcomes)
+        .where(and(
+          eq(patientOutcomes.treatmentType, treatmentType),
+          eq(patientOutcomes.userId, userId)
+        ))
+        .orderBy(desc(patientOutcomes.outcomeDate));
+    }
+    return await db
+      .select()
+      .from(patientOutcomes)
+      .where(eq(patientOutcomes.treatmentType, treatmentType))
+      .orderBy(desc(patientOutcomes.outcomeDate));
+  }
+
+  async createPatientOutcome(outcome: InsertPatientOutcome): Promise<PatientOutcome> {
+    const [newOutcome] = await db.insert(patientOutcomes).values(outcome).returning();
+    return newOutcome;
+  }
+
+  async updatePatientOutcome(id: string, updates: Partial<PatientOutcome>): Promise<PatientOutcome | undefined> {
+    const [updated] = await db
+      .update(patientOutcomes)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(patientOutcomes.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deletePatientOutcome(id: string): Promise<void> {
+    await db.delete(patientOutcomes).where(eq(patientOutcomes.id, id));
+  }
+
+  // Treatment Protocols
+  async getTreatmentProtocol(id: string): Promise<TreatmentProtocol | undefined> {
+    const [protocol] = await db.select().from(treatmentProtocols).where(eq(treatmentProtocols.id, id));
+    return protocol || undefined;
+  }
+
+  async getTreatmentProtocolsByPatient(patientId: string): Promise<TreatmentProtocol[]> {
+    return await db
+      .select()
+      .from(treatmentProtocols)
+      .where(eq(treatmentProtocols.patientId, patientId))
+      .orderBy(desc(treatmentProtocols.createdAt));
+  }
+
+  async getTreatmentProtocolsBySession(sessionId: string): Promise<TreatmentProtocol | undefined> {
+    const [protocol] = await db
+      .select()
+      .from(treatmentProtocols)
+      .where(eq(treatmentProtocols.sessionId, sessionId));
+    return protocol || undefined;
+  }
+
+  async createTreatmentProtocol(protocol: InsertTreatmentProtocol): Promise<TreatmentProtocol> {
+    const [newProtocol] = await db.insert(treatmentProtocols).values(protocol).returning();
+    return newProtocol;
+  }
+
+  async updateTreatmentProtocol(id: string, updates: Partial<TreatmentProtocol>): Promise<TreatmentProtocol | undefined> {
+    const [updated] = await db
+      .update(treatmentProtocols)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(treatmentProtocols.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  // Physician Decisions
+  async getPhysicianDecision(id: string): Promise<PhysicianDecision | undefined> {
+    const [decision] = await db.select().from(physicianDecisions).where(eq(physicianDecisions.id, id));
+    return decision || undefined;
+  }
+
+  async getPhysicianDecisionsByUser(userId: string, limit?: number): Promise<PhysicianDecision[]> {
+    let query = db
+      .select()
+      .from(physicianDecisions)
+      .where(eq(physicianDecisions.userId, userId))
+      .orderBy(desc(physicianDecisions.createdAt));
+    
+    if (limit) {
+      query = query.limit(limit) as any;
+    }
+    
+    return await query;
+  }
+
+  async getPhysicianDecisionsByType(userId: string, decisionType: string): Promise<PhysicianDecision[]> {
+    return await db
+      .select()
+      .from(physicianDecisions)
+      .where(and(
+        eq(physicianDecisions.userId, userId),
+        eq(physicianDecisions.decisionType, decisionType)
+      ))
+      .orderBy(desc(physicianDecisions.createdAt));
+  }
+
+  async createPhysicianDecision(decision: InsertPhysicianDecision): Promise<PhysicianDecision> {
+    const [newDecision] = await db.insert(physicianDecisions).values(decision).returning();
+    return newDecision;
+  }
+
+  async updatePhysicianDecision(id: string, updates: Partial<PhysicianDecision>): Promise<PhysicianDecision | undefined> {
+    const [updated] = await db
+      .update(physicianDecisions)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(physicianDecisions.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  // Analytics and AI Methods
+  async getAnonymizedOutcomeData(filters?: {
+    treatmentType?: string;
+    diagnosis?: string;
+    minFollowUpWeeks?: number;
+  }): Promise<any[]> {
+    let query = db
+      .select({
+        treatmentType: patientOutcomes.treatmentType,
+        diagnosis: patientOutcomes.diagnosis,
+        followUpWeeks: patientOutcomes.followUpWeeks,
+        painReduction: patientOutcomes.painLevelAfter,
+        functionalStatus: patientOutcomes.functionalStatus,
+        returnedToWork: patientOutcomes.returnedToWork,
+        patientSatisfaction: patientOutcomes.patientSatisfaction,
+        complications: patientOutcomes.complications,
+        reoperation: patientOutcomes.reoperation,
+      })
+      .from(patientOutcomes);
+
+    const conditions: any[] = [];
+    if (filters?.treatmentType) {
+      conditions.push(eq(patientOutcomes.treatmentType, filters.treatmentType));
+    }
+    if (filters?.diagnosis) {
+      conditions.push(eq(patientOutcomes.diagnosis, filters.diagnosis));
+    }
+    if (filters?.minFollowUpWeeks) {
+      conditions.push(eq(patientOutcomes.followUpWeeks, filters.minFollowUpWeeks));
+    }
+
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions)) as any;
+    }
+
+    return await query;
   }
 }
 
