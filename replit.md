@@ -43,10 +43,11 @@ Preferred communication style: Simple, everyday language.
 - **Customizable Notification System**: In-app notifications for appointment reminders, critical alerts, and activity updates with user-customizable preferences, real-time polling, and priority-based display.
 - **RFA Approval Analyzer**: Pre-submission RFA analysis tool using AI to evaluate SOAP notes and provide recommendations to reduce authorization denial risk, assessing medical necessity, documentation completeness, and MTUS compliance.
 - **Collaborative Care Network**: Multi-provider care coordination system enabling seamless patient sharing and team collaboration. Features include: care team management with role-based permissions (primary care, specialist, consultant, resident), secure email-based invitation system with status tracking, patient sharing with granular access controls (view/comment/edit), case-level collaborative discussions with private notes and @mentions, real-time updates across care team, comprehensive audit trail, and HIPAA-compliant access management. Fully secured with Zod schema validation, ownership verification, and authorization controls.
+- **Outcome Tracking & Physician-Specific AI**: Comprehensive treatment outcome tracking and predictive analytics system. Features include: patient outcome recording (pain levels, functional status, return-to-work tracking, patient satisfaction, complications), treatment protocol documentation with MTUS compliance tracking, physician decision pattern logging, anonymized outcome database for cross-patient analysis, AI-powered success rate calculation and outcome prediction based on historical treatment patterns, treatment effectiveness analytics, complication rate tracking, and data-driven clinical recommendations. Fully secured with patient ownership verification, Zod validation on all endpoints, and authorization controls for read/write operations.
 
 ## External Dependencies
 
-- **Database**: Firebase Firestore (PHI storage and contract management).
+- **Database**: PostgreSQL via Replit (PHI storage, patient records, outcome tracking) with Firebase Firestore (contract management).
 - **AI Services**: OpenAI GPT-4o (medical enhancement, clinical insights, structured note generation).
 - **Audio Processing**: Browser native APIs (MediaRecorder, Speech Recognition).
 - **UI Components**: Radix UI primitives.

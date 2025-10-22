@@ -22,6 +22,8 @@ import PatientHistorySummary from "@/components/patient-history-summary";
 import SoapNoteEditor from "@/components/soap-note-editor";
 import SOAPProofreader from "@/components/soap-proofreader";
 import RFAApprovalAnalyzer from "@/components/rfa-approval-analyzer";
+import { OutcomePrediction } from "@/components/outcome-prediction";
+import { OutcomeLogger } from "@/components/outcome-logger";
 import jsPDF from "jspdf";
 
 interface SessionWithPatient extends TranscriptionSession {
@@ -1809,7 +1811,7 @@ export default function PatientNotes() {
 
                         {/* SOAP Note Display - Professional vs AI Generated */}
                         <Tabs defaultValue="ai-generated" className="w-full">
-                          <TabsList className="grid w-full grid-cols-3">
+                          <TabsList className="grid w-full grid-cols-4">
                             <TabsTrigger value="ai-generated" data-testid="tab-ai-generated">
                               AI Generated
                             </TabsTrigger>
@@ -1818,7 +1820,11 @@ export default function PatientNotes() {
                             </TabsTrigger>
                             <TabsTrigger value="rfa-approval" data-testid="tab-rfa-approval" className="text-purple-600">
                               <i className="fas fa-shield-check mr-2"></i>
-                              RFA Approval Analysis
+                              RFA Approval
+                            </TabsTrigger>
+                            <TabsTrigger value="outcome-tracking" data-testid="tab-outcome-tracking" className="text-indigo-600">
+                              <i className="fas fa-chart-line mr-2"></i>
+                              Outcomes
                             </TabsTrigger>
                           </TabsList>
                           
@@ -1986,6 +1992,50 @@ export default function PatientNotes() {
                                 <p className="text-black">Generate a SOAP note first to analyze RFA approval likelihood.</p>
                               </div>
                             )}
+                          </TabsContent>
+
+                          <TabsContent value="outcome-tracking" className="mt-4">
+                            {/* Outcome Tracking and Prediction */}
+                            <div className="space-y-6">
+                              {/* Outcome Logger */}
+                              <div className="flex justify-between items-center">
+                                <div>
+                                  <h3 className="text-lg font-semibold text-black">Treatment Outcome Tracking</h3>
+                                  <p className="text-sm text-gray-600">Log outcomes to build AI-powered insights</p>
+                                </div>
+                                {selectedSession && (
+                                  <OutcomeLogger
+                                    patientId={selectedSession.patientId || selectedSession.patient?.id || ""}
+                                    sessionId={selectedSession.id?.toString()}
+                                    defaultValues={{
+                                      treatmentType: selectedSession.procedure || "",
+                                      diagnosis: selectedSession.soapNote?.primaryDiagnosis || selectedSession.chiefComplaint || "",
+                                      diagnosisICD: selectedSession.soapNote?.secondaryDiagnoses?.[0] || "",
+                                      procedure: selectedSession.procedure || "",
+                                      procedureCPT: selectedSession.soapNote?.cptCodes?.[0] || "",
+                                    }}
+                                  />
+                                )}
+                              </div>
+
+                              {/* Outcome Prediction */}
+                              {selectedSession && (
+                                <OutcomePrediction
+                                  treatmentType={selectedSession.procedure || ""}
+                                  diagnosis={selectedSession.soapNote?.primaryDiagnosis || selectedSession.chiefComplaint || ""}
+                                  patientAge={selectedSession.patient?.dateOfBirth ? new Date().getFullYear() - new Date(selectedSession.patient.dateOfBirth).getFullYear() : undefined}
+                                  patientGender={selectedSession.patient?.gender}
+                                />
+                              )}
+
+                              {!selectedSession && (
+                                <div className="text-center py-12">
+                                  <i className="fas fa-chart-line text-6xl text-gray-400 mb-4"></i>
+                                  <p className="text-lg text-black font-semibold mb-2">No Session Selected</p>
+                                  <p className="text-black">Select a session to view outcome predictions and log treatment outcomes.</p>
+                                </div>
+                              )}
+                            </div>
                           </TabsContent>
                         </Tabs>
                       </CardContent>
