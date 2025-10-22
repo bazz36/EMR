@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, or, desc } from "drizzle-orm";
+import { eq, and, or, desc, isNull } from "drizzle-orm";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import {
@@ -17,6 +17,10 @@ import {
   clinicSettings,
   notifications,
   notificationPreferences,
+  careTeamMembers,
+  careTeamInvitations,
+  caseComments,
+  sharedPatientAccess,
   type User,
   type InsertUser,
   type UserProfile,
@@ -45,6 +49,14 @@ import {
   type InsertNotification,
   type NotificationPreferences,
   type InsertNotificationPreferences,
+  type CareTeamMember,
+  type InsertCareTeamMember,
+  type CareTeamInvitation,
+  type InsertCareTeamInvitation,
+  type CaseComment,
+  type InsertCaseComment,
+  type SharedPatientAccess,
+  type InsertSharedPatientAccess,
 } from "@shared/schema";
 import { IStorage } from "./firebase-storage";
 
@@ -835,6 +847,174 @@ export class DatabaseStorage implements IStorage {
       .where(eq(notificationPreferences.userId, userId))
       .returning();
     return updatedPrefs || undefined;
+  }
+
+  // Collaborative Care Network - Team Management
+  async getCareTeamMembers(userId: string): Promise<CareTeamMember[]> {
+    return await db
+      .select()
+      .from(careTeamMembers)
+      .where(and(eq(careTeamMembers.userId, userId), eq(careTeamMembers.status, "active")))
+      .orderBy(desc(careTeamMembers.addedAt));
+  }
+
+  async getCareTeamMember(id: string): Promise<CareTeamMember | undefined> {
+    const [member] = await db.select().from(careTeamMembers).where(eq(careTeamMembers.id, id));
+    return member || undefined;
+  }
+
+  async createCareTeamMember(member: InsertCareTeamMember): Promise<CareTeamMember> {
+    const [newMember] = await db.insert(careTeamMembers).values(member).returning();
+    return newMember;
+  }
+
+  async updateCareTeamMember(id: string, updates: Partial<CareTeamMember>): Promise<CareTeamMember | undefined> {
+    const [updated] = await db
+      .update(careTeamMembers)
+      .set(updates)
+      .where(eq(careTeamMembers.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async removeCareTeamMember(id: string): Promise<void> {
+    await db.update(careTeamMembers)
+      .set({ status: "inactive" })
+      .where(eq(careTeamMembers.id, id));
+  }
+
+  // Care Team Invitations
+  async getCareTeamInvitations(userId: string): Promise<CareTeamInvitation[]> {
+    return await db
+      .select()
+      .from(careTeamInvitations)
+      .where(eq(careTeamInvitations.inviterId, userId))
+      .orderBy(desc(careTeamInvitations.createdAt));
+  }
+
+  async getPendingInvitations(email: string): Promise<CareTeamInvitation[]> {
+    return await db
+      .select()
+      .from(careTeamInvitations)
+      .where(and(
+        eq(careTeamInvitations.inviteeEmail, email),
+        eq(careTeamInvitations.status, "pending")
+      ))
+      .orderBy(desc(careTeamInvitations.createdAt));
+  }
+
+  async createCareTeamInvitation(invitation: InsertCareTeamInvitation): Promise<CareTeamInvitation> {
+    const [newInvitation] = await db.insert(careTeamInvitations).values(invitation).returning();
+    return newInvitation;
+  }
+
+  async updateCareTeamInvitation(id: string, updates: Partial<CareTeamInvitation>): Promise<CareTeamInvitation | undefined> {
+    const [updated] = await db
+      .update(careTeamInvitations)
+      .set(updates)
+      .where(eq(careTeamInvitations.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async acceptInvitation(id: string): Promise<CareTeamInvitation | undefined> {
+    return await this.updateCareTeamInvitation(id, {
+      status: "accepted",
+      acceptedAt: new Date()
+    });
+  }
+
+  async rejectInvitation(id: string): Promise<CareTeamInvitation | undefined> {
+    return await this.updateCareTeamInvitation(id, {
+      status: "rejected",
+      rejectedAt: new Date()
+    });
+  }
+
+  // Case Comments
+  async getCaseComments(sessionId: string): Promise<CaseComment[]> {
+    return await db
+      .select()
+      .from(caseComments)
+      .where(eq(caseComments.sessionId, sessionId))
+      .orderBy(desc(caseComments.createdAt));
+  }
+
+  async getPatientCaseComments(patientId: string): Promise<CaseComment[]> {
+    return await db
+      .select()
+      .from(caseComments)
+      .where(eq(caseComments.patientId, patientId))
+      .orderBy(desc(caseComments.createdAt));
+  }
+
+  async createCaseComment(comment: InsertCaseComment): Promise<CaseComment> {
+    const [newComment] = await db.insert(caseComments).values(comment).returning();
+    return newComment;
+  }
+
+  async updateCaseComment(id: string, updates: Partial<CaseComment>): Promise<CaseComment | undefined> {
+    const [updated] = await db
+      .update(caseComments)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(caseComments.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteCaseComment(id: string): Promise<void> {
+    await db.delete(caseComments).where(eq(caseComments.id, id));
+  }
+
+  // Shared Patient Access
+  async getSharedPatientAccess(patientId: string): Promise<SharedPatientAccess[]> {
+    return await db
+      .select()
+      .from(sharedPatientAccess)
+      .where(and(
+        eq(sharedPatientAccess.patientId, patientId),
+        isNull(sharedPatientAccess.revokedAt)
+      ))
+      .orderBy(desc(sharedPatientAccess.sharedAt));
+  }
+
+  async getPatientsSharedWithUser(userId: string): Promise<SharedPatientAccess[]> {
+    return await db
+      .select()
+      .from(sharedPatientAccess)
+      .where(and(
+        eq(sharedPatientAccess.sharedWithUserId, userId),
+        isNull(sharedPatientAccess.revokedAt)
+      ))
+      .orderBy(desc(sharedPatientAccess.sharedAt));
+  }
+
+  async createSharedPatientAccess(access: InsertSharedPatientAccess): Promise<SharedPatientAccess> {
+    const [newAccess] = await db.insert(sharedPatientAccess).values(access).returning();
+    return newAccess;
+  }
+
+  async updateSharedPatientAccess(id: string, updates: Partial<SharedPatientAccess>): Promise<SharedPatientAccess | undefined> {
+    const [updated] = await db
+      .update(sharedPatientAccess)
+      .set(updates)
+      .where(eq(sharedPatientAccess.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async revokeSharedPatientAccess(id: string): Promise<void> {
+    await db
+      .update(sharedPatientAccess)
+      .set({ revokedAt: new Date() })
+      .where(eq(sharedPatientAccess.id, id));
+  }
+
+  async updateLastAccessTime(id: string): Promise<void> {
+    await db
+      .update(sharedPatientAccess)
+      .set({ lastAccessedAt: new Date() })
+      .where(eq(sharedPatientAccess.id, id));
   }
 }
 

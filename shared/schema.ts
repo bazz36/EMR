@@ -306,6 +306,75 @@ export const notificationPreferences = pgTable("notification_preferences", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Collaborative Care Network Tables
+export const careTeamMembers = pgTable("care_team_members", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  memberUserId: text("member_user_id").notNull(),
+  memberEmail: text("member_email").notNull(),
+  memberName: text("member_name").notNull(),
+  memberSpecialty: text("member_specialty"),
+  memberRole: text("member_role").notNull(),
+  permissionLevel: text("permission_level").default("view_only").notNull(),
+  canComment: boolean("can_comment").default(true).notNull(),
+  canEditNotes: boolean("can_edit_notes").default(false).notNull(),
+  canViewBilling: boolean("can_view_billing").default(false).notNull(),
+  status: text("status").default("active").notNull(),
+  addedAt: timestamp("added_at").defaultNow().notNull(),
+  lastAccessAt: timestamp("last_access_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const careTeamInvitations = pgTable("care_team_invitations", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  inviterId: text("inviter_id").notNull(),
+  inviterName: text("inviter_name").notNull(),
+  inviterEmail: text("inviter_email").notNull(),
+  inviteeEmail: text("invitee_email").notNull(),
+  inviteeName: text("invitee_name"),
+  role: text("role").notNull(),
+  permissionLevel: text("permission_level").default("view_only").notNull(),
+  message: text("message"),
+  status: text("status").default("pending").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  acceptedAt: timestamp("accepted_at"),
+  rejectedAt: timestamp("rejected_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const caseComments = pgTable("case_comments", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  sessionId: text("session_id").notNull(),
+  patientId: text("patient_id").notNull(),
+  userId: text("user_id").notNull(),
+  userEmail: text("user_email").notNull(),
+  userName: text("user_name").notNull(),
+  userSpecialty: text("user_specialty"),
+  comment: text("comment").notNull(),
+  commentType: text("comment_type").default("general").notNull(),
+  isPrivate: boolean("is_private").default(false).notNull(),
+  parentCommentId: text("parent_comment_id"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const sharedPatientAccess = pgTable("shared_patient_access", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  patientId: text("patient_id").notNull(),
+  ownerId: text("owner_id").notNull(),
+  sharedWithUserId: text("shared_with_user_id").notNull(),
+  sharedWithEmail: text("shared_with_email").notNull(),
+  permissionLevel: text("permission_level").default("view_only").notNull(),
+  canComment: boolean("can_comment").default(true).notNull(),
+  canViewAllSessions: boolean("can_view_all_sessions").default(true).notNull(),
+  specificSessionIds: jsonb("specific_session_ids").$type<string[]>(),
+  expiresAt: timestamp("expires_at"),
+  sharedAt: timestamp("shared_at").defaultNow().notNull(),
+  lastAccessedAt: timestamp("last_accessed_at"),
+  revokedAt: timestamp("revoked_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Zod Validation Schemas (keep for runtime validation)
 
 export const userSchema = z.object({
@@ -633,6 +702,74 @@ export const notificationPreferencesSchema = z.object({
   updatedAt: z.date(),
 });
 
+export const careTeamMemberSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  memberUserId: z.string(),
+  memberEmail: z.string().email(),
+  memberName: z.string(),
+  memberSpecialty: z.string().optional(),
+  memberRole: z.string(),
+  permissionLevel: z.enum(["view_only", "comment", "edit", "full_access"]).default("view_only"),
+  canComment: z.boolean().default(true),
+  canEditNotes: z.boolean().default(false),
+  canViewBilling: z.boolean().default(false),
+  status: z.enum(["active", "inactive", "suspended"]).default("active"),
+  addedAt: z.date(),
+  lastAccessAt: z.date().optional(),
+  createdAt: z.date(),
+});
+
+export const careTeamInvitationSchema = z.object({
+  id: z.string(),
+  inviterId: z.string(),
+  inviterName: z.string(),
+  inviterEmail: z.string().email(),
+  inviteeEmail: z.string().email(),
+  inviteeName: z.string().optional(),
+  role: z.string(),
+  permissionLevel: z.enum(["view_only", "comment", "edit", "full_access"]).default("view_only"),
+  message: z.string().optional(),
+  status: z.enum(["pending", "accepted", "rejected", "expired"]).default("pending"),
+  expiresAt: z.date(),
+  acceptedAt: z.date().optional(),
+  rejectedAt: z.date().optional(),
+  createdAt: z.date(),
+});
+
+export const caseCommentSchema = z.object({
+  id: z.string(),
+  sessionId: z.string(),
+  patientId: z.string(),
+  userId: z.string(),
+  userEmail: z.string().email(),
+  userName: z.string(),
+  userSpecialty: z.string().optional(),
+  comment: z.string().min(1, "Comment cannot be empty"),
+  commentType: z.enum(["general", "clinical", "billing", "question", "recommendation"]).default("general"),
+  isPrivate: z.boolean().default(false),
+  parentCommentId: z.string().optional(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export const sharedPatientAccessSchema = z.object({
+  id: z.string(),
+  patientId: z.string(),
+  ownerId: z.string(),
+  sharedWithUserId: z.string(),
+  sharedWithEmail: z.string().email(),
+  permissionLevel: z.enum(["view_only", "comment", "edit"]).default("view_only"),
+  canComment: z.boolean().default(true),
+  canViewAllSessions: z.boolean().default(true),
+  specificSessionIds: z.array(z.string()).optional(),
+  expiresAt: z.date().optional(),
+  sharedAt: z.date(),
+  lastAccessedAt: z.date().optional(),
+  revokedAt: z.date().optional(),
+  createdAt: z.date(),
+});
+
 export const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
@@ -696,6 +833,14 @@ export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = typeof notifications.$inferInsert;
 export type NotificationPreferences = typeof notificationPreferences.$inferSelect;
 export type InsertNotificationPreferences = typeof notificationPreferences.$inferInsert;
+export type CareTeamMember = typeof careTeamMembers.$inferSelect;
+export type InsertCareTeamMember = typeof careTeamMembers.$inferInsert;
+export type CareTeamInvitation = typeof careTeamInvitations.$inferSelect;
+export type InsertCareTeamInvitation = typeof careTeamInvitations.$inferInsert;
+export type CaseComment = typeof caseComments.$inferSelect;
+export type InsertCaseComment = typeof caseComments.$inferInsert;
+export type SharedPatientAccess = typeof sharedPatientAccess.$inferSelect;
+export type InsertSharedPatientAccess = typeof sharedPatientAccess.$inferInsert;
 
 // Additional Zod insert schemas for backward compatibility
 export const insertPatientSchema = patientSchema.omit({ id: true, createdAt: true, updatedAt: true });
@@ -724,3 +869,7 @@ export const insertUploadedMedicalRecordSchema = uploadedMedicalRecordSchema.omi
 export const insertLabResultSchema = labResultSchema.omit({ id: true, createdAt: true, updatedAt: true });
 export const insertNotificationSchema = notificationSchema.omit({ id: true, createdAt: true });
 export const insertNotificationPreferencesSchema = notificationPreferencesSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertCareTeamMemberSchema = careTeamMemberSchema.omit({ id: true, createdAt: true, addedAt: true });
+export const insertCareTeamInvitationSchema = careTeamInvitationSchema.omit({ id: true, createdAt: true });
+export const insertCaseCommentSchema = caseCommentSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertSharedPatientAccessSchema = sharedPatientAccessSchema.omit({ id: true, createdAt: true, sharedAt: true });
