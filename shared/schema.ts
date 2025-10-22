@@ -873,3 +873,52 @@ export const insertCareTeamMemberSchema = careTeamMemberSchema.omit({ id: true, 
 export const insertCareTeamInvitationSchema = careTeamInvitationSchema.omit({ id: true, createdAt: true });
 export const insertCaseCommentSchema = caseCommentSchema.omit({ id: true, createdAt: true, updatedAt: true });
 export const insertSharedPatientAccessSchema = sharedPatientAccessSchema.omit({ id: true, createdAt: true, sharedAt: true });
+
+// API validation schemas (restrict what users can send in requests)
+export const createCareTeamInvitationApiSchema = z.object({
+  inviteeEmail: z.string().email(),
+  inviteeName: z.string().min(1),
+  specialization: z.string().optional(),
+  role: z.enum(["primary_care", "specialist", "consultant", "resident"]),
+  permissions: z.array(z.string()).min(1),
+  message: z.string().optional()
+});
+
+export const updateCareTeamMemberApiSchema = z.object({
+  permissions: z.array(z.string()).optional(),
+  specialization: z.string().optional(),
+  role: z.enum(["primary_care", "specialist", "consultant", "resident"]).optional()
+});
+
+export const createCaseCommentApiSchema = z.object({
+  patientId: z.string(),
+  comment: z.string().min(1),
+  isPrivate: z.boolean().optional(),
+  mentionedUserIds: z.array(z.string()).optional()
+});
+
+export const updateCaseCommentApiSchema = z.object({
+  comment: z.string().min(1).optional()
+});
+
+export const sharePatientApiSchema = z.object({
+  sharedWithUserId: z.string(),
+  sharedWithName: z.string().min(1),
+  sharedWithEmail: z.string().email(),
+  accessLevel: z.enum(["view", "comment", "edit"]),
+  notes: z.string().optional()
+});
+
+export const updateSharedPatientAccessApiSchema = z.object({
+  accessLevel: z.enum(["view", "comment", "edit"]).optional(),
+  notes: z.string().optional()
+});
+
+export const addCareTeamMemberApiSchema = z.object({
+  memberUserId: z.string(),
+  memberName: z.string().min(1),
+  memberEmail: z.string().email(),
+  specialization: z.string().optional(),
+  role: z.enum(["primary_care", "specialist", "consultant", "resident"]),
+  permissions: z.array(z.string()).min(1)
+});

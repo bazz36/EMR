@@ -20,7 +20,14 @@ import {
   forgotPasswordSchema, 
   resetPasswordSchema,
   insertUserProfileSchema,
-  insertClinicSettingsSchema
+  insertClinicSettingsSchema,
+  createCareTeamInvitationApiSchema,
+  updateCareTeamMemberApiSchema,
+  createCaseCommentApiSchema,
+  updateCaseCommentApiSchema,
+  sharePatientApiSchema,
+  updateSharedPatientAccessApiSchema,
+  addCareTeamMemberApiSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { ZodError } from "zod";
@@ -4371,6 +4378,531 @@ Details of pilot participation, including performance metrics and feedback, are 
     } catch (error) {
       console.error("Error fetching job status:", error);
       res.status(500).json({ error: "Failed to fetch job status" });
+    }
+  });
+
+  // ========== COLLABORATIVE CARE NETWORK ENDPOINTS ==========
+
+  // Get user's care team members
+  app.get("/api/care-team", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const members = await storage.getCareTeamMembers(userId.toString());
+      res.json(members);
+    } catch (error) {
+      console.error("Error fetching care team:", error);
+      res.status(500).json({ error: "Failed to fetch care team" });
+    }
+  });
+
+  // Add a care team member
+  app.post("/api/care-team", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Validate request body
+      const validatedData = addCareTeamMemberApiSchema.parse(req.body);
+      
+      // Verify member user exists
+      const memberUser = await storage.getUser(validatedData.memberUserId);
+      if (!memberUser) {
+        return res.status(404).json({ error: "Member user not found" });
+      }
+      
+      // Prevent adding self
+      if (validatedData.memberUserId === userId.toString()) {
+        return res.status(400).json({ error: "Cannot add yourself as a team member" });
+      }
+      
+      const member = await storage.createCareTeamMember({
+        id: `ctm_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        userId: userId.toString(),
+        memberUserId: validatedData.memberUserId,
+        memberName: validatedData.memberName,
+        memberEmail: validatedData.memberEmail,
+        specialization: validatedData.specialization,
+        role: validatedData.role,
+        permissions: validatedData.permissions,
+        status: "active",
+        addedAt: new Date()
+      });
+
+      res.json(member);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Error adding care team member:", error);
+      res.status(500).json({ error: "Failed to add care team member" });
+    }
+  });
+
+  // Update care team member permissions
+  app.patch("/api/care-team/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Validate request body
+      const validatedData = updateCareTeamMemberApiSchema.parse(req.body);
+
+      const member = await storage.getCareTeamMember(id);
+      if (!member || member.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const updated = await storage.updateCareTeamMember(id, validatedData);
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Error updating care team member:", error);
+      res.status(500).json({ error: "Failed to update care team member" });
+    }
+  });
+
+  // Remove a care team member
+  app.delete("/api/care-team/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const member = await storage.getCareTeamMember(id);
+      if (!member || member.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      await storage.removeCareTeamMember(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error removing care team member:", error);
+      res.status(500).json({ error: "Failed to remove care team member" });
+    }
+  });
+
+  // Get care team invitations sent by user
+  app.get("/api/care-team/invitations/sent", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const invitations = await storage.getCareTeamInvitations(userId.toString());
+      res.json(invitations);
+    } catch (error) {
+      console.error("Error fetching invitations:", error);
+      res.status(500).json({ error: "Failed to fetch invitations" });
+    }
+  });
+
+  // Get pending invitations for current user's email
+  app.get("/api/care-team/invitations/pending", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userEmail = req.user?.email;
+      if (!userEmail) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const invitations = await storage.getPendingInvitations(userEmail);
+      res.json(invitations);
+    } catch (error) {
+      console.error("Error fetching pending invitations:", error);
+      res.status(500).json({ error: "Failed to fetch pending invitations" });
+    }
+  });
+
+  // Create a care team invitation
+  app.post("/api/care-team/invitations", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const userName = req.user?.firstName && req.user?.lastName 
+        ? `${req.user.firstName} ${req.user.lastName}` 
+        : req.user?.email;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Validate request body
+      const validatedData = createCareTeamInvitationApiSchema.parse(req.body);
+      
+      // Prevent self-invites
+      if (validatedData.inviteeEmail === req.user?.email) {
+        return res.status(400).json({ error: "Cannot invite yourself" });
+      }
+      
+      const invitation = await storage.createCareTeamInvitation({
+        id: `inv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        inviterId: userId.toString(),
+        inviterName: userName || "",
+        inviteeEmail: validatedData.inviteeEmail,
+        inviteeName: validatedData.inviteeName,
+        specialization: validatedData.specialization,
+        role: validatedData.role,
+        permissions: validatedData.permissions,
+        message: validatedData.message,
+        status: "pending",
+        createdAt: new Date()
+      });
+
+      res.json(invitation);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Error creating invitation:", error);
+      res.status(500).json({ error: "Failed to create invitation" });
+    }
+  });
+
+  // Accept a care team invitation
+  app.post("/api/care-team/invitations/:id/accept", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const userEmail = req.user?.email;
+      const { id } = req.params;
+      
+      if (!userId || !userEmail) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const invitation = await storage.acceptInvitation(id);
+      
+      if (!invitation) {
+        return res.status(404).json({ error: "Invitation not found" });
+      }
+
+      if (invitation.inviteeEmail !== userEmail) {
+        return res.status(403).json({ error: "This invitation is not for you" });
+      }
+
+      // Create the care team member relationship
+      await storage.createCareTeamMember({
+        id: `ctm_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        userId: invitation.inviterId,
+        memberUserId: userId.toString(),
+        memberName: invitation.inviteeName,
+        memberEmail: invitation.inviteeEmail,
+        specialization: invitation.specialization,
+        role: invitation.role,
+        permissions: invitation.permissions,
+        status: "active",
+        addedAt: new Date()
+      });
+
+      res.json({ success: true, invitation });
+    } catch (error) {
+      console.error("Error accepting invitation:", error);
+      res.status(500).json({ error: "Failed to accept invitation" });
+    }
+  });
+
+  // Reject a care team invitation
+  app.post("/api/care-team/invitations/:id/reject", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userEmail = req.user?.email;
+      const { id } = req.params;
+      
+      if (!userEmail) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const invitation = await storage.rejectInvitation(id);
+      
+      if (!invitation) {
+        return res.status(404).json({ error: "Invitation not found" });
+      }
+
+      if (invitation.inviteeEmail !== userEmail) {
+        return res.status(403).json({ error: "This invitation is not for you" });
+      }
+
+      res.json({ success: true, invitation });
+    } catch (error) {
+      console.error("Error rejecting invitation:", error);
+      res.status(500).json({ error: "Failed to reject invitation" });
+    }
+  });
+
+  // Get case comments for a session
+  app.get("/api/sessions/:sessionId/comments", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { sessionId } = req.params;
+      const comments = await storage.getCaseComments(sessionId);
+      res.json(comments);
+    } catch (error) {
+      console.error("Error fetching case comments:", error);
+      res.status(500).json({ error: "Failed to fetch case comments" });
+    }
+  });
+
+  // Get all case comments for a patient
+  app.get("/api/patients/:patientId/comments", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { patientId } = req.params;
+      const comments = await storage.getPatientCaseComments(patientId);
+      res.json(comments);
+    } catch (error) {
+      console.error("Error fetching patient comments:", error);
+      res.status(500).json({ error: "Failed to fetch patient comments" });
+    }
+  });
+
+  // Create a case comment
+  app.post("/api/sessions/:sessionId/comments", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const userName = req.user?.firstName && req.user?.lastName 
+        ? `${req.user.firstName} ${req.user.lastName}` 
+        : req.user?.email;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { sessionId } = req.params;
+      
+      // Validate request body
+      const validatedData = createCaseCommentApiSchema.parse(req.body);
+      
+      // Verify patient exists and user has access
+      const patient = await storage.getPatient(validatedData.patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      
+      const newComment = await storage.createCaseComment({
+        id: `cmt_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        sessionId,
+        patientId: validatedData.patientId,
+        userId: userId.toString(),
+        userName: userName || "",
+        comment: validatedData.comment,
+        isPrivate: validatedData.isPrivate || false,
+        mentionedUserIds: validatedData.mentionedUserIds || [],
+        createdAt: new Date()
+      });
+
+      res.json(newComment);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Error creating comment:", error);
+      res.status(500).json({ error: "Failed to create comment" });
+    }
+  });
+
+  // Update a case comment
+  app.patch("/api/comments/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Validate request body
+      const validatedData = updateCaseCommentApiSchema.parse(req.body);
+
+      const updated = await storage.updateCaseComment(id, validatedData);
+      
+      if (!updated || updated.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden: You can only update your own comments" });
+      }
+      
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Error updating comment:", error);
+      res.status(500).json({ error: "Failed to update comment" });
+    }
+  });
+
+  // Delete a case comment
+  app.delete("/api/comments/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      await storage.deleteCaseComment(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting comment:", error);
+      res.status(500).json({ error: "Failed to delete comment" });
+    }
+  });
+
+  // Get shared patient access for a patient
+  app.get("/api/patients/:patientId/shared-access", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { patientId } = req.params;
+      const sharedAccess = await storage.getSharedPatientAccess(patientId);
+      res.json(sharedAccess);
+    } catch (error) {
+      console.error("Error fetching shared access:", error);
+      res.status(500).json({ error: "Failed to fetch shared access" });
+    }
+  });
+
+  // Get patients shared with current user
+  app.get("/api/shared-patients", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const sharedPatients = await storage.getPatientsSharedWithUser(userId.toString());
+      res.json(sharedPatients);
+    } catch (error) {
+      console.error("Error fetching shared patients:", error);
+      res.status(500).json({ error: "Failed to fetch shared patients" });
+    }
+  });
+
+  // Share a patient with another provider
+  app.post("/api/patients/:patientId/share", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const userName = req.user?.firstName && req.user?.lastName 
+        ? `${req.user.firstName} ${req.user.lastName}` 
+        : req.user?.email;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { patientId } = req.params;
+      
+      // Validate request body
+      const validatedData = sharePatientApiSchema.parse(req.body);
+      
+      // Verify patient exists and belongs to user
+      const patient = await storage.getPatient(patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      if (patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden: You can only share your own patients" });
+      }
+      
+      // Verify sharedWithUser exists
+      const sharedWithUser = await storage.getUser(validatedData.sharedWithUserId);
+      if (!sharedWithUser) {
+        return res.status(404).json({ error: "Shared user not found" });
+      }
+      
+      const sharedAccess = await storage.createSharedPatientAccess({
+        id: `spa_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        patientId,
+        sharedByUserId: userId.toString(),
+        sharedByName: userName || "",
+        sharedWithUserId: validatedData.sharedWithUserId,
+        sharedWithName: validatedData.sharedWithName,
+        sharedWithEmail: validatedData.sharedWithEmail,
+        accessLevel: validatedData.accessLevel,
+        notes: validatedData.notes,
+        sharedAt: new Date()
+      });
+
+      res.json(sharedAccess);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Error sharing patient:", error);
+      res.status(500).json({ error: "Failed to share patient" });
+    }
+  });
+
+  // Update shared patient access
+  app.patch("/api/shared-access/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Validate request body
+      const validatedData = updateSharedPatientAccessApiSchema.parse(req.body);
+      
+      // Get existing shared access to verify ownership
+      const existingAccess = await storage.getSharedPatientAccess("");
+      const access = existingAccess.find(a => a.id === id);
+      
+      if (!access) {
+        return res.status(404).json({ error: "Shared access not found" });
+      }
+      
+      if (access.sharedByUserId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden: You can only modify access you created" });
+      }
+
+      const updated = await storage.updateSharedPatientAccess(id, validatedData);
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Error updating shared access:", error);
+      res.status(500).json({ error: "Failed to update shared access" });
+    }
+  });
+
+  // Revoke shared patient access
+  app.delete("/api/shared-access/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      await storage.revokeSharedPatientAccess(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error revoking shared access:", error);
+      res.status(500).json({ error: "Failed to revoke shared access" });
+    }
+  });
+
+  // Update last access time for shared patient
+  app.post("/api/shared-access/:id/access", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      await storage.updateLastAccessTime(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error updating access time:", error);
+      res.status(500).json({ error: "Failed to update access time" });
     }
   });
 

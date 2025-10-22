@@ -20,6 +20,8 @@ export default function Sidebar() {
   // Menu items that are always available
   const generalMenuItems = [
     { path: "/", icon: "fas fa-home", label: "Select Patient", active: location === "/" },
+    { path: "/care-team", icon: "fas fa-user-friends", label: "Care Team", active: location === "/care-team" },
+    { path: "/shared-patients", icon: "fas fa-share-alt", label: "Shared Patients", active: location === "/shared-patients" },
     { path: "/clinic-settings", icon: "fas fa-building", label: "Clinic Settings", active: location === "/clinic-settings" },
     { path: "/settings", icon: "fas fa-cog", label: "Settings", active: location === "/settings" },
     { path: subscriptionPath, icon: "fas fa-credit-card", label: subscriptionLabel, active: location === "/pricing" || location === "/account" },
