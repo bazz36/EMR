@@ -5464,17 +5464,70 @@ Details of pilot participation, including performance metrics and feedback, are 
       const validatedData = createAppointmentApiSchema.parse(req.body);
       const profileId = req.body.profileId || null;
 
+      const requestedDate = new Date(validatedData.appointmentDate);
+      const duration = validatedData.duration || 30;
+      const requestedEndTime = new Date(requestedDate.getTime() + duration * 60000);
+
+      // CONFLICT DETECTION: Check for overlapping appointments
+      const existingAppointments = await storage.getAppointmentsByUser(userId.toString());
+      const hasConflict = existingAppointments.some(apt => {
+        if (apt.status === 'cancelled' || apt.status === 'no_show') {
+          return false; // Skip cancelled/no-show appointments
+        }
+        
+        const aptStart = new Date(apt.appointmentDate);
+        const aptEnd = new Date(aptStart.getTime() + (apt.duration || 30) * 60000);
+        
+        // Check for time overlap
+        return (
+          (requestedDate >= aptStart && requestedDate < aptEnd) || // Starts during existing appointment
+          (requestedEndTime > aptStart && requestedEndTime <= aptEnd) || // Ends during existing appointment
+          (requestedDate <= aptStart && requestedEndTime >= aptEnd) // Completely overlaps existing appointment
+        );
+      });
+
+      if (hasConflict) {
+        return res.status(409).json({ 
+          error: "Schedule conflict detected. Another appointment exists at this time.",
+          code: "APPOINTMENT_CONFLICT"
+        });
+      }
+
+      // CONFLICT DETECTION: Check for blockouts
+      const blockouts = await storage.getBlockoutsByUser(userId.toString());
+      const hasBlockout = blockouts.some(blockout => {
+        const blockoutStart = new Date(blockout.startDateTime);
+        const blockoutEnd = new Date(blockout.endDateTime);
+        
+        return (
+          (requestedDate >= blockoutStart && requestedDate < blockoutEnd) ||
+          (requestedEndTime > blockoutStart && requestedEndTime <= blockoutEnd) ||
+          (requestedDate <= blockoutStart && requestedEndTime >= blockoutEnd)
+        );
+      });
+
+      if (hasBlockout) {
+        return res.status(409).json({ 
+          error: "Cannot schedule during blocked time (vacation, meeting, or surgery).",
+          code: "BLOCKOUT_CONFLICT"
+        });
+      }
+
+      // AI-scheduled appointments require staff review
+      const scheduledBy = req.body.scheduledBy || 'manual';
+      const requiresReview = scheduledBy === 'ai_agent';
+
       const appointment = await storage.createAppointment({
         ...validatedData,
         userId: userId.toString(),
         profileId,
-        appointmentDate: new Date(validatedData.appointmentDate),
-        duration: validatedData.duration || 30,
+        appointmentDate: requestedDate,
+        duration,
         status: 'scheduled',
-        scheduledBy: req.body.scheduledBy || 'manual',
+        scheduledBy,
         confirmationSent: false,
         reminderSent: false,
-        staffReviewed: false,
+        staffReviewed: !requiresReview, // Auto-approve manual appointments
       });
 
       await auditLogger.logPHIAccess({
@@ -5482,7 +5535,7 @@ Details of pilot participation, including performance metrics and feedback, are 
         action: 'CREATE',
         resourceType: 'appointment',
         resourceId: appointment.id,
-        details: { patientName: appointment.patientName, appointmentType: appointment.appointmentType },
+        details: { patientName: appointment.patientName, appointmentType: appointment.appointmentType, scheduledBy },
       });
 
       res.status(201).json(appointment);

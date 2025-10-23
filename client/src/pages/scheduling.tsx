@@ -652,7 +652,7 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
   const createMutation = useMutation({
     mutationFn: async () => {
       const dateTime = new Date(`${formData.appointmentDate}T${formData.appointmentTime}`);
-      await apiRequest('/api/appointments', {
+      const response = await apiRequest('/api/appointments', {
         method: 'POST',
         body: JSON.stringify({
           ...formData,
@@ -660,14 +660,34 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
           scheduledBy: 'manual',
         }),
       });
+      return response;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
       toast({ title: "Appointment created successfully" });
       onClose();
     },
-    onError: () => {
-      toast({ title: "Failed to create appointment", variant: "destructive" });
+    onError: (error: any) => {
+      const errorData = error?.response?.data;
+      if (errorData?.code === 'APPOINTMENT_CONFLICT') {
+        toast({ 
+          title: "Schedule Conflict", 
+          description: "Another appointment exists at this time. Please choose a different time slot.",
+          variant: "destructive" 
+        });
+      } else if (errorData?.code === 'BLOCKOUT_CONFLICT') {
+        toast({ 
+          title: "Time Blocked", 
+          description: "This time is blocked for vacation, meeting, or surgery. Please choose another time.",
+          variant: "destructive" 
+        });
+      } else {
+        toast({ 
+          title: "Failed to create appointment", 
+          description: errorData?.error || "An unexpected error occurred",
+          variant: "destructive" 
+        });
+      }
     },
   });
 
