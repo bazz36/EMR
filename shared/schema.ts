@@ -439,6 +439,103 @@ export const physicianDecisions = pgTable("physician_decisions", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Scheduling System Tables
+export const appointments = pgTable("appointments", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id"),
+  patientId: text("patient_id"),
+  patientName: text("patient_name").notNull(),
+  patientPhone: text("patient_phone").notNull(),
+  patientEmail: text("patient_email"),
+  dateOfBirth: text("date_of_birth"),
+  appointmentType: text("appointment_type").notNull(),
+  appointmentDate: timestamp("appointment_date").notNull(),
+  duration: integer("duration").default(30).notNull(),
+  status: text("status").default("scheduled").notNull(),
+  chiefComplaint: text("chief_complaint"),
+  notes: text("notes"),
+  insuranceProvider: text("insurance_provider"),
+  scheduledBy: text("scheduled_by").default("ai_agent").notNull(),
+  callLogId: text("call_log_id"),
+  confirmationSent: boolean("confirmation_sent").default(false).notNull(),
+  reminderSent: boolean("reminder_sent").default(false).notNull(),
+  staffReviewed: boolean("staff_reviewed").default(false).notNull(),
+  staffReviewedBy: text("staff_reviewed_by"),
+  staffReviewedAt: timestamp("staff_reviewed_at"),
+  staffNotes: text("staff_notes"),
+  cancellationReason: text("cancellation_reason"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const scheduleAvailability = pgTable("schedule_availability", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id"),
+  dayOfWeek: integer("day_of_week").notNull(),
+  startTime: text("start_time").notNull(),
+  endTime: text("end_time").notNull(),
+  slotDuration: integer("slot_duration").default(30).notNull(),
+  appointmentTypes: jsonb("appointment_types").$type<string[]>(),
+  isActive: boolean("is_active").default(true).notNull(),
+  effectiveStartDate: timestamp("effective_start_date"),
+  effectiveEndDate: timestamp("effective_end_date"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const scheduleBlockouts = pgTable("schedule_blockouts", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id"),
+  startDateTime: timestamp("start_date_time").notNull(),
+  endDateTime: timestamp("end_date_time").notNull(),
+  reason: text("reason"),
+  blockType: text("block_type").default("other").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const voiceCallLogs = pgTable("voice_call_logs", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id"),
+  callSid: text("call_sid"),
+  callerNumber: text("caller_number").notNull(),
+  callerName: text("caller_name"),
+  callDuration: integer("call_duration").default(0).notNull(),
+  callStatus: text("call_status").notNull(),
+  callTranscript: text("call_transcript"),
+  callSummary: text("call_summary"),
+  appointmentScheduled: boolean("appointment_scheduled").default(false).notNull(),
+  appointmentId: text("appointment_id"),
+  escalatedToStaff: boolean("escalated_to_staff").default(false).notNull(),
+  escalationReason: text("escalation_reason"),
+  aiConfidence: real("ai_confidence"),
+  errorOccurred: boolean("error_occurred").default(false).notNull(),
+  errorMessage: text("error_message"),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const appointmentTypes = pgTable("appointment_types", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id"),
+  profileId: text("profile_id"),
+  name: text("name").notNull(),
+  displayName: text("display_name").notNull(),
+  description: text("description"),
+  duration: integer("duration").default(30).notNull(),
+  color: text("color").default("#4F46E5").notNull(),
+  requiresReview: boolean("requires_review").default(false).notNull(),
+  allowAIScheduling: boolean("allow_ai_scheduling").default(true).notNull(),
+  isDefault: boolean("is_default").default(false).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Zod Validation Schemas (keep for runtime validation)
 
 export const userSchema = z.object({
@@ -897,6 +994,102 @@ export const physicianDecisionSchema = z.object({
   updatedAt: z.date(),
 });
 
+export const appointmentSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  profileId: z.string().optional(),
+  patientId: z.string().optional(),
+  patientName: z.string(),
+  patientPhone: z.string(),
+  patientEmail: z.string().optional(),
+  dateOfBirth: z.string().optional(),
+  appointmentType: z.string(),
+  appointmentDate: z.date(),
+  duration: z.number(),
+  status: z.string(),
+  chiefComplaint: z.string().optional(),
+  notes: z.string().optional(),
+  insuranceProvider: z.string().optional(),
+  scheduledBy: z.string(),
+  callLogId: z.string().optional(),
+  confirmationSent: z.boolean(),
+  reminderSent: z.boolean(),
+  staffReviewed: z.boolean(),
+  staffReviewedBy: z.string().optional(),
+  staffReviewedAt: z.date().optional(),
+  staffNotes: z.string().optional(),
+  cancellationReason: z.string().optional(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export const scheduleAvailabilitySchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  profileId: z.string().optional(),
+  dayOfWeek: z.number(),
+  startTime: z.string(),
+  endTime: z.string(),
+  slotDuration: z.number(),
+  appointmentTypes: z.array(z.string()).optional(),
+  isActive: z.boolean(),
+  effectiveStartDate: z.date().optional(),
+  effectiveEndDate: z.date().optional(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export const scheduleBlockoutSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  profileId: z.string().optional(),
+  startDateTime: z.date(),
+  endDateTime: z.date(),
+  reason: z.string().optional(),
+  blockType: z.string(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export const voiceCallLogSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  profileId: z.string().optional(),
+  callSid: z.string().optional(),
+  callerNumber: z.string(),
+  callerName: z.string().optional(),
+  callDuration: z.number(),
+  callStatus: z.string(),
+  callTranscript: z.string().optional(),
+  callSummary: z.string().optional(),
+  appointmentScheduled: z.boolean(),
+  appointmentId: z.string().optional(),
+  escalatedToStaff: z.boolean(),
+  escalationReason: z.string().optional(),
+  aiConfidence: z.number().optional(),
+  errorOccurred: z.boolean(),
+  errorMessage: z.string().optional(),
+  metadata: z.any().optional(),
+  createdAt: z.date(),
+});
+
+export const appointmentTypeSchema = z.object({
+  id: z.string(),
+  userId: z.string().optional(),
+  profileId: z.string().optional(),
+  name: z.string(),
+  displayName: z.string(),
+  description: z.string().optional(),
+  duration: z.number(),
+  color: z.string(),
+  requiresReview: z.boolean(),
+  allowAIScheduling: z.boolean(),
+  isDefault: z.boolean(),
+  isActive: z.boolean(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
 export const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
@@ -974,6 +1167,16 @@ export type TreatmentProtocol = typeof treatmentProtocols.$inferSelect;
 export type InsertTreatmentProtocol = typeof treatmentProtocols.$inferInsert;
 export type PhysicianDecision = typeof physicianDecisions.$inferSelect;
 export type InsertPhysicianDecision = typeof physicianDecisions.$inferInsert;
+export type Appointment = typeof appointments.$inferSelect;
+export type InsertAppointment = typeof appointments.$inferInsert;
+export type ScheduleAvailability = typeof scheduleAvailability.$inferSelect;
+export type InsertScheduleAvailability = typeof scheduleAvailability.$inferInsert;
+export type ScheduleBlockout = typeof scheduleBlockouts.$inferSelect;
+export type InsertScheduleBlockout = typeof scheduleBlockouts.$inferInsert;
+export type VoiceCallLog = typeof voiceCallLogs.$inferSelect;
+export type InsertVoiceCallLog = typeof voiceCallLogs.$inferInsert;
+export type AppointmentType = typeof appointmentTypes.$inferSelect;
+export type InsertAppointmentType = typeof appointmentTypes.$inferInsert;
 
 // Additional Zod insert schemas for backward compatibility
 export const insertPatientSchema = patientSchema.omit({ id: true, createdAt: true, updatedAt: true });
@@ -1111,3 +1314,79 @@ export const createPhysicianDecisionApiSchema = z.object({
   outcomeId: z.string().optional(),
   decisionQuality: z.string().optional(),
 });
+
+// Scheduling API Schemas
+export const createAppointmentApiSchema = z.object({
+  patientId: z.string().optional(),
+  patientName: z.string().min(1),
+  patientPhone: z.string().min(1),
+  patientEmail: z.string().email().optional(),
+  dateOfBirth: z.string().optional(),
+  appointmentType: z.string().min(1),
+  appointmentDate: z.string(),
+  duration: z.number().min(15).optional(),
+  chiefComplaint: z.string().optional(),
+  notes: z.string().optional(),
+  insuranceProvider: z.string().optional(),
+  callLogId: z.string().optional(),
+});
+
+export const updateAppointmentApiSchema = z.object({
+  status: z.enum(["scheduled", "confirmed", "completed", "cancelled", "no_show"]).optional(),
+  staffReviewed: z.boolean().optional(),
+  staffNotes: z.string().optional(),
+  cancellationReason: z.string().optional(),
+  confirmationSent: z.boolean().optional(),
+  reminderSent: z.boolean().optional(),
+});
+
+export const createScheduleAvailabilityApiSchema = z.object({
+  dayOfWeek: z.number().min(0).max(6),
+  startTime: z.string(),
+  endTime: z.string(),
+  slotDuration: z.number().min(15).optional(),
+  appointmentTypes: z.array(z.string()).optional(),
+  effectiveStartDate: z.string().optional(),
+  effectiveEndDate: z.string().optional(),
+});
+
+export const createScheduleBlockoutApiSchema = z.object({
+  startDateTime: z.string(),
+  endDateTime: z.string(),
+  reason: z.string().optional(),
+  blockType: z.enum(["vacation", "meeting", "surgery", "other"]),
+});
+
+export const createVoiceCallLogApiSchema = z.object({
+  callSid: z.string().optional(),
+  callerNumber: z.string().min(1),
+  callerName: z.string().optional(),
+  callDuration: z.number().min(0),
+  callStatus: z.enum(["completed", "no_answer", "busy", "failed", "cancelled"]),
+  callTranscript: z.string().optional(),
+  callSummary: z.string().optional(),
+  appointmentScheduled: z.boolean().optional(),
+  appointmentId: z.string().optional(),
+  escalatedToStaff: z.boolean().optional(),
+  escalationReason: z.string().optional(),
+  aiConfidence: z.number().min(0).max(1).optional(),
+  errorOccurred: z.boolean().optional(),
+  errorMessage: z.string().optional(),
+  metadata: z.any().optional(),
+});
+
+export const createAppointmentTypeApiSchema = z.object({
+  name: z.string().min(1),
+  displayName: z.string().min(1),
+  description: z.string().optional(),
+  duration: z.number().min(15),
+  color: z.string().optional(),
+  requiresReview: z.boolean().optional(),
+  allowAIScheduling: z.boolean().optional(),
+});
+
+export const insertAppointmentSchema = appointmentSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertScheduleAvailabilitySchema = scheduleAvailabilitySchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertScheduleBlockoutSchema = scheduleBlockoutSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertVoiceCallLogSchema = voiceCallLogSchema.omit({ id: true, createdAt: true });
+export const insertAppointmentTypeSchema = appointmentTypeSchema.omit({ id: true, createdAt: true, updatedAt: true });
