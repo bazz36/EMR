@@ -6,11 +6,38 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePatient } from "@/contexts/PatientContext";
-import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill } from "lucide-react";
+import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
+
+// Visit type and category definitions
+const VISIT_TYPES = [
+  { value: "initial_consultation", label: "Initial Consultation", icon: "fas fa-plus-circle" },
+  { value: "follow_up", label: "Follow-Up Visit", icon: "fas fa-calendar-check" },
+  { value: "re_evaluation", label: "Re-evaluation", icon: "fas fa-search-plus" },
+  { value: "post_surgical", label: "Post-Surgical", icon: "fas fa-user-md" },
+  { value: "workers_comp", label: "Workers' Compensation", icon: "fas fa-hard-hat" },
+  { value: "personal_injury", label: "Personal Injury", icon: "fas fa-ambulance" },
+  { value: "second_opinion", label: "Second Opinion", icon: "fas fa-stethoscope" },
+  { value: "emergency", label: "Emergency", icon: "fas fa-exclamation-triangle" }
+];
+
+const VISIT_CATEGORIES = [
+  { value: "general", label: "General Orthopedic", icon: "fas fa-bone" },
+  { value: "cervical", label: "Cervical Spine", icon: "fas fa-head-side-virus" },
+  { value: "lumbar", label: "Lumbar Spine", icon: "fas fa-spine" },
+  { value: "shoulder", label: "Shoulder", icon: "fas fa-arm" },
+  { value: "knee", label: "Knee", icon: "fas fa-walking" },
+  { value: "hip", label: "Hip", icon: "fas fa-pelvis" },
+  { value: "ankle", label: "Ankle/Foot", icon: "fas fa-shoe-prints" },
+  { value: "hand", label: "Hand/Wrist", icon: "fas fa-hand" },
+  { value: "elbow", label: "Elbow", icon: "fas fa-hand-point-right" },
+  { value: "spine", label: "General Spine", icon: "fas fa-vertebrae" },
+  { value: "trauma", label: "Trauma", icon: "fas fa-user-injured" }
+];
 
 interface VisitSummary {
   id: string;
@@ -41,6 +68,8 @@ export default function PatientSummary() {
   const [, setLocation] = useLocation();
   const { selectedPatient } = usePatient();
   const [activeTab, setActiveTab] = useState("general");
+  const [visitTypeFilter, setVisitTypeFilter] = useState<string>("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
   useEffect(() => {
     if (!selectedPatient) {
@@ -49,7 +78,7 @@ export default function PatientSummary() {
   }, [selectedPatient, setLocation]);
 
   // Fetch patient's visit history
-  const { data: sessions = [], isLoading: sessionsLoading } = useQuery<VisitSummary[]>({
+  const { data: rawSessions = [], isLoading: sessionsLoading } = useQuery<VisitSummary[]>({
     queryKey: ["/api/patients", selectedPatient?.id, "sessions"],
     enabled: !!selectedPatient,
   });
@@ -63,6 +92,13 @@ export default function PatientSummary() {
   if (!selectedPatient) {
     return null;
   }
+
+  // Sort sessions by visit date (most recent first) to ensure accurate "Last Visit" metric
+  const sessions = [...rawSessions].sort((a, b) => {
+    const dateA = a.visitDate ? new Date(a.visitDate).getTime() : 0;
+    const dateB = b.visitDate ? new Date(b.visitDate).getTime() : 0;
+    return dateB - dateA;
+  });
 
   // Extract diagnoses from SOAP notes
   const diagnoses: DiagnosisInfo[] = soapNotes
@@ -84,6 +120,13 @@ export default function PatientSummary() {
       findings: note.imaging,
       sessionId: note.sessionId,
     }));
+
+  // Filter sessions by visit type and category
+  const filteredSessions = sessions.filter(session => {
+    const matchesVisitType = visitTypeFilter === "all" || session.visitType === visitTypeFilter;
+    const matchesCategory = categoryFilter === "all" || session.visitCategory === categoryFilter;
+    return matchesVisitType && matchesCategory;
+  });
 
   const quickActions = [
     { label: "New Clinic Note", path: "/dashboard", icon: Activity, color: "from-teal-500 to-teal-600" },
@@ -291,17 +334,132 @@ export default function PatientSummary() {
               {/* Previous Visits Tab */}
               <TabsContent value="visits">
                 <div className="grid grid-cols-1 gap-6">
+              {/* Visit Statistics Summary */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <Card className="border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 to-white">
+                  <CardContent className="p-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2 bg-indigo-500 rounded-lg">
+                        <Calendar className="h-5 w-5 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-sm text-slate-600">Total Visits</p>
+                        <p className="text-2xl font-bold text-indigo-600">{sessions.length}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className="border-2 border-violet-200 bg-gradient-to-br from-violet-50 to-white">
+                  <CardContent className="p-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2 bg-violet-500 rounded-lg">
+                        <CalendarCheck className="h-5 w-5 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-sm text-slate-600">Last Visit</p>
+                        <p className="text-lg font-bold text-violet-600">
+                          {sessions.length > 0 && sessions[0]?.visitDate 
+                            ? format(new Date(sessions[0].visitDate), 'MMM d, yyyy') 
+                            : 'No visits'}
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className="border-2 border-teal-200 bg-gradient-to-br from-teal-50 to-white">
+                  <CardContent className="p-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2 bg-teal-500 rounded-lg">
+                        <Activity className="h-5 w-5 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-sm text-slate-600">Visit Types</p>
+                        <p className="text-lg font-bold text-teal-600">
+                          {new Set(sessions.map(s => s.visitType)).size} types
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Filters */}
+              <Card className="border-2 border-slate-200">
+                <CardContent className="p-4">
+                  <div className="flex flex-wrap gap-3 items-center">
+                    <div className="flex items-center space-x-2">
+                      <Filter className="h-4 w-4 text-indigo-600" />
+                      <span className="text-sm font-semibold text-slate-700">Filters:</span>
+                    </div>
+                    <Select value={visitTypeFilter} onValueChange={setVisitTypeFilter}>
+                      <SelectTrigger className="w-56 border-indigo-200 focus:border-indigo-500 focus:ring-indigo-500" data-testid="select-visit-type-filter">
+                        <SelectValue placeholder="All Visit Types" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Visit Types</SelectItem>
+                        {VISIT_TYPES.map(type => (
+                          <SelectItem key={type.value} value={type.value}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                      <SelectTrigger className="w-56 border-indigo-200 focus:border-indigo-500 focus:ring-indigo-500" data-testid="select-category-filter">
+                        <SelectValue placeholder="All Categories" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Categories</SelectItem>
+                        {VISIT_CATEGORIES.map(category => (
+                          <SelectItem key={category.value} value={category.value}>
+                            {category.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {(visitTypeFilter !== "all" || categoryFilter !== "all") && (
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => {
+                          setVisitTypeFilter("all");
+                          setCategoryFilter("all");
+                        }}
+                        className="text-slate-600 hover:text-slate-900"
+                        data-testid="button-clear-filters"
+                      >
+                        Clear Filters
+                      </Button>
+                    )}
+                    <div className="ml-auto text-sm text-slate-600">
+                      Showing <span className="font-semibold text-indigo-600">{filteredSessions.length}</span> of {sessions.length} visits
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
               {/* Previous Office Visits */}
               <Card className="border-2">
                 <CardHeader>
-                  <div className="flex items-center space-x-3">
-                    <div className="p-2 bg-gradient-to-br from-teal-500 to-teal-600 rounded-lg">
-                      <Calendar className="h-5 w-5 text-white" />
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2 bg-gradient-to-br from-teal-500 to-teal-600 rounded-lg">
+                        <Calendar className="h-5 w-5 text-white" />
+                      </div>
+                      <div>
+                        <CardTitle>Previous Office Visits</CardTitle>
+                        <CardDescription>{sessions.length} total visits ({filteredSessions.length} shown)</CardDescription>
+                      </div>
                     </div>
-                    <div>
-                      <CardTitle>Previous Office Visits</CardTitle>
-                      <CardDescription>{sessions.length} visits on record</CardDescription>
-                    </div>
+                    <Button 
+                      onClick={() => setLocation('/patients')}
+                      variant="outline"
+                      size="sm"
+                      data-testid="button-view-all-notes"
+                    >
+                      <FileText className="h-4 w-4 mr-2" />
+                      View All Notes
+                    </Button>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -309,38 +467,91 @@ export default function PatientSummary() {
                     <div className="text-center py-8">
                       <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
                     </div>
-                  ) : sessions.length === 0 ? (
+                  ) : filteredSessions.length === 0 ? (
                     <div className="text-center py-8 text-slate-500">
                       <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                      <p>No previous visits</p>
+                      <p>{sessions.length === 0 ? 'No previous visits' : 'No visits match the selected filters'}</p>
+                      {sessions.length === 0 ? (
+                        <Button 
+                          onClick={() => setLocation('/transcription')}
+                          className="mt-4 bg-indigo-500 hover:bg-indigo-600"
+                          data-testid="button-create-first-visit"
+                        >
+                          <Calendar className="h-4 w-4 mr-2" />
+                          Create First Visit
+                        </Button>
+                      ) : (
+                        <Button 
+                          onClick={() => {
+                            setVisitTypeFilter("all");
+                            setCategoryFilter("all");
+                          }}
+                          variant="outline"
+                          className="mt-4"
+                          data-testid="button-clear-filters-empty"
+                        >
+                          Clear Filters
+                        </Button>
+                      )}
                     </div>
                   ) : (
                     <div className="space-y-3 max-h-96 overflow-y-auto">
-                      {sessions.map((visit) => (
-                        <div key={visit.id} className="p-4 border rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                          <div className="flex justify-between items-start mb-2">
+                      {filteredSessions.map((visit) => (
+                        <div 
+                          key={visit.id} 
+                          className="p-4 border-2 border-slate-200 rounded-lg hover:border-indigo-400 hover:shadow-md transition-all duration-200 cursor-pointer group"
+                          data-testid={`visit-card-${visit.id}`}
+                        >
+                          <div className="flex justify-between items-start mb-3">
                             <div className="flex-1">
-                              <div className="flex items-center space-x-2 mb-1">
-                                <Badge variant="outline" className="text-xs">
+                              <div className="flex items-center space-x-2 mb-2">
+                                <Badge variant="outline" className="text-xs bg-indigo-50 border-indigo-200 text-indigo-700">
                                   {visit.visitType?.replace(/_/g, ' ') || 'Visit'}
                                 </Badge>
-                                <Badge variant="secondary" className="text-xs">
+                                <Badge variant="secondary" className="text-xs bg-violet-50 border-violet-200 text-violet-700">
                                   {visit.visitCategory || 'General'}
                                 </Badge>
+                                <Badge className="text-xs bg-green-50 border-green-200 text-green-700">
+                                  {visit.status || 'Completed'}
+                                </Badge>
                               </div>
-                              <p className="font-semibold text-slate-900 dark:text-slate-100">
+                              <p className="font-semibold text-lg text-slate-900 dark:text-slate-100">
                                 {visit.procedure || 'General Consultation'}
                               </p>
                             </div>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
-                              {visit.visitDate ? format(new Date(visit.visitDate), 'MMM d, yyyy') : 'Recent'}
-                            </p>
+                            <div className="text-right">
+                              <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">Visit Date</p>
+                              <p className="text-sm font-semibold text-indigo-600">
+                                {visit.visitDate ? format(new Date(visit.visitDate), 'MMM d, yyyy') : 'Recent'}
+                              </p>
+                            </div>
                           </div>
                           {visit.chiefComplaint && (
-                            <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">
+                            <p className="text-sm text-slate-600 dark:text-slate-400 mb-3 bg-slate-50 p-2 rounded">
                               <strong>Chief Complaint:</strong> {visit.chiefComplaint}
                             </p>
                           )}
+                          <div className="flex gap-2 pt-2 border-t border-slate-200">
+                            <Button
+                              onClick={() => setLocation('/patients')}
+                              size="sm"
+                              className="flex-1 bg-indigo-500 hover:bg-indigo-600 text-white"
+                              data-testid={`button-view-note-${visit.id}`}
+                            >
+                              <FileText className="h-4 w-4 mr-2" />
+                              View Full Note
+                            </Button>
+                            <Button
+                              onClick={() => setLocation('/transcription')}
+                              size="sm"
+                              variant="outline"
+                              className="border-violet-300 text-violet-700 hover:bg-violet-50"
+                              data-testid={`button-new-visit-${visit.id}`}
+                            >
+                              <Calendar className="h-4 w-4 mr-2" />
+                              New Visit
+                            </Button>
+                          </div>
                         </div>
                       ))}
                     </div>
