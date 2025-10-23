@@ -31,7 +31,13 @@ import {
   createPatientOutcomeApiSchema,
   updatePatientOutcomeApiSchema,
   createTreatmentProtocolApiSchema,
-  createPhysicianDecisionApiSchema
+  createPhysicianDecisionApiSchema,
+  createAppointmentApiSchema,
+  updateAppointmentApiSchema,
+  createScheduleAvailabilityApiSchema,
+  createScheduleBlockoutApiSchema,
+  createVoiceCallLogApiSchema,
+  createAppointmentTypeApiSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { ZodError } from "zod";
@@ -5385,6 +5391,510 @@ Details of pilot participation, including performance metrics and feedback, are 
     } catch (error) {
       console.error("Error fetching clinical insights:", error);
       res.status(500).json({ error: "Failed to fetch clinical insights" });
+    }
+  });
+
+  // ======================
+  // SCHEDULING SYSTEM ROUTES
+  // ======================
+
+  // Get all appointments for user
+  app.get("/api/appointments", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const appointments = await storage.getAppointmentsByUser(userId.toString());
+      
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'READ',
+        resourceType: 'appointments',
+        details: { count: appointments.length },
+      });
+
+      res.json(appointments);
+    } catch (error) {
+      console.error("Error fetching appointments:", error);
+      res.status(500).json({ error: "Failed to fetch appointments" });
+    }
+  });
+
+  // Get single appointment
+  app.get("/api/appointments/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const appointment = await storage.getAppointment(req.params.id);
+      if (!appointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+
+      if (appointment.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'READ',
+        resourceType: 'appointment',
+        resourceId: appointment.id,
+      });
+
+      res.json(appointment);
+    } catch (error) {
+      console.error("Error fetching appointment:", error);
+      res.status(500).json({ error: "Failed to fetch appointment" });
+    }
+  });
+
+  // Create appointment
+  app.post("/api/appointments", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validatedData = createAppointmentApiSchema.parse(req.body);
+      const profileId = req.body.profileId || null;
+
+      const appointment = await storage.createAppointment({
+        ...validatedData,
+        userId: userId.toString(),
+        profileId,
+        appointmentDate: new Date(validatedData.appointmentDate),
+        duration: validatedData.duration || 30,
+        status: 'scheduled',
+        scheduledBy: req.body.scheduledBy || 'manual',
+        confirmationSent: false,
+        reminderSent: false,
+        staffReviewed: false,
+      });
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'CREATE',
+        resourceType: 'appointment',
+        resourceId: appointment.id,
+        details: { patientName: appointment.patientName, appointmentType: appointment.appointmentType },
+      });
+
+      res.status(201).json(appointment);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error creating appointment:", error);
+      res.status(500).json({ error: "Failed to create appointment" });
+    }
+  });
+
+  // Update appointment
+  app.patch("/api/appointments/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const appointment = await storage.getAppointment(req.params.id);
+      if (!appointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+
+      if (appointment.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const validatedData = updateAppointmentApiSchema.parse(req.body);
+      
+      // Staff review handling
+      if (validatedData.staffReviewed && !appointment.staffReviewed) {
+        (validatedData as any).staffReviewedBy = userId.toString();
+        (validatedData as any).staffReviewedAt = new Date();
+      }
+
+      const updated = await storage.updateAppointment(req.params.id, validatedData);
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'UPDATE',
+        resourceType: 'appointment',
+        resourceId: req.params.id,
+        details: { updates: Object.keys(validatedData) },
+      });
+
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error updating appointment:", error);
+      res.status(500).json({ error: "Failed to update appointment" });
+    }
+  });
+
+  // Delete appointment
+  app.delete("/api/appointments/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const appointment = await storage.getAppointment(req.params.id);
+      if (!appointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+
+      if (appointment.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      await storage.deleteAppointment(req.params.id);
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'DELETE',
+        resourceType: 'appointment',
+        resourceId: req.params.id,
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting appointment:", error);
+      res.status(500).json({ error: "Failed to delete appointment" });
+    }
+  });
+
+  // Get schedule availability
+  app.get("/api/schedule/availability", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const availability = await storage.getScheduleAvailabilityByUser(userId.toString());
+      res.json(availability);
+    } catch (error) {
+      console.error("Error fetching availability:", error);
+      res.status(500).json({ error: "Failed to fetch availability" });
+    }
+  });
+
+  // Create schedule availability
+  app.post("/api/schedule/availability", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validatedData = createScheduleAvailabilityApiSchema.parse(req.body);
+      const profileId = req.body.profileId || null;
+
+      const availability = await storage.createScheduleAvailability({
+        ...validatedData,
+        userId: userId.toString(),
+        profileId,
+        slotDuration: validatedData.slotDuration || 30,
+        isActive: true,
+        effectiveStartDate: validatedData.effectiveStartDate ? new Date(validatedData.effectiveStartDate) : null,
+        effectiveEndDate: validatedData.effectiveEndDate ? new Date(validatedData.effectiveEndDate) : null,
+      });
+
+      res.status(201).json(availability);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error creating availability:", error);
+      res.status(500).json({ error: "Failed to create availability" });
+    }
+  });
+
+  // Update schedule availability
+  app.patch("/api/schedule/availability/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const availability = await storage.getScheduleAvailability(req.params.id);
+      if (!availability) {
+        return res.status(404).json({ error: "Availability not found" });
+      }
+
+      if (availability.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const updated = await storage.updateScheduleAvailability(req.params.id, req.body);
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating availability:", error);
+      res.status(500).json({ error: "Failed to update availability" });
+    }
+  });
+
+  // Delete schedule availability
+  app.delete("/api/schedule/availability/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const availability = await storage.getScheduleAvailability(req.params.id);
+      if (!availability) {
+        return res.status(404).json({ error: "Availability not found" });
+      }
+
+      if (availability.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      await storage.deleteScheduleAvailability(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting availability:", error);
+      res.status(500).json({ error: "Failed to delete availability" });
+    }
+  });
+
+  // Get schedule blockouts
+  app.get("/api/schedule/blockouts", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const blockouts = await storage.getScheduleBlockoutsByUser(userId.toString());
+      res.json(blockouts);
+    } catch (error) {
+      console.error("Error fetching blockouts:", error);
+      res.status(500).json({ error: "Failed to fetch blockouts" });
+    }
+  });
+
+  // Create schedule blockout
+  app.post("/api/schedule/blockouts", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validatedData = createScheduleBlockoutApiSchema.parse(req.body);
+      const profileId = req.body.profileId || null;
+
+      const blockout = await storage.createScheduleBlockout({
+        ...validatedData,
+        userId: userId.toString(),
+        profileId,
+        startDateTime: new Date(validatedData.startDateTime),
+        endDateTime: new Date(validatedData.endDateTime),
+      });
+
+      res.status(201).json(blockout);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error creating blockout:", error);
+      res.status(500).json({ error: "Failed to create blockout" });
+    }
+  });
+
+  // Delete schedule blockout
+  app.delete("/api/schedule/blockouts/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const blockout = await storage.getScheduleBlockout(req.params.id);
+      if (!blockout) {
+        return res.status(404).json({ error: "Blockout not found" });
+      }
+
+      if (blockout.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      await storage.deleteScheduleBlockout(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting blockout:", error);
+      res.status(500).json({ error: "Failed to delete blockout" });
+    }
+  });
+
+  // Get voice call logs
+  app.get("/api/voice-calls", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : undefined;
+      const callLogs = await storage.getVoiceCallLogsByUser(userId.toString(), limit);
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'READ',
+        resourceType: 'voice_call_logs',
+        details: { count: callLogs.length },
+      });
+
+      res.json(callLogs);
+    } catch (error) {
+      console.error("Error fetching call logs:", error);
+      res.status(500).json({ error: "Failed to fetch call logs" });
+    }
+  });
+
+  // Create voice call log
+  app.post("/api/voice-calls", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validatedData = createVoiceCallLogApiSchema.parse(req.body);
+      const profileId = req.body.profileId || null;
+
+      const callLog = await storage.createVoiceCallLog({
+        ...validatedData,
+        userId: userId.toString(),
+        profileId,
+      });
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'CREATE',
+        resourceType: 'voice_call_log',
+        resourceId: callLog.id,
+        details: { callerNumber: callLog.callerNumber, callStatus: callLog.callStatus },
+      });
+
+      res.status(201).json(callLog);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error creating call log:", error);
+      res.status(500).json({ error: "Failed to create call log" });
+    }
+  });
+
+  // Get appointment types
+  app.get("/api/appointment-types", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const types = await storage.getAppointmentTypesByUser(userId.toString());
+      res.json(types);
+    } catch (error) {
+      console.error("Error fetching appointment types:", error);
+      res.status(500).json({ error: "Failed to fetch appointment types" });
+    }
+  });
+
+  // Create appointment type
+  app.post("/api/appointment-types", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validatedData = createAppointmentTypeApiSchema.parse(req.body);
+      const profileId = req.body.profileId || null;
+
+      const appointmentType = await storage.createAppointmentType({
+        ...validatedData,
+        userId: userId.toString(),
+        profileId,
+        color: validatedData.color || '#4F46E5',
+        requiresReview: validatedData.requiresReview || false,
+        allowAIScheduling: validatedData.allowAIScheduling !== false,
+        isDefault: false,
+        isActive: true,
+      });
+
+      res.status(201).json(appointmentType);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error creating appointment type:", error);
+      res.status(500).json({ error: "Failed to create appointment type" });
+    }
+  });
+
+  // Update appointment type
+  app.patch("/api/appointment-types/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const appointmentType = await storage.getAppointmentType(req.params.id);
+      if (!appointmentType) {
+        return res.status(404).json({ error: "Appointment type not found" });
+      }
+
+      if (appointmentType.userId && appointmentType.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const updated = await storage.updateAppointmentType(req.params.id, req.body);
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating appointment type:", error);
+      res.status(500).json({ error: "Failed to update appointment type" });
+    }
+  });
+
+  // Delete appointment type
+  app.delete("/api/appointment-types/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const appointmentType = await storage.getAppointmentType(req.params.id);
+      if (!appointmentType) {
+        return res.status(404).json({ error: "Appointment type not found" });
+      }
+
+      if (appointmentType.userId && appointmentType.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      await storage.deleteAppointmentType(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting appointment type:", error);
+      res.status(500).json({ error: "Failed to delete appointment type" });
     }
   });
 
