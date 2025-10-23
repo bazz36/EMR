@@ -24,6 +24,11 @@ import {
   patientOutcomes,
   treatmentProtocols,
   physicianDecisions,
+  appointments,
+  scheduleAvailability,
+  scheduleBlockouts,
+  voiceCallLogs,
+  appointmentTypes,
   type User,
   type InsertUser,
   type UserProfile,
@@ -66,6 +71,16 @@ import {
   type InsertTreatmentProtocol,
   type PhysicianDecision,
   type InsertPhysicianDecision,
+  type Appointment,
+  type InsertAppointment,
+  type ScheduleAvailability,
+  type InsertScheduleAvailability,
+  type ScheduleBlockout,
+  type InsertScheduleBlockout,
+  type VoiceCallLog,
+  type InsertVoiceCallLog,
+  type AppointmentType,
+  type InsertAppointmentType,
 } from "@shared/schema";
 import { IStorage } from "./firebase-storage";
 
@@ -1203,6 +1218,196 @@ export class DatabaseStorage implements IStorage {
     }
 
     return await query;
+  }
+
+  // Scheduling System Methods
+
+  // Appointments
+  async getAppointment(id: string): Promise<Appointment | undefined> {
+    const [appointment] = await db.select().from(appointments).where(eq(appointments.id, id));
+    return appointment || undefined;
+  }
+
+  async getAppointmentsByUser(userId: string, limit?: number): Promise<Appointment[]> {
+    let query = db
+      .select()
+      .from(appointments)
+      .where(eq(appointments.userId, userId))
+      .orderBy(desc(appointments.appointmentDate));
+    
+    if (limit) {
+      query = query.limit(limit) as any;
+    }
+    
+    return await query;
+  }
+
+  async getAppointmentsByDateRange(userId: string, startDate: Date, endDate: Date): Promise<Appointment[]> {
+    return await db
+      .select()
+      .from(appointments)
+      .where(and(
+        eq(appointments.userId, userId),
+        // @ts-ignore
+        eq(appointments.appointmentDate, startDate),
+        // @ts-ignore
+        eq(appointments.appointmentDate, endDate)
+      ))
+      .orderBy(appointments.appointmentDate);
+  }
+
+  async getAppointmentsByStatus(userId: string, status: string): Promise<Appointment[]> {
+    return await db
+      .select()
+      .from(appointments)
+      .where(and(
+        eq(appointments.userId, userId),
+        eq(appointments.status, status)
+      ))
+      .orderBy(desc(appointments.appointmentDate));
+  }
+
+  async createAppointment(appointment: InsertAppointment): Promise<Appointment> {
+    const [newAppointment] = await db.insert(appointments).values(appointment).returning();
+    return newAppointment;
+  }
+
+  async updateAppointment(id: string, updates: Partial<Appointment>): Promise<Appointment | undefined> {
+    const [updated] = await db
+      .update(appointments)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(appointments.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteAppointment(id: string): Promise<boolean> {
+    await db.delete(appointments).where(eq(appointments.id, id));
+    return true;
+  }
+
+  // Schedule Availability
+  async getScheduleAvailability(id: string): Promise<ScheduleAvailability | undefined> {
+    const [availability] = await db.select().from(scheduleAvailability).where(eq(scheduleAvailability.id, id));
+    return availability || undefined;
+  }
+
+  async getScheduleAvailabilityByUser(userId: string): Promise<ScheduleAvailability[]> {
+    return await db
+      .select()
+      .from(scheduleAvailability)
+      .where(and(
+        eq(scheduleAvailability.userId, userId),
+        eq(scheduleAvailability.isActive, true)
+      ))
+      .orderBy(scheduleAvailability.dayOfWeek);
+  }
+
+  async createScheduleAvailability(availability: InsertScheduleAvailability): Promise<ScheduleAvailability> {
+    const [newAvailability] = await db.insert(scheduleAvailability).values(availability).returning();
+    return newAvailability;
+  }
+
+  async updateScheduleAvailability(id: string, updates: Partial<ScheduleAvailability>): Promise<ScheduleAvailability | undefined> {
+    const [updated] = await db
+      .update(scheduleAvailability)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(scheduleAvailability.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteScheduleAvailability(id: string): Promise<boolean> {
+    await db.delete(scheduleAvailability).where(eq(scheduleAvailability.id, id));
+    return true;
+  }
+
+  // Schedule Blockouts
+  async getScheduleBlockout(id: string): Promise<ScheduleBlockout | undefined> {
+    const [blockout] = await db.select().from(scheduleBlockouts).where(eq(scheduleBlockouts.id, id));
+    return blockout || undefined;
+  }
+
+  async getScheduleBlockoutsByUser(userId: string): Promise<ScheduleBlockout[]> {
+    return await db
+      .select()
+      .from(scheduleBlockouts)
+      .where(eq(scheduleBlockouts.userId, userId))
+      .orderBy(scheduleBlockouts.startDateTime);
+  }
+
+  async createScheduleBlockout(blockout: InsertScheduleBlockout): Promise<ScheduleBlockout> {
+    const [newBlockout] = await db.insert(scheduleBlockouts).values(blockout).returning();
+    return newBlockout;
+  }
+
+  async deleteScheduleBlockout(id: string): Promise<boolean> {
+    await db.delete(scheduleBlockouts).where(eq(scheduleBlockouts.id, id));
+    return true;
+  }
+
+  // Voice Call Logs
+  async getVoiceCallLog(id: string): Promise<VoiceCallLog | undefined> {
+    const [callLog] = await db.select().from(voiceCallLogs).where(eq(voiceCallLogs.id, id));
+    return callLog || undefined;
+  }
+
+  async getVoiceCallLogsByUser(userId: string, limit?: number): Promise<VoiceCallLog[]> {
+    let query = db
+      .select()
+      .from(voiceCallLogs)
+      .where(eq(voiceCallLogs.userId, userId))
+      .orderBy(desc(voiceCallLogs.createdAt));
+    
+    if (limit) {
+      query = query.limit(limit) as any;
+    }
+    
+    return await query;
+  }
+
+  async createVoiceCallLog(callLog: InsertVoiceCallLog): Promise<VoiceCallLog> {
+    const [newCallLog] = await db.insert(voiceCallLogs).values(callLog).returning();
+    return newCallLog;
+  }
+
+  // Appointment Types
+  async getAppointmentType(id: string): Promise<AppointmentType | undefined> {
+    const [appointmentType] = await db.select().from(appointmentTypes).where(eq(appointmentTypes.id, id));
+    return appointmentType || undefined;
+  }
+
+  async getAppointmentTypesByUser(userId: string): Promise<AppointmentType[]> {
+    return await db
+      .select()
+      .from(appointmentTypes)
+      .where(and(
+        or(
+          eq(appointmentTypes.userId, userId),
+          isNull(appointmentTypes.userId)
+        ),
+        eq(appointmentTypes.isActive, true)
+      ))
+      .orderBy(appointmentTypes.name);
+  }
+
+  async createAppointmentType(appointmentType: InsertAppointmentType): Promise<AppointmentType> {
+    const [newType] = await db.insert(appointmentTypes).values(appointmentType).returning();
+    return newType;
+  }
+
+  async updateAppointmentType(id: string, updates: Partial<AppointmentType>): Promise<AppointmentType | undefined> {
+    const [updated] = await db
+      .update(appointmentTypes)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(appointmentTypes.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteAppointmentType(id: string): Promise<boolean> {
+    await db.delete(appointmentTypes).where(eq(appointmentTypes.id, id));
+    return true;
   }
 }
 
