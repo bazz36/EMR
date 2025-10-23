@@ -708,31 +708,31 @@ export default function PatientNotes() {
         {/* Current Billing Level */}
         <div className="p-3 bg-white border border-purple-200 rounded-lg">
           <div className="flex justify-between items-center">
-            <span className="text-sm font-semibold text-gray-900">Current Level:</span>
+            <span className="text-sm font-semibold text-black">Current Level:</span>
             <span className="font-bold text-blue-600">{evaluation.currentLevel || "Level 3"}</span>
           </div>
           {evaluation.suggestedLevel && evaluation.suggestedLevel !== evaluation.currentLevel && (
             <div className="flex justify-between items-center mt-1">
-              <span className="text-sm font-semibold text-gray-900">Suggested Level:</span>
+              <span className="text-sm font-semibold text-black">Suggested Level:</span>
               <span className="font-bold text-green-600">{evaluation.suggestedLevel}</span>
             </div>
           )}
-          <p className="text-xs text-gray-900 font-medium mt-1">{evaluation.justification}</p>
+          <p className="text-xs text-black font-medium mt-1">{evaluation.justification}</p>
         </div>
 
         {/* Primary Condition */}
         {evaluation.primaryCondition && (
           <div className="p-3 bg-white border border-purple-200 rounded-lg">
-            <h4 className="text-sm font-semibold text-gray-900 mb-2">Primary Condition:</h4>
-            <p className="text-sm text-gray-900 font-medium">{evaluation.primaryCondition}</p>
+            <h4 className="text-sm font-semibold text-black mb-2">Primary Condition:</h4>
+            <p className="text-sm text-black font-medium">{evaluation.primaryCondition}</p>
           </div>
         )}
 
         {/* Common Missed Symptoms */}
         {evaluation.commonMissedSymptoms && evaluation.commonMissedSymptoms.length > 0 && (
           <div className="p-3 bg-white border border-red-200 rounded-lg">
-            <h4 className="text-sm font-semibold text-gray-900 mb-2">Symptoms You May Have Missed:</h4>
-            <ul className="text-sm text-gray-900 font-medium space-y-1">
+            <h4 className="text-sm font-semibold text-black mb-2">Symptoms You May Have Missed:</h4>
+            <ul className="text-sm text-black font-medium space-y-1">
               {evaluation.commonMissedSymptoms.map((symptom: string, index: number) => (
                 <li key={index}>• {symptom}</li>
               ))}
@@ -743,8 +743,8 @@ export default function PatientNotes() {
         {/* Detailed Physical Exam Findings */}
         {evaluation.detailedPhysicalExamFindings && evaluation.detailedPhysicalExamFindings.length > 0 && (
           <div className="p-3 bg-white border border-blue-200 rounded-lg">
-            <h4 className="text-sm font-semibold text-gray-900 mb-2">Physical Exam Details:</h4>
-            <ul className="text-sm text-gray-900 font-medium space-y-1">
+            <h4 className="text-sm font-semibold text-black mb-2">Physical Exam Details:</h4>
+            <ul className="text-sm text-black font-medium space-y-1">
               {evaluation.detailedPhysicalExamFindings.map((finding: string, index: number) => (
                 <li key={index}>• {finding}</li>
               ))}
@@ -755,8 +755,8 @@ export default function PatientNotes() {
         {/* Associated Conditions */}
         {evaluation.associatedConditions && evaluation.associatedConditions.length > 0 && (
           <div className="p-3 bg-white border border-yellow-200 rounded-lg">
-            <h4 className="text-sm font-semibold text-gray-900 mb-2">Associated Conditions:</h4>
-            <ul className="text-sm text-gray-900 font-medium space-y-1">
+            <h4 className="text-sm font-semibold text-black mb-2">Associated Conditions:</h4>
+            <ul className="text-sm text-black font-medium space-y-1">
               {evaluation.associatedConditions.map((condition: string, index: number) => (
                 <li key={index}>• {condition}</li>
               ))}
@@ -767,8 +767,8 @@ export default function PatientNotes() {
         {/* Functional Assessments */}
         {evaluation.functionalAssessments && evaluation.functionalAssessments.length > 0 && (
           <div className="p-3 bg-white border border-green-200 rounded-lg">
-            <h4 className="text-sm font-semibold text-gray-900 mb-2">Functional Assessments:</h4>
-            <ul className="text-sm text-gray-900 font-medium space-y-1">
+            <h4 className="text-sm font-semibold text-black mb-2">Functional Assessments:</h4>
+            <ul className="text-sm text-black font-medium space-y-1">
               {evaluation.functionalAssessments.map((assessment: string, index: number) => (
                 <li key={index}>• {assessment}</li>
               ))}
@@ -779,8 +779,8 @@ export default function PatientNotes() {
         {/* Clinical Pearls */}
         {evaluation.clinicalPearls && evaluation.clinicalPearls.length > 0 && (
           <div className="p-3 bg-white border border-indigo-200 rounded-lg">
-            <h4 className="text-sm font-semibold text-gray-900 mb-2">Clinical Pearls:</h4>
-            <ul className="text-sm text-gray-900 font-medium space-y-1">
+            <h4 className="text-sm font-semibold text-black mb-2">Clinical Pearls:</h4>
+            <ul className="text-sm text-black font-medium space-y-1">
               {evaluation.clinicalPearls.map((pearl: string, index: number) => (
                 <li key={index}>💡 {pearl}</li>
               ))}
@@ -792,7 +792,7 @@ export default function PatientNotes() {
         {evaluation.revenueImpact && (
           <div className="p-3 bg-gradient-to-r from-green-100 to-emerald-100 border border-green-200 rounded-lg">
             <div className="flex justify-between items-center">
-              <span className="text-sm font-semibold text-gray-900">Revenue Impact:</span>
+              <span className="text-sm font-semibold text-black">Revenue Impact:</span>
               <span className="font-bold text-green-700">{evaluation.revenueImpact}</span>
             </div>
           </div>
@@ -801,14 +801,14 @@ export default function PatientNotes() {
         {/* Billing Optimization Recommendations */}
         {evaluation.commonSymptomsYouMayHaveMissed && evaluation.commonSymptomsYouMayHaveMissed.length > 0 && (
           <div className="p-3 bg-gradient-to-r from-orange-100 to-amber-100 border border-orange-200 rounded-lg">
-            <h4 className="text-sm font-semibold text-gray-900 mb-3 flex items-center">
+            <h4 className="text-sm font-semibold text-black mb-3 flex items-center">
               <i className="fas fa-lightbulb mr-2"></i>
               Billing Optimization Recommendations
             </h4>
             <div className="space-y-2">
               {evaluation.commonSymptomsYouMayHaveMissed.map((recommendation: string, index: number) => (
                 <div key={index} className="flex items-start space-x-2 p-2 bg-white rounded border border-orange-200">
-                  <div className="flex-1 text-sm text-gray-900 font-medium">
+                  <div className="flex-1 text-sm text-black font-medium">
                     💡 {recommendation}
                   </div>
                   <Button
@@ -2136,16 +2136,16 @@ export default function PatientNotes() {
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="p-4 space-y-4">
-                        <div className="text-sm text-blue-900 bg-white p-3 rounded border">
-                          <strong>Clinical Reasoning:</strong>
-                          <p className="mt-1 text-black text-xs">
+                        <div className="text-sm text-black bg-white p-3 rounded border">
+                          <strong className="font-semibold">Clinical Reasoning:</strong>
+                          <p className="mt-1 text-black text-sm font-medium">
                             {clinicalAnalysis?.clinicalAnalysis || "Generate a SOAP note to see AI clinical analysis"}
                           </p>
                         </div>
                         
                         <div className="text-sm">
-                          <strong className="text-blue-800">Pertinent Negatives:</strong>
-                          <ul className="mt-1 space-y-1 text-black text-xs">
+                          <strong className="text-black font-semibold">Pertinent Negatives:</strong>
+                          <ul className="mt-1 space-y-1 text-black text-sm font-medium">
                             {(clinicalAnalysis?.pertinentNegatives || []).length > 0 ? (
                               clinicalAnalysis.pertinentNegatives.map((negative: string, index: number) => (
                                 <li key={index}>• {negative}</li>
@@ -2157,8 +2157,8 @@ export default function PatientNotes() {
                         </div>
 
                         <div className="text-sm">
-                          <strong className="text-blue-800">ICD/CPT Codes:</strong>
-                          <div className="mt-1 text-black text-xs">
+                          <strong className="text-black font-semibold">ICD/CPT Codes:</strong>
+                          <div className="mt-1 text-black text-sm font-medium">
                             {clinicalAnalysis?.icdCodes?.length > 0 && (
                               <div>ICD: {clinicalAnalysis.icdCodes.join(', ')}</div>
                             )}
@@ -2173,8 +2173,8 @@ export default function PatientNotes() {
 
                         {clinicalAnalysis?.redFlags?.length > 0 && (
                           <div className="text-sm">
-                            <strong className="text-red-600">Red Flags:</strong>
-                            <ul className="mt-1 space-y-1 text-red-700 text-xs">
+                            <strong className="text-black font-semibold">Red Flags:</strong>
+                            <ul className="mt-1 space-y-1 text-black text-sm font-medium">
                               {clinicalAnalysis.redFlags.map((flag: string, index: number) => (
                                 <li key={index}>⚠️ {flag}</li>
                               ))}
@@ -2184,8 +2184,8 @@ export default function PatientNotes() {
 
                         {clinicalAnalysis?.aiSuggestions?.length > 0 && (
                           <div className="text-sm">
-                            <strong className="text-purple-600">AI Suggestions:</strong>
-                            <div className="mt-1 text-purple-700 text-xs bg-purple-50 p-2 rounded border border-purple-200">
+                            <strong className="text-black font-semibold">AI Suggestions:</strong>
+                            <div className="mt-1 text-black text-sm font-medium bg-purple-50 p-2 rounded border border-purple-200">
                               <em>Not part of doctor's plan - AI recommendations with MTUS justification</em>
                               <ul className="mt-1 space-y-1">
                                 {clinicalAnalysis.aiSuggestions.map((suggestion: string, index: number) => (
@@ -2197,8 +2197,8 @@ export default function PatientNotes() {
                         )}
 
                         <div className="text-sm">
-                          <strong className="text-blue-800">Quality Score:</strong>
-                          <div className="mt-1 text-black text-xs">
+                          <strong className="text-black font-semibold">Quality Score:</strong>
+                          <div className="mt-1 text-black text-sm font-medium">
                             {clinicalAnalysis?.qualityMetrics?.completeness && (
                               <div>Completeness: {clinicalAnalysis.qualityMetrics.completeness}/10</div>
                             )}
