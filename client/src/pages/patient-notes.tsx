@@ -709,12 +709,12 @@ export default function PatientNotes() {
         <div className="p-3 bg-white border border-purple-200 rounded-lg">
           <div className="flex justify-between items-center">
             <span className="text-sm font-semibold text-black">Current Level:</span>
-            <span className="font-bold text-blue-600">{evaluation.currentLevel || "Level 3"}</span>
+            <span className="font-bold text-black">{evaluation.currentLevel || "Level 3"}</span>
           </div>
           {evaluation.suggestedLevel && evaluation.suggestedLevel !== evaluation.currentLevel && (
             <div className="flex justify-between items-center mt-1">
               <span className="text-sm font-semibold text-black">Suggested Level:</span>
-              <span className="font-bold text-green-600">{evaluation.suggestedLevel}</span>
+              <span className="font-bold text-black">{evaluation.suggestedLevel}</span>
             </div>
           )}
           <p className="text-xs text-black font-medium mt-1">{evaluation.justification}</p>
@@ -793,7 +793,7 @@ export default function PatientNotes() {
           <div className="p-3 bg-gradient-to-r from-green-100 to-emerald-100 border border-green-200 rounded-lg">
             <div className="flex justify-between items-center">
               <span className="text-sm font-semibold text-black">Revenue Impact:</span>
-              <span className="font-bold text-green-700">{evaluation.revenueImpact}</span>
+              <span className="font-bold text-black">{evaluation.revenueImpact}</span>
             </div>
           </div>
         )}
