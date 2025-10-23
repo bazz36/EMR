@@ -717,7 +717,7 @@ export default function PatientNotes() {
               <span className="font-bold text-green-600">{evaluation.suggestedLevel}</span>
             </div>
           )}
-          <p className="text-xs text-purple-600 mt-1">{evaluation.justification}</p>
+          <p className="text-xs text-gray-900 font-medium mt-1">{evaluation.justification}</p>
         </div>
 
         {/* Primary Condition */}
