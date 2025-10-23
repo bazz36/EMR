@@ -5469,20 +5469,22 @@ Details of pilot participation, including performance metrics and feedback, are 
       const requestedEndTime = new Date(requestedDate.getTime() + duration * 60000);
 
       // CONFLICT DETECTION: Check for overlapping appointments
+      // Check ALL non-cancelled appointments (including scheduled, confirmed, completed)
       const existingAppointments = await storage.getAppointmentsByUser(userId.toString());
       const hasConflict = existingAppointments.some(apt => {
+        // Only skip cancelled and no_show appointments
         if (apt.status === 'cancelled' || apt.status === 'no_show') {
-          return false; // Skip cancelled/no-show appointments
+          return false;
         }
         
         const aptStart = new Date(apt.appointmentDate);
         const aptEnd = new Date(aptStart.getTime() + (apt.duration || 30) * 60000);
         
-        // Check for time overlap
+        // Check for ANY time overlap (full or partial)
         return (
           (requestedDate >= aptStart && requestedDate < aptEnd) || // Starts during existing appointment
           (requestedEndTime > aptStart && requestedEndTime <= aptEnd) || // Ends during existing appointment
-          (requestedDate <= aptStart && requestedEndTime >= aptEnd) // Completely overlaps existing appointment
+          (requestedDate < aptStart && requestedEndTime > aptEnd) // Completely overlaps existing appointment
         );
       });
 
@@ -5493,16 +5495,17 @@ Details of pilot participation, including performance metrics and feedback, are 
         });
       }
 
-      // CONFLICT DETECTION: Check for blockouts
+      // CONFLICT DETECTION: Check for blockouts (full/partial overlap)
       const blockouts = await storage.getBlockoutsByUser(userId.toString());
       const hasBlockout = blockouts.some(blockout => {
         const blockoutStart = new Date(blockout.startDateTime);
         const blockoutEnd = new Date(blockout.endDateTime);
         
+        // Check for ANY time overlap with blockout period
         return (
-          (requestedDate >= blockoutStart && requestedDate < blockoutEnd) ||
-          (requestedEndTime > blockoutStart && requestedEndTime <= blockoutEnd) ||
-          (requestedDate <= blockoutStart && requestedEndTime >= blockoutEnd)
+          (requestedDate >= blockoutStart && requestedDate < blockoutEnd) || // Starts during blockout
+          (requestedEndTime > blockoutStart && requestedEndTime <= blockoutEnd) || // Ends during blockout
+          (requestedDate < blockoutStart && requestedEndTime > blockoutEnd) // Completely overlaps blockout
         );
       });
 
@@ -5590,6 +5593,106 @@ Details of pilot participation, including performance metrics and feedback, are 
       }
       console.error("Error updating appointment:", error);
       res.status(500).json({ error: "Failed to update appointment" });
+    }
+  });
+
+  // Approve AI-scheduled appointment (dedicated staff review endpoint)
+  app.post("/api/appointments/:id/approve", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const appointment = await storage.getAppointment(req.params.id);
+      if (!appointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+
+      // Verify appointment belongs to this user
+      if (appointment.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      // Only AI-scheduled appointments can be approved
+      if (appointment.scheduledBy !== 'ai_agent') {
+        return res.status(400).json({ error: "Only AI-scheduled appointments require approval" });
+      }
+
+      // Already reviewed
+      if (appointment.staffReviewed) {
+        return res.status(400).json({ error: "Appointment already reviewed" });
+      }
+
+      const updated = await storage.updateAppointment(req.params.id, {
+        staffReviewed: true,
+        staffReviewedBy: userId.toString(),
+        staffReviewedAt: new Date(),
+        status: 'confirmed',
+      });
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'APPROVE',
+        resourceType: 'appointment',
+        resourceId: req.params.id,
+        details: { action: 'staff_approved', previousStatus: appointment.status },
+      });
+
+      res.json(updated);
+    } catch (error) {
+      console.error("Error approving appointment:", error);
+      res.status(500).json({ error: "Failed to approve appointment" });
+    }
+  });
+
+  // Reject AI-scheduled appointment (dedicated staff review endpoint)
+  app.post("/api/appointments/:id/reject", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const appointment = await storage.getAppointment(req.params.id);
+      if (!appointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+
+      // Verify appointment belongs to this user
+      if (appointment.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      // Only AI-scheduled appointments can be rejected
+      if (appointment.scheduledBy !== 'ai_agent') {
+        return res.status(400).json({ error: "Only AI-scheduled appointments can be rejected" });
+      }
+
+      // Already reviewed
+      if (appointment.staffReviewed) {
+        return res.status(400).json({ error: "Appointment already reviewed" });
+      }
+
+      const updated = await storage.updateAppointment(req.params.id, {
+        staffReviewed: true,
+        staffReviewedBy: userId.toString(),
+        staffReviewedAt: new Date(),
+        status: 'cancelled',
+      });
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'REJECT',
+        resourceType: 'appointment',
+        resourceId: req.params.id,
+        details: { action: 'staff_rejected', previousStatus: appointment.status },
+      });
+
+      res.json(updated);
+    } catch (error) {
+      console.error("Error rejecting appointment:", error);
+      res.status(500).json({ error: "Failed to reject appointment" });
     }
   });
 

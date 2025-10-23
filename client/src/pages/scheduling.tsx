@@ -4,7 +4,7 @@ import { useUser } from "@/hooks/use-user";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Clock, Phone, Settings, Plus, Edit, Trash2, CheckCircle } from "lucide-react";
+import { Calendar, Clock, Phone, Settings, Plus, Edit, Trash2, CheckCircle, X } from "lucide-react";
 import { format, addDays, startOfWeek, endOfWeek, isSameDay, parseISO } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -177,6 +177,10 @@ export default function SchedulingPage() {
               <Calendar className="h-4 w-4 mr-2" />
               Calendar
             </TabsTrigger>
+            <TabsTrigger value="review" data-testid="tab-review">
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Staff Review {statusCounts.needsReview > 0 && `(${statusCounts.needsReview})`}
+            </TabsTrigger>
             <TabsTrigger value="availability" data-testid="tab-availability">
               <Clock className="h-4 w-4 mr-2" />
               Availability
@@ -262,6 +266,39 @@ export default function SchedulingPage() {
                         </div>
                       );
                     })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Staff Review Dashboard */}
+          <TabsContent value="review">
+            <Card className="border-2">
+              <CardHeader>
+                <CardTitle>AI-Scheduled Appointments Awaiting Review</CardTitle>
+                <CardDescription>
+                  Review and approve appointments scheduled by Sofia, the AI voice agent
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {appointmentsLoading ? (
+                  <div className="text-center py-12">
+                    <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
+                  </div>
+                ) : statusCounts.needsReview === 0 ? (
+                  <div className="text-center py-12 text-slate-500">
+                    <CheckCircle className="h-16 w-16 mx-auto mb-4 opacity-50 text-green-500" />
+                    <p className="text-lg mb-2">All appointments reviewed</p>
+                    <p className="text-sm">No AI-scheduled appointments require your attention</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {appointments
+                      .filter(apt => !apt.staffReviewed && apt.scheduledBy === 'ai_agent')
+                      .map((apt) => (
+                        <StaffReviewCard key={apt.id} appointment={apt} />
+                      ))}
                   </div>
                 )}
               </CardContent>
@@ -509,6 +546,129 @@ function AppointmentCard({ appointment }: { appointment: Appointment }) {
           Needs Review
         </Badge>
       )}
+    </div>
+  );
+}
+
+// Staff Review Card Component
+function StaffReviewCard({ appointment }: { appointment: Appointment }) {
+  const { toast } = useToast();
+  
+  const approveMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest(`/api/appointments/${appointment.id}/approve`, {
+        method: 'POST',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ title: "Appointment approved successfully" });
+    },
+    onError: (error: any) => {
+      const errorMsg = error?.response?.data?.error || "Failed to approve appointment";
+      toast({ title: errorMsg, variant: "destructive" });
+    },
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest(`/api/appointments/${appointment.id}/reject`, {
+        method: 'POST',
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ title: "Appointment rejected and cancelled" });
+    },
+    onError: (error: any) => {
+      const errorMsg = error?.response?.data?.error || "Failed to reject appointment";
+      toast({ title: errorMsg, variant: "destructive" });
+    },
+  });
+
+  return (
+    <div className="p-6 border-2 border-amber-200 rounded-lg bg-gradient-to-br from-amber-50 to-white" data-testid={`staff-review-card-${appointment.id}`}>
+      <div className="flex items-start justify-between mb-4">
+        <div className="flex-1">
+          <div className="flex items-center space-x-3 mb-3">
+            <Badge className="bg-violet-500">AI Scheduled</Badge>
+            <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300">
+              Awaiting Review
+            </Badge>
+          </div>
+          
+          <h3 className="text-xl font-bold text-black mb-2">{appointment.patientName}</h3>
+          
+          <div className="grid grid-cols-2 gap-4 mb-4">
+            <div>
+              <p className="text-sm text-slate-600">Date & Time</p>
+              <p className="font-semibold text-black">
+                {format(new Date(appointment.appointmentDate), 'MMM d, yyyy')}
+              </p>
+              <p className="text-black">
+                {format(new Date(appointment.appointmentDate), 'h:mm a')} ({appointment.duration || 30} min)
+              </p>
+            </div>
+            
+            <div>
+              <p className="text-sm text-slate-600">Contact</p>
+              <p className="font-semibold text-black">{appointment.patientPhone}</p>
+              {appointment.patientEmail && (
+                <p className="text-sm text-slate-600">{appointment.patientEmail}</p>
+              )}
+            </div>
+            
+            <div>
+              <p className="text-sm text-slate-600">Appointment Type</p>
+              <p className="font-semibold text-black">{appointment.appointmentType}</p>
+            </div>
+            
+            {appointment.insuranceProvider && (
+              <div>
+                <p className="text-sm text-slate-600">Insurance</p>
+                <p className="font-semibold text-black">{appointment.insuranceProvider}</p>
+              </div>
+            )}
+          </div>
+          
+          {appointment.chiefComplaint && (
+            <div className="mb-4 p-3 bg-white rounded-lg border border-slate-200">
+              <p className="text-sm text-slate-600 mb-1">Chief Complaint</p>
+              <p className="text-black">{appointment.chiefComplaint}</p>
+            </div>
+          )}
+          
+          {appointment.notes && (
+            <div className="mb-4 p-3 bg-white rounded-lg border border-slate-200">
+              <p className="text-sm text-slate-600 mb-1">Notes</p>
+              <p className="text-black">{appointment.notes}</p>
+            </div>
+          )}
+        </div>
+      </div>
+      
+      <div className="flex items-center space-x-3">
+        <Button
+          onClick={() => approveMutation.mutate()}
+          disabled={approveMutation.isPending || rejectMutation.isPending}
+          className="bg-green-500 hover:bg-green-600 flex-1"
+          data-testid={`button-approve-${appointment.id}`}
+        >
+          <CheckCircle className="h-4 w-4 mr-2" />
+          {approveMutation.isPending ? "Approving..." : "Approve & Confirm"}
+        </Button>
+        
+        <Button
+          variant="destructive"
+          onClick={() => rejectMutation.mutate()}
+          disabled={approveMutation.isPending || rejectMutation.isPending}
+          className="flex-1"
+          data-testid={`button-reject-${appointment.id}`}
+        >
+          <X className="h-4 w-4 mr-2" />
+          {rejectMutation.isPending ? "Rejecting..." : "Reject & Cancel"}
+        </Button>
+      </div>
     </div>
   );
 }
