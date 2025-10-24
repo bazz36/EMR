@@ -29,6 +29,7 @@ import {
   scheduleBlockouts,
   voiceCallLogs,
   appointmentTypes,
+  noteExportTemplates,
   type User,
   type InsertUser,
   type UserProfile,
@@ -81,6 +82,8 @@ import {
   type InsertVoiceCallLog,
   type AppointmentType,
   type InsertAppointmentType,
+  type NoteExportTemplate,
+  type InsertNoteExportTemplate,
 } from "@shared/schema";
 import { IStorage } from "./firebase-storage";
 
@@ -1407,6 +1410,38 @@ export class DatabaseStorage implements IStorage {
 
   async deleteAppointmentType(id: string): Promise<boolean> {
     await db.delete(appointmentTypes).where(eq(appointmentTypes.id, id));
+    return true;
+  }
+
+  async getNoteExportTemplate(id: string): Promise<NoteExportTemplate | undefined> {
+    const [template] = await db.select().from(noteExportTemplates).where(eq(noteExportTemplates.id, id));
+    return template || undefined;
+  }
+
+  async getNoteExportTemplatesByUser(userId: string): Promise<NoteExportTemplate[]> {
+    return await db
+      .select()
+      .from(noteExportTemplates)
+      .where(eq(noteExportTemplates.userId, userId))
+      .orderBy(desc(noteExportTemplates.isDefault), noteExportTemplates.name);
+  }
+
+  async createNoteExportTemplate(template: InsertNoteExportTemplate): Promise<NoteExportTemplate> {
+    const [newTemplate] = await db.insert(noteExportTemplates).values(template).returning();
+    return newTemplate;
+  }
+
+  async updateNoteExportTemplate(id: string, updates: Partial<NoteExportTemplate>): Promise<NoteExportTemplate | undefined> {
+    const [updated] = await db
+      .update(noteExportTemplates)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(noteExportTemplates.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteNoteExportTemplate(id: string): Promise<boolean> {
+    await db.delete(noteExportTemplates).where(eq(noteExportTemplates.id, id));
     return true;
   }
 }
