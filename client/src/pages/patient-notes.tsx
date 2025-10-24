@@ -73,6 +73,26 @@ export default function PatientNotes() {
   const [isEnhancingSOAP, setIsEnhancingSOAP] = useState(false);
   const [visitTypeFilter, setVisitTypeFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+  const [selectedExportFormat, setSelectedExportFormat] = useState<'docx' | 'pdf'>('docx');
+  const [selectedHeaders, setSelectedHeaders] = useState<string[]>([
+    'chiefComplaint',
+    'historyOfPresentIllness',
+    'pastMedicalHistory',
+    'subjective',
+    'objective',
+    'physicalExamination',
+    'imaging',
+    'pertinentNegatives',
+    'assessment',
+    'primaryDiagnosis',
+    'secondaryDiagnoses',
+    'plan',
+    'medications',
+    'procedures',
+    'cptCodes',
+    'emLevel'
+  ]);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -511,6 +531,65 @@ export default function PatientNotes() {
       toast({
         title: "Save Failed",
         description: "Could not save your changes. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Export SOAP note as DOCX or PDF
+  const handleExportSOAPNote = async (format: 'docx' | 'pdf') => {
+    if (!selectedSession) return;
+
+    try {
+      // Get SOAP note ID from the session
+      const soapNoteResponse = await apiRequest("GET", `/api/soap-notes/session/${selectedSession.id}`);
+      
+      if (!soapNoteResponse.ok) {
+        toast({
+          title: "Export Failed",
+          description: "No SOAP note found for this session.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      const soapNote = await soapNoteResponse.json();
+
+      // Call the export API with selected headers
+      const response = await fetch(`/api/soap-notes/${soapNote.id}/export/${format}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ headers: selectedHeaders }),
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('Export failed');
+      }
+
+      // Download the file
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `soap-note-${soapNote.id}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      toast({
+        title: "Export Successful",
+        description: `SOAP note exported as ${format.toUpperCase()}`,
+      });
+
+      setIsExportDialogOpen(false);
+    } catch (error) {
+      toast({
+        title: "Export Failed",
+        description: "Could not export SOAP note. Please try again.",
         variant: "destructive"
       });
     }
@@ -1908,6 +1987,16 @@ export default function PatientNotes() {
                                     <i className="fas fa-edit mr-2"></i>
                                     Edit SOAP Note
                                   </Button>
+                                  <Button
+                                    onClick={() => setIsExportDialogOpen(true)}
+                                    variant="outline"
+                                    size="sm"
+                                    className="bg-indigo-50 hover:bg-indigo-100 border-indigo-300 text-indigo-700"
+                                    data-testid="button-export-soap-note"
+                                  >
+                                    <i className="fas fa-download mr-2"></i>
+                                    Export
+                                  </Button>
                                 </>
                               ) : (
                                 <>
@@ -2445,6 +2534,136 @@ export default function PatientNotes() {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Export SOAP Note Dialog */}
+      <Dialog open={isExportDialogOpen} onOpenChange={setIsExportDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center space-x-2">
+              <i className="fas fa-download text-indigo-600"></i>
+              <span>Export SOAP Note</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-black">Export Format</label>
+              <Select value={selectedExportFormat} onValueChange={(value: 'docx' | 'pdf') => setSelectedExportFormat(value)}>
+                <SelectTrigger className="w-full" data-testid="select-export-format">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="docx">
+                    <div className="flex items-center">
+                      <i className="fas fa-file-word mr-2 text-blue-600"></i>
+                      Microsoft Word (.docx)
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="pdf">
+                    <div className="flex items-center">
+                      <i className="fas fa-file-pdf mr-2 text-red-600"></i>
+                      PDF Document (.pdf)
+                    </div>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-black">Select Sections to Include</label>
+              <div className="grid grid-cols-2 gap-3 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                {[
+                  { field: 'chiefComplaint', label: 'Chief Complaint' },
+                  { field: 'historyOfPresentIllness', label: 'History of Present Illness' },
+                  { field: 'pastMedicalHistory', label: 'Past Medical History' },
+                  { field: 'subjective', label: 'Subjective' },
+                  { field: 'objective', label: 'Objective' },
+                  { field: 'physicalExamination', label: 'Physical Examination' },
+                  { field: 'imaging', label: 'Imaging' },
+                  { field: 'pertinentNegatives', label: 'Pertinent Negatives' },
+                  { field: 'assessment', label: 'Assessment' },
+                  { field: 'primaryDiagnosis', label: 'Primary Diagnosis' },
+                  { field: 'secondaryDiagnoses', label: 'Secondary Diagnoses' },
+                  { field: 'plan', label: 'Plan' },
+                  { field: 'medications', label: 'Medications' },
+                  { field: 'procedures', label: 'Procedures' },
+                  { field: 'cptCodes', label: 'CPT Codes' },
+                  { field: 'emLevel', label: 'E&M Level' },
+                ].map(({ field, label }) => (
+                  <div key={field} className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id={`header-${field}`}
+                      checked={selectedHeaders.includes(field)}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedHeaders([...selectedHeaders, field]);
+                        } else {
+                          setSelectedHeaders(selectedHeaders.filter(h => h !== field));
+                        }
+                      }}
+                      className="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                      data-testid={`checkbox-header-${field}`}
+                    />
+                    <label htmlFor={`header-${field}`} className="text-sm text-black cursor-pointer">
+                      {label}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-between items-center pt-2">
+              <Button
+                onClick={() => {
+                  const allHeaders = [
+                    'chiefComplaint',
+                    'historyOfPresentIllness',
+                    'pastMedicalHistory',
+                    'subjective',
+                    'objective',
+                    'physicalExamination',
+                    'imaging',
+                    'pertinentNegatives',
+                    'assessment',
+                    'primaryDiagnosis',
+                    'secondaryDiagnoses',
+                    'plan',
+                    'medications',
+                    'procedures',
+                    'cptCodes',
+                    'emLevel'
+                  ];
+                  setSelectedHeaders(selectedHeaders.length === allHeaders.length ? [] : allHeaders);
+                }}
+                variant="outline"
+                size="sm"
+                data-testid="button-select-all-headers"
+              >
+                {selectedHeaders.length === 16 ? 'Deselect All' : 'Select All'}
+              </Button>
+              <div className="flex gap-2">
+                <Button
+                  onClick={() => setIsExportDialogOpen(false)}
+                  variant="outline"
+                  data-testid="button-cancel-export"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => handleExportSOAPNote(selectedExportFormat)}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                  disabled={selectedHeaders.length === 0}
+                  data-testid="button-confirm-export"
+                >
+                  <i className="fas fa-download mr-2"></i>
+                  Export {selectedExportFormat.toUpperCase()}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
