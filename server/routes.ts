@@ -38,7 +38,8 @@ import {
   createScheduleAvailabilityApiSchema,
   createScheduleBlockoutApiSchema,
   createVoiceCallLogApiSchema,
-  createAppointmentTypeApiSchema
+  createAppointmentTypeApiSchema,
+  createNoteExportTemplateApiSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { ZodError } from "zod";
@@ -6052,6 +6053,100 @@ Details of pilot participation, including performance metrics and feedback, are 
     } catch (error) {
       console.error("Error deleting appointment type:", error);
       res.status(500).json({ error: "Failed to delete appointment type" });
+    }
+  });
+
+  // Get note export templates
+  app.get("/api/note-export-templates", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const templates = await storage.getNoteExportTemplatesByUser(userId.toString());
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching note export templates:", error);
+      res.status(500).json({ error: "Failed to fetch note export templates" });
+    }
+  });
+
+  // Create note export template
+  app.post("/api/note-export-templates", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validatedData = createNoteExportTemplateApiSchema.parse(req.body);
+      const profileId = req.body.profileId || null;
+
+      const template = await storage.createNoteExportTemplate({
+        ...validatedData,
+        userId: userId.toString(),
+        profileId,
+        isDefault: validatedData.isDefault || false,
+      });
+
+      res.status(201).json(template);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error creating note export template:", error);
+      res.status(500).json({ error: "Failed to create note export template" });
+    }
+  });
+
+  // Update note export template
+  app.patch("/api/note-export-templates/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const template = await storage.getNoteExportTemplate(req.params.id);
+      if (!template) {
+        return res.status(404).json({ error: "Note export template not found" });
+      }
+
+      if (template.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const updated = await storage.updateNoteExportTemplate(req.params.id, req.body);
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating note export template:", error);
+      res.status(500).json({ error: "Failed to update note export template" });
+    }
+  });
+
+  // Delete note export template
+  app.delete("/api/note-export-templates/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const template = await storage.getNoteExportTemplate(req.params.id);
+      if (!template) {
+        return res.status(404).json({ error: "Note export template not found" });
+      }
+
+      if (template.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      await storage.deleteNoteExportTemplate(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting note export template:", error);
+      res.status(500).json({ error: "Failed to delete note export template" });
     }
   });
 
