@@ -6150,6 +6150,245 @@ Details of pilot participation, including performance metrics and feedback, are 
     }
   });
 
+  // Generate DOCX export for SOAP note
+  app.post("/api/soap-notes/:id/export/docx", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const soapNote = await storage.getSoapNoteById(req.params.id);
+      if (!soapNote) {
+        return res.status(404).json({ error: "SOAP note not found" });
+      }
+
+      if (soapNote.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const { headers } = req.body;
+      if (!headers || !Array.isArray(headers)) {
+        return res.status(400).json({ error: "Headers array required" });
+      }
+
+      const patient = await storage.getPatientById(soapNote.patientId);
+      const { Document, Paragraph, TextRun, HeadingLevel, AlignmentType, Packer } = await import("docx");
+
+      const sections: any[] = [];
+
+      sections.push(
+        new Paragraph({
+          text: `SOAP Note - ${patient?.name || "Unknown Patient"}`,
+          heading: HeadingLevel.TITLE,
+          alignment: AlignmentType.CENTER,
+        }),
+        new Paragraph({
+          text: `Date: ${new Date(soapNote.createdAt).toLocaleDateString()}`,
+          alignment: AlignmentType.CENTER,
+        }),
+        new Paragraph({ text: "" })
+      );
+
+      const fieldLabelMap: Record<string, string> = {
+        chiefComplaint: "Chief Complaint",
+        historyOfPresentIllness: "History of Present Illness",
+        pastMedicalHistory: "Past Medical History",
+        subjective: "Subjective",
+        objective: "Objective",
+        physicalExamination: "Physical Examination",
+        imaging: "Imaging",
+        pertinentNegatives: "Pertinent Negatives",
+        assessment: "Assessment",
+        primaryDiagnosis: "Primary Diagnosis",
+        secondaryDiagnoses: "Secondary Diagnoses",
+        plan: "Plan",
+        medications: "Medications",
+        procedures: "Procedures",
+        cptCodes: "CPT Codes",
+        emLevel: "E&M Level",
+      };
+
+      headers.forEach((field: string) => {
+        const value = (soapNote as any)[field];
+        const label = fieldLabelMap[field] || field;
+
+        if (value) {
+          sections.push(
+            new Paragraph({
+              text: label,
+              heading: HeadingLevel.HEADING_1,
+            })
+          );
+
+          if (Array.isArray(value)) {
+            value.forEach((item) => {
+              sections.push(
+                new Paragraph({
+                  text: `• ${item}`,
+                  bullet: { level: 0 },
+                })
+              );
+            });
+          } else {
+            sections.push(
+              new Paragraph({
+                text: value.toString(),
+              })
+            );
+          }
+
+          sections.push(new Paragraph({ text: "" }));
+        }
+      });
+
+      const doc = new Document({
+        sections: [
+          {
+            properties: {},
+            children: sections,
+          },
+        ],
+      });
+
+      const buffer = await Packer.toBuffer(doc);
+
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      res.setHeader("Content-Disposition", `attachment; filename="soap-note-${soapNote.id}.docx"`);
+      res.send(Buffer.from(buffer));
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'EXPORT',
+        resourceType: 'soap_note',
+        resourceId: soapNote.id,
+        details: { format: 'docx', headers: headers },
+      });
+    } catch (error) {
+      console.error("Error generating DOCX export:", error);
+      res.status(500).json({ error: "Failed to generate DOCX export" });
+    }
+  });
+
+  // Generate PDF export for SOAP note
+  app.post("/api/soap-notes/:id/export/pdf", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const soapNote = await storage.getSoapNoteById(req.params.id);
+      if (!soapNote) {
+        return res.status(404).json({ error: "SOAP note not found" });
+      }
+
+      if (soapNote.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const { headers } = req.body;
+      if (!headers || !Array.isArray(headers)) {
+        return res.status(400).json({ error: "Headers array required" });
+      }
+
+      const patient = await storage.getPatientById(soapNote.patientId);
+      const { jsPDF } = await import("jspdf");
+
+      const doc = new jsPDF();
+      let yPos = 20;
+
+      doc.setFontSize(18);
+      doc.text(`SOAP Note - ${patient?.name || "Unknown Patient"}`, 105, yPos, { align: "center" });
+      yPos += 10;
+      doc.setFontSize(12);
+      doc.text(`Date: ${new Date(soapNote.createdAt).toLocaleDateString()}`, 105, yPos, { align: "center" });
+      yPos += 15;
+
+      const fieldLabelMap: Record<string, string> = {
+        chiefComplaint: "Chief Complaint",
+        historyOfPresentIllness: "History of Present Illness",
+        pastMedicalHistory: "Past Medical History",
+        subjective: "Subjective",
+        objective: "Objective",
+        physicalExamination: "Physical Examination",
+        imaging: "Imaging",
+        pertinentNegatives: "Pertinent Negatives",
+        assessment: "Assessment",
+        primaryDiagnosis: "Primary Diagnosis",
+        secondaryDiagnoses: "Secondary Diagnoses",
+        plan: "Plan",
+        medications: "Medications",
+        procedures: "Procedures",
+        cptCodes: "CPT Codes",
+        emLevel: "E&M Level",
+      };
+
+      headers.forEach((field: string) => {
+        const value = (soapNote as any)[field];
+        const label = fieldLabelMap[field] || field;
+
+        if (value) {
+          if (yPos > 270) {
+            doc.addPage();
+            yPos = 20;
+          }
+
+          doc.setFontSize(14);
+          doc.setFont("helvetica", "bold");
+          doc.text(label, 20, yPos);
+          yPos += 7;
+
+          doc.setFontSize(11);
+          doc.setFont("helvetica", "normal");
+
+          if (Array.isArray(value)) {
+            value.forEach((item) => {
+              const lines = doc.splitTextToSize(`• ${item}`, 170);
+              lines.forEach((line: string) => {
+                if (yPos > 270) {
+                  doc.addPage();
+                  yPos = 20;
+                }
+                doc.text(line, 20, yPos);
+                yPos += 5;
+              });
+            });
+          } else {
+            const lines = doc.splitTextToSize(value.toString(), 170);
+            lines.forEach((line: string) => {
+              if (yPos > 270) {
+                doc.addPage();
+                yPos = 20;
+              }
+              doc.text(line, 20, yPos);
+              yPos += 5;
+            });
+          }
+
+          yPos += 5;
+        }
+      });
+
+      const pdfBuffer = Buffer.from(doc.output("arraybuffer"));
+
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="soap-note-${soapNote.id}.pdf"`);
+      res.send(pdfBuffer);
+
+      await auditLogger.logPHIAccess({
+        userId: userId.toString(),
+        action: 'EXPORT',
+        resourceType: 'soap_note',
+        resourceId: soapNote.id,
+        details: { format: 'pdf', headers: headers },
+      });
+    } catch (error) {
+      console.error("Error generating PDF export:", error);
+      res.status(500).json({ error: "Failed to generate PDF export" });
+    }
+  });
+
   // Twilio Voice Webhook for incoming calls
   app.post("/voice", async (req, res) => {
     try {
