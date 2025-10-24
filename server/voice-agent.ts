@@ -35,6 +35,9 @@ export class VoiceAgent {
       console.log("📞 [VoiceAgent] New Twilio media stream connection");
       
       let streamSid: string | null = null;
+      let callSid: string | null = null;
+      let callerNumber: string | null = null;
+      let calleeNumber: string | null = null;
       let openAiWs: WebSocket | null = null;
       let callStartTime = new Date();
       let patientName = "";
@@ -123,6 +126,19 @@ export class VoiceAgent {
             appointmentBooked = true;
           }
 
+          // When speech stops, commit the buffer and request a response
+          if (response.type === "input_audio_buffer.speech_stopped") {
+            console.log("🎤 [Speech stopped - requesting AI response]");
+            
+            // Commit the audio buffer
+            if (openAiWs?.readyState === WebSocket.OPEN) {
+              openAiWs.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
+              
+              // Request a response from GPT-4o
+              openAiWs.send(JSON.stringify({ type: "response.create" }));
+            }
+          }
+
         } catch (error) {
           console.error("❌ [VoiceAgent] Error processing OpenAI message:", error);
         }
@@ -146,7 +162,17 @@ export class VoiceAgent {
           switch (msg.event) {
             case "start":
               streamSid = msg.start.streamSid;
-              console.log(`📞 [Call Started] StreamSid: ${streamSid}`);
+              callSid = msg.start.callSid;
+              callerNumber = msg.start.customParameters?.From || "Unknown";
+              calleeNumber = msg.start.customParameters?.To || "Unknown";
+              
+              console.log(`📞 [Call Started]`, {
+                streamSid,
+                callSid,
+                from: callerNumber,
+                to: calleeNumber
+              });
+              
               callStartTime = new Date();
               
               // Store the connection
@@ -165,6 +191,10 @@ export class VoiceAgent {
                 openAiWs.send(JSON.stringify(audioAppend));
               }
               break;
+            
+            case "mark":
+              // Mark event - can be used for synchronization if needed
+              break;
 
             case "stop":
               console.log(`📞 [Call Ended] StreamSid: ${streamSid}`);
@@ -173,9 +203,15 @@ export class VoiceAgent {
               const callEndTime = new Date();
               const durationSeconds = Math.floor((callEndTime.getTime() - callStartTime.getTime()) / 1000);
               
-              // Log the call to database
-              this.logCall(streamSid!, patientName, chiefComplaint, durationSeconds, appointmentBooked)
-                .catch(err => console.error("Failed to log call:", err));
+              // Log the call to database with proper Twilio call info
+              this.logCall(
+                callSid || streamSid!,
+                callerNumber || "Unknown",
+                patientName,
+                chiefComplaint,
+                durationSeconds,
+                appointmentBooked
+              ).catch(err => console.error("Failed to log call:", err));
               
               // Clean up
               if (streamSid) {
@@ -210,6 +246,7 @@ export class VoiceAgent {
 
   private async logCall(
     callSid: string,
+    callerPhoneNumber: string,
     patientName: string,
     chiefComplaint: string,
     durationSeconds: number,
@@ -222,7 +259,7 @@ export class VoiceAgent {
       await storage.createVoiceCallLog({
         userId,
         callSid,
-        phoneNumber: "Unknown", // Twilio provides this in call parameters
+        phoneNumber: callerPhoneNumber,
         patientName: patientName || "Unknown",
         chiefComplaint: chiefComplaint || "Not captured",
         callDuration: durationSeconds,
