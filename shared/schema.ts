@@ -536,6 +536,23 @@ export const appointmentTypes = pgTable("appointment_types", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const noteExportTemplates = pgTable("note_export_templates", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id"),
+  name: text("name").notNull(),
+  description: text("description"),
+  headers: jsonb("headers").$type<Array<{
+    field: string;
+    label: string;
+    included: boolean;
+    order: number;
+  }>>().notNull(),
+  isDefault: boolean("is_default").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Zod Validation Schemas (keep for runtime validation)
 
 export const userSchema = z.object({
@@ -1090,6 +1107,25 @@ export const appointmentTypeSchema = z.object({
   updatedAt: z.date(),
 });
 
+export const noteExportTemplateHeaderSchema = z.object({
+  field: z.string(),
+  label: z.string(),
+  included: z.boolean(),
+  order: z.number(),
+});
+
+export const noteExportTemplateSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  profileId: z.string().optional(),
+  name: z.string(),
+  description: z.string().optional(),
+  headers: z.array(noteExportTemplateHeaderSchema),
+  isDefault: z.boolean(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
 export const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
@@ -1177,6 +1213,9 @@ export type VoiceCallLog = typeof voiceCallLogs.$inferSelect;
 export type InsertVoiceCallLog = typeof voiceCallLogs.$inferInsert;
 export type AppointmentType = typeof appointmentTypes.$inferSelect;
 export type InsertAppointmentType = typeof appointmentTypes.$inferInsert;
+export type NoteExportTemplate = typeof noteExportTemplates.$inferSelect;
+export type InsertNoteExportTemplate = typeof noteExportTemplates.$inferInsert;
+export type NoteExportTemplateHeader = z.infer<typeof noteExportTemplateHeaderSchema>;
 
 // Additional Zod insert schemas for backward compatibility
 export const insertPatientSchema = patientSchema.omit({ id: true, createdAt: true, updatedAt: true });
@@ -1385,8 +1424,16 @@ export const createAppointmentTypeApiSchema = z.object({
   allowAIScheduling: z.boolean().optional(),
 });
 
+export const createNoteExportTemplateApiSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().optional(),
+  headers: z.array(noteExportTemplateHeaderSchema),
+  isDefault: z.boolean().optional(),
+});
+
 export const insertAppointmentSchema = appointmentSchema.omit({ id: true, createdAt: true, updatedAt: true });
 export const insertScheduleAvailabilitySchema = scheduleAvailabilitySchema.omit({ id: true, createdAt: true, updatedAt: true });
 export const insertScheduleBlockoutSchema = scheduleBlockoutSchema.omit({ id: true, createdAt: true, updatedAt: true });
 export const insertVoiceCallLogSchema = voiceCallLogSchema.omit({ id: true, createdAt: true });
 export const insertAppointmentTypeSchema = appointmentTypeSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertNoteExportTemplateSchema = noteExportTemplateSchema.omit({ id: true, createdAt: true, updatedAt: true });
