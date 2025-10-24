@@ -9,6 +9,7 @@ import complianceRoutes from "./routes/compliance";
 import stripeRoutes from "./routes/stripe";
 import { contractsRouter } from "./routes/contracts";
 import { rbac, Permission } from "./security/rbac";
+import twilio from "twilio";
 import { 
   insertPatientSchema,
   insertTemplateSchema, 
@@ -6051,6 +6052,55 @@ Details of pilot participation, including performance metrics and feedback, are 
     } catch (error) {
       console.error("Error deleting appointment type:", error);
       res.status(500).json({ error: "Failed to delete appointment type" });
+    }
+  });
+
+  // Twilio Voice Webhook for incoming calls
+  app.post("/voice", async (req, res) => {
+    try {
+      console.log("📞 [Twilio Webhook] Incoming call received");
+      
+      const VoiceResponse = twilio.twiml.VoiceResponse;
+      const response = new VoiceResponse();
+      
+      // Get the websocket URL for this deployment
+      const protocol = req.headers['x-forwarded-proto'] || 'https';
+      const host = req.headers.host;
+      const wsProtocol = protocol === 'https' ? 'wss' : 'ws';
+      const websocketUrl = `${wsProtocol}://${host}/media-stream`;
+      
+      console.log(`📞 [Twilio] Connecting to WebSocket: ${websocketUrl}`);
+      
+      // Connect the call to our media stream WebSocket
+      const connect = response.connect();
+      connect.stream({
+        url: websocketUrl
+      });
+      
+      res.type('text/xml');
+      res.send(response.toString());
+      
+      console.log("📞 [Twilio] TwiML response sent");
+    } catch (error) {
+      console.error("❌ [Twilio Webhook] Error:", error);
+      res.status(500).send("Error processing call");
+    }
+  });
+
+  // Twilio Voice status callback (optional - for call completion tracking)
+  app.post("/voice/status", async (req, res) => {
+    try {
+      console.log("📞 [Twilio Status Callback]", {
+        CallSid: req.body.CallSid,
+        CallStatus: req.body.CallStatus,
+        CallDuration: req.body.CallDuration
+      });
+      
+      // Acknowledge receipt
+      res.status(200).send("OK");
+    } catch (error) {
+      console.error("❌ [Twilio Status Callback] Error:", error);
+      res.status(500).send("Error");
     }
   });
 

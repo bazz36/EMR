@@ -40,6 +40,10 @@ app.use((req, res, next) => {
 
 (async () => {
   const server = await registerRoutes(app);
+  
+  // Initialize Voice Agent WebSocket server
+  const { voiceAgent } = await import("./voice-agent");
+  voiceAgent.setupWebSocket(server);
 
   // Error handler
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {

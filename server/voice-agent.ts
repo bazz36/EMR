@@ -1,0 +1,266 @@
+import type { Server } from "http";
+import { WebSocketServer, WebSocket } from "ws";
+import twilio from "twilio";
+import { storage } from "./storage";
+import { auditLogger } from "./security/audit-logger";
+import { ORTHOPAL_VOICE_AGENT_PROMPT } from "./prompts/voice-agent-prompt";
+
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const SYSTEM_MESSAGE = ORTHOPAL_VOICE_AGENT_PROMPT;
+
+// Voice agent configuration
+const VOICE = "alloy";
+const PORT = process.env.PORT || 5050;
+
+// Real-time API event types
+const LOG_EVENT_TYPES = [
+  "response.content.done",
+  "rate_limits.updated",
+  "response.done",
+  "input_audio_buffer.committed",
+  "input_audio_buffer.speech_stopped",
+  "input_audio_buffer.speech_started",
+  "session.created"
+];
+
+export class VoiceAgent {
+  private wss: WebSocketServer | null = null;
+  private openAiWsConnections = new Map<string, WebSocket>();
+  private streamSidToUserId = new Map<string, number>();
+  
+  public setupWebSocket(server: Server) {
+    this.wss = new WebSocketServer({ server, path: "/media-stream" });
+    
+    this.wss.on("connection", (ws) => {
+      console.log("📞 [VoiceAgent] New Twilio media stream connection");
+      
+      let streamSid: string | null = null;
+      let openAiWs: WebSocket | null = null;
+      let callStartTime = new Date();
+      let patientName = "";
+      let chiefComplaint = "";
+      let appointmentBooked = false;
+
+      // Connect to OpenAI Realtime API
+      const url = "wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview-2024-10-01";
+      openAiWs = new WebSocket(url, {
+        headers: {
+          Authorization: `Bearer ${OPENAI_API_KEY}`,
+          "OpenAI-Beta": "realtime=v1"
+        }
+      });
+
+      // OpenAI WebSocket connection opened
+      openAiWs.on("open", () => {
+        console.log("✅ [VoiceAgent] Connected to OpenAI Realtime API");
+        
+        // Send session configuration
+        const sessionUpdate = {
+          type: "session.update",
+          session: {
+            turn_detection: { type: "server_vad" },
+            input_audio_format: "g711_ulaw",
+            output_audio_format: "g711_ulaw",
+            voice: VOICE,
+            instructions: SYSTEM_MESSAGE,
+            modalities: ["text", "audio"],
+            temperature: 0.8,
+          }
+        };
+        
+        openAiWs?.send(JSON.stringify(sessionUpdate));
+        console.log("📤 [VoiceAgent] Sent session configuration to OpenAI");
+      });
+
+      // Handle OpenAI messages
+      openAiWs.on("message", (data) => {
+        try {
+          const response = JSON.parse(data.toString());
+
+          // Log important events
+          if (LOG_EVENT_TYPES.includes(response.type)) {
+            console.log(`📊 [OpenAI Event] ${response.type}`, JSON.stringify(response, null, 2));
+          }
+
+          // Send audio back to Twilio
+          if (response.type === "response.audio.delta" && response.delta) {
+            const audioDelta = {
+              event: "media",
+              streamSid: streamSid,
+              media: { payload: Buffer.from(response.delta, "base64").toString("base64") }
+            };
+            ws.send(JSON.stringify(audioDelta));
+          }
+
+          // Handle transcripts for logging
+          if (response.type === "conversation.item.input_audio_transcription.completed") {
+            const userMessage = response.transcript;
+            console.log(`🗣️  [User said]: ${userMessage}`);
+            
+            // Extract patient info from conversation
+            if (userMessage.toLowerCase().includes("my name is")) {
+              const nameMatch = userMessage.match(/my name is (\w+\s?\w*)/i);
+              if (nameMatch) patientName = nameMatch[1];
+            }
+            
+            // Extract chief complaint
+            if (userMessage.toLowerCase().includes("knee") || 
+                userMessage.toLowerCase().includes("shoulder") ||
+                userMessage.toLowerCase().includes("back") ||
+                userMessage.toLowerCase().includes("pain")) {
+              chiefComplaint = userMessage;
+            }
+          }
+
+          // Log AI responses
+          if (response.type === "response.audio_transcript.done") {
+            console.log(`🤖 [Sofia said]: ${response.transcript}`);
+          }
+
+          // Detect function calls for appointment booking
+          if (response.type === "response.function_call_arguments.done") {
+            console.log("🔧 [Function Call]", response);
+            appointmentBooked = true;
+          }
+
+        } catch (error) {
+          console.error("❌ [VoiceAgent] Error processing OpenAI message:", error);
+        }
+      });
+
+      // Handle OpenAI errors
+      openAiWs.on("error", (error) => {
+        console.error("❌ [VoiceAgent] OpenAI WebSocket error:", error);
+      });
+
+      // Handle OpenAI close
+      openAiWs.on("close", () => {
+        console.log("🔌 [VoiceAgent] OpenAI WebSocket connection closed");
+      });
+
+      // Handle Twilio media stream events
+      ws.on("message", (message) => {
+        try {
+          const msg = JSON.parse(message.toString());
+
+          switch (msg.event) {
+            case "start":
+              streamSid = msg.start.streamSid;
+              console.log(`📞 [Call Started] StreamSid: ${streamSid}`);
+              callStartTime = new Date();
+              
+              // Store the connection
+              if (streamSid) {
+                this.openAiWsConnections.set(streamSid, openAiWs!);
+              }
+              break;
+
+            case "media":
+              // Forward audio from Twilio to OpenAI
+              if (openAiWs?.readyState === WebSocket.OPEN) {
+                const audioAppend = {
+                  type: "input_audio_buffer.append",
+                  audio: msg.media.payload
+                };
+                openAiWs.send(JSON.stringify(audioAppend));
+              }
+              break;
+
+            case "stop":
+              console.log(`📞 [Call Ended] StreamSid: ${streamSid}`);
+              
+              // Calculate call duration
+              const callEndTime = new Date();
+              const durationSeconds = Math.floor((callEndTime.getTime() - callStartTime.getTime()) / 1000);
+              
+              // Log the call to database
+              this.logCall(streamSid!, patientName, chiefComplaint, durationSeconds, appointmentBooked)
+                .catch(err => console.error("Failed to log call:", err));
+              
+              // Clean up
+              if (streamSid) {
+                this.openAiWsConnections.delete(streamSid);
+              }
+              if (openAiWs?.readyState === WebSocket.OPEN) {
+                openAiWs.close();
+              }
+              break;
+          }
+        } catch (error) {
+          console.error("❌ [VoiceAgent] Error processing Twilio message:", error);
+        }
+      });
+
+      // Handle Twilio WebSocket close
+      ws.on("close", () => {
+        console.log("🔌 [VoiceAgent] Twilio media stream connection closed");
+        if (openAiWs?.readyState === WebSocket.OPEN) {
+          openAiWs.close();
+        }
+      });
+
+      // Handle errors
+      ws.on("error", (error) => {
+        console.error("❌ [VoiceAgent] Twilio WebSocket error:", error);
+      });
+    });
+
+    console.log(`✅ [VoiceAgent] WebSocket server listening on /media-stream`);
+  }
+
+  private async logCall(
+    callSid: string,
+    patientName: string,
+    chiefComplaint: string,
+    durationSeconds: number,
+    appointmentBooked: boolean
+  ) {
+    try {
+      // For now, log to system user (id: 1) - in production, this would map to the practice
+      const userId = 1;
+      
+      await storage.createVoiceCallLog({
+        userId,
+        callSid,
+        phoneNumber: "Unknown", // Twilio provides this in call parameters
+        patientName: patientName || "Unknown",
+        chiefComplaint: chiefComplaint || "Not captured",
+        callDuration: durationSeconds,
+        appointmentBooked,
+        aiConfidence: appointmentBooked ? 0.85 : 0.5,
+        escalatedToHuman: false,
+        callTranscript: "Full transcript logging coming soon",
+        callRecordingUrl: null
+      });
+
+      // Audit log
+      await auditLogger.log({
+        userId,
+        action: "CREATE",
+        resourceType: "voice_call",
+        resourceId: callSid,
+        ipAddress: "system",
+        userAgent: "VoiceAgent",
+        details: {
+          patientName,
+          chiefComplaint,
+          durationSeconds,
+          appointmentBooked
+        }
+      });
+
+      console.log(`✅ [VoiceAgent] Call logged: ${callSid}`);
+    } catch (error) {
+      console.error("❌ [VoiceAgent] Failed to log call:", error);
+    }
+  }
+
+  public close() {
+    if (this.wss) {
+      this.wss.close();
+      console.log("🔌 [VoiceAgent] WebSocket server closed");
+    }
+  }
+}
+
+export const voiceAgent = new VoiceAgent();
