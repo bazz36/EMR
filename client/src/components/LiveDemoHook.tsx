@@ -6,9 +6,15 @@ import { Mic, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
 const DEMO_SCENARIOS = [
   {
     id: 1,
-    spoken: "Patient is a 45-year-old male presenting with right shoulder pain that started three weeks ago after lifting heavy boxes at work. Pain is worse with overhead activities and at night. He describes it as a deep aching sensation, rated 7 out of 10.",
-    corrections: [
-      { wrong: "rotater", correct: "rotator" },
+    conversation: [
+      { speaker: "doctor", text: "What brings you in today?" },
+      { speaker: "patient", text: "I've been having really bad shoulder pain for about three weeks now." },
+      { speaker: "doctor", text: "Which shoulder is bothering you?" },
+      { speaker: "patient", text: "My right shoulder. It started after I lifted some heavy boxes at work." },
+      { speaker: "doctor", text: "When is the pain worst?" },
+      { speaker: "patient", text: "Definitely when I reach overhead, and it really bothers me at night when I'm trying to sleep." },
+      { speaker: "doctor", text: "On a scale of one to ten, how would you rate the pain?" },
+      { speaker: "patient", text: "I'd say it's about a seven. It's a deep aching feeling." },
     ],
     soap: {
       subjective: "45 y/o male c/o right shoulder pain x 3 weeks, onset after lifting heavy boxes at work. Pain worse with overhead activities and nocturnal symptoms. Describes deep aching pain, 7/10 severity.",
@@ -19,9 +25,13 @@ const DEMO_SCENARIOS = [
   },
   {
     id: 2,
-    spoken: "Patient is a 28-year-old female athlete who twisted her right knee during soccer practice yesterday. She reports hearing a pop and immediate swelling. Unable to continue playing. Now has difficulty bearing weight and knee feels unstable.",
-    corrections: [
-      { wrong: "ligement", correct: "ligament" },
+    conversation: [
+      { speaker: "doctor", text: "Tell me what happened to your knee." },
+      { speaker: "patient", text: "I was playing soccer yesterday and twisted it really badly." },
+      { speaker: "doctor", text: "Did you hear or feel anything when it happened?" },
+      { speaker: "patient", text: "Yeah, I heard a pop and my knee swelled up immediately. I couldn't keep playing." },
+      { speaker: "doctor", text: "How does it feel now when you try to walk?" },
+      { speaker: "patient", text: "It's hard to put weight on it, and the knee just feels really unstable, like it might give out." },
     ],
     soap: {
       subjective: "28 y/o female athlete with acute right knee injury during soccer, heard audible pop with immediate swelling. Reports instability and difficulty weight-bearing.",
@@ -32,9 +42,13 @@ const DEMO_SCENARIOS = [
   },
   {
     id: 3,
-    spoken: "Patient returns for follow-up two weeks post-op from right distal radius fracture repair. Reports pain is well controlled with Tylenol. Incision looks clean and dry. She's been doing the finger exercises as instructed and wants to know when she can return to work as a dental hygienist.",
-    corrections: [
-      { wrong: "radius", correct: "radius" },
+    conversation: [
+      { speaker: "doctor", text: "How are you doing two weeks after your wrist surgery?" },
+      { speaker: "patient", text: "Pretty good actually. The pain is much better now." },
+      { speaker: "doctor", text: "What are you taking for pain?" },
+      { speaker: "patient", text: "Just Tylenol, and that's been enough." },
+      { speaker: "doctor", text: "Have you been doing the finger exercises we discussed?" },
+      { speaker: "patient", text: "Yes, I've been doing them every day like you said. When can I go back to work? I'm a dental hygienist." },
     ],
     soap: {
       subjective: "2 weeks s/p ORIF right distal radius fracture. Pain controlled with acetaminophen. Compliant with hand therapy exercises. Inquiring about return to work timeline.",
@@ -47,45 +61,60 @@ const DEMO_SCENARIOS = [
 
 export default function LiveDemoHook() {
   const [currentScenario, setCurrentScenario] = useState(0);
-  const [spokenText, setSpokenText] = useState('');
+  const [conversationLines, setConversationLines] = useState<Array<{speaker: string, text: string}>>([]);
+  const [currentLineIndex, setCurrentLineIndex] = useState(0);
+  const [currentText, setCurrentText] = useState('');
   const [soapSections, setSoapSections] = useState<string[]>([]);
   const [isAnimating, setIsAnimating] = useState(false);
 
   useEffect(() => {
     const scenario = DEMO_SCENARIOS[currentScenario];
-    const words = scenario.spoken.split(' ');
-    let wordIndex = 0;
-    
-    setSpokenText('');
+    setConversationLines([]);
+    setCurrentLineIndex(0);
+    setCurrentText('');
     setSoapSections([]);
     setIsAnimating(true);
 
-    const typingInterval = setInterval(() => {
-      if (wordIndex < words.length) {
-        setSpokenText(prev => prev + (wordIndex > 0 ? ' ' : '') + words[wordIndex]);
-        wordIndex++;
+    let lineIndex = 0;
+    let wordIndex = 0;
+    const displayedLines: Array<{speaker: string, text: string}> = [];
 
-        if (wordIndex === Math.floor(words.length * 0.4)) {
-          setSoapSections(['subjective']);
-        } else if (wordIndex === Math.floor(words.length * 0.6)) {
-          setSoapSections(['subjective', 'objective']);
-        } else if (wordIndex === Math.floor(words.length * 0.8)) {
-          setSoapSections(['subjective', 'objective', 'assessment']);
-        } else if (wordIndex === words.length) {
-          setSoapSections(['subjective', 'objective', 'assessment', 'plan']);
-          setTimeout(() => {
-            setIsAnimating(false);
-          }, 2000);
+    const conversationInterval = setInterval(() => {
+      if (lineIndex < scenario.conversation.length) {
+        const currentLine = scenario.conversation[lineIndex];
+        const words = currentLine.text.split(' ');
+
+        if (wordIndex < words.length) {
+          setCurrentText(prev => prev + (wordIndex > 0 ? ' ' : '') + words[wordIndex]);
+          wordIndex++;
+        } else {
+          displayedLines.push({ speaker: currentLine.speaker, text: currentLine.text });
+          setConversationLines([...displayedLines]);
+          setCurrentText('');
+          wordIndex = 0;
+          lineIndex++;
+
+          const progress = lineIndex / scenario.conversation.length;
+          if (progress >= 0.3 && !soapSections.includes('subjective')) {
+            setSoapSections(['subjective']);
+          } else if (progress >= 0.5 && !soapSections.includes('objective')) {
+            setSoapSections(['subjective', 'objective']);
+          } else if (progress >= 0.7 && !soapSections.includes('assessment')) {
+            setSoapSections(['subjective', 'objective', 'assessment']);
+          } else if (progress >= 0.9 && !soapSections.includes('plan')) {
+            setSoapSections(['subjective', 'objective', 'assessment', 'plan']);
+            setTimeout(() => setIsAnimating(false), 2000);
+          }
         }
       } else {
-        clearInterval(typingInterval);
+        clearInterval(conversationInterval);
         setTimeout(() => {
           setCurrentScenario((prev) => (prev + 1) % DEMO_SCENARIOS.length);
         }, 3000);
       }
-    }, 80);
+    }, 100);
 
-    return () => clearInterval(typingInterval);
+    return () => clearInterval(conversationInterval);
   }, [currentScenario]);
 
   const scenario = DEMO_SCENARIOS[currentScenario];
@@ -117,7 +146,7 @@ export default function LiveDemoHook() {
                 <Mic className="h-5 w-5 text-white" />
               </div>
               <div>
-                <h3 className="font-bold text-slate-800 dark:text-slate-100">Doctor Speaking</h3>
+                <h3 className="font-bold text-slate-800 dark:text-slate-100">Patient-Doctor Conversation</h3>
                 <p className="text-sm text-slate-500 dark:text-slate-400">Real-time voice capture</p>
               </div>
             </div>
@@ -142,10 +171,49 @@ export default function LiveDemoHook() {
               ))}
             </div>
 
-            {/* Spoken text */}
-            <div className="bg-slate-50 dark:bg-slate-900 rounded-lg p-4 min-h-[200px] font-mono text-sm text-slate-700 dark:text-slate-300">
-              {spokenText}
-              {isAnimating && <span className="inline-block w-2 h-4 bg-indigo-600 ml-1 animate-pulse" />}
+            {/* Conversation display */}
+            <div className="bg-slate-50 dark:bg-slate-900 rounded-lg p-4 min-h-[200px] max-h-[280px] overflow-y-auto space-y-3">
+              {conversationLines.map((line, index) => (
+                <div key={index} className={`flex gap-2 ${line.speaker === 'doctor' ? 'justify-start' : 'justify-end'}`}>
+                  <div className={`max-w-[80%] ${
+                    line.speaker === 'doctor' 
+                      ? 'bg-indigo-100 dark:bg-indigo-900/30' 
+                      : 'bg-blue-100 dark:bg-blue-900/30'
+                  } rounded-lg p-3`}>
+                    <div className={`text-xs font-bold mb-1 ${
+                      line.speaker === 'doctor' 
+                        ? 'text-indigo-700 dark:text-indigo-400' 
+                        : 'text-blue-700 dark:text-blue-400'
+                    }`}>
+                      {line.speaker === 'doctor' ? '👨‍⚕️ Doctor' : '🧑 Patient'}
+                    </div>
+                    <p className="text-sm text-slate-800 dark:text-slate-200">{line.text}</p>
+                  </div>
+                </div>
+              ))}
+              {currentText && (
+                <div className={`flex gap-2 ${
+                  conversationLines.length % 2 === 0 ? 'justify-start' : 'justify-end'
+                }`}>
+                  <div className={`max-w-[80%] ${
+                    conversationLines.length % 2 === 0
+                      ? 'bg-indigo-100 dark:bg-indigo-900/30' 
+                      : 'bg-blue-100 dark:bg-blue-900/30'
+                  } rounded-lg p-3`}>
+                    <div className={`text-xs font-bold mb-1 ${
+                      conversationLines.length % 2 === 0
+                        ? 'text-indigo-700 dark:text-indigo-400' 
+                        : 'text-blue-700 dark:text-blue-400'
+                    }`}>
+                      {conversationLines.length % 2 === 0 ? '👨‍⚕️ Doctor' : '🧑 Patient'}
+                    </div>
+                    <p className="text-sm text-slate-800 dark:text-slate-200">
+                      {currentText}
+                      <span className="inline-block w-2 h-4 bg-indigo-600 ml-1 animate-pulse" />
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </Card>
