@@ -61,8 +61,12 @@ function Router() {
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/features" component={Features} />
         <Route path="/demo" component={Demo} />
-        <Route path="/" component={Features} />
-        <Route component={NotFound} />
+        <Route path="/">
+          <Redirect to="/features" />
+        </Route>
+        <Route>
+          <Redirect to="/features" />
+        </Route>
       </Switch>
     );
   }
