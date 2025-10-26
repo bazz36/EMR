@@ -20,6 +20,7 @@ export default function Sidebar() {
   // Menu items that are always available
   const generalMenuItems = [
     { path: "/", icon: "fas fa-home", label: "Select Patient", active: location === "/" },
+    { path: "/scheduling", icon: "fas fa-calendar-alt", label: "Scheduling", active: location === "/scheduling" || location === "/patients" },
     { path: "/analytics", icon: "fas fa-chart-line", label: "Analytics", active: location === "/analytics" },
     { path: "/care-team", icon: "fas fa-user-friends", label: "Care Team", active: location === "/care-team" },
     { path: "/shared-patients", icon: "fas fa-share-alt", label: "Shared Patients", active: location === "/shared-patients" },
@@ -31,7 +32,6 @@ export default function Sidebar() {
   // Menu items only available when patient is selected
   const patientMenuItems = selectedPatient ? [
     { path: "/dashboard", icon: "fas fa-microphone", label: "New Clinic Note", active: location === "/transcription" || location === "/live-transcription" || location === "/dashboard" },
-    { path: "/patients", icon: "fas fa-calendar-check", label: "Scheduling", active: location === "/patients" },
     { path: "/billing", icon: "fas fa-chart-line", label: "Billing Dashboard", active: location === "/billing" },
     { path: "/templates", icon: "fas fa-clipboard-list", label: "Templates", active: location === "/templates" },
     { path: "/export", icon: "fas fa-download", label: "Export", active: location === "/export" },
