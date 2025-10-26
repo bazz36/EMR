@@ -55,6 +55,41 @@ const DEMO_SCENARIOS = [
       objective: "Incision well-healed, no erythema or drainage. Neurovascular intact distally. Finger ROM improving. X-ray shows good alignment and hardware in place.",
       assessment: "Right distal radius fracture s/p ORIF, healing appropriately",
       plan: "Continue home exercises, advance ROM as tolerated. Return to light duty work in 2 weeks, full duty in 6 weeks. F/u in 4 weeks with repeat x-rays."
+    },
+    denialAnalysis: {
+      approvalScore: 92,
+      recommendations: [
+        "✓ Medical necessity clearly documented",
+        "✓ MTUS compliance verified",
+        "✓ Treatment plan appropriate"
+      ]
+    }
+  },
+  {
+    id: 4,
+    conversation: [
+      { speaker: "doctor", text: "You're here for authorization for an MRI of your lower back, correct?" },
+      { speaker: "patient", text: "Yes, my back has been killing me for months now." },
+      { speaker: "doctor", text: "Tell me about the pain. Where exactly is it?" },
+      { speaker: "patient", text: "It's in my lower back, mostly on the left side. It shoots down my leg sometimes." },
+      { speaker: "doctor", text: "Have you tried any conservative treatment?" },
+      { speaker: "patient", text: "I've been doing physical therapy for 8 weeks now, and taking ibuprofen, but it's not really helping." },
+      { speaker: "doctor", text: "Any numbness or weakness in your legs?" },
+      { speaker: "patient", text: "Yeah, my left leg feels weaker and sometimes I get numbness in my foot." },
+    ],
+    soap: {
+      subjective: "Patient with chronic lower back pain x several months, radiating to left lower extremity. Failed 8 weeks physical therapy and NSAIDs. Reports left leg weakness and foot numbness.",
+      objective: "Positive straight leg raise on left. Decreased sensation L5 distribution. 4/5 strength in left ankle dorsiflexion. Negative Babinski.",
+      assessment: "Lumbar radiculopathy, likely L5 nerve root compression. Failed conservative management.",
+      plan: "MRI lumbar spine to evaluate for disc herniation. Consider epidural steroid injection vs surgical consultation pending imaging."
+    },
+    denialAnalysis: {
+      approvalScore: 95,
+      recommendations: [
+        "✓ Conservative treatment documented (PT x 8 weeks)",
+        "✓ Neurological deficits present",
+        "✓ Medical necessity strong for MRI authorization"
+      ]
     }
   }
 ];
@@ -298,6 +333,43 @@ export default function LiveDemoHook() {
                   {scenario.soap.plan}
                 </p>
               </div>
+
+              {/* RFA Denial Analyzer */}
+              {scenario.denialAnalysis && soapSections.includes('plan') && (
+                <div className="transition-all duration-500 opacity-100 translate-y-0 mt-4 border-t-2 border-slate-200 dark:border-slate-700 pt-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Badge className="bg-gradient-to-r from-lime-500 to-green-500 text-white border-0">
+                      🛡️ RFA Approval Analyzer
+                    </Badge>
+                  </div>
+                  <div className="bg-gradient-to-br from-lime-50 to-green-50 dark:from-lime-950/30 dark:to-green-950/30 p-4 rounded-lg border-2 border-lime-300 dark:border-lime-700">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="text-3xl font-bold text-lime-700 dark:text-lime-400">
+                        {scenario.denialAnalysis.approvalScore}%
+                      </div>
+                      <div className="flex-1">
+                        <div className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Approval Likelihood
+                        </div>
+                        <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
+                          <div 
+                            className="bg-gradient-to-r from-lime-500 to-green-500 h-2 rounded-full transition-all duration-1000"
+                            style={{ width: `${scenario.denialAnalysis.approvalScore}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      {scenario.denialAnalysis.recommendations.map((rec, idx) => (
+                        <div key={idx} className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
+                          <span className="text-lime-600 dark:text-lime-400">•</span>
+                          <span>{rec}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </Card>
