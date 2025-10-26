@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, Fragment } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +18,7 @@ import Sidebar from "@/components/sidebar";
 
 interface Appointment {
   id: string;
+  patientId?: string;
   patientName: string;
   patientPhone: string;
   patientEmail?: string;
@@ -59,8 +61,9 @@ const APPOINTMENT_STATUS_COLORS = {
 };
 
 export default function PatientNotes() {
-  const { selectedPatient } = usePatient();
+  const { selectedPatient, setSelectedPatient } = usePatient();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [isNewAppointmentOpen, setIsNewAppointmentOpen] = useState(false);
@@ -76,6 +79,11 @@ export default function PatientNotes() {
     appointmentTime: "09:00",
     chiefComplaint: "",
     notes: ""
+  });
+
+  // Fetch all patients so we can navigate to them
+  const { data: allPatients = [] } = useQuery<any[]>({
+    queryKey: ["/api/patients"]
   });
 
   // Fetch appointments
@@ -165,6 +173,22 @@ export default function PatientNotes() {
       status: "scheduled",
       scheduledByAI: false
     });
+  };
+
+  // Navigate to patient chart when appointment is clicked
+  const handleAppointmentClick = (appointment: Appointment) => {
+    // Find the patient by patientId
+    const patient = allPatients.find(p => p.id === appointment.patientId);
+    
+    if (patient) {
+      // Select the patient
+      setSelectedPatient(patient);
+      // Navigate to dashboard
+      setLocation('/dashboard');
+    } else {
+      // If no patientId, just show appointment details
+      setSelectedAppointment(appointment);
+    }
   };
 
   // Calendar helper functions
@@ -437,9 +461,8 @@ export default function PatientNotes() {
 
                     {/* Time slots */}
                     {timeSlots.map((hour) => (
-                      <>
+                      <Fragment key={`hour-${hour}`}>
                         <div 
-                          key={`time-${hour}`}
                           className="text-xs text-slate-500 dark:text-slate-400 py-2"
                         >
                           {format(new Date().setHours(hour, 0, 0, 0), 'h:00 a')}
@@ -455,8 +478,8 @@ export default function PatientNotes() {
                               {dayAppointments.map((apt) => (
                                 <button
                                   key={apt.id}
-                                  onClick={() => setSelectedAppointment(apt)}
-                                  className={`w-full text-left p-2 rounded text-xs ${APPOINTMENT_STATUS_COLORS[apt.status as keyof typeof APPOINTMENT_STATUS_COLORS]} border mb-1`}
+                                  onClick={() => handleAppointmentClick(apt)}
+                                  className={`w-full text-left p-2 rounded text-xs ${APPOINTMENT_STATUS_COLORS[apt.status as keyof typeof APPOINTMENT_STATUS_COLORS]} border mb-1 hover:opacity-80 transition-opacity cursor-pointer`}
                                   data-testid={`appointment-${apt.id}`}
                                 >
                                   <div className="font-semibold truncate">{apt.patientName}</div>
@@ -471,7 +494,7 @@ export default function PatientNotes() {
                             </div>
                           );
                         })}
-                      </>
+                      </Fragment>
                     ))}
                   </div>
                 </CardContent>
@@ -495,7 +518,8 @@ export default function PatientNotes() {
                       {upcomingAppointments.map((apt) => (
                         <div
                           key={apt.id}
-                          className="flex items-center justify-between p-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:shadow-md transition-shadow"
+                          onClick={() => handleAppointmentClick(apt)}
+                          className="flex items-center justify-between p-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:shadow-md transition-shadow cursor-pointer"
                           data-testid={`upcoming-appointment-${apt.id}`}
                         >
                           <div className="flex items-start gap-4 flex-1">
@@ -538,7 +562,10 @@ export default function PatientNotes() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() => updateAppointmentMutation.mutate({ id: apt.id, status: "confirmed" })}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  updateAppointmentMutation.mutate({ id: apt.id, status: "confirmed" });
+                                }}
                                 className="text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-900/20"
                                 data-testid={`button-confirm-${apt.id}`}
                               >
