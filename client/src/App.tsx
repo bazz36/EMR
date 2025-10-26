@@ -80,7 +80,7 @@ function Router() {
       <Route path="/transcription" component={Dashboard} />
       <Route path="/live-transcription" component={Dashboard} />
       <Route path="/dashboard" component={Dashboard} />
-      <Route path="/patients" component={SchedulingPage} />
+      <Route path="/patients" component={PatientNotes} />
       <Route path="/templates" component={Templates} />
       <Route path="/export" component={Export} />
       <Route path="/settings" component={Settings} />
