@@ -556,9 +556,7 @@ function StaffReviewCard({ appointment }: { appointment: Appointment }) {
   
   const approveMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest(`/api/appointments/${appointment.id}/approve`, {
-        method: 'POST',
-      });
+      await apiRequest('POST', `/api/appointments/${appointment.id}/approve`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
@@ -572,9 +570,7 @@ function StaffReviewCard({ appointment }: { appointment: Appointment }) {
 
   const rejectMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest(`/api/appointments/${appointment.id}/reject`, {
-        method: 'POST',
-      });
+      await apiRequest('POST', `/api/appointments/${appointment.id}/reject`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
@@ -679,9 +675,7 @@ function AvailabilityCard({ slot }: { slot: ScheduleAvailability }) {
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest(`/api/schedule/availability/${slot.id}`, {
-        method: 'DELETE',
-      });
+      await apiRequest('DELETE', `/api/schedule/availability/${slot.id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/schedule/availability"] });
@@ -715,9 +709,7 @@ function BlockoutCard({ blockout }: { blockout: ScheduleBlockout }) {
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest(`/api/schedule/blockouts/${blockout.id}`, {
-        method: 'DELETE',
-      });
+      await apiRequest('DELETE', `/api/schedule/blockouts/${blockout.id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/schedule/blockouts"] });
@@ -812,13 +804,10 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
   const createMutation = useMutation({
     mutationFn: async () => {
       const dateTime = new Date(`${formData.appointmentDate}T${formData.appointmentTime}`);
-      const response = await apiRequest('/api/appointments', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...formData,
-          appointmentDate: dateTime.toISOString(),
-          scheduledBy: 'manual',
-        }),
+      const response = await apiRequest('POST', '/api/appointments', {
+        ...formData,
+        appointmentDate: dateTime.toISOString(),
+        scheduledBy: 'manual',
       });
       return response;
     },
@@ -962,13 +951,10 @@ function AvailabilityForm({ onClose }: { onClose: () => void }) {
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest('/api/schedule/availability', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...formData,
-          dayOfWeek: parseInt(formData.dayOfWeek),
-          slotDuration: parseInt(formData.slotDuration),
-        }),
+      await apiRequest('POST', '/api/schedule/availability', {
+        ...formData,
+        dayOfWeek: parseInt(formData.dayOfWeek),
+        slotDuration: parseInt(formData.slotDuration),
       });
     },
     onSuccess: () => {
@@ -1056,14 +1042,11 @@ function BlockoutForm({ onClose }: { onClose: () => void }) {
     mutationFn: async () => {
       const startDateTime = new Date(`${formData.startDate}T${formData.startTime}`);
       const endDateTime = new Date(`${formData.endDate}T${formData.endTime}`);
-      await apiRequest('/api/schedule/blockouts', {
-        method: 'POST',
-        body: JSON.stringify({
-          startDateTime: startDateTime.toISOString(),
-          endDateTime: endDateTime.toISOString(),
-          blockType: formData.blockType,
-          reason: formData.reason,
-        }),
+      await apiRequest('POST', '/api/schedule/blockouts', {
+        startDateTime: startDateTime.toISOString(),
+        endDateTime: endDateTime.toISOString(),
+        blockType: formData.blockType,
+        reason: formData.reason,
       });
     },
     onSuccess: () => {
