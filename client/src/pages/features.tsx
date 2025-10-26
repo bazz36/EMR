@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import LiveDemoHook from "@/components/LiveDemoHook";
 import { 
   Stethoscope, 
   Brain, 
@@ -308,6 +309,11 @@ export default function Features() {
                 </Button>
               </Link>
             </div>
+          </div>
+
+          {/* Live Demo Hook */}
+          <div className="mb-16 max-w-6xl mx-auto">
+            <LiveDemoHook />
           </div>
 
           {/* Features Grid */}
