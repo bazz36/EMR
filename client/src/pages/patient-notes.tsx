@@ -58,7 +58,7 @@ const APPOINTMENT_STATUS_COLORS = {
   "no-show": "bg-orange-500/20 text-orange-700 dark:text-orange-300 border-orange-500/30"
 };
 
-export default function Scheduling() {
+export default function PatientNotes() {
   const { selectedPatient } = usePatient();
   const { toast } = useToast();
   const [currentWeek, setCurrentWeek] = useState(new Date());
