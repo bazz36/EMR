@@ -7,6 +7,7 @@ import RecentNotes from "@/components/recent-notes";
 import { useAuth } from "@/hooks/useAuth";
 import { AnimatedWrapper, StaggerContainer, AnimatedCard } from "@/components/ui/animated-wrapper";
 import { Sparkles, Calendar } from "lucide-react";
+import LiveDemoHook from "@/components/LiveDemoHook";
 
 export default function Home() {
   const { user } = useAuth();
@@ -118,6 +119,11 @@ export default function Home() {
         {/* Main Content */}
         <div className="flex-1 overflow-auto">
           <div className="max-w-7xl mx-auto px-6 md:px-12 py-12">
+            
+            {/* Live Demo Hook */}
+            <AnimatedWrapper variant="fadeIn" delay={0.2}>
+              <LiveDemoHook />
+            </AnimatedWrapper>
             
             {/* Quick Actions */}
             <section className="mb-12 md:mb-16">
