@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { usePatient } from "@/contexts/PatientContext";
 import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter } from "lucide-react";
 import Sidebar from "@/components/sidebar";
@@ -70,6 +72,8 @@ export default function PatientSummary() {
   const [activeTab, setActiveTab] = useState("general");
   const [visitTypeFilter, setVisitTypeFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
+  const [showNoteDialog, setShowNoteDialog] = useState(false);
 
   useEffect(() => {
     if (!selectedPatient) {
@@ -87,6 +91,12 @@ export default function PatientSummary() {
   const { data: soapNotes = [], isLoading: soapLoading } = useQuery<any[]>({
     queryKey: ["/api/patients", selectedPatient?.id, "soap-notes"],
     enabled: !!selectedPatient,
+  });
+
+  // Fetch transcription for selected visit
+  const { data: selectedTranscription, isLoading: transcriptionLoading } = useQuery<any>({
+    queryKey: ["/api/transcriptions", selectedVisitId],
+    enabled: !!selectedVisitId,
   });
 
   if (!selectedPatient) {
@@ -533,7 +543,10 @@ export default function PatientSummary() {
                           )}
                           <div className="flex gap-2 pt-2 border-t border-slate-200">
                             <Button
-                              onClick={() => setLocation('/patients')}
+                              onClick={() => {
+                                setSelectedVisitId(visit.id);
+                                setShowNoteDialog(true);
+                              }}
                               size="sm"
                               className="flex-1 bg-indigo-500 hover:bg-indigo-600 text-white"
                               data-testid={`button-view-note-${visit.id}`}
@@ -703,6 +716,35 @@ export default function PatientSummary() {
           </div>
         </div>
       </div>
+
+      {/* Full Note Dialog */}
+      <Dialog open={showNoteDialog} onOpenChange={setShowNoteDialog}>
+        <DialogContent className="max-w-4xl max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle>Clinical Note</DialogTitle>
+            <DialogDescription>
+              Full SOAP note and clinical documentation
+            </DialogDescription>
+          </DialogHeader>
+          <ScrollArea className="h-[70vh] pr-4">
+            {transcriptionLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+              </div>
+            ) : selectedTranscription?.content ? (
+              <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap">
+                {selectedTranscription.content}
+              </div>
+            ) : (
+              <div className="text-center py-12 text-slate-500">
+                <FileText className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                <p className="text-lg mb-2">No note found</p>
+                <p className="text-sm text-slate-400">This visit may not have a completed SOAP note.</p>
+              </div>
+            )}
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
