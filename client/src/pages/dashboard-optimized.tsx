@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useContinuousSpeech } from "@/hooks/use-continuous-speech";
 import { type Patient, type TranscriptionSession, type ProcedureTemplate } from "@shared/schema";
+import { usePatient } from "@/contexts/PatientContext";
 import { 
   Mic, 
   Square, 
@@ -53,6 +55,9 @@ const PROCEDURES_BY_REGION = {
 };
 
 export default function Dashboard() {
+  const [, setLocation] = useLocation();
+  const { setSelectedPatient: setGlobalPatient } = usePatient();
+  
   // Patient and session state
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [currentSession, setCurrentSession] = useState<TranscriptionSession | null>(null);
@@ -301,9 +306,16 @@ export default function Dashboard() {
       queryClient.invalidateQueries({ queryKey: ["/api/sessions/recent"] });
       toast({
         title: "SOAP Note Generated",
-        description: "AI-powered structured note has been created and saved.",
+        description: "Navigating to patient chart to view note...",
       });
-      handleCompleteSession();
+      
+      // Set the patient in global context and navigate to patient chart
+      if (selectedPatient) {
+        setGlobalPatient(selectedPatient);
+        setLocation("/patients");
+      } else {
+        handleCompleteSession();
+      }
     },
     onError: (error: any) => {
       toast({
