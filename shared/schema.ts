@@ -72,6 +72,7 @@ export const patients = pgTable("patients", {
   name: text("name").notNull(),
   mrn: text("mrn").notNull(),
   dateOfBirth: text("date_of_birth").notNull(),
+  caseType: text("case_type").default("private_insurance"),
   defaultProcedure: text("default_procedure"),
   preferredVisitTypes: text("preferred_visit_types"),
   primaryAnatomicalCategory: text("primary_anatomical_category"),

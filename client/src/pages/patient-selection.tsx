@@ -24,6 +24,7 @@ const patientFormSchema = z.object({
   name: z.string().min(1, "Name is required"),
   mrn: z.string().min(1, "MRN is required"),
   dateOfBirth: z.string().min(1, "Date of birth is required"),
+  caseType: z.string().min(1, "Case type is required"),
   phoneNumber: z.string().optional(),
   email: z.string().email().optional().or(z.literal("")),
   address: z.string().optional(),
@@ -45,6 +46,7 @@ export default function PatientSelection() {
       name: "",
       mrn: "",
       dateOfBirth: "",
+      caseType: "private_insurance",
       phoneNumber: "",
       email: "",
       address: "",
@@ -266,6 +268,29 @@ export default function PatientSelection() {
                                   <FormControl>
                                     <Input type="date" {...field} />
                                   </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            
+                            <FormField
+                              control={form.control}
+                              name="caseType"
+                              render={({ field }) => (
+                                <FormItem className="col-span-2">
+                                  <FormLabel>Case Type *</FormLabel>
+                                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                      <SelectTrigger data-testid="select-case-type">
+                                        <SelectValue placeholder="Select case type" />
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      <SelectItem value="workers_comp">Workers' Compensation</SelectItem>
+                                      <SelectItem value="personal_injury">Personal Injury</SelectItem>
+                                      <SelectItem value="private_insurance">Private Insurance / Medicare</SelectItem>
+                                    </SelectContent>
+                                  </Select>
                                   <FormMessage />
                                 </FormItem>
                               )}
