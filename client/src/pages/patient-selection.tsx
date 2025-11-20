@@ -26,10 +26,39 @@ const patientFormSchema = z.object({
   mrn: z.string().min(1, "MRN is required"),
   dateOfBirth: z.string().min(1, "Date of birth is required"),
   caseType: z.string().min(1, "Case type is required"),
+  claimsAdjusterContact: z.string().optional(),
+  claimNumber: z.string().optional(),
+  dateOfInjury: z.string().optional(),
+  urNumber: z.string().optional(),
+  bodyPartsOnClaim: z.string().optional(),
   phoneNumber: z.string().optional(),
   email: z.string().email().optional().or(z.literal("")),
   address: z.string().optional(),
   insurance: z.string().optional(),
+}).superRefine((data, ctx) => {
+  if (data.caseType === "workers_comp") {
+    if (!data.claimsAdjusterContact) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Claims adjuster contact is required for Workers' Compensation cases",
+        path: ["claimsAdjusterContact"],
+      });
+    }
+    if (!data.claimNumber) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Claim number is required for Workers' Compensation cases",
+        path: ["claimNumber"],
+      });
+    }
+    if (!data.dateOfInjury) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Date of injury is required for Workers' Compensation cases",
+        path: ["dateOfInjury"],
+      });
+    }
+  }
 });
 
 export default function PatientSelection() {
@@ -48,12 +77,19 @@ export default function PatientSelection() {
       mrn: "",
       dateOfBirth: "",
       caseType: "private_insurance",
+      claimsAdjusterContact: "",
+      claimNumber: "",
+      dateOfInjury: "",
+      urNumber: "",
+      bodyPartsOnClaim: "",
       phoneNumber: "",
       email: "",
       address: "",
       insurance: "",
     },
   });
+
+  const watchCaseType = form.watch("caseType");
 
   // Fetch all patients
   const { data: patients = [], isLoading } = useQuery<Patient[]>({
@@ -296,6 +332,80 @@ export default function PatientSelection() {
                                 </FormItem>
                               )}
                             />
+                            
+                            {watchCaseType === "workers_comp" && (
+                              <>
+                                <FormField
+                                  control={form.control}
+                                  name="claimNumber"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Claim Number *</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="WC-123456" {...field} data-testid="input-claim-number" />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                
+                                <FormField
+                                  control={form.control}
+                                  name="dateOfInjury"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Date of Injury *</FormLabel>
+                                      <FormControl>
+                                        <Input type="date" {...field} data-testid="input-date-of-injury" />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                
+                                <FormField
+                                  control={form.control}
+                                  name="claimsAdjusterContact"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Claims Adjuster Contact *</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="(555) 123-4567" {...field} data-testid="input-claims-adjuster-contact" />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                
+                                <FormField
+                                  control={form.control}
+                                  name="urNumber"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>UR Number</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="UR-123456" {...field} data-testid="input-ur-number" />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                
+                                <FormField
+                                  control={form.control}
+                                  name="bodyPartsOnClaim"
+                                  render={({ field }) => (
+                                    <FormItem className="col-span-2">
+                                      <FormLabel>Body Parts on Claim</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="e.g., Right Shoulder, Left Knee" {...field} data-testid="input-body-parts" />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </>
+                            )}
                             
                             <FormField
                               control={form.control}
