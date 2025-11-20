@@ -559,6 +559,63 @@ export const noteExportTemplates = pgTable("note_export_templates", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const rfaForms = pgTable("rfa_forms", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id"),
+  patientId: text("patient_id").notNull(),
+  soapNoteId: text("soap_note_id"),
+  formNumber: text("form_number").notNull(),
+  dateCreated: text("date_created").notNull(),
+  treatmentRequested: text("treatment_requested").notNull(),
+  diagnosis: text("diagnosis").notNull(),
+  physicianName: text("physician_name").notNull(),
+  status: text("status").default("pending").notNull(),
+  pdfUrl: text("pdf_url"),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const prescriptions = pgTable("prescriptions", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id"),
+  patientId: text("patient_id").notNull(),
+  soapNoteId: text("soap_note_id"),
+  medicationName: text("medication_name").notNull(),
+  dosage: text("dosage").notNull(),
+  frequency: text("frequency").notNull(),
+  duration: text("duration"),
+  quantity: text("quantity"),
+  refills: integer("refills").default(0),
+  prescribedDate: text("prescribed_date").notNull(),
+  prescribingPhysician: text("prescribing_physician").notNull(),
+  status: text("status").default("active").notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const workStatusForms = pgTable("work_status_forms", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id"),
+  patientId: text("patient_id").notNull(),
+  soapNoteId: text("soap_note_id"),
+  formDate: text("form_date").notNull(),
+  workStatus: text("work_status").notNull(),
+  restrictions: text("restrictions"),
+  returnToWorkDate: text("return_to_work_date"),
+  physicianName: text("physician_name").notNull(),
+  duration: text("duration"),
+  status: text("status").default("active").notNull(),
+  pdfUrl: text("pdf_url"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Zod Validation Schemas (keep for runtime validation)
 
 export const userSchema = z.object({

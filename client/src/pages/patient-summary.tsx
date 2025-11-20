@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { usePatient } from "@/contexts/PatientContext";
-import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter } from "lucide-react";
+import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
@@ -195,7 +195,7 @@ export default function PatientSummary() {
 
             {/* Tabbed Navigation */}
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-5 lg:grid-cols-10 mb-6">
+              <TabsList className="grid w-full grid-cols-5 lg:grid-cols-11 mb-6">
                 <TabsTrigger value="general" className="text-xs md:text-sm">
                   <User className="h-4 w-4 mr-1" />
                   General
@@ -211,6 +211,10 @@ export default function PatientSummary() {
                 <TabsTrigger value="alerts" className="text-xs md:text-sm">
                   <AlertTriangle className="h-4 w-4 mr-1" />
                   Alerts
+                </TabsTrigger>
+                <TabsTrigger value="forms" className="text-xs md:text-sm">
+                  <FileSpreadsheet className="h-4 w-4 mr-1" />
+                  Forms
                 </TabsTrigger>
                 <TabsTrigger value="visits" className="text-xs md:text-sm">
                   <Calendar className="h-4 w-4 mr-1" />
@@ -339,6 +343,77 @@ export default function PatientSummary() {
                     </div>
                   </CardContent>
                 </Card>
+              </TabsContent>
+
+              {/* Forms Tab */}
+              <TabsContent value="forms">
+                <div className="space-y-6">
+                  {/* RFA Forms */}
+                  <Card className="border-2 border-indigo-200">
+                    <CardHeader>
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg">
+                          <FileText className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <CardTitle>Request for Authorization (RFA)</CardTitle>
+                          <CardDescription>California DWC Form RFA documents</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-center py-8 text-slate-500">
+                        <FileText className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                        <p className="text-sm">No RFA forms on file</p>
+                        <p className="text-xs text-slate-400 mt-1">Generate RFAs from SOAP notes</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Prescriptions */}
+                  <Card className="border-2 border-violet-200">
+                    <CardHeader>
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 bg-gradient-to-br from-violet-500 to-violet-600 rounded-lg">
+                          <Pill className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <CardTitle>Prescriptions</CardTitle>
+                          <CardDescription>Medication history and active prescriptions</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-center py-8 text-slate-500">
+                        <Pill className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                        <p className="text-sm">No prescriptions on file</p>
+                        <p className="text-xs text-slate-400 mt-1">Prescription history will appear here</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Work Status Forms */}
+                  <Card className="border-2 border-green-200">
+                    <CardHeader>
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 bg-gradient-to-br from-green-500 to-green-600 rounded-lg">
+                          <ClipboardList className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <CardTitle>Work Status Forms</CardTitle>
+                          <CardDescription>Return to work and disability status documentation</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-center py-8 text-slate-500">
+                        <ClipboardList className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                        <p className="text-sm">No work status forms on file</p>
+                        <p className="text-xs text-slate-400 mt-1">Work status documentation will appear here</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               </TabsContent>
 
               {/* Previous Visits Tab */}
