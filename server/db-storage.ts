@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, or, desc, isNull } from "drizzle-orm";
+import { eq, and, or, desc, isNull, gte, lte } from "drizzle-orm";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import {
@@ -1309,6 +1309,26 @@ export class DatabaseStorage implements IStorage {
   async deleteAppointment(id: string): Promise<boolean> {
     await db.delete(appointments).where(eq(appointments.id, id));
     return true;
+  }
+
+  async getAppointmentsNeedingReminders(windowStart: Date, windowEnd: Date): Promise<Appointment[]> {
+    return await db
+      .select()
+      .from(appointments)
+      .where(and(
+        eq(appointments.reminderSent, false),
+        // Appointment date is between windowStart and windowEnd
+        // @ts-ignore
+        gte(appointments.appointmentDate, windowStart),
+        // @ts-ignore
+        lte(appointments.appointmentDate, windowEnd),
+        // Only send reminders for scheduled and confirmed appointments
+        or(
+          eq(appointments.status, 'scheduled'),
+          eq(appointments.status, 'confirmed')
+        )
+      ))
+      .orderBy(appointments.appointmentDate);
   }
 
   // Schedule Availability

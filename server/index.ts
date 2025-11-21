@@ -45,6 +45,18 @@ app.use((req, res, next) => {
   const { voiceAgent } = await import("./voice-agent");
   voiceAgent.setupWebSocket(server);
 
+  // Initialize Appointment Reminder Service (Singleton)
+  const { AppointmentReminderService } = await import("./appointment-reminder");
+  const { storage } = await import("./storage");
+  const reminderService = AppointmentReminderService.getInstance(storage);
+  reminderService.start();
+  
+  // Cleanup on shutdown
+  process.on('SIGTERM', () => {
+    console.log('SIGTERM received, shutting down reminder service');
+    AppointmentReminderService.resetInstance();
+  });
+
   // Error handler
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;

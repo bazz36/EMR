@@ -109,6 +109,10 @@ export interface IStorage {
   createWritingStyleProfile(profile: InsertWritingStyleProfile): Promise<WritingStyleProfile>;
   updateWritingStyleProfile(id: string, updates: Partial<WritingStyleProfile>): Promise<WritingStyleProfile | undefined>;
   deactivateWritingStyleProfile(userId: string, profileId?: string): Promise<boolean>;
+  
+  // Appointments (for reminder system)
+  getAppointmentsNeedingReminders?(windowStart: Date, windowEnd: Date): Promise<any[]>;
+  updateAppointment?(id: string, updates: Partial<any>): Promise<any | undefined>;
 }
 
 export class FirebaseStorage implements IStorage {
