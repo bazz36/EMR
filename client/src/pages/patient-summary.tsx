@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { usePatient } from "@/contexts/PatientContext";
-import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2 } from "lucide-react";
+import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
@@ -76,6 +76,10 @@ export default function PatientSummary() {
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
   const [showNoteDialog, setShowNoteDialog] = useState(false);
   const [newComment, setNewComment] = useState("");
+  const [medicalRecordText, setMedicalRecordText] = useState("");
+  const [providerName, setProviderName] = useState("");
+  const [recordDate, setRecordDate] = useState("");
+  const [showUploadDialog, setShowUploadDialog] = useState(false);
 
   useEffect(() => {
     if (!selectedPatient) {
@@ -140,6 +144,54 @@ export default function PatientSummary() {
   const handleDeleteComment = (commentId: string) => {
     if (confirm("Are you sure you want to delete this comment?")) {
       deleteCommentMutation.mutate(commentId);
+    }
+  };
+
+  // Fetch patient medical records
+  const { data: medicalRecords = [], isLoading: recordsLoading } = useQuery<any[]>({
+    queryKey: ["/api/patients", selectedPatient?.id, "medical-records"],
+    enabled: !!selectedPatient,
+  });
+
+  // Upload medical record mutation
+  const uploadRecordMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/patients/${selectedPatient?.id}/medical-records/process`, {
+        documentText: medicalRecordText,
+        fileName: `Medical Record - ${providerName || 'Provider'} - ${recordDate || new Date().toISOString().split('T')[0]}`,
+        category: "medical_records",
+        providerName,
+        recordDate
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "medical-records"] });
+      setMedicalRecordText("");
+      setProviderName("");
+      setRecordDate("");
+      setShowUploadDialog(false);
+    }
+  });
+
+  // Delete medical record mutation
+  const deleteRecordMutation = useMutation({
+    mutationFn: async (recordId: string) => {
+      return await apiRequest("DELETE", `/api/medical-records/${recordId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "medical-records"] });
+    }
+  });
+
+  const handleUploadRecord = () => {
+    if (medicalRecordText.trim()) {
+      uploadRecordMutation.mutate();
+    }
+  };
+
+  const handleDeleteRecord = (recordId: string) => {
+    if (confirm("Are you sure you want to delete this medical record?")) {
+      deleteRecordMutation.mutate(recordId);
     }
   };
 
@@ -424,6 +476,116 @@ export default function PatientSummary() {
                       </div>
                     </CardContent>
                   </Card>
+
+                  {/* Medical Records from Other Providers */}
+                  <Card className="border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 to-white lg:col-span-2">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="p-2 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg">
+                            <FileCheck className="h-5 w-5 text-white" />
+                          </div>
+                          <div>
+                            <CardTitle>Previous Medical Records</CardTitle>
+                            <CardDescription>External provider records with AI-powered summaries</CardDescription>
+                          </div>
+                        </div>
+                        <Button
+                          onClick={() => setShowUploadDialog(true)}
+                          size="sm"
+                          className="bg-indigo-500 hover:bg-indigo-600 text-white"
+                          data-testid="button-upload-record"
+                        >
+                          <Upload className="h-4 w-4 mr-2" />
+                          Upload Record
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <ScrollArea className="h-[400px]">
+                        <div className="space-y-4 pr-4">
+                          {recordsLoading ? (
+                            <div className="text-center py-12 text-slate-500">
+                              <FileCheck className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                              <p className="text-sm">Loading medical records...</p>
+                            </div>
+                          ) : medicalRecords.length === 0 ? (
+                            <div className="text-center py-12 text-slate-500">
+                              <FileCheck className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                              <p className="text-sm">No medical records uploaded</p>
+                              <p className="text-xs text-slate-400 mt-1">Upload records from other providers for AI-powered review</p>
+                            </div>
+                          ) : (
+                            medicalRecords.map((record: any) => (
+                              <div
+                                key={record.id}
+                                className="p-4 bg-white rounded-lg border-2 border-indigo-200 shadow-sm hover:shadow-md transition-shadow"
+                                data-testid={`record-${record.id}`}
+                              >
+                                <div className="flex items-start justify-between mb-3">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-2 mb-2">
+                                      <FileText className="h-5 w-5 text-indigo-600" />
+                                      <h3 className="font-semibold text-slate-900">{record.fileName}</h3>
+                                    </div>
+                                    {record.providerName && (
+                                      <p className="text-sm text-slate-600 mb-1">
+                                        <strong>Provider:</strong> {record.providerName}
+                                      </p>
+                                    )}
+                                    {record.recordDate && (
+                                      <p className="text-sm text-slate-600 mb-1">
+                                        <strong>Record Date:</strong> {format(new Date(record.recordDate), 'MMM d, yyyy')}
+                                      </p>
+                                    )}
+                                    <p className="text-xs text-slate-500">
+                                      Uploaded {format(new Date(record.uploadedAt), 'MMM d, yyyy h:mm a')}
+                                    </p>
+                                  </div>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleDeleteRecord(record.id)}
+                                    className="h-8 w-8 p-0 text-slate-400 hover:text-red-600"
+                                    data-testid={`button-delete-record-${record.id}`}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+
+                                {record.keyFindings && record.keyFindings.length > 0 && (
+                                  <div className="mb-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
+                                    <h4 className="text-sm font-semibold text-amber-900 mb-2 flex items-center gap-2">
+                                      <Sparkles className="h-4 w-4" />
+                                      Key Findings
+                                    </h4>
+                                    <ul className="space-y-1">
+                                      {record.keyFindings.map((finding: string, index: number) => (
+                                        <li key={index} className="text-sm text-amber-800 flex items-start gap-2">
+                                          <CheckCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                                          <span>{finding}</span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
+
+                                {record.aiSummary && (
+                                  <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
+                                    <h4 className="text-sm font-semibold text-blue-900 mb-2 flex items-center gap-2">
+                                      <Sparkles className="h-4 w-4" />
+                                      AI Summary
+                                    </h4>
+                                    <p className="text-sm text-blue-800 whitespace-pre-wrap">{record.aiSummary}</p>
+                                  </div>
+                                )}
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </ScrollArea>
+                    </CardContent>
+                  </Card>
                   
                   <Card className="border-2 lg:col-span-2">
                     <CardContent className="pt-6">
@@ -432,6 +594,85 @@ export default function PatientSummary() {
                   </Card>
                 </div>
               </TabsContent>
+
+              {/* Upload Medical Record Dialog */}
+              <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
+                <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Upload Medical Record</DialogTitle>
+                    <DialogDescription>
+                      Paste or type medical record text for AI-powered summarization and review
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 mt-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-slate-700 mb-1 block">Provider Name</label>
+                        <input
+                          type="text"
+                          value={providerName}
+                          onChange={(e) => setProviderName(e.target.value)}
+                          placeholder="e.g., Dr. Smith's Clinic"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          data-testid="input-provider-name"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-slate-700 mb-1 block">Record Date</label>
+                        <input
+                          type="date"
+                          value={recordDate}
+                          onChange={(e) => setRecordDate(e.target.value)}
+                          className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          data-testid="input-record-date"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-1 block">Medical Record Text</label>
+                      <textarea
+                        value={medicalRecordText}
+                        onChange={(e) => setMedicalRecordText(e.target.value)}
+                        placeholder="Paste or type the medical record text here... The AI will automatically summarize and extract key findings."
+                        rows={15}
+                        className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        data-testid="textarea-record-text"
+                      />
+                    </div>
+                    <div className="flex items-start gap-2 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                      <Sparkles className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
+                      <div className="text-sm text-blue-800">
+                        <p className="font-semibold mb-1">AI-Powered Analysis</p>
+                        <p>Our AI will automatically generate a clinical summary and extract key findings, diagnoses, medications, and procedures.</p>
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-2 pt-4">
+                      <Button
+                        variant="outline"
+                        onClick={() => setShowUploadDialog(false)}
+                        data-testid="button-cancel-upload"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        onClick={handleUploadRecord}
+                        disabled={!medicalRecordText.trim() || uploadRecordMutation.isPending}
+                        className="bg-indigo-500 hover:bg-indigo-600 text-white"
+                        data-testid="button-submit-record"
+                      >
+                        {uploadRecordMutation.isPending ? (
+                          <>Processing...</>
+                        ) : (
+                          <>
+                            <Sparkles className="h-4 w-4 mr-2" />
+                            Process & Upload
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
 
               {/* Insurance Tab */}
               <TabsContent value="insurance">

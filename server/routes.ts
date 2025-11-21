@@ -875,6 +875,115 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get patient medical records
+  app.get("/api/patients/:id/medical-records", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const patientId = req.params.id;
+      const records = await storage.getPatientUploadedMedicalRecords(patientId);
+      res.json(records);
+    } catch (error) {
+      console.error("Error fetching medical records:", error);
+      res.status(500).json({ error: "Failed to fetch medical records" });
+    }
+  });
+
+  // Upload and process medical record with AI summarization
+  app.post("/api/patients/:id/medical-records/process", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const patientId = req.params.id;
+      const { documentText, fileName, category = "medical_records", providerName, recordDate } = req.body;
+
+      if (!documentText || !fileName) {
+        return res.status(400).json({ error: "Document text and file name are required" });
+      }
+
+      // Create AI summary using OpenAI
+      const openai = (await import("./services/openai-client")).default;
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: "You are a medical records analyst. Summarize the following medical record, extracting key findings, diagnoses, medications, and important clinical information. Be concise but thorough."
+          },
+          {
+            role: "user",
+            content: `Please summarize this medical record:\n\n${documentText.substring(0, 8000)}`
+          }
+        ],
+        temperature: 0.3,
+      });
+
+      const aiSummary = completion.choices[0]?.message?.content || "Unable to generate summary";
+
+      // Extract key findings using AI
+      const findingsCompletion = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: "Extract 3-5 key clinical findings from this medical record as a JSON array of strings. Focus on diagnoses, significant test results, procedures, and critical medications."
+          },
+          {
+            role: "user",
+            content: documentText.substring(0, 8000)
+          }
+        ],
+        temperature: 0.2,
+        response_format: { type: "json_object" }
+      });
+
+      let keyFindings: string[] = [];
+      try {
+        const findingsResponse = JSON.parse(findingsCompletion.choices[0]?.message?.content || "{}");
+        keyFindings = findingsResponse.findings || findingsResponse.keyFindings || [];
+      } catch (e) {
+        keyFindings = ["Summary available in AI Summary section"];
+      }
+
+      // Create medical record entry
+      const newRecord = await storage.createUploadedMedicalRecord({
+        patientId,
+        userId: userId.toString(),
+        fileName,
+        fileType: "text/plain",
+        fileSize: documentText.length,
+        fileUrl: "processed-text",
+        category,
+        providerName,
+        recordDate,
+        extractionStatus: "completed",
+        extractedData: { fullText: documentText },
+        aiSummary,
+        keyFindings,
+        processedAt: new Date()
+      });
+
+      res.json(newRecord);
+    } catch (error) {
+      console.error("Error processing medical record:", error);
+      res.status(500).json({ error: "Failed to process medical record" });
+    }
+  });
+
+  // Delete medical record
+  app.delete("/api/medical-records/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const { uploadedMedicalRecords } = await import("@shared/schema");
+      await db.delete(uploadedMedicalRecords).where(eq(uploadedMedicalRecords.id, id));
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting medical record:", error);
+      res.status(500).json({ error: "Failed to delete medical record" });
+    }
+  });
+
   // Extract and create lab results from document text
   app.post("/api/patients/:id/lab-results/extract",
     authenticateToken,

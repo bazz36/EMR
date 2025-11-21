@@ -258,8 +258,12 @@ export const uploadedMedicalRecords = pgTable("uploaded_medical_records", {
   fileSize: integer("file_size").notNull(),
   fileUrl: text("file_url").notNull(),
   category: text("category").notNull(),
+  providerName: text("provider_name"),
+  recordDate: text("record_date"),
   extractionStatus: text("extraction_status").default("pending").notNull(),
   extractedData: jsonb("extracted_data"),
+  aiSummary: text("ai_summary"),
+  keyFindings: text("key_findings").array(),
   uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
   processedAt: timestamp("processed_at"),
 });
