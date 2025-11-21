@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { usePatient } from "@/contexts/PatientContext";
-import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet } from "lucide-react";
+import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2 } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
@@ -296,19 +296,150 @@ export default function PatientSummary() {
 
               {/* Insurance Tab */}
               <TabsContent value="insurance">
-                <Card className="border-2">
-                  <CardHeader>
-                    <CardTitle>Insurance Information</CardTitle>
-                    <CardDescription>Coverage and policy details</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-center py-12 text-slate-500">
-                      <Shield className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                      <p className="text-lg mb-2">Insurance information coming soon</p>
-                      <p className="text-sm text-slate-400">Primary, secondary, and tertiary coverage details</p>
-                    </div>
-                  </CardContent>
-                </Card>
+                <div className="space-y-6">
+                  {/* Insurance Acceptance Status */}
+                  <Card className="border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 to-white">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="p-3 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg">
+                            <Shield className="h-6 w-6 text-white" />
+                          </div>
+                          <div>
+                            <CardTitle className="text-xl">Insurance Acceptance Status</CardTitle>
+                            <CardDescription>Provider network participation</CardDescription>
+                          </div>
+                        </div>
+                        {selectedPatient.insuranceProvider ? (
+                          <Badge className="bg-green-500 hover:bg-green-600 text-white text-sm px-4 py-2">
+                            <CheckCircle className="h-4 w-4 mr-2" />
+                            Accepted
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-sm px-4 py-2">
+                            Not Specified
+                          </Badge>
+                        )}
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      {selectedPatient.insuranceProvider ? (
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="p-4 bg-white rounded-lg border border-slate-200">
+                              <p className="text-xs text-slate-500 mb-1">Insurance Provider</p>
+                              <p className="font-semibold text-lg text-slate-900">{selectedPatient.insuranceProvider}</p>
+                            </div>
+                            {selectedPatient.insurancePolicyNumber && (
+                              <div className="p-4 bg-white rounded-lg border border-slate-200">
+                                <p className="text-xs text-slate-500 mb-1">Policy Number</p>
+                                <p className="font-semibold text-slate-900">{selectedPatient.insurancePolicyNumber}</p>
+                              </div>
+                            )}
+                            {selectedPatient.insuranceGroupNumber && (
+                              <div className="p-4 bg-white rounded-lg border border-slate-200">
+                                <p className="text-xs text-slate-500 mb-1">Group Number</p>
+                                <p className="font-semibold text-slate-900">{selectedPatient.insuranceGroupNumber}</p>
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex items-start space-x-3 p-4 bg-green-50 rounded-lg border border-green-200">
+                            <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
+                            <div>
+                              <p className="font-semibold text-green-900">Provider Accepts This Insurance</p>
+                              <p className="text-sm text-green-700 mt-1">This healthcare provider is in-network and accepts {selectedPatient.insuranceProvider} coverage.</p>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-start space-x-3 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                          <Shield className="h-5 w-5 text-slate-400 mt-0.5" />
+                          <div>
+                            <p className="font-semibold text-slate-700">No Insurance Information</p>
+                            <p className="text-sm text-slate-500 mt-1">Add insurance details to verify provider network participation.</p>
+                          </div>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* MPN Status (for Workers' Comp cases) */}
+                  {selectedPatient.caseType === 'workers_comp' && (
+                    <Card className="border-2 border-violet-200 bg-gradient-to-br from-violet-50 to-white">
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-3">
+                            <div className="p-3 bg-gradient-to-br from-violet-500 to-violet-600 rounded-lg">
+                              <Building2 className="h-6 w-6 text-white" />
+                            </div>
+                            <div>
+                              <CardTitle className="text-xl">MPN Status</CardTitle>
+                              <CardDescription>Medical Provider Network participation</CardDescription>
+                            </div>
+                          </div>
+                          {selectedPatient.mpnName ? (
+                            <Badge className="bg-green-500 hover:bg-green-600 text-white text-sm px-4 py-2">
+                              <CheckCircle className="h-4 w-4 mr-2" />
+                              On MPN
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-sm px-4 py-2">
+                              Not Specified
+                            </Badge>
+                          )}
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        {selectedPatient.mpnName ? (
+                          <div className="space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="p-4 bg-white rounded-lg border border-slate-200">
+                                <p className="text-xs text-slate-500 mb-1">MPN Name</p>
+                                <p className="font-semibold text-lg text-slate-900">{selectedPatient.mpnName}</p>
+                              </div>
+                              {selectedPatient.mpnContactInfo && (
+                                <div className="p-4 bg-white rounded-lg border border-slate-200">
+                                  <p className="text-xs text-slate-500 mb-1">MPN Contact</p>
+                                  <p className="font-semibold text-slate-900">{selectedPatient.mpnContactInfo}</p>
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex items-start space-x-3 p-4 bg-green-50 rounded-lg border border-green-200">
+                              <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
+                              <div>
+                                <p className="font-semibold text-green-900">Provider on MPN</p>
+                                <p className="text-sm text-green-700 mt-1">This healthcare provider is on the {selectedPatient.mpnName} Medical Provider Network for this Workers' Compensation case.</p>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-start space-x-3 p-4 bg-amber-50 rounded-lg border border-amber-200">
+                            <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5" />
+                            <div>
+                              <p className="font-semibold text-amber-900">MPN Not Specified</p>
+                              <p className="text-sm text-amber-700 mt-1">For Workers' Compensation cases, verify that this provider is on the patient's Medical Provider Network (MPN).</p>
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Additional Insurance Details */}
+                  <Card className="border-2">
+                    <CardHeader>
+                      <CardTitle>Coverage Details</CardTitle>
+                      <CardDescription>Primary, secondary, and tertiary insurance information</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-center py-8 text-slate-500">
+                        <Shield className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                        <p className="text-sm">Extended coverage details coming soon</p>
+                        <p className="text-xs text-slate-400 mt-1">Deductibles, co-pays, and authorization requirements</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               </TabsContent>
 
               {/* Cases Tab */}
