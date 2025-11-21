@@ -80,6 +80,15 @@ export default function PatientSummary() {
   const [providerName, setProviderName] = useState("");
   const [recordDate, setRecordDate] = useState("");
   const [showUploadDialog, setShowUploadDialog] = useState(false);
+  
+  // Appointment scheduling state
+  const [showAppointmentDialog, setShowAppointmentDialog] = useState(false);
+  const [appointmentType, setAppointmentType] = useState("");
+  const [appointmentDate, setAppointmentDate] = useState("");
+  const [appointmentTime, setAppointmentTime] = useState("");
+  const [appointmentDuration, setAppointmentDuration] = useState("30");
+  const [appointmentChiefComplaint, setAppointmentChiefComplaint] = useState("");
+  const [appointmentNotes, setAppointmentNotes] = useState("");
 
   useEffect(() => {
     if (!selectedPatient) {
@@ -195,6 +204,43 @@ export default function PatientSummary() {
     }
   };
 
+  // Create appointment mutation
+  const createAppointmentMutation = useMutation({
+    mutationFn: async () => {
+      const dateTimeString = `${appointmentDate}T${appointmentTime}:00`;
+      return await apiRequest("POST", "/api/appointments", {
+        patientId: selectedPatient?.id,
+        patientName: `${selectedPatient?.firstName} ${selectedPatient?.lastName}`,
+        patientPhone: selectedPatient?.phoneNumber || "",
+        patientEmail: selectedPatient?.email || "",
+        dateOfBirth: selectedPatient?.dateOfBirth || "",
+        appointmentType,
+        appointmentDate: dateTimeString,
+        duration: parseInt(appointmentDuration),
+        chiefComplaint: appointmentChiefComplaint,
+        notes: appointmentNotes,
+        insuranceProvider: selectedPatient?.insuranceProvider || "",
+        scheduledBy: "manual",
+        status: "scheduled"
+      });
+    },
+    onSuccess: () => {
+      setShowAppointmentDialog(false);
+      setAppointmentType("");
+      setAppointmentDate("");
+      setAppointmentTime("");
+      setAppointmentDuration("30");
+      setAppointmentChiefComplaint("");
+      setAppointmentNotes("");
+    }
+  });
+
+  const handleCreateAppointment = () => {
+    if (appointmentType && appointmentDate && appointmentTime) {
+      createAppointmentMutation.mutate();
+    }
+  };
+
   if (!selectedPatient) {
     return null;
   }
@@ -265,6 +311,14 @@ export default function PatientSummary() {
                     )}
                   </div>
                 </div>
+                <Button
+                  onClick={() => setShowAppointmentDialog(true)}
+                  className="bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-600 hover:to-violet-600 text-white shadow-lg"
+                  data-testid="button-add-appointment"
+                >
+                  <CalendarCheck className="h-4 w-4 mr-2" />
+                  Add Appointment
+                </Button>
               </div>
             </div>
           </div>
@@ -1331,6 +1385,136 @@ export default function PatientSummary() {
               </div>
             )}
           </ScrollArea>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Appointment Dialog */}
+      <Dialog open={showAppointmentDialog} onOpenChange={setShowAppointmentDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Schedule Appointment</DialogTitle>
+            <DialogDescription>
+              Create a new appointment for {selectedPatient.name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <label className="text-sm font-medium text-slate-700 mb-1 block">Appointment Type</label>
+              <Select value={appointmentType} onValueChange={setAppointmentType}>
+                <SelectTrigger data-testid="select-appointment-type">
+                  <SelectValue placeholder="Select appointment type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Initial Consultation">Initial Consultation</SelectItem>
+                  <SelectItem value="Follow-Up">Follow-Up</SelectItem>
+                  <SelectItem value="Post-Op">Post-Op</SelectItem>
+                  <SelectItem value="Physical Therapy">Physical Therapy</SelectItem>
+                  <SelectItem value="Imaging Review">Imaging Review</SelectItem>
+                  <SelectItem value="Workers Comp Evaluation">Workers Comp Evaluation</SelectItem>
+                  <SelectItem value="Emergency">Emergency</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium text-slate-700 mb-1 block">Date</label>
+                <input
+                  type="date"
+                  value={appointmentDate}
+                  onChange={(e) => setAppointmentDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  data-testid="input-appointment-date"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-slate-700 mb-1 block">Time</label>
+                <input
+                  type="time"
+                  value={appointmentTime}
+                  onChange={(e) => setAppointmentTime(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  data-testid="input-appointment-time"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-sm font-medium text-slate-700 mb-1 block">Duration (minutes)</label>
+              <Select value={appointmentDuration} onValueChange={setAppointmentDuration}>
+                <SelectTrigger data-testid="select-duration">
+                  <SelectValue placeholder="Select duration" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="15">15 minutes</SelectItem>
+                  <SelectItem value="30">30 minutes</SelectItem>
+                  <SelectItem value="45">45 minutes</SelectItem>
+                  <SelectItem value="60">60 minutes</SelectItem>
+                  <SelectItem value="90">90 minutes</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <label className="text-sm font-medium text-slate-700 mb-1 block">Chief Complaint</label>
+              <input
+                type="text"
+                value={appointmentChiefComplaint}
+                onChange={(e) => setAppointmentChiefComplaint(e.target.value)}
+                placeholder="e.g., Knee pain, Follow-up for shoulder surgery"
+                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                data-testid="input-chief-complaint"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm font-medium text-slate-700 mb-1 block">Notes (Optional)</label>
+              <textarea
+                value={appointmentNotes}
+                onChange={(e) => setAppointmentNotes(e.target.value)}
+                placeholder="Any additional notes or special instructions"
+                rows={3}
+                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                data-testid="textarea-notes"
+              />
+            </div>
+
+            <div className="flex items-start gap-2 p-3 bg-indigo-50 rounded-lg border border-indigo-200">
+              <CalendarCheck className="h-5 w-5 text-indigo-600 mt-0.5 flex-shrink-0" />
+              <div className="text-sm text-indigo-800">
+                <p className="font-semibold mb-1">Patient Information</p>
+                <p><strong>Name:</strong> {selectedPatient.name}</p>
+                <p><strong>Phone:</strong> {selectedPatient.phoneNumber || 'Not provided'}</p>
+                {selectedPatient.email && <p><strong>Email:</strong> {selectedPatient.email}</p>}
+                {selectedPatient.insuranceProvider && <p><strong>Insurance:</strong> {selectedPatient.insuranceProvider}</p>}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowAppointmentDialog(false)}
+                data-testid="button-cancel-appointment"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleCreateAppointment}
+                disabled={!appointmentType || !appointmentDate || !appointmentTime || createAppointmentMutation.isPending}
+                className="bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-600 hover:to-violet-600 text-white"
+                data-testid="button-confirm-appointment"
+              >
+                {createAppointmentMutation.isPending ? (
+                  <>Scheduling...</>
+                ) : (
+                  <>
+                    <CalendarCheck className="h-4 w-4 mr-2" />
+                    Schedule Appointment
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
