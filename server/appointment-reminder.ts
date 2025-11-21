@@ -109,6 +109,32 @@ export class AppointmentReminderService {
   }
 
   private async sendReminder(appointment: any) {
+    // Validate required fields
+    if (!appointment || typeof appointment !== 'object') {
+      console.error('[AppointmentReminder] Invalid appointment data received');
+      return;
+    }
+
+    if (!appointment.id) {
+      console.error('[AppointmentReminder] Skipping reminder - missing appointment ID');
+      return;
+    }
+
+    if (!appointment.appointmentDate) {
+      console.error(`[AppointmentReminder] Skipping reminder for ${appointment.id} - missing appointment date`);
+      return;
+    }
+
+    if (!appointment.appointmentType) {
+      console.error(`[AppointmentReminder] Skipping reminder for ${appointment.id} - missing appointment type`);
+      return;
+    }
+
+    if (!appointment.patientPhone) {
+      console.log(`[AppointmentReminder] Skipping reminder for ${appointment.id} - no phone number`);
+      return;
+    }
+
     if (!this.twilioClient) {
       console.log(`[AppointmentReminder] Skipping reminder for ${appointment.id} - Twilio not configured`);
       return;
@@ -117,11 +143,6 @@ export class AppointmentReminderService {
     const fromPhone = process.env.TWILIO_PHONE_NUMBER;
     if (!fromPhone) {
       console.error('[AppointmentReminder] TWILIO_PHONE_NUMBER not configured');
-      return;
-    }
-
-    if (!appointment.patientPhone) {
-      console.log(`[AppointmentReminder] Skipping reminder for ${appointment.id} - no phone number`);
       return;
     }
 

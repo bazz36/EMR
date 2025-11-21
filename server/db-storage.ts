@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { eq, and, or, desc, isNull, gte, lte } from "drizzle-orm";
+import { eq, and, or, desc, isNull, gte, lte, sql } from "drizzle-orm";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import {
@@ -1318,10 +1318,8 @@ export class DatabaseStorage implements IStorage {
       .where(and(
         eq(appointments.reminderSent, false),
         // Appointment date is between windowStart and windowEnd
-        // @ts-ignore
-        gte(appointments.appointmentDate, windowStart),
-        // @ts-ignore
-        lte(appointments.appointmentDate, windowEnd),
+        sql`${appointments.appointmentDate} >= ${windowStart.toISOString()}`,
+        sql`${appointments.appointmentDate} <= ${windowEnd.toISOString()}`,
         // Only send reminders for scheduled and confirmed appointments
         or(
           eq(appointments.status, 'scheduled'),
