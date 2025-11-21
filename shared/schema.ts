@@ -621,6 +621,19 @@ export const workStatusForms = pgTable("work_status_forms", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const patientComments = pgTable("patient_comments", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id"),
+  patientId: text("patient_id").notNull(),
+  comment: text("comment").notNull(),
+  commentType: text("comment_type").default("general").notNull(),
+  authorName: text("author_name").notNull(),
+  isInternal: boolean("is_internal").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Zod Validation Schemas (keep for runtime validation)
 
 export const userSchema = z.object({
@@ -1284,6 +1297,8 @@ export type InsertAppointmentType = typeof appointmentTypes.$inferInsert;
 export type NoteExportTemplate = typeof noteExportTemplates.$inferSelect;
 export type InsertNoteExportTemplate = typeof noteExportTemplates.$inferInsert;
 export type NoteExportTemplateHeader = z.infer<typeof noteExportTemplateHeaderSchema>;
+export type PatientComment = typeof patientComments.$inferSelect;
+export type InsertPatientComment = typeof patientComments.$inferInsert;
 
 // Additional Zod insert schemas for backward compatibility
 export const insertPatientSchema = patientSchema.omit({ id: true, createdAt: true, updatedAt: true });

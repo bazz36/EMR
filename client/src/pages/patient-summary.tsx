@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { usePatient } from "@/contexts/PatientContext";
-import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2 } from "lucide-react";
+import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2 } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
@@ -74,6 +75,7 @@ export default function PatientSummary() {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
   const [showNoteDialog, setShowNoteDialog] = useState(false);
+  const [newComment, setNewComment] = useState("");
 
   useEffect(() => {
     if (!selectedPatient) {
@@ -98,6 +100,48 @@ export default function PatientSummary() {
     queryKey: ["/api/transcriptions", selectedVisitId],
     enabled: !!selectedVisitId,
   });
+
+  // Fetch patient comments
+  const { data: patientComments = [], isLoading: commentsLoading } = useQuery<any[]>({
+    queryKey: ["/api/patients", selectedPatient?.id, "admin-comments"],
+    enabled: !!selectedPatient,
+  });
+
+  // Create comment mutation
+  const createCommentMutation = useMutation({
+    mutationFn: async (comment: string) => {
+      return await apiRequest("POST", `/api/patients/${selectedPatient?.id}/admin-comments`, {
+        comment,
+        commentType: "general"
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "admin-comments"] });
+      setNewComment("");
+    }
+  });
+
+  // Delete comment mutation
+  const deleteCommentMutation = useMutation({
+    mutationFn: async (commentId: string) => {
+      return await apiRequest("DELETE", `/api/admin-comments/${commentId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "admin-comments"] });
+    }
+  });
+
+  const handleAddComment = () => {
+    if (newComment.trim()) {
+      createCommentMutation.mutate(newComment);
+    }
+  };
+
+  const handleDeleteComment = (commentId: string) => {
+    if (confirm("Are you sure you want to delete this comment?")) {
+      deleteCommentMutation.mutate(commentId);
+    }
+  };
 
   if (!selectedPatient) {
     return null;
@@ -283,6 +327,101 @@ export default function PatientSummary() {
                           <p className="font-semibold">{selectedPatient.address}</p>
                         </div>
                       )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Administrative Comments */}
+                  <Card className="border-2 border-amber-200 bg-gradient-to-br from-amber-50 to-white">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="p-2 bg-gradient-to-br from-amber-500 to-amber-600 rounded-lg">
+                            <MessageSquare className="h-5 w-5 text-white" />
+                          </div>
+                          <div>
+                            <CardTitle>Administrative Notes</CardTitle>
+                            <CardDescription>Internal staff comments and reminders</CardDescription>
+                          </div>
+                        </div>
+                        <Badge variant="outline" className="text-xs">
+                          {patientComments.length} {patientComments.length === 1 ? 'note' : 'notes'}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        {/* Add Comment Input */}
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={newComment}
+                            onChange={(e) => setNewComment(e.target.value)}
+                            placeholder="Add a note (e.g., 'Called patient - left voicemail')"
+                            className="flex-1 px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault();
+                                handleAddComment();
+                              }
+                            }}
+                            data-testid="input-admin-comment"
+                          />
+                          <Button
+                            onClick={handleAddComment}
+                            disabled={!newComment.trim() || createCommentMutation.isPending}
+                            size="sm"
+                            className="bg-amber-500 hover:bg-amber-600 text-white"
+                            data-testid="button-add-comment"
+                          >
+                            <Send className="h-4 w-4" />
+                          </Button>
+                        </div>
+
+                        {/* Comments List */}
+                        <ScrollArea className="h-[250px]">
+                          <div className="space-y-3 pr-4">
+                            {commentsLoading ? (
+                              <div className="text-center py-8 text-slate-500 text-sm">
+                                Loading comments...
+                              </div>
+                            ) : patientComments.length === 0 ? (
+                              <div className="text-center py-8 text-slate-500 text-sm">
+                                <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                                <p>No administrative notes yet</p>
+                                <p className="text-xs text-slate-400 mt-1">Add notes to track patient communications</p>
+                              </div>
+                            ) : (
+                              patientComments.map((comment: any) => (
+                                <div
+                                  key={comment.id}
+                                  className="p-3 bg-white rounded-lg border border-slate-200 shadow-sm hover:shadow-md transition-shadow"
+                                  data-testid={`comment-${comment.id}`}
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="flex-1">
+                                      <p className="text-sm text-slate-900">{comment.comment}</p>
+                                      <div className="flex items-center gap-2 mt-2 text-xs text-slate-500">
+                                        <span className="font-medium">{comment.authorName}</span>
+                                        <span>•</span>
+                                        <span>{format(new Date(comment.createdAt), 'MMM d, yyyy h:mm a')}</span>
+                                      </div>
+                                    </div>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleDeleteComment(comment.id)}
+                                      className="h-8 w-8 p-0 text-slate-400 hover:text-red-600"
+                                      data-testid={`button-delete-comment-${comment.id}`}
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </ScrollArea>
+                      </div>
                     </CardContent>
                   </Card>
                   

@@ -30,6 +30,7 @@ import {
   voiceCallLogs,
   appointmentTypes,
   noteExportTemplates,
+  patientComments,
   type User,
   type InsertUser,
   type UserProfile,
@@ -72,6 +73,8 @@ import {
   type InsertTreatmentProtocol,
   type PhysicianDecision,
   type InsertPhysicianDecision,
+  type PatientComment,
+  type InsertPatientComment,
   type Appointment,
   type InsertAppointment,
   type ScheduleAvailability,
@@ -313,6 +316,25 @@ export class DatabaseStorage implements IStorage {
 
   async getPatients(userId: number | string): Promise<Patient[]> {
     return this.getUserPatients(userId.toString());
+  }
+
+  // Patient Comments management
+  async createPatientComment(comment: InsertPatientComment): Promise<PatientComment> {
+    const [newComment] = await db.insert(patientComments).values(comment).returning();
+    return newComment;
+  }
+
+  async getPatientComments(patientId: string): Promise<PatientComment[]> {
+    return await db
+      .select()
+      .from(patientComments)
+      .where(eq(patientComments.patientId, patientId))
+      .orderBy(desc(patientComments.createdAt));
+  }
+
+  async deletePatientComment(id: string): Promise<boolean> {
+    await db.delete(patientComments).where(eq(patientComments.id, id));
+    return true;
   }
 
   // Lab Results management

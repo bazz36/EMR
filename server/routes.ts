@@ -816,6 +816,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
+  // Get administrative patient comments
+  app.get("/api/patients/:id/admin-comments", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const patientId = req.params.id;
+      const comments = await storage.getPatientComments(patientId);
+      res.json(comments);
+    } catch (error) {
+      console.error("Error fetching patient comments:", error);
+      res.status(500).json({ error: "Failed to fetch patient comments" });
+    }
+  });
+
+  // Create administrative patient comment
+  app.post("/api/patients/:id/admin-comments", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const userName = req.user?.firstName && req.user?.lastName 
+        ? `${req.user.firstName} ${req.user.lastName}` 
+        : req.user?.email || "Staff Member";
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const patientId = req.params.id;
+      const { comment, commentType = "general" } = req.body;
+
+      if (!comment) {
+        return res.status(400).json({ error: "Comment text is required" });
+      }
+
+      const newComment = await storage.createPatientComment({
+        userId: userId.toString(),
+        patientId,
+        comment,
+        commentType,
+        authorName: userName,
+        isInternal: true
+      });
+
+      res.json(newComment);
+    } catch (error) {
+      console.error("Error creating patient comment:", error);
+      res.status(500).json({ error: "Failed to create comment" });
+    }
+  });
+
+  // Delete administrative patient comment
+  app.delete("/api/admin-comments/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deletePatientComment(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting patient comment:", error);
+      res.status(500).json({ error: "Failed to delete comment" });
+    }
+  });
+
   // Extract and create lab results from document text
   app.post("/api/patients/:id/lab-results/extract",
     authenticateToken,
