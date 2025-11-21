@@ -535,12 +535,14 @@ export default function PatientSummary() {
                                     )}
                                     {record.recordDate && (
                                       <p className="text-sm text-slate-600 mb-1">
-                                        <strong>Record Date:</strong> {format(new Date(record.recordDate), 'MMM d, yyyy')}
+                                        <strong>Record Date:</strong> {record.recordDate}
                                       </p>
                                     )}
-                                    <p className="text-xs text-slate-500">
-                                      Uploaded {format(new Date(record.uploadedAt), 'MMM d, yyyy h:mm a')}
-                                    </p>
+                                    {record.uploadedAt && (
+                                      <p className="text-xs text-slate-500">
+                                        Uploaded {format(new Date(record.uploadedAt), 'MMM d, yyyy h:mm a')}
+                                      </p>
+                                    )}
                                   </div>
                                   <Button
                                     variant="ghost"
