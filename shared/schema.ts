@@ -321,6 +321,28 @@ export const notificationPreferences = pgTable("notification_preferences", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Workers' Comp Treatment Recommendations
+export const treatmentRecommendations = pgTable("treatment_recommendations", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  patientId: text("patient_id").notNull(),
+  userId: text("user_id").notNull(),
+  soapNoteId: text("soap_note_id").notNull(),
+  caseType: text("case_type").notNull(),
+  nextStepRecommendation: text("next_step_recommendation").notNull(),
+  mtusGuidelines: jsonb("mtus_guidelines").$type<string[]>(),
+  odgGuidelines: jsonb("odg_guidelines").$type<string[]>(),
+  aecomGuidelines: jsonb("aecom_guidelines").$type<string[]>(),
+  clinicalReasoning: text("clinical_reasoning").notNull(),
+  alternativeOptions: jsonb("alternative_options").$type<string[]>(),
+  estimatedDuration: text("estimated_duration"),
+  requiredAuthorizations: jsonb("required_authorizations").$type<string[]>(),
+  contraindicationsChecked: boolean("contraindications_checked").default(true).notNull(),
+  confidence: real("confidence").default(0).notNull(),
+  reviewedByPhysician: boolean("reviewed_by_physician").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Collaborative Care Network Tables
 export const careTeamMembers = pgTable("care_team_members", {
   id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
@@ -1274,6 +1296,8 @@ export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = typeof notifications.$inferInsert;
 export type NotificationPreferences = typeof notificationPreferences.$inferSelect;
 export type InsertNotificationPreferences = typeof notificationPreferences.$inferInsert;
+export type TreatmentRecommendation = typeof treatmentRecommendations.$inferSelect;
+export type InsertTreatmentRecommendation = typeof treatmentRecommendations.$inferInsert;
 export type CareTeamMember = typeof careTeamMembers.$inferSelect;
 export type InsertCareTeamMember = typeof careTeamMembers.$inferInsert;
 export type CareTeamInvitation = typeof careTeamInvitations.$inferSelect;
