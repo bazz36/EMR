@@ -2091,9 +2091,185 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
       if (!soapNote) {
         return res.status(404).json({ message: "SOAP note not found" });
       }
+
+      // Auto-generate treatment recommendation for Workers' Comp cases when finalized
+      // IMPORTANT: Check if this update is setting isFinalized to true
+      const wasNotFinalized = soapNote && !soapNote.isFinalized;
+      const isNowFinalized = updates.isFinalized === true;
+      
+      if (wasNotFinalized && isNowFinalized) {
+        // Finalization is happening - generate treatment recommendation
+        const patient = await storage.getPatient(soapNote.patientId);
+        
+        if (patient && patient.caseType === "workers_comp") {
+          // Check if recommendation already exists
+          const existingRecommendation = await storage.getTreatmentRecommendationBySoapNote(id);
+          
+          if (!existingRecommendation) {
+            // Generate in background (don't block response)
+            setImmediate(async () => {
+              try {
+                console.log(`[Workers' Comp] Auto-generating treatment recommendation for SOAP note ${id}`);
+                
+                // Re-fetch to ensure we have the finalized state
+                const finalizedSoapNote = await storage.getSoapNote(id);
+                if (!finalizedSoapNote || !finalizedSoapNote.isFinalized) {
+                  console.error(`[Workers' Comp] SOAP note ${id} not found or not finalized after update`);
+                  return;
+                }
+                
+                const previousNotes = await storage.getSoapNotesByPatient(finalizedSoapNote.patientId);
+                const filteredPreviousNotes = previousNotes.filter((note) => note.id !== id);
+                const medicalRecords = await storage.getPatientUploadedMedicalRecords(finalizedSoapNote.patientId);
+                
+                const { generateTreatmentRecommendation } = await import("./treatment-recommendations");
+                const recommendationData = await generateTreatmentRecommendation({
+                  currentNote: finalizedSoapNote,
+                  previousNotes: filteredPreviousNotes,
+                  medicalRecords,
+                  patient,
+                });
+                
+                const recommendation = await storage.createTreatmentRecommendation(recommendationData);
+                console.log(`[Workers' Comp] Treatment recommendation generated successfully: ${recommendation.id}`);
+              } catch (error) {
+                console.error("[Workers' Comp] Failed to auto-generate treatment recommendation:", error);
+                // Log detailed error for debugging
+                if (error instanceof Error) {
+                  console.error("[Workers' Comp] Error details:", {
+                    message: error.message,
+                    stack: error.stack,
+                    soapNoteId: id,
+                  });
+                }
+              }
+            });
+          }
+        }
+      }
+
       res.json(soapNote);
     } catch (error) {
       res.status(500).json({ message: "Failed to update SOAP note" });
+    }
+  });
+
+  // Treatment Recommendations (Workers' Comp)
+  app.post("/api/treatment-recommendations/generate", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { soapNoteId } = req.body;
+      const userId = req.user?.id;
+
+      if (!soapNoteId) {
+        return res.status(400).json({ message: "SOAP note ID is required" });
+      }
+
+      // Get the SOAP note
+      const soapNote = await storage.getSoapNote(soapNoteId);
+      if (!soapNote) {
+        return res.status(404).json({ message: "SOAP note not found" });
+      }
+
+      // Get patient information
+      const patient = await storage.getPatient(soapNote.patientId);
+      if (!patient) {
+        return res.status(404).json({ message: "Patient not found" });
+      }
+
+      // Only generate for Workers' Comp cases
+      if (patient.caseType !== "workers_comp") {
+        return res.status(400).json({ message: "Treatment recommendations are only available for Workers' Comp cases" });
+      }
+
+      // Check if recommendation already exists for this SOAP note
+      const existingRecommendation = await storage.getTreatmentRecommendationBySoapNote(soapNoteId);
+      if (existingRecommendation) {
+        return res.json(existingRecommendation);
+      }
+
+      // Get all previous SOAP notes for this patient
+      const previousNotes = await storage.getSoapNotesByPatient(soapNote.patientId);
+      const filteredPreviousNotes = previousNotes.filter((note) => note.id !== soapNoteId);
+
+      // Get medical records for this patient
+      const medicalRecords = await storage.getPatientUploadedMedicalRecords(soapNote.patientId);
+
+      // Generate treatment recommendation using AI
+      const { generateTreatmentRecommendation } = await import("./treatment-recommendations");
+      const recommendationData = await generateTreatmentRecommendation({
+        currentNote: soapNote,
+        previousNotes: filteredPreviousNotes,
+        medicalRecords,
+        patient,
+      });
+
+      // Save the recommendation
+      const recommendation = await storage.createTreatmentRecommendation(recommendationData);
+
+      // Log PHI access
+      await auditLogger.logPhiAccess({
+        userId: userId!.toString(),
+        action: "CREATE",
+        resourceType: "treatment_recommendation",
+        resourceId: recommendation.id,
+        details: { patientId: patient.id, soapNoteId },
+      });
+
+      res.json(recommendation);
+    } catch (error) {
+      console.error("Treatment recommendation generation error:", error);
+      res.status(500).json({ 
+        message: "Failed to generate treatment recommendation",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  app.get("/api/treatment-recommendations/soap-note/:soapNoteId", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const soapNoteId = req.params.soapNoteId;
+      const recommendation = await storage.getTreatmentRecommendationBySoapNote(soapNoteId);
+      if (!recommendation) {
+        return res.status(404).json({ message: "Treatment recommendation not found" });
+      }
+      res.json(recommendation);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch treatment recommendation" });
+    }
+  });
+
+  app.get("/api/treatment-recommendations/patient/:patientId", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const patientId = req.params.patientId;
+      const recommendations = await storage.getTreatmentRecommendationsByPatient(patientId);
+      res.json(recommendations);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch treatment recommendations" });
+    }
+  });
+
+  app.patch("/api/treatment-recommendations/:id/review", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const id = req.params.id;
+      const userId = req.user?.id;
+      const recommendation = await storage.updateTreatmentRecommendation(id, {
+        reviewedByPhysician: true,
+      });
+      if (!recommendation) {
+        return res.status(404).json({ message: "Treatment recommendation not found" });
+      }
+
+      await auditLogger.logPhiAccess({
+        userId: userId!.toString(),
+        action: "UPDATE",
+        resourceType: "treatment_recommendation",
+        resourceId: id,
+        details: { action: "physician_review" },
+      });
+
+      res.json(recommendation);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to mark recommendation as reviewed" });
     }
   });
 

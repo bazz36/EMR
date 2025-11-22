@@ -114,6 +114,18 @@ export default function PatientSummary() {
     enabled: !!selectedVisitId,
   });
 
+  // Fetch SOAP note for the transcription session (to get soapNoteId)
+  const { data: sessionSoapNote } = useQuery<any>({
+    queryKey: ["/api/soap-notes/session", selectedTranscription?.sessionId],
+    enabled: !!selectedTranscription?.sessionId,
+  });
+
+  // Fetch treatment recommendation for the selected visit (Workers' Comp only)
+  const { data: treatmentRecommendation, isLoading: recommendationLoading } = useQuery<any>({
+    queryKey: ["/api/treatment-recommendations/soap-note", sessionSoapNote?.id],
+    enabled: !!sessionSoapNote?.id && selectedPatient?.caseType === "workers_comp",
+  });
+
   // Fetch patient comments
   const { data: patientComments = [], isLoading: commentsLoading } = useQuery<any[]>({
     queryKey: ["/api/patients", selectedPatient?.id, "admin-comments"],
@@ -1374,8 +1386,154 @@ export default function PatientSummary() {
                 <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
               </div>
             ) : selectedTranscription?.content ? (
-              <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap">
-                {selectedTranscription.content}
+              <div className="space-y-6">
+                <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap">
+                  {selectedTranscription.content}
+                </div>
+
+                {/* Treatment Recommendation for Workers' Comp Cases */}
+                {selectedPatient?.caseType === "workers_comp" && (
+                  <div className="mt-8 pt-6 border-t-2 border-indigo-200 dark:border-indigo-800">
+                    {!sessionSoapNote ? (
+                      <div className="text-center py-6 text-slate-500">
+                        <p className="text-sm">Treatment recommendations are available for finalized SOAP notes.</p>
+                        <p className="text-xs text-slate-400 mt-1">Complete and finalize the clinical note to generate treatment recommendations.</p>
+                      </div>
+                    ) : recommendationLoading ? (
+                      <div className="flex items-center justify-center py-8">
+                        <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                        <span className="ml-3 text-sm text-slate-600">Analyzing treatment pathway...</span>
+                      </div>
+                    ) : treatmentRecommendation ? (
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-2 mb-4">
+                          <div className="p-2 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-lg">
+                            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                            </svg>
+                          </div>
+                          <div>
+                            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Workers' Comp Treatment Recommendation</h3>
+                            <p className="text-xs text-slate-500">AI-powered analysis using MTUS, ODG, and AECOM guidelines</p>
+                          </div>
+                        </div>
+
+                        <div className="bg-gradient-to-br from-indigo-50 to-violet-50 dark:from-indigo-950 dark:to-violet-950 rounded-lg p-4 border border-indigo-200 dark:border-indigo-800">
+                          <h4 className="font-semibold text-indigo-900 dark:text-indigo-200 mb-2 flex items-center gap-2">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                            </svg>
+                            Next Step Recommendation
+                          </h4>
+                          <p className="text-sm text-slate-700 dark:text-slate-300">{treatmentRecommendation.nextStepRecommendation}</p>
+                        </div>
+
+                        <div className="bg-white dark:bg-slate-900 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
+                          <h4 className="font-semibold text-slate-900 dark:text-white mb-2">Clinical Reasoning</h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400 whitespace-pre-wrap">{treatmentRecommendation.clinicalReasoning}</p>
+                        </div>
+
+                        {/* Guideline References */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          {treatmentRecommendation.mtusGuidelines && treatmentRecommendation.mtusGuidelines.length > 0 && (
+                            <div className="bg-blue-50 dark:bg-blue-950 rounded-lg p-3 border border-blue-200 dark:border-blue-800">
+                              <h5 className="text-xs font-semibold text-blue-900 dark:text-blue-200 mb-2">MTUS Guidelines</h5>
+                              <ul className="text-xs text-blue-700 dark:text-blue-300 space-y-1">
+                                {treatmentRecommendation.mtusGuidelines.map((guideline: string, idx: number) => (
+                                  <li key={idx} className="flex items-start gap-1">
+                                    <span className="text-blue-500 mt-0.5">•</span>
+                                    <span>{guideline}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {treatmentRecommendation.odgGuidelines && treatmentRecommendation.odgGuidelines.length > 0 && (
+                            <div className="bg-green-50 dark:bg-green-950 rounded-lg p-3 border border-green-200 dark:border-green-800">
+                              <h5 className="text-xs font-semibold text-green-900 dark:text-green-200 mb-2">ODG Guidelines</h5>
+                              <ul className="text-xs text-green-700 dark:text-green-300 space-y-1">
+                                {treatmentRecommendation.odgGuidelines.map((guideline: string, idx: number) => (
+                                  <li key={idx} className="flex items-start gap-1">
+                                    <span className="text-green-500 mt-0.5">•</span>
+                                    <span>{guideline}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {treatmentRecommendation.aecomGuidelines && treatmentRecommendation.aecomGuidelines.length > 0 && (
+                            <div className="bg-purple-50 dark:bg-purple-950 rounded-lg p-3 border border-purple-200 dark:border-purple-800">
+                              <h5 className="text-xs font-semibold text-purple-900 dark:text-purple-200 mb-2">AECOM Guidelines</h5>
+                              <ul className="text-xs text-purple-700 dark:text-purple-300 space-y-1">
+                                {treatmentRecommendation.aecomGuidelines.map((guideline: string, idx: number) => (
+                                  <li key={idx} className="flex items-start gap-1">
+                                    <span className="text-purple-500 mt-0.5">•</span>
+                                    <span>{guideline}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Additional Information */}
+                        {(treatmentRecommendation.estimatedDuration || (treatmentRecommendation.requiredAuthorizations && treatmentRecommendation.requiredAuthorizations.length > 0)) && (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {treatmentRecommendation.estimatedDuration && (
+                              <div className="bg-slate-50 dark:bg-slate-800 rounded-lg p-3 border border-slate-200 dark:border-slate-700">
+                                <h5 className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Estimated Duration</h5>
+                                <p className="text-sm text-slate-600 dark:text-slate-400">{treatmentRecommendation.estimatedDuration}</p>
+                              </div>
+                            )}
+
+                            {treatmentRecommendation.requiredAuthorizations && treatmentRecommendation.requiredAuthorizations.length > 0 && (
+                              <div className="bg-amber-50 dark:bg-amber-950 rounded-lg p-3 border border-amber-200 dark:border-amber-800">
+                                <h5 className="text-xs font-semibold text-amber-900 dark:text-amber-200 mb-1">Required Authorizations</h5>
+                                <ul className="text-xs text-amber-700 dark:text-amber-300 space-y-1">
+                                  {treatmentRecommendation.requiredAuthorizations.map((auth: string, idx: number) => (
+                                    <li key={idx}>• {auth}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {treatmentRecommendation.alternativeOptions && treatmentRecommendation.alternativeOptions.length > 0 && (
+                          <div className="bg-slate-50 dark:bg-slate-800 rounded-lg p-3 border border-slate-200 dark:border-slate-700">
+                            <h5 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Alternative Treatment Options</h5>
+                            <ul className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
+                              {treatmentRecommendation.alternativeOptions.map((option: string, idx: number) => (
+                                <li key={idx} className="flex items-start gap-1">
+                                  <span className="text-slate-400 mt-0.5">•</span>
+                                  <span>{option}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-700">
+                          <div className="text-xs text-slate-500">
+                            Confidence: {Math.round((treatmentRecommendation.confidence || 0) * 100)}%
+                          </div>
+                          {!treatmentRecommendation.reviewedByPhysician && (
+                            <span className="text-xs px-2 py-1 bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-200 rounded">
+                              Pending Physician Review
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-6 text-slate-500">
+                        <p className="text-sm">No treatment recommendation available yet.</p>
+                        <p className="text-xs text-slate-400 mt-1">Recommendations are automatically generated when the note is finalized.</p>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="text-center py-12 text-slate-500">

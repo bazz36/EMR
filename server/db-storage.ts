@@ -31,6 +31,7 @@ import {
   appointmentTypes,
   noteExportTemplates,
   patientComments,
+  treatmentRecommendations,
   type User,
   type InsertUser,
   type UserProfile,
@@ -87,6 +88,8 @@ import {
   type InsertAppointmentType,
   type NoteExportTemplate,
   type InsertNoteExportTemplate,
+  type TreatmentRecommendation,
+  type InsertTreatmentRecommendation,
 } from "@shared/schema";
 import { IStorage } from "./firebase-storage";
 
@@ -1482,6 +1485,44 @@ export class DatabaseStorage implements IStorage {
 
   async deleteNoteExportTemplate(id: string): Promise<boolean> {
     await db.delete(noteExportTemplates).where(eq(noteExportTemplates.id, id));
+    return true;
+  }
+
+  // Treatment Recommendations
+  async createTreatmentRecommendation(recommendation: InsertTreatmentRecommendation): Promise<TreatmentRecommendation> {
+    const [newRecommendation] = await db.insert(treatmentRecommendations).values(recommendation).returning();
+    return newRecommendation;
+  }
+
+  async getTreatmentRecommendation(id: string): Promise<TreatmentRecommendation | undefined> {
+    const [recommendation] = await db.select().from(treatmentRecommendations).where(eq(treatmentRecommendations.id, id));
+    return recommendation || undefined;
+  }
+
+  async getTreatmentRecommendationBySoapNote(soapNoteId: string): Promise<TreatmentRecommendation | undefined> {
+    const [recommendation] = await db.select().from(treatmentRecommendations).where(eq(treatmentRecommendations.soapNoteId, soapNoteId));
+    return recommendation || undefined;
+  }
+
+  async getTreatmentRecommendationsByPatient(patientId: string): Promise<TreatmentRecommendation[]> {
+    return await db
+      .select()
+      .from(treatmentRecommendations)
+      .where(eq(treatmentRecommendations.patientId, patientId))
+      .orderBy(desc(treatmentRecommendations.createdAt));
+  }
+
+  async updateTreatmentRecommendation(id: string, updates: Partial<TreatmentRecommendation>): Promise<TreatmentRecommendation | undefined> {
+    const [updated] = await db
+      .update(treatmentRecommendations)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(treatmentRecommendations.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteTreatmentRecommendation(id: string): Promise<boolean> {
+    await db.delete(treatmentRecommendations).where(eq(treatmentRecommendations.id, id));
     return true;
   }
 }
