@@ -25,7 +25,7 @@ export default function Home() {
       title: "Patient Notes",
       description: "View, search, and manage all patient documentation and transcription history",
       icon: "fas fa-file-medical",
-      path: "/patients",
+      path: "/patient-summary",
       color: "from-blue-500 to-blue-600",
       features: ["Patient record search", "Session history", "Note management"]
     },
