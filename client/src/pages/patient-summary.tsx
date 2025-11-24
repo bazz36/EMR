@@ -321,6 +321,12 @@ export default function PatientSummary() {
                         <span><strong>DOB:</strong> {selectedPatient.dateOfBirth}</span>
                       </>
                     )}
+                    {selectedPatient.referralSource && (
+                      <>
+                        <span>•</span>
+                        <span><strong>Referral Source:</strong> {selectedPatient.referralSource}</span>
+                      </>
+                    )}
                   </div>
                 </div>
                 <Button

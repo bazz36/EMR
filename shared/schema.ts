@@ -83,6 +83,7 @@ export const patients = pgTable("patients", {
   insuranceGroupNumber: text("insurance_group_number"),
   mpnName: text("mpn_name"),
   mpnContactInfo: text("mpn_contact_info"),
+  referralSource: text("referral_source"),
   defaultProcedure: text("default_procedure"),
   preferredVisitTypes: text("preferred_visit_types"),
   primaryAnatomicalCategory: text("primary_anatomical_category"),
