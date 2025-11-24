@@ -58,7 +58,6 @@ const patientFormSchema = z.object({
   visitTypes: z.array(z.string()).optional(),
   visitCategory: z.string().optional(),
   chiefComplaint: z.string().optional(),
-  referralSource: z.string().optional(),
   userId: z.string().optional(),
   profileId: z.string().optional(),
   emrSystemId: z.string().optional(),
@@ -89,7 +88,6 @@ export default function PatientCard({ patient, session, onPatientChange, current
       visitTypes: [],
       visitCategory: "general",
       chiefComplaint: "",
-      referralSource: "",
       userId: undefined, // Will be set by mutation
       profileId: undefined,
       emrSystemId: undefined,
@@ -409,21 +407,6 @@ export default function PatientCard({ patient, session, onPatientChange, current
                         <FormLabel>Chief Complaint (Optional)</FormLabel>
                         <FormControl>
                           <Input placeholder="e.g., Right knee pain for 2 weeks" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {/* Referral Source */}
-                  <FormField
-                    control={form.control}
-                    name="referralSource"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Referral Source (Optional)</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., Dr. Smith, Self-referred, Insurance" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
