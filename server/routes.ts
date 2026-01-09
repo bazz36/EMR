@@ -896,7 +896,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const patientId = req.params.id;
-      const { documentText, fileName, category = "medical_records", providerName, recordDate } = req.body;
+      const { documentText, fileName, category = "medical_records", documentType = "other", providerName, recordDate } = req.body;
 
       if (!documentText || !fileName) {
         return res.status(400).json({ error: "Document text and file name are required" });
@@ -955,6 +955,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         fileSize: documentText.length,
         fileUrl: "processed-text",
         category,
+        documentType,
         providerName,
         recordDate,
         extractionStatus: "completed",

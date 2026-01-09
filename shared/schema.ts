@@ -249,6 +249,18 @@ export const contractVersions = pgTable("contract_versions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Document type categories for medical records
+export const MEDICAL_RECORD_DOCUMENT_TYPES = [
+  "rfa",           // Request for Authorization
+  "work_status",   // Work status reports
+  "imaging",       // Imaging reports (MRI, X-ray, CT, etc.)
+  "clinic_note",   // Previous clinic notes from other providers
+  "denial",        // Denial letters
+  "other",         // Other medical records
+] as const;
+
+export type MedicalRecordDocumentType = typeof MEDICAL_RECORD_DOCUMENT_TYPES[number];
+
 export const uploadedMedicalRecords = pgTable("uploaded_medical_records", {
   id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
   patientId: text("patient_id").notNull(),
@@ -258,12 +270,14 @@ export const uploadedMedicalRecords = pgTable("uploaded_medical_records", {
   fileSize: integer("file_size").notNull(),
   fileUrl: text("file_url").notNull(),
   category: text("category").notNull(),
+  documentType: text("document_type").default("other").notNull(), // rfa, work_status, imaging, clinic_note, denial, other
   providerName: text("provider_name"),
   recordDate: text("record_date"),
   extractionStatus: text("extraction_status").default("pending").notNull(),
   extractedData: jsonb("extracted_data"),
   aiSummary: text("ai_summary"),
   keyFindings: text("key_findings").array(),
+  metadata: jsonb("metadata"), // Type-specific metadata (e.g., RFA status, work status dates, imaging modality)
   uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
   processedAt: timestamp("processed_at"),
 });

@@ -10,11 +10,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { usePatient } from "@/contexts/PatientContext";
-import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles } from "lucide-react";
+import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles, FileX, Clock, ImageIcon } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
+
+// Document type categories for medical records
+const DOCUMENT_TYPE_SECTIONS = [
+  { value: "rfa", label: "RFAs (Request for Authorization)", icon: FileSpreadsheet, color: "from-blue-500 to-blue-600", bgColor: "bg-blue-50", borderColor: "border-blue-200" },
+  { value: "work_status", label: "Work Status Reports", icon: Briefcase, color: "from-amber-500 to-amber-600", bgColor: "bg-amber-50", borderColor: "border-amber-200" },
+  { value: "imaging", label: "Imaging Reports", icon: ImageIcon, color: "from-purple-500 to-purple-600", bgColor: "bg-purple-50", borderColor: "border-purple-200" },
+  { value: "clinic_note", label: "Previous Clinic Notes", icon: FileText, color: "from-green-500 to-green-600", bgColor: "bg-green-50", borderColor: "border-green-200" },
+  { value: "denial", label: "Denials", icon: FileX, color: "from-red-500 to-red-600", bgColor: "bg-red-50", borderColor: "border-red-200" },
+] as const;
 
 // Visit type and category definitions
 const VISIT_TYPES = [
@@ -80,6 +90,7 @@ export default function PatientSummary() {
   const [providerName, setProviderName] = useState("");
   const [recordDate, setRecordDate] = useState("");
   const [showUploadDialog, setShowUploadDialog] = useState(false);
+  const [selectedDocumentType, setSelectedDocumentType] = useState<string>("clinic_note");
   
   // Appointment scheduling state
   const [showAppointmentDialog, setShowAppointmentDialog] = useState(false);
@@ -176,11 +187,13 @@ export default function PatientSummary() {
 
   // Upload medical record mutation
   const uploadRecordMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (docType: string) => {
+      const docTypeLabel = DOCUMENT_TYPE_SECTIONS.find(d => d.value === docType)?.label || docType;
       return await apiRequest("POST", `/api/patients/${selectedPatient?.id}/medical-records/process`, {
         documentText: medicalRecordText,
-        fileName: `Medical Record - ${providerName || 'Provider'} - ${recordDate || new Date().toISOString().split('T')[0]}`,
+        fileName: `${docTypeLabel} - ${providerName || 'Provider'} - ${recordDate || new Date().toISOString().split('T')[0]}`,
         category: "medical_records",
+        documentType: docType,
         providerName,
         recordDate
       });
@@ -206,8 +219,19 @@ export default function PatientSummary() {
 
   const handleUploadRecord = () => {
     if (medicalRecordText.trim()) {
-      uploadRecordMutation.mutate();
+      uploadRecordMutation.mutate(selectedDocumentType);
     }
+  };
+  
+  // Open upload dialog for a specific document type
+  const openUploadDialogForType = (docType: string) => {
+    setSelectedDocumentType(docType);
+    setShowUploadDialog(true);
+  };
+  
+  // Filter records by document type
+  const getRecordsByType = (docType: string) => {
+    return medicalRecords.filter((record: any) => record.documentType === docType);
   };
 
   const handleDeleteRecord = (recordId: string) => {
@@ -543,115 +567,150 @@ export default function PatientSummary() {
                     </CardContent>
                   </Card>
 
-                  {/* Medical Records from Other Providers */}
+                  {/* Previous Medical Records - 5 Sections */}
                   <Card className="border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 to-white lg:col-span-2">
                     <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-3">
-                          <div className="p-2 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg">
-                            <FileCheck className="h-5 w-5 text-white" />
-                          </div>
-                          <div>
-                            <CardTitle>Previous Medical Records</CardTitle>
-                            <CardDescription>External provider records with AI-powered summaries</CardDescription>
-                          </div>
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg">
+                          <FileCheck className="h-5 w-5 text-white" />
                         </div>
-                        <Button
-                          onClick={() => setShowUploadDialog(true)}
-                          size="sm"
-                          className="bg-indigo-500 hover:bg-indigo-600 text-white"
-                          data-testid="button-upload-record"
-                        >
-                          <Upload className="h-4 w-4 mr-2" />
-                          Upload Record
-                        </Button>
+                        <div>
+                          <CardTitle>Previous Medical Records</CardTitle>
+                          <CardDescription>Organized by document type with upload functionality</CardDescription>
+                        </div>
                       </div>
                     </CardHeader>
                     <CardContent>
-                      <ScrollArea className="h-[400px]">
-                        <div className="space-y-4 pr-4">
-                          {recordsLoading ? (
-                            <div className="text-center py-12 text-slate-500">
-                              <FileCheck className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                              <p className="text-sm">Loading medical records...</p>
-                            </div>
-                          ) : medicalRecords.length === 0 ? (
-                            <div className="text-center py-12 text-slate-500">
-                              <FileCheck className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                              <p className="text-sm">No medical records uploaded</p>
-                              <p className="text-xs text-slate-400 mt-1">Upload records from other providers for AI-powered review</p>
-                            </div>
-                          ) : (
-                            medicalRecords.map((record: any) => (
-                              <div
-                                key={record.id}
-                                className="p-4 bg-white rounded-lg border-2 border-indigo-200 shadow-sm hover:shadow-md transition-shadow"
-                                data-testid={`record-${record.id}`}
-                              >
-                                <div className="flex items-start justify-between mb-3">
-                                  <div className="flex-1">
-                                    <div className="flex items-center gap-2 mb-2">
-                                      <FileText className="h-5 w-5 text-indigo-600" />
-                                      <h3 className="font-semibold text-slate-900">{record.fileName}</h3>
-                                    </div>
-                                    {record.providerName && (
-                                      <p className="text-sm text-slate-600 mb-1">
-                                        <strong>Provider:</strong> {record.providerName}
-                                      </p>
-                                    )}
-                                    {record.recordDate && (
-                                      <p className="text-sm text-slate-600 mb-1">
-                                        <strong>Record Date:</strong> {record.recordDate}
-                                      </p>
-                                    )}
-                                    {record.uploadedAt && (
-                                      <p className="text-xs text-slate-500">
-                                        Uploaded {format(new Date(record.uploadedAt), 'MMM d, yyyy h:mm a')}
-                                      </p>
-                                    )}
-                                  </div>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleDeleteRecord(record.id)}
-                                    className="h-8 w-8 p-0 text-slate-400 hover:text-red-600"
-                                    data-testid={`button-delete-record-${record.id}`}
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </div>
-
-                                {record.keyFindings && record.keyFindings.length > 0 && (
-                                  <div className="mb-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
-                                    <h4 className="text-sm font-semibold text-amber-900 mb-2 flex items-center gap-2">
-                                      <Sparkles className="h-4 w-4" />
-                                      Key Findings
-                                    </h4>
-                                    <ul className="space-y-1">
-                                      {record.keyFindings.map((finding: string, index: number) => (
-                                        <li key={index} className="text-sm text-amber-800 flex items-start gap-2">
-                                          <CheckCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                                          <span>{finding}</span>
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  </div>
-                                )}
-
-                                {record.aiSummary && (
-                                  <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
-                                    <h4 className="text-sm font-semibold text-blue-900 mb-2 flex items-center gap-2">
-                                      <Sparkles className="h-4 w-4" />
-                                      AI Summary
-                                    </h4>
-                                    <p className="text-sm text-blue-800 whitespace-pre-wrap">{record.aiSummary}</p>
-                                  </div>
-                                )}
-                              </div>
-                            ))
-                          )}
+                      {recordsLoading ? (
+                        <div className="text-center py-12 text-slate-500">
+                          <FileCheck className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                          <p className="text-sm">Loading medical records...</p>
                         </div>
-                      </ScrollArea>
+                      ) : (
+                        <Accordion type="multiple" className="space-y-3">
+                          {DOCUMENT_TYPE_SECTIONS.map((section) => {
+                            const SectionIcon = section.icon;
+                            const sectionRecords = getRecordsByType(section.value);
+                            return (
+                              <AccordionItem 
+                                key={section.value} 
+                                value={section.value}
+                                className={`border-2 ${section.borderColor} rounded-lg overflow-hidden`}
+                              >
+                                <AccordionTrigger className={`px-4 py-3 ${section.bgColor} hover:no-underline`}>
+                                  <div className="flex items-center justify-between w-full pr-4">
+                                    <div className="flex items-center gap-3">
+                                      <div className={`p-2 bg-gradient-to-br ${section.color} rounded-lg`}>
+                                        <SectionIcon className="h-4 w-4 text-white" />
+                                      </div>
+                                      <span className="font-semibold text-slate-900">{section.label}</span>
+                                      <Badge variant="secondary" className="ml-2">
+                                        {sectionRecords.length}
+                                      </Badge>
+                                    </div>
+                                    <Button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        openUploadDialogForType(section.value);
+                                      }}
+                                      size="sm"
+                                      className={`bg-gradient-to-r ${section.color} text-white hover:opacity-90`}
+                                      data-testid={`button-upload-${section.value}`}
+                                    >
+                                      <Upload className="h-3 w-3 mr-1" />
+                                      Upload
+                                    </Button>
+                                  </div>
+                                </AccordionTrigger>
+                                <AccordionContent className="px-4 py-3 bg-white">
+                                  {sectionRecords.length === 0 ? (
+                                    <div className="text-center py-6 text-slate-500">
+                                      <SectionIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                                      <p className="text-sm">No {section.label.toLowerCase()} uploaded</p>
+                                      <p className="text-xs text-slate-400 mt-1">
+                                        Click upload to add documents
+                                      </p>
+                                    </div>
+                                  ) : (
+                                    <div className="space-y-3">
+                                      {sectionRecords.map((record: any) => (
+                                        <div
+                                          key={record.id}
+                                          className={`p-3 rounded-lg border ${section.borderColor} ${section.bgColor} hover:shadow-md transition-shadow`}
+                                          data-testid={`record-${record.id}`}
+                                        >
+                                          <div className="flex items-start justify-between mb-2">
+                                            <div className="flex-1">
+                                              <div className="flex items-center gap-2 mb-1">
+                                                <SectionIcon className="h-4 w-4 text-slate-600" />
+                                                <h4 className="font-medium text-slate-900 text-sm">{record.fileName}</h4>
+                                              </div>
+                                              <div className="flex flex-wrap gap-3 text-xs text-slate-600">
+                                                {record.providerName && (
+                                                  <span><strong>Provider:</strong> {record.providerName}</span>
+                                                )}
+                                                {record.recordDate && (
+                                                  <span><strong>Date:</strong> {record.recordDate}</span>
+                                                )}
+                                                {record.uploadedAt && (
+                                                  <span className="text-slate-400">
+                                                    Uploaded {format(new Date(record.uploadedAt), 'MMM d, yyyy')}
+                                                  </span>
+                                                )}
+                                              </div>
+                                            </div>
+                                            <Button
+                                              variant="ghost"
+                                              size="sm"
+                                              onClick={() => handleDeleteRecord(record.id)}
+                                              className="h-7 w-7 p-0 text-slate-400 hover:text-red-600"
+                                              data-testid={`button-delete-record-${record.id}`}
+                                            >
+                                              <Trash2 className="h-3 w-3" />
+                                            </Button>
+                                          </div>
+
+                                          {record.keyFindings && record.keyFindings.length > 0 && (
+                                            <div className="mt-2 p-2 bg-white rounded border border-amber-200">
+                                              <h5 className="text-xs font-semibold text-amber-900 mb-1 flex items-center gap-1">
+                                                <Sparkles className="h-3 w-3" />
+                                                Key Findings
+                                              </h5>
+                                              <ul className="space-y-0.5">
+                                                {record.keyFindings.slice(0, 3).map((finding: string, index: number) => (
+                                                  <li key={index} className="text-xs text-amber-800 flex items-start gap-1">
+                                                    <CheckCircle className="h-3 w-3 mt-0.5 flex-shrink-0" />
+                                                    <span>{finding}</span>
+                                                  </li>
+                                                ))}
+                                                {record.keyFindings.length > 3 && (
+                                                  <li className="text-xs text-amber-600">
+                                                    +{record.keyFindings.length - 3} more findings
+                                                  </li>
+                                                )}
+                                              </ul>
+                                            </div>
+                                          )}
+
+                                          {record.aiSummary && (
+                                            <div className="mt-2 p-2 bg-white rounded border border-blue-200">
+                                              <h5 className="text-xs font-semibold text-blue-900 mb-1 flex items-center gap-1">
+                                                <Sparkles className="h-3 w-3" />
+                                                AI Summary
+                                              </h5>
+                                              <p className="text-xs text-blue-800 line-clamp-3">{record.aiSummary}</p>
+                                            </div>
+                                          )}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </AccordionContent>
+                              </AccordionItem>
+                            );
+                          })}
+                        </Accordion>
+                      )}
                     </CardContent>
                   </Card>
                   
@@ -673,6 +732,21 @@ export default function PatientSummary() {
                     </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 mt-4">
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-1 block">Document Type</label>
+                      <Select value={selectedDocumentType} onValueChange={setSelectedDocumentType}>
+                        <SelectTrigger className="w-full" data-testid="select-document-type">
+                          <SelectValue placeholder="Select document type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {DOCUMENT_TYPE_SECTIONS.map((section) => (
+                            <SelectItem key={section.value} value={section.value}>
+                              {section.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="text-sm font-medium text-slate-700 mb-1 block">Provider Name</label>
