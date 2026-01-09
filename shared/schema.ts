@@ -111,6 +111,19 @@ export const procedureTemplates = pgTable("procedure_templates", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Clinic note headers for customizing SOAP note sections
+export const clinicNoteHeaders = pgTable("clinic_note_headers", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  profileId: text("profile_id"),
+  name: text("name").notNull(),
+  displayOrder: integer("display_order").default(0).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  isDefault: boolean("is_default").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const transcriptionSessions = pgTable("transcription_sessions", {
   id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
   userId: text("user_id"),
@@ -122,6 +135,7 @@ export const transcriptionSessions = pgTable("transcription_sessions", {
   visitCategory: text("visit_category").default("general").notNull(),
   chiefComplaint: text("chief_complaint"),
   clinicalSummary: text("clinical_summary"),
+  selectedHeaders: text("selected_headers").array(),
   status: text("status").notNull(),
   duration: integer("duration").default(0).notNull(),
   wordCount: integer("word_count").default(0).notNull(),
@@ -1287,6 +1301,8 @@ export type Patient = typeof patients.$inferSelect;
 export type InsertPatient = typeof patients.$inferInsert;
 export type ProcedureTemplate = typeof procedureTemplates.$inferSelect;
 export type InsertProcedureTemplate = typeof procedureTemplates.$inferInsert;
+export type ClinicNoteHeader = typeof clinicNoteHeaders.$inferSelect;
+export type InsertClinicNoteHeader = typeof clinicNoteHeaders.$inferInsert;
 export type TranscriptionSession = typeof transcriptionSessions.$inferSelect;
 export type InsertTranscriptionSession = typeof transcriptionSessions.$inferInsert;
 export type Transcription = typeof transcriptions.$inferSelect;

@@ -7,6 +7,7 @@ import {
   userProfiles,
   patients,
   procedureTemplates,
+  clinicNoteHeaders,
   transcriptionSessions,
   transcriptions,
   soapNotes,
@@ -40,6 +41,8 @@ import {
   type InsertPatient,
   type ProcedureTemplate,
   type InsertProcedureTemplate,
+  type ClinicNoteHeader,
+  type InsertClinicNoteHeader,
   type TranscriptionSession,
   type InsertTranscriptionSession,
   type Transcription,
@@ -512,6 +515,74 @@ export class DatabaseStorage implements IStorage {
 
   async clearSystemTemplates(): Promise<void> {
     await db.delete(procedureTemplates).where(eq(procedureTemplates.userId, null as any));
+  }
+
+  // Clinic Note Headers management
+  async getClinicNoteHeaders(userId: string, profileId?: string): Promise<ClinicNoteHeader[]> {
+    if (profileId) {
+      return await db
+        .select()
+        .from(clinicNoteHeaders)
+        .where(and(
+          eq(clinicNoteHeaders.userId, userId),
+          or(eq(clinicNoteHeaders.profileId, profileId), isNull(clinicNoteHeaders.profileId))
+        ))
+        .orderBy(clinicNoteHeaders.displayOrder);
+    }
+    return await db
+      .select()
+      .from(clinicNoteHeaders)
+      .where(eq(clinicNoteHeaders.userId, userId))
+      .orderBy(clinicNoteHeaders.displayOrder);
+  }
+
+  async getClinicNoteHeader(id: string): Promise<ClinicNoteHeader | undefined> {
+    const [header] = await db.select().from(clinicNoteHeaders).where(eq(clinicNoteHeaders.id, id));
+    return header || undefined;
+  }
+
+  async createClinicNoteHeader(header: InsertClinicNoteHeader): Promise<ClinicNoteHeader> {
+    const [newHeader] = await db.insert(clinicNoteHeaders).values(header).returning();
+    return newHeader;
+  }
+
+  async updateClinicNoteHeader(id: string, updates: Partial<ClinicNoteHeader>): Promise<ClinicNoteHeader | undefined> {
+    const [updated] = await db
+      .update(clinicNoteHeaders)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(clinicNoteHeaders.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteClinicNoteHeader(id: string): Promise<boolean> {
+    await db.delete(clinicNoteHeaders).where(eq(clinicNoteHeaders.id, id));
+    return true;
+  }
+
+  async initializeDefaultHeaders(userId: string): Promise<ClinicNoteHeader[]> {
+    const defaultHeaders = [
+      { name: "Chief Complaint", displayOrder: 1, isDefault: true },
+      { name: "History of Present Illness", displayOrder: 2, isDefault: true },
+      { name: "Past Medical History", displayOrder: 3, isDefault: true },
+      { name: "Physical Examination", displayOrder: 4, isDefault: true },
+      { name: "Assessment", displayOrder: 5, isDefault: true },
+      { name: "Plan", displayOrder: 6, isDefault: true },
+      { name: "Imaging Review", displayOrder: 7, isDefault: true },
+      { name: "Work Status", displayOrder: 8, isDefault: true },
+      { name: "Follow-up", displayOrder: 9, isDefault: true },
+    ];
+
+    const created: ClinicNoteHeader[] = [];
+    for (const header of defaultHeaders) {
+      const [newHeader] = await db.insert(clinicNoteHeaders).values({
+        ...header,
+        userId,
+        isActive: true,
+      }).returning();
+      created.push(newHeader);
+    }
+    return created;
   }
 
   // Sessions

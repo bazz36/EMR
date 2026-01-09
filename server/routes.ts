@@ -618,6 +618,105 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Clinic Note Headers - Custom header management
+  app.get("/api/clinic-note-headers", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id?.toString();
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      const profileId = req.query.profileId as string | undefined;
+      
+      let headers = await storage.getClinicNoteHeaders(userId, profileId);
+      
+      // If no headers exist, initialize with defaults
+      if (headers.length === 0) {
+        headers = await storage.initializeDefaultHeaders(userId);
+      }
+      
+      res.json(headers);
+    } catch (error) {
+      console.error("Get clinic note headers error:", error);
+      res.status(500).json({ error: "Failed to fetch clinic note headers" });
+    }
+  });
+
+  app.post("/api/clinic-note-headers", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id?.toString();
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      const { name, displayOrder, profileId } = req.body;
+      
+      if (!name || typeof name !== 'string') {
+        return res.status(400).json({ error: "Header name is required" });
+      }
+      
+      const header = await storage.createClinicNoteHeader({
+        userId,
+        profileId: profileId || null,
+        name: name.trim(),
+        displayOrder: displayOrder || 0,
+        isActive: true,
+        isDefault: false,
+      });
+      
+      res.json(header);
+    } catch (error) {
+      console.error("Create clinic note header error:", error);
+      res.status(500).json({ error: "Failed to create clinic note header" });
+    }
+  });
+
+  app.put("/api/clinic-note-headers/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id?.toString();
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      const headerId = req.params.id;
+      const updates = req.body;
+      
+      // Verify ownership
+      const existing = await storage.getClinicNoteHeader(headerId);
+      if (!existing || existing.userId !== userId) {
+        return res.status(404).json({ error: "Header not found" });
+      }
+      
+      const header = await storage.updateClinicNoteHeader(headerId, updates);
+      res.json(header);
+    } catch (error) {
+      console.error("Update clinic note header error:", error);
+      res.status(500).json({ error: "Failed to update clinic note header" });
+    }
+  });
+
+  app.delete("/api/clinic-note-headers/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id?.toString();
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      const headerId = req.params.id;
+      
+      // Verify ownership
+      const existing = await storage.getClinicNoteHeader(headerId);
+      if (!existing || existing.userId !== userId) {
+        return res.status(404).json({ error: "Header not found" });
+      }
+      
+      await storage.deleteClinicNoteHeader(headerId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete clinic note header error:", error);
+      res.status(500).json({ error: "Failed to delete clinic note header" });
+    }
+  });
+
   // Patient routes with HIPAA compliance
   app.get("/api/patients", authenticateToken, requireSubscription,
     authenticateToken, 
