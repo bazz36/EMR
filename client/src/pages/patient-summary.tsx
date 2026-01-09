@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { usePatient } from "@/contexts/PatientContext";
-import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles, FileX, Clock, ImageIcon } from "lucide-react";
+import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles, FileX, Clock, ImageIcon, FolderOpen } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
@@ -24,6 +24,7 @@ const DOCUMENT_TYPE_SECTIONS = [
   { value: "imaging", label: "Imaging Reports", icon: ImageIcon, color: "from-purple-500 to-purple-600", bgColor: "bg-purple-50", borderColor: "border-purple-200" },
   { value: "clinic_note", label: "Previous Clinic Notes", icon: FileText, color: "from-green-500 to-green-600", bgColor: "bg-green-50", borderColor: "border-green-200" },
   { value: "denial", label: "Denials", icon: FileX, color: "from-red-500 to-red-600", bgColor: "bg-red-50", borderColor: "border-red-200" },
+  { value: "other", label: "Other Records", icon: FolderOpen, color: "from-slate-500 to-slate-600", bgColor: "bg-slate-50", borderColor: "border-slate-200" },
 ] as const;
 
 // Visit type and category definitions
@@ -229,8 +230,13 @@ export default function PatientSummary() {
     setShowUploadDialog(true);
   };
   
-  // Filter records by document type
+  // Filter records by document type (legacy records without documentType go to "other")
   const getRecordsByType = (docType: string) => {
+    if (docType === "other") {
+      return medicalRecords.filter((record: any) => 
+        !record.documentType || record.documentType === "other"
+      );
+    }
     return medicalRecords.filter((record: any) => record.documentType === docType);
   };
 
