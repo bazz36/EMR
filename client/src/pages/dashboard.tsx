@@ -5,9 +5,12 @@ import PatientCard from "@/components/patient-card";
 import SimplifiedTranscription from "@/components/simplified-transcription";
 import RecentNotes from "@/components/recent-notes";
 import QuickStats from "@/components/quick-stats";
+import { HeaderSelector, HeaderManager } from "@/components/clinic-note-headers";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Settings2 } from "lucide-react";
 import { type Patient, type TranscriptionSession, type ProcedureTemplate } from "@shared/schema";
 
 export default function Dashboard() {
@@ -16,6 +19,8 @@ export default function Dashboard() {
   const [selectedTemplate, setSelectedTemplate] = useState<ProcedureTemplate | null>(null);
   const [transcriptionContent, setTranscriptionContent] = useState("");
   const [sessionDuration, setSessionDuration] = useState(0);
+  const [selectedHeaders, setSelectedHeaders] = useState<string[]>([]);
+  const [showHeaderManager, setShowHeaderManager] = useState(false);
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -48,7 +53,8 @@ export default function Dashboard() {
         status: "recording" as const,
         duration: 0,
         wordCount: 0,
-        confidence: 0
+        confidence: 0,
+        selectedHeaders: selectedHeaders.length > 0 ? selectedHeaders : null
       };
       
       const response = await apiRequest("POST", "/api/sessions", sessionData);
@@ -56,6 +62,7 @@ export default function Dashboard() {
     },
     onSuccess: (newSession) => {
       setCurrentSession(newSession);
+      setSelectedHeaders([]); // Clear selections after session creation
       queryClient.invalidateQueries({ queryKey: ["/api/sessions/recent"] });
       toast({
         title: "Session Started",
@@ -305,6 +312,28 @@ export default function Dashboard() {
                   currentTranscription={transcriptionContent}
                 />
                 
+                {/* Header Selector - Show when no active session */}
+                {!currentSession && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-medium text-slate-600">Configure Note Sections</h3>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setShowHeaderManager(true)}
+                        className="text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                      >
+                        <Settings2 className="h-4 w-4 mr-1" />
+                        Manage Headers
+                      </Button>
+                    </div>
+                    <HeaderSelector
+                      selectedHeaders={selectedHeaders}
+                      onSelectionChange={setSelectedHeaders}
+                    />
+                  </div>
+                )}
+                
                 {/* Main Transcription Component */}
                 <SimplifiedTranscription
                   session={currentSession}
@@ -313,6 +342,12 @@ export default function Dashboard() {
                   onSessionCreate={handleNewSession}
                 />
               </div>
+              
+              {/* Header Manager Dialog */}
+              <HeaderManager
+                open={showHeaderManager}
+                onOpenChange={setShowHeaderManager}
+              />
 
               {/* Sidebar - Quick Stats and Recent Notes */}
               <div className="lg:col-span-1 space-y-4">
