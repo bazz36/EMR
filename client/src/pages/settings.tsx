@@ -9,10 +9,14 @@ import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/lib/theme";
+import { useAuth } from "@/hooks/useAuth";
+import { Copy, Check } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 
 export default function Settings() {
   const { theme, setTheme } = useTheme();
+  const { user } = useAuth();
+  const [copiedUserId, setCopiedUserId] = useState(false);
   const [settings, setSettings] = useState({
     // Audio Settings
     audioQuality: "high",
@@ -771,6 +775,53 @@ export default function Settings() {
                 </CardContent>
               </Card>
             )}
+
+            {/* Developer / API Settings */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <i className="fas fa-code mr-2 text-indigo-600"></i>
+                  Developer & API
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label className="text-sm font-medium">Your User ID</Label>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                    Use this ID for external integrations like voice agents or n8n workflows
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={user?.id?.toString() || "Not logged in"}
+                      readOnly
+                      className="font-mono text-sm bg-slate-50 dark:bg-slate-800"
+                    />
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => {
+                        if (user?.id) {
+                          navigator.clipboard.writeText(user.id.toString());
+                          setCopiedUserId(true);
+                          setTimeout(() => setCopiedUserId(false), 2000);
+                          toast({
+                            title: "Copied!",
+                            description: "User ID copied to clipboard",
+                          });
+                        }
+                      }}
+                      disabled={!user?.id}
+                    >
+                      {copiedUserId ? (
+                        <Check className="h-4 w-4 text-green-600" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>
