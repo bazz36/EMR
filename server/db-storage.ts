@@ -1602,29 +1602,31 @@ export class DatabaseStorage implements IStorage {
 
   // Patient History Intake Methods (for ElevenLabs/n8n integration)
   async createPatientHistoryIntake(intake: InsertPatientHistoryIntake): Promise<PatientHistoryIntake> {
-    const [newIntake] = await db.insert(patientHistoryIntakes).values(intake).returning();
-    return newIntake;
+    const [newIntake] = await db.insert(patientHistoryIntakes).values(intake as any).returning();
+    return newIntake as unknown as PatientHistoryIntake;
   }
 
   async getPatientHistoryIntake(id: string): Promise<PatientHistoryIntake | undefined> {
     const [intake] = await db.select().from(patientHistoryIntakes).where(eq(patientHistoryIntakes.id, id));
-    return intake || undefined;
+    return intake ? (intake as unknown as PatientHistoryIntake) : undefined;
   }
 
   async getPatientHistoryIntakesByUser(userId: string): Promise<PatientHistoryIntake[]> {
-    return await db
+    const results = await db
       .select()
       .from(patientHistoryIntakes)
       .where(eq(patientHistoryIntakes.userId, userId))
       .orderBy(desc(patientHistoryIntakes.createdAt));
+    return results as unknown as PatientHistoryIntake[];
   }
 
   async getPatientHistoryIntakesByPatient(patientId: string): Promise<PatientHistoryIntake[]> {
-    return await db
+    const results = await db
       .select()
       .from(patientHistoryIntakes)
       .where(eq(patientHistoryIntakes.patientId, patientId))
       .orderBy(desc(patientHistoryIntakes.createdAt));
+    return results as unknown as PatientHistoryIntake[];
   }
 
   async getPatientHistoryIntakeByPhone(userId: string, phone: string): Promise<PatientHistoryIntake | undefined> {
@@ -1636,11 +1638,11 @@ export class DatabaseStorage implements IStorage {
         eq(patientHistoryIntakes.patientPhone, phone)
       ))
       .orderBy(desc(patientHistoryIntakes.createdAt));
-    return intake || undefined;
+    return intake ? (intake as unknown as PatientHistoryIntake) : undefined;
   }
 
   async getPendingPatientHistoryIntakes(userId: string): Promise<PatientHistoryIntake[]> {
-    return await db
+    const results = await db
       .select()
       .from(patientHistoryIntakes)
       .where(and(
@@ -1648,15 +1650,16 @@ export class DatabaseStorage implements IStorage {
         eq(patientHistoryIntakes.status, "pending")
       ))
       .orderBy(desc(patientHistoryIntakes.createdAt));
+    return results as unknown as PatientHistoryIntake[];
   }
 
   async updatePatientHistoryIntake(id: string, updates: Partial<PatientHistoryIntake>): Promise<PatientHistoryIntake | undefined> {
     const [updated] = await db
       .update(patientHistoryIntakes)
-      .set(updates)
+      .set(updates as any)
       .where(eq(patientHistoryIntakes.id, id))
       .returning();
-    return updated || undefined;
+    return updated ? (updated as unknown as PatientHistoryIntake) : undefined;
   }
 
   async deletePatientHistoryIntake(id: string): Promise<boolean> {

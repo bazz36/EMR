@@ -45,6 +45,100 @@ import { z } from "zod";
 import { ZodError } from "zod";
 import { auditLogger } from "./security/audit-logger";
 
+// Helper function to parse doc_body from ElevenLabs/n8n voice agent
+function parseDocBody(docBody: string): {
+  patientName?: string;
+  chiefComplaint?: string;
+  historyOfInjury?: string;
+  subsequentTreatment?: string;
+  currentSubjectiveComplaint?: string;
+  pastMedicalHistory?: string;
+  pastSurgicalHistory?: string;
+  medications?: string;
+  allergies?: string;
+  socialHistory?: { tobacco?: string; alcohol?: string; recreationalDrugs?: string };
+  activitiesOfDailyLiving?: string;
+  jobDescription?: string;
+  dateOfInjury?: string;
+  employer?: string;
+  occupation?: string;
+  claimNumber?: string;
+  insuranceCarrier?: string;
+} {
+  const result: ReturnType<typeof parseDocBody> = {};
+  
+  // Helper to extract value after a field name
+  const extractField = (text: string, fieldName: string): string | undefined => {
+    const regex = new RegExp(`${fieldName}[:\\t\\n]+([^\\n]+)`, 'i');
+    const match = text.match(regex);
+    if (match && match[1]) {
+      const value = match[1].trim();
+      return value === 'Not Reported' || value === '' ? undefined : value;
+    }
+    return undefined;
+  };
+
+  // Helper to extract section content (text until next section header)
+  const extractSection = (text: string, sectionName: string): string | undefined => {
+    const sectionRegex = new RegExp(`${sectionName}[:\\n]+([\\s\\S]*?)(?=\\n[A-Z][A-Z\\s/]+[:\\n]|$)`, 'i');
+    const match = text.match(sectionRegex);
+    if (match && match[1]) {
+      const value = match[1].trim().replace(/\\n/g, '\n').replace(/\\t/g, ' ');
+      return value === 'Not Reported' || value === '' ? undefined : value;
+    }
+    return undefined;
+  };
+
+  // Parse structured fields
+  result.patientName = extractField(docBody, 'Patient Name');
+  result.dateOfInjury = extractField(docBody, 'Date of Injury');
+  result.employer = extractField(docBody, 'Employer');
+  result.occupation = extractField(docBody, 'Occupation');
+  result.claimNumber = extractField(docBody, 'Claim Number');
+  result.insuranceCarrier = extractField(docBody, 'Insurance Carrier');
+  
+  // Parse sections
+  result.chiefComplaint = extractSection(docBody, 'CHIEF COMPLAINT');
+  result.historyOfInjury = extractSection(docBody, 'HISTORY OF INJURY');
+  result.subsequentTreatment = extractSection(docBody, 'SUBSEQUENT TREATMENT');
+  result.currentSubjectiveComplaint = extractSection(docBody, 'CURRENT SUBJECTIVE COMPLAINT');
+  result.pastMedicalHistory = extractSection(docBody, 'PAST MEDICAL HISTORY');
+  result.pastSurgicalHistory = extractSection(docBody, 'PAST SURGICAL HISTORY');
+  result.medications = extractSection(docBody, 'MEDICATIONS');
+  result.allergies = extractSection(docBody, 'ALLERGIES');
+  result.jobDescription = extractSection(docBody, 'JOB DESCRIPTION AT THE TIME OF INJURY');
+  result.activitiesOfDailyLiving = extractSection(docBody, 'ACTIVITIES OF DAILY LIVING');
+  
+  // Parse social history
+  const socialHistorySection = extractSection(docBody, 'SOCIAL HISTORY');
+  if (socialHistorySection) {
+    result.socialHistory = {
+      tobacco: extractField(socialHistorySection, 'Tobacco'),
+      alcohol: extractField(socialHistorySection, 'Alcohol'),
+      recreationalDrugs: extractField(socialHistorySection, 'Recreational Drugs'),
+    };
+  }
+
+  return result;
+}
+
+// Helper to find patient by phone number
+async function findPatientByPhone(userId: string, phone: string) {
+  // Normalize phone number for matching
+  const normalizedPhone = phone.replace(/\D/g, '');
+  const patients = await storage.getPatients(userId);
+  
+  // Try to find patient with matching phone in their contact info
+  // This is a simple implementation - in production you'd want a phone field on patients
+  for (const patient of patients) {
+    if (patient.claimsAdjusterContact?.includes(normalizedPhone) || 
+        patient.claimsAdjusterContact?.includes(phone)) {
+      return patient;
+    }
+  }
+  return null;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // TEMPORARY: Manual subscription activation endpoint
   app.post("/api/admin/activate-subscription", async (req, res) => {
@@ -2370,6 +2464,275 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
       res.json(recommendation);
     } catch (error) {
       res.status(500).json({ message: "Failed to mark recommendation as reviewed" });
+    }
+  });
+
+  // Patient History Intake Webhook (ElevenLabs/n8n integration)
+  // This endpoint receives patient history data from external voice agents
+  // Security: Uses API key + timestamp validation to prevent replay attacks
+  const patientIntakeWebhookSchema = z.object({
+    userId: z.string().min(1, "userId is required"),
+    patientPhone: z.string().min(1, "patientPhone is required"),
+    patientName: z.string().optional(),
+    docBody: z.string().min(1, "docBody is required"),
+    timestamp: z.number().optional(), // Unix timestamp for replay protection
+  });
+
+  app.post("/api/patient-history-intake/webhook", async (req, res) => {
+    try {
+      const apiKey = req.headers["x-api-key"];
+      const expectedApiKey = process.env.PATIENT_INTAKE_WEBHOOK_API_KEY;
+      
+      // Validate API key
+      if (!expectedApiKey || apiKey !== expectedApiKey) {
+        console.warn("[Webhook] Invalid API key attempt from:", req.ip);
+        return res.status(401).json({ message: "Invalid or missing API key" });
+      }
+      
+      // Validate payload with Zod
+      const parseResult = patientIntakeWebhookSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        return res.status(400).json({ 
+          message: "Invalid request body",
+          errors: parseResult.error.errors.map(e => ({ field: e.path.join('.'), message: e.message }))
+        });
+      }
+      
+      const { userId, patientPhone, patientName, docBody, timestamp } = parseResult.data;
+      
+      // Optional: Validate timestamp for replay protection (within 5 minutes)
+      if (timestamp) {
+        const now = Math.floor(Date.now() / 1000);
+        const fiveMinutes = 5 * 60;
+        if (Math.abs(now - timestamp) > fiveMinutes) {
+          return res.status(400).json({ message: "Request timestamp expired" });
+        }
+      }
+      
+      // Verify the userId exists in the system
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(400).json({ message: "Invalid userId - user not found" });
+      }
+      
+      // Parse the docBody to extract structured fields
+      const parsedData = parseDocBody(docBody);
+      
+      // Create the intake record (patient linking done manually by staff)
+      const intake = await storage.createPatientHistoryIntake({
+        userId,
+        patientId: null, // Manual linking required for accuracy
+        patientPhone,
+        patientName: parsedData.patientName || patientName || null,
+        rawDocBody: docBody,
+        chiefComplaint: parsedData.chiefComplaint || null,
+        historyOfInjury: parsedData.historyOfInjury || null,
+        subsequentTreatment: parsedData.subsequentTreatment || null,
+        currentSubjectiveComplaint: parsedData.currentSubjectiveComplaint || null,
+        pastMedicalHistory: parsedData.pastMedicalHistory || null,
+        pastSurgicalHistory: parsedData.pastSurgicalHistory || null,
+        medications: parsedData.medications || null,
+        allergies: parsedData.allergies || null,
+        socialHistory: parsedData.socialHistory || null,
+        activitiesOfDailyLiving: parsedData.activitiesOfDailyLiving || null,
+        jobDescription: parsedData.jobDescription || null,
+        dateOfInjury: parsedData.dateOfInjury || null,
+        employer: parsedData.employer || null,
+        occupation: parsedData.occupation || null,
+        claimNumber: parsedData.claimNumber || null,
+        insuranceCarrier: parsedData.insuranceCarrier || null,
+        status: "pending",
+      });
+      
+      await auditLogger.logPhiAccess({
+        userId,
+        action: "CREATE",
+        resourceType: "patient_history_intake",
+        resourceId: intake.id,
+        ipAddress: req.ip,
+        details: { 
+          source: "external_voice_agent",
+          patientPhone: patientPhone.slice(-4).padStart(patientPhone.length, '*'),
+        },
+      });
+      
+      res.status(201).json({ 
+        success: true,
+        intakeId: intake.id,
+        message: "Patient history intake received successfully"
+      });
+    } catch (error) {
+      console.error("Patient history intake webhook error:", error);
+      res.status(500).json({ 
+        message: "Failed to process patient history intake",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Validation schema for updating patient history intake
+  const updatePatientIntakeSchema = z.object({
+    patientId: z.string().nullable().optional(),
+    status: z.enum(["pending", "reviewed", "used"]).optional(),
+  });
+
+  // Get patient history intakes for current user
+  app.get("/api/patient-history-intakes", authenticateToken, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      
+      const intakes = await storage.getPatientHistoryIntakesByUser(userId);
+      
+      await auditLogger.logPhiAccess({
+        userId,
+        action: "READ",
+        resourceType: "patient_history_intake",
+        resourceId: "list",
+        details: { count: intakes.length },
+      });
+      
+      res.json(intakes);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch patient history intakes" });
+    }
+  });
+
+  // Get pending patient history intakes
+  app.get("/api/patient-history-intakes/pending", authenticateToken, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      
+      const intakes = await storage.getPendingPatientHistoryIntakes(userId);
+      
+      await auditLogger.logPhiAccess({
+        userId,
+        action: "READ",
+        resourceType: "patient_history_intake",
+        resourceId: "pending_list",
+        details: { count: intakes.length },
+      });
+      
+      res.json(intakes);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch pending patient history intakes" });
+    }
+  });
+
+  // Get patient history intakes for a specific patient
+  app.get("/api/patient-history-intakes/patient/:patientId", authenticateToken, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      
+      // Verify patient belongs to user
+      const patient = await storage.getPatient(patientId);
+      if (!patient || patient.userId !== userId) {
+        return res.status(404).json({ message: "Patient not found" });
+      }
+      
+      const intakes = await storage.getPatientHistoryIntakesByPatient(patientId);
+      
+      await auditLogger.logPhiAccess({
+        userId,
+        action: "READ",
+        resourceType: "patient_history_intake",
+        resourceId: patientId,
+        details: { count: intakes.length, patientId },
+      });
+      
+      res.json(intakes);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch patient history intakes" });
+    }
+  });
+
+  // Update patient history intake (link to patient, mark as reviewed)
+  app.patch("/api/patient-history-intakes/:id", authenticateToken, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      
+      // Validate request body
+      const parseResult = updatePatientIntakeSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        return res.status(400).json({ 
+          message: "Invalid request body",
+          errors: parseResult.error.errors.map(e => ({ field: e.path.join('.'), message: e.message }))
+        });
+      }
+      
+      const { patientId, status } = parseResult.data;
+      
+      const intake = await storage.getPatientHistoryIntake(id);
+      if (!intake || intake.userId !== userId) {
+        return res.status(404).json({ message: "Patient history intake not found" });
+      }
+      
+      const updates: Record<string, any> = {};
+      if (patientId !== undefined) {
+        // Verify patient belongs to user if linking
+        if (patientId !== null) {
+          const patient = await storage.getPatient(patientId);
+          if (!patient || patient.userId !== userId) {
+            return res.status(400).json({ message: "Invalid patientId" });
+          }
+        }
+        updates.patientId = patientId;
+      }
+      if (status !== undefined) {
+        updates.status = status;
+        if (status === "reviewed") {
+          updates.reviewedAt = new Date();
+        }
+      }
+      
+      const updated = await storage.updatePatientHistoryIntake(id, updates);
+      
+      await auditLogger.logPhiAccess({
+        userId,
+        action: "UPDATE",
+        resourceType: "patient_history_intake",
+        resourceId: id,
+        details: { updates: Object.keys(updates) },
+      });
+      
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update patient history intake" });
+    }
+  });
+
+  // Delete patient history intake
+  app.delete("/api/patient-history-intakes/:id", authenticateToken, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      
+      const intake = await storage.getPatientHistoryIntake(id);
+      if (!intake || intake.userId !== userId) {
+        return res.status(404).json({ message: "Patient history intake not found" });
+      }
+      
+      await storage.deletePatientHistoryIntake(id);
+      
+      await auditLogger.logPhiAccess({
+        userId,
+        action: "DELETE",
+        resourceType: "patient_history_intake",
+        resourceId: id,
+        details: { phi_disposed: true },
+      });
+      
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete patient history intake" });
     }
   });
 
