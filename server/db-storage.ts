@@ -33,6 +33,7 @@ import {
   noteExportTemplates,
   patientComments,
   treatmentRecommendations,
+  patientHistoryIntakes,
   type User,
   type InsertUser,
   type UserProfile,
@@ -93,6 +94,8 @@ import {
   type InsertNoteExportTemplate,
   type TreatmentRecommendation,
   type InsertTreatmentRecommendation,
+  type PatientHistoryIntake,
+  type InsertPatientHistoryIntake,
 } from "@shared/schema";
 import { IStorage } from "./firebase-storage";
 
@@ -1594,6 +1597,70 @@ export class DatabaseStorage implements IStorage {
 
   async deleteTreatmentRecommendation(id: string): Promise<boolean> {
     await db.delete(treatmentRecommendations).where(eq(treatmentRecommendations.id, id));
+    return true;
+  }
+
+  // Patient History Intake Methods (for ElevenLabs/n8n integration)
+  async createPatientHistoryIntake(intake: InsertPatientHistoryIntake): Promise<PatientHistoryIntake> {
+    const [newIntake] = await db.insert(patientHistoryIntakes).values(intake).returning();
+    return newIntake;
+  }
+
+  async getPatientHistoryIntake(id: string): Promise<PatientHistoryIntake | undefined> {
+    const [intake] = await db.select().from(patientHistoryIntakes).where(eq(patientHistoryIntakes.id, id));
+    return intake || undefined;
+  }
+
+  async getPatientHistoryIntakesByUser(userId: string): Promise<PatientHistoryIntake[]> {
+    return await db
+      .select()
+      .from(patientHistoryIntakes)
+      .where(eq(patientHistoryIntakes.userId, userId))
+      .orderBy(desc(patientHistoryIntakes.createdAt));
+  }
+
+  async getPatientHistoryIntakesByPatient(patientId: string): Promise<PatientHistoryIntake[]> {
+    return await db
+      .select()
+      .from(patientHistoryIntakes)
+      .where(eq(patientHistoryIntakes.patientId, patientId))
+      .orderBy(desc(patientHistoryIntakes.createdAt));
+  }
+
+  async getPatientHistoryIntakeByPhone(userId: string, phone: string): Promise<PatientHistoryIntake | undefined> {
+    const [intake] = await db
+      .select()
+      .from(patientHistoryIntakes)
+      .where(and(
+        eq(patientHistoryIntakes.userId, userId),
+        eq(patientHistoryIntakes.patientPhone, phone)
+      ))
+      .orderBy(desc(patientHistoryIntakes.createdAt));
+    return intake || undefined;
+  }
+
+  async getPendingPatientHistoryIntakes(userId: string): Promise<PatientHistoryIntake[]> {
+    return await db
+      .select()
+      .from(patientHistoryIntakes)
+      .where(and(
+        eq(patientHistoryIntakes.userId, userId),
+        eq(patientHistoryIntakes.status, "pending")
+      ))
+      .orderBy(desc(patientHistoryIntakes.createdAt));
+  }
+
+  async updatePatientHistoryIntake(id: string, updates: Partial<PatientHistoryIntake>): Promise<PatientHistoryIntake | undefined> {
+    const [updated] = await db
+      .update(patientHistoryIntakes)
+      .set(updates)
+      .where(eq(patientHistoryIntakes.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deletePatientHistoryIntake(id: string): Promise<boolean> {
+    await db.delete(patientHistoryIntakes).where(eq(patientHistoryIntakes.id, id));
     return true;
   }
 }
