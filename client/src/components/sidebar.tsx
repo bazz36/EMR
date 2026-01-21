@@ -21,6 +21,7 @@ export default function Sidebar() {
   const generalMenuItems = [
     { path: "/", icon: "fas fa-home", label: "Select Patient", active: location === "/" },
     { path: "/scheduling", icon: "fas fa-calendar-alt", label: "Scheduling", active: location === "/scheduling" || location === "/patients" },
+    { path: "/patient-intakes", icon: "fas fa-phone-volume", label: "Patient Intakes", active: location === "/patient-intakes" },
     { path: "/analytics", icon: "fas fa-chart-line", label: "Analytics", active: location === "/analytics" },
     { path: "/care-team", icon: "fas fa-user-friends", label: "Care Team", active: location === "/care-team" },
     { path: "/shared-patients", icon: "fas fa-share-alt", label: "Shared Patients", active: location === "/shared-patients" },

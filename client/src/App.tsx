@@ -32,6 +32,7 @@ import CareTeamPage from "@/pages/care-team";
 import SharedPatientsPage from "@/pages/shared-patients";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import SchedulingPage from "@/pages/scheduling";
+import PatientIntakesPage from "@/pages/patient-intakes";
 import CopyrightFooter from "@/components/copyright-footer";
 
 import SubscriptionSuccessPage from "@/pages/subscription-success";
@@ -94,6 +95,7 @@ function Router() {
       <Route path="/shared-patients" component={SharedPatientsPage} />
       <Route path="/analytics" component={AnalyticsDashboard} />
       <Route path="/scheduling" component={SchedulingPage} />
+      <Route path="/patient-intakes" component={PatientIntakesPage} />
       <Route path="/compliance" component={ComplianceDashboard} />
       <Route path="/billing">
         {() => <BillingDashboard className="p-6" />}
