@@ -371,6 +371,40 @@ export const treatmentRecommendations = pgTable("treatment_recommendations", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Patient History Intake from External Agents (ElevenLabs/n8n)
+export const patientHistoryIntakes = pgTable("patient_history_intakes", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  patientId: text("patient_id"),
+  patientPhone: text("patient_phone").notNull(),
+  patientName: text("patient_name"),
+  rawDocBody: text("raw_doc_body").notNull(),
+  chiefComplaint: text("chief_complaint"),
+  historyOfInjury: text("history_of_injury"),
+  subsequentTreatment: text("subsequent_treatment"),
+  currentSubjectiveComplaint: text("current_subjective_complaint"),
+  pastMedicalHistory: text("past_medical_history"),
+  pastSurgicalHistory: text("past_surgical_history"),
+  medications: text("medications"),
+  allergies: text("allergies"),
+  socialHistory: jsonb("social_history").$type<{
+    tobacco?: string;
+    alcohol?: string;
+    recreationalDrugs?: string;
+  }>(),
+  activitiesOfDailyLiving: text("activities_of_daily_living"),
+  jobDescription: text("job_description"),
+  dateOfInjury: text("date_of_injury"),
+  employer: text("employer"),
+  occupation: text("occupation"),
+  claimNumber: text("claim_number"),
+  insuranceCarrier: text("insurance_carrier"),
+  status: text("status").default("pending").notNull(),
+  usedInSessionId: text("used_in_session_id"),
+  reviewedAt: timestamp("reviewed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Collaborative Care Network Tables
 export const careTeamMembers = pgTable("care_team_members", {
   id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
@@ -1014,6 +1048,42 @@ export const notificationPreferencesSchema = z.object({
   createdAt: z.date(),
   updatedAt: z.date(),
 });
+
+export const patientHistoryIntakeSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  patientId: z.string().optional(),
+  patientPhone: z.string(),
+  patientName: z.string().optional(),
+  rawDocBody: z.string(),
+  chiefComplaint: z.string().optional(),
+  historyOfInjury: z.string().optional(),
+  subsequentTreatment: z.string().optional(),
+  currentSubjectiveComplaint: z.string().optional(),
+  pastMedicalHistory: z.string().optional(),
+  pastSurgicalHistory: z.string().optional(),
+  medications: z.string().optional(),
+  allergies: z.string().optional(),
+  socialHistory: z.object({
+    tobacco: z.string().optional(),
+    alcohol: z.string().optional(),
+    recreationalDrugs: z.string().optional(),
+  }).optional(),
+  activitiesOfDailyLiving: z.string().optional(),
+  jobDescription: z.string().optional(),
+  dateOfInjury: z.string().optional(),
+  employer: z.string().optional(),
+  occupation: z.string().optional(),
+  claimNumber: z.string().optional(),
+  insuranceCarrier: z.string().optional(),
+  status: z.enum(["pending", "reviewed", "used"]).default("pending"),
+  usedInSessionId: z.string().optional(),
+  reviewedAt: z.date().optional(),
+  createdAt: z.date(),
+});
+
+export type PatientHistoryIntake = z.infer<typeof patientHistoryIntakeSchema>;
+export type InsertPatientHistoryIntake = Omit<PatientHistoryIntake, "id" | "createdAt">;
 
 export const careTeamMemberSchema = z.object({
   id: z.string(),
