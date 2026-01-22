@@ -6097,7 +6097,7 @@ Details of pilot participation, including performance metrics and feedback, are 
         { start: startDate, end: endDate }
       );
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'READ',
         resourceType: 'analytics',
@@ -6130,7 +6130,7 @@ Details of pilot participation, including performance metrics and feedback, are 
         { start: startDate, end: endDate }
       );
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'READ',
         resourceType: 'analytics',
@@ -6156,7 +6156,7 @@ Details of pilot participation, including performance metrics and feedback, are 
       const { advancedAnalyticsService } = await import("./services/advanced-analytics");
       const stats = await advancedAnalyticsService.generateCollaborationStats(userId.toString());
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'READ',
         resourceType: 'analytics',
@@ -6189,7 +6189,7 @@ Details of pilot participation, including performance metrics and feedback, are 
         { start: startDate, end: endDate }
       );
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'READ',
         resourceType: 'analytics',
@@ -6217,7 +6217,7 @@ Details of pilot participation, including performance metrics and feedback, are 
 
       const appointments = await storage.getAppointmentsByUser(userId.toString());
       
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'READ',
         resourceType: 'appointments',
@@ -6248,7 +6248,7 @@ Details of pilot participation, including performance metrics and feedback, are 
         return res.status(403).json({ error: "Forbidden" });
       }
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'READ',
         resourceType: 'appointment',
@@ -6342,7 +6342,7 @@ Details of pilot participation, including performance metrics and feedback, are 
         staffReviewed: !requiresReview, // Auto-approve manual appointments
       });
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'CREATE',
         resourceType: 'appointment',
@@ -6387,7 +6387,7 @@ Details of pilot participation, including performance metrics and feedback, are 
 
       const updated = await storage.updateAppointment(req.params.id, validatedData);
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'UPDATE',
         resourceType: 'appointment',
@@ -6440,7 +6440,7 @@ Details of pilot participation, including performance metrics and feedback, are 
         status: 'confirmed',
       });
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'APPROVE',
         resourceType: 'appointment',
@@ -6490,7 +6490,7 @@ Details of pilot participation, including performance metrics and feedback, are 
         status: 'cancelled',
       });
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'REJECT',
         resourceType: 'appointment',
@@ -6524,7 +6524,7 @@ Details of pilot participation, including performance metrics and feedback, are 
 
       await storage.deleteAppointment(req.params.id);
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'DELETE',
         resourceType: 'appointment',
@@ -6716,7 +6716,7 @@ Details of pilot participation, including performance metrics and feedback, are 
       const limit = req.query.limit ? parseInt(req.query.limit as string) : undefined;
       const callLogs = await storage.getVoiceCallLogsByUser(userId.toString(), limit);
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'READ',
         resourceType: 'voice_call_logs',
@@ -6747,7 +6747,7 @@ Details of pilot participation, including performance metrics and feedback, are 
         profileId,
       });
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'CREATE',
         resourceType: 'voice_call_log',
@@ -7064,7 +7064,7 @@ Details of pilot participation, including performance metrics and feedback, are 
       res.setHeader("Content-Disposition", `attachment; filename="soap-note-${soapNote.id}.docx"`);
       res.send(Buffer.from(buffer));
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'EXPORT',
         resourceType: 'soap_note',
@@ -7183,7 +7183,7 @@ Details of pilot participation, including performance metrics and feedback, are 
       res.setHeader("Content-Disposition", `attachment; filename="soap-note-${soapNote.id}.pdf"`);
       res.send(pdfBuffer);
 
-      await auditLogger.logPHIAccess({
+      await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: 'EXPORT',
         resourceType: 'soap_note',
