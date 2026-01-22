@@ -81,7 +81,7 @@ interface ImagingInfo {
 export default function PatientSummary() {
   const [, setLocation] = useLocation();
   const { selectedPatient } = usePatient();
-  const [activeTab, setActiveTab] = useState("general");
+  const [activeTab, setActiveTab] = useState("case-info");
   const [visitTypeFilter, setVisitTypeFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
@@ -387,7 +387,15 @@ export default function PatientSummary() {
 
             {/* Tabbed Navigation */}
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-5 lg:grid-cols-11 mb-6">
+              <TabsList className="grid w-full grid-cols-4 lg:grid-cols-12 mb-6">
+                <TabsTrigger value="case-info" className="text-xs md:text-sm bg-indigo-50 dark:bg-indigo-900/30">
+                  <Briefcase className="h-4 w-4 mr-1" />
+                  Case Info
+                </TabsTrigger>
+                <TabsTrigger value="clinical-summary" className="text-xs md:text-sm bg-violet-50 dark:bg-violet-900/30">
+                  <Activity className="h-4 w-4 mr-1" />
+                  Clinical
+                </TabsTrigger>
                 <TabsTrigger value="general" className="text-xs md:text-sm">
                   <User className="h-4 w-4 mr-1" />
                   General
@@ -395,10 +403,6 @@ export default function PatientSummary() {
                 <TabsTrigger value="insurance" className="text-xs md:text-sm">
                   <Shield className="h-4 w-4 mr-1" />
                   Insurance
-                </TabsTrigger>
-                <TabsTrigger value="cases" className="text-xs md:text-sm">
-                  <Briefcase className="h-4 w-4 mr-1" />
-                  Cases
                 </TabsTrigger>
                 <TabsTrigger value="alerts" className="text-xs md:text-sm">
                   <AlertTriangle className="h-4 w-4 mr-1" />
@@ -433,6 +437,375 @@ export default function PatientSummary() {
                   E-Prescribe
                 </TabsTrigger>
               </TabsList>
+
+              {/* Case Information Tab */}
+              <TabsContent value="case-info">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Patient Identity Card */}
+                  <Card className="border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 to-white dark:from-indigo-900/20 dark:to-slate-800">
+                    <CardHeader>
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg">
+                          <User className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <CardTitle>Patient Identity</CardTitle>
+                          <CardDescription>Basic identification information</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">Full Name</p>
+                          <p className="font-semibold text-lg">{selectedPatient.name}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">MRN / Case Number</p>
+                          <p className="font-semibold text-lg">{selectedPatient.mrn}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">Claim Number</p>
+                          <p className="font-semibold">{selectedPatient.claimNumber || 'Not assigned'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">Date of Injury</p>
+                          <p className="font-semibold">{selectedPatient.dateOfInjury || 'Not documented'}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Adjuster Information Card */}
+                  <Card className="border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-white dark:from-blue-900/20 dark:to-slate-800">
+                    <CardHeader>
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg">
+                          <Building2 className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <CardTitle>Adjuster Information</CardTitle>
+                          <CardDescription>Claims adjuster contact details</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">Adjuster Number</p>
+                          <p className="font-semibold">{selectedPatient.adjusterNumber || 'Not provided'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">Adjuster Contact</p>
+                          <p className="font-semibold">{selectedPatient.claimsAdjusterContact || 'Not provided'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">UR Number</p>
+                          <p className="font-semibold">{selectedPatient.urNumber || 'Not assigned'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">MPN Name</p>
+                          <p className="font-semibold">{selectedPatient.mpnName || 'Not in MPN'}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Case Status Card */}
+                  <Card className="border-2 border-purple-200 bg-gradient-to-br from-purple-50 to-white dark:from-purple-900/20 dark:to-slate-800">
+                    <CardHeader>
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg">
+                          <Briefcase className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <CardTitle>Case Status</CardTitle>
+                          <CardDescription>Current status and settlement information</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">Case Type</p>
+                          <Badge className={`mt-1 ${
+                            selectedPatient.caseType === 'workers_comp' ? 'bg-amber-100 text-amber-800 border-amber-300' :
+                            selectedPatient.caseType === 'personal_injury' ? 'bg-red-100 text-red-800 border-red-300' :
+                            'bg-blue-100 text-blue-800 border-blue-300'
+                          }`}>
+                            {selectedPatient.caseType === 'workers_comp' ? "Workers' Comp" :
+                             selectedPatient.caseType === 'personal_injury' ? 'Personal Injury' :
+                             selectedPatient.caseType || 'Private Insurance'}
+                          </Badge>
+                        </div>
+                        <div>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">Case Status</p>
+                          <Badge className={`mt-1 ${
+                            selectedPatient.caseStatus === 'accepted' ? 'bg-green-100 text-green-800 border-green-300' :
+                            selectedPatient.caseStatus === 'denied' ? 'bg-red-100 text-red-800 border-red-300' :
+                            selectedPatient.caseStatus === 'settled' ? 'bg-blue-100 text-blue-800 border-blue-300' :
+                            'bg-yellow-100 text-yellow-800 border-yellow-300'
+                          }`}>
+                            {selectedPatient.caseStatus === 'accepted' ? 'Accepted' :
+                             selectedPatient.caseStatus === 'denied' ? 'Denied' :
+                             selectedPatient.caseStatus === 'settled' ? 'Settled' :
+                             'Pending'}
+                          </Badge>
+                        </div>
+                        {selectedPatient.caseStatus === 'settled' && (
+                          <>
+                            <div>
+                              <p className="text-sm text-slate-500 dark:text-slate-400">Settlement Amount</p>
+                              <p className="font-semibold text-green-600">{selectedPatient.settlementAmount ? `$${selectedPatient.settlementAmount}` : 'Not disclosed'}</p>
+                            </div>
+                            <div>
+                              <p className="text-sm text-slate-500 dark:text-slate-400">Settlement Date</p>
+                              <p className="font-semibold">{selectedPatient.settlementDate || 'Not recorded'}</p>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Body Parts Card */}
+                  <Card className="border-2 border-rose-200 bg-gradient-to-br from-rose-50 to-white dark:from-rose-900/20 dark:to-slate-800">
+                    <CardHeader>
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 bg-gradient-to-br from-rose-500 to-rose-600 rounded-lg">
+                          <Activity className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <CardTitle>Body Parts on Claim</CardTitle>
+                          <CardDescription>Anatomical regions covered by this case</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      {selectedPatient.bodyPartsOnClaim ? (
+                        <div className="flex flex-wrap gap-2">
+                          {selectedPatient.bodyPartsOnClaim.split(',').map((part: string, idx: number) => (
+                            <Badge key={idx} variant="outline" className="bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/30 dark:text-rose-300">
+                              {part.trim()}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-slate-500 dark:text-slate-400">No body parts documented on claim</p>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+              </TabsContent>
+
+              {/* Clinical Summary Tab */}
+              <TabsContent value="clinical-summary">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Chief Complaint Card */}
+                  <Card className="border-2 border-violet-200 bg-gradient-to-br from-violet-50 to-white dark:from-violet-900/20 dark:to-slate-800">
+                    <CardHeader>
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 bg-gradient-to-br from-violet-500 to-violet-600 rounded-lg">
+                          <AlertTriangle className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <CardTitle>Chief Complaint</CardTitle>
+                          <CardDescription>Primary reason for visits</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="font-medium text-slate-800 dark:text-slate-200">
+                        {selectedPatient.lastChiefComplaint || selectedPatient.commonChiefComplaints || 'No chief complaint documented'}
+                      </p>
+                      {selectedPatient.primaryAnatomicalCategory && (
+                        <Badge className="mt-3 bg-violet-100 text-violet-800 border-violet-300 dark:bg-violet-900/50 dark:text-violet-300">
+                          {selectedPatient.primaryAnatomicalCategory}
+                        </Badge>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Surgery Status Card */}
+                  <Card className="border-2 border-orange-200 bg-gradient-to-br from-orange-50 to-white dark:from-orange-900/20 dark:to-slate-800">
+                    <CardHeader>
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg">
+                          <Stethoscope className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <CardTitle>Surgery Status</CardTitle>
+                          <CardDescription>Surgical recommendation and authorization</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-slate-500 dark:text-slate-400">Surgery Needed?</span>
+                        <Badge className={`${
+                          selectedPatient.surgeryNeeded === 'yes' ? 'bg-red-100 text-red-800 border-red-300' :
+                          selectedPatient.surgeryNeeded === 'no' ? 'bg-green-100 text-green-800 border-green-300' :
+                          'bg-gray-100 text-gray-800 border-gray-300'
+                        }`}>
+                          {selectedPatient.surgeryNeeded === 'yes' ? 'Yes' :
+                           selectedPatient.surgeryNeeded === 'no' ? 'No' :
+                           'Unknown'}
+                        </Badge>
+                      </div>
+                      {selectedPatient.surgeryNeeded === 'yes' && (
+                        <>
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-500 dark:text-slate-400">Authorization Status</span>
+                            <Badge className={`${
+                              selectedPatient.surgeryStatus === 'approved' ? 'bg-green-100 text-green-800 border-green-300' :
+                              selectedPatient.surgeryStatus === 'denied' ? 'bg-red-100 text-red-800 border-red-300' :
+                              selectedPatient.surgeryStatus === 'pending' ? 'bg-yellow-100 text-yellow-800 border-yellow-300' :
+                              'bg-gray-100 text-gray-800 border-gray-300'
+                            }`}>
+                              {selectedPatient.surgeryStatus === 'approved' ? 'Approved' :
+                               selectedPatient.surgeryStatus === 'denied' ? 'Denied' :
+                               selectedPatient.surgeryStatus === 'pending' ? 'Pending' :
+                               'Not Requested'}
+                            </Badge>
+                          </div>
+                          {selectedPatient.surgeryStatus === 'denied' && selectedPatient.surgeryDenialReason && (
+                            <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200">
+                              <p className="text-sm text-red-700 dark:text-red-300">
+                                <strong>Denial Reason:</strong> {selectedPatient.surgeryDenialReason}
+                              </p>
+                            </div>
+                          )}
+                          {selectedPatient.surgeryStatus === 'approved' && selectedPatient.surgeryApprovalDate && (
+                            <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200">
+                              <p className="text-sm text-green-700 dark:text-green-300">
+                                <strong>Approved on:</strong> {selectedPatient.surgeryApprovalDate}
+                              </p>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Previous Visits Summary Card */}
+                  <Card className="border-2 border-teal-200 bg-gradient-to-br from-teal-50 to-white dark:from-teal-900/20 dark:to-slate-800 lg:col-span-2">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="p-2 bg-gradient-to-br from-teal-500 to-teal-600 rounded-lg">
+                            <Calendar className="h-5 w-5 text-white" />
+                          </div>
+                          <div>
+                            <CardTitle>Previous Visits Summary</CardTitle>
+                            <CardDescription>Recent visit history at a glance</CardDescription>
+                          </div>
+                        </div>
+                        <Badge variant="outline">{sessions.length} total visits</Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      {sessionsLoading ? (
+                        <div className="text-center py-8 text-slate-500">Loading visits...</div>
+                      ) : sessions.length === 0 ? (
+                        <div className="text-center py-8 text-slate-500">No previous visits recorded</div>
+                      ) : (
+                        <div className="space-y-3">
+                          {sessions.slice(0, 5).map((session) => (
+                            <div key={session.id} className="flex items-center justify-between p-3 bg-white dark:bg-slate-800 rounded-lg border border-teal-100 dark:border-teal-800">
+                              <div className="flex items-center space-x-3">
+                                <div className="p-2 bg-teal-100 dark:bg-teal-900/50 rounded-lg">
+                                  <Calendar className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                                </div>
+                                <div>
+                                  <p className="font-medium text-slate-800 dark:text-slate-200">
+                                    {session.visitDate ? format(new Date(session.visitDate), 'MMM d, yyyy') : 'Unknown date'}
+                                  </p>
+                                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                                    {session.chiefComplaint?.substring(0, 60) || 'No complaint documented'}{session.chiefComplaint?.length > 60 ? '...' : ''}
+                                  </p>
+                                </div>
+                              </div>
+                              <Badge variant="outline" className="text-xs">
+                                {VISIT_TYPES.find(t => t.value === session.visitType)?.label || session.visitType || 'General'}
+                              </Badge>
+                            </div>
+                          ))}
+                          {sessions.length > 5 && (
+                            <Button
+                              variant="outline"
+                              className="w-full mt-2"
+                              onClick={() => setActiveTab('visits')}
+                            >
+                              View all {sessions.length} visits
+                              <ArrowRight className="h-4 w-4 ml-2" />
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Imaging Summary Card */}
+                  <Card className="border-2 border-purple-200 bg-gradient-to-br from-purple-50 to-white dark:from-purple-900/20 dark:to-slate-800 lg:col-span-2">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="p-2 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg">
+                            <Image className="h-5 w-5 text-white" />
+                          </div>
+                          <div>
+                            <CardTitle>Imaging Summary</CardTitle>
+                            <CardDescription>Recent imaging studies and findings</CardDescription>
+                          </div>
+                        </div>
+                        <Badge variant="outline">{imaging.length} imaging records</Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      {soapLoading ? (
+                        <div className="text-center py-8 text-slate-500">Loading imaging records...</div>
+                      ) : imaging.length === 0 ? (
+                        <div className="text-center py-8 text-slate-500">
+                          <Image className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                          No imaging studies documented
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {imaging.slice(0, 4).map((img) => (
+                            <div key={img.id} className="p-3 bg-white dark:bg-slate-800 rounded-lg border border-purple-100 dark:border-purple-800">
+                              <div className="flex items-start justify-between">
+                                <div className="flex items-start space-x-3">
+                                  <div className="p-2 bg-purple-100 dark:bg-purple-900/50 rounded-lg mt-0.5">
+                                    <Image className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                                  </div>
+                                  <div>
+                                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                                      {img.date ? format(new Date(img.date), 'MMM d, yyyy') : 'Date unknown'}
+                                    </p>
+                                    <p className="font-medium text-slate-800 dark:text-slate-200 mt-1">
+                                      {img.findings?.substring(0, 150) || 'No findings documented'}{img.findings?.length > 150 ? '...' : ''}
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                          {imaging.length > 4 && (
+                            <Button
+                              variant="outline"
+                              className="w-full mt-2"
+                              onClick={() => setActiveTab('forms')}
+                            >
+                              View all {imaging.length} imaging records
+                              <ArrowRight className="h-4 w-4 ml-2" />
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+              </TabsContent>
 
               {/* General Tab */}
               <TabsContent value="general">
