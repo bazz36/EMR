@@ -13,7 +13,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { usePatient } from "@/contexts/PatientContext";
-import { Search, UserPlus, User, Calendar, Phone, Stethoscope, Users } from "lucide-react";
+import { Search, UserPlus, User, Calendar, Phone, Stethoscope, Users, Briefcase } from "lucide-react";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 import type { Patient } from "@shared/schema";
@@ -26,11 +26,17 @@ const patientFormSchema = z.object({
   mrn: z.string().min(1, "MRN is required"),
   dateOfBirth: z.string().min(1, "Date of birth is required"),
   caseType: z.string().min(1, "Case type is required"),
+  caseStatus: z.string().optional(),
   claimsAdjusterContact: z.string().optional(),
+  adjusterNumber: z.string().optional(),
   claimNumber: z.string().optional(),
   dateOfInjury: z.string().optional(),
   urNumber: z.string().optional(),
   bodyPartsOnClaim: z.string().optional(),
+  settlementAmount: z.string().optional(),
+  settlementDate: z.string().optional(),
+  surgeryNeeded: z.string().optional(),
+  surgeryStatus: z.string().optional(),
   phoneNumber: z.string().optional(),
   email: z.string().email().optional().or(z.literal("")),
   address: z.string().optional(),
@@ -77,11 +83,17 @@ export default function PatientSelection() {
       mrn: "",
       dateOfBirth: "",
       caseType: "private_insurance",
+      caseStatus: "unknown",
       claimsAdjusterContact: "",
+      adjusterNumber: "",
       claimNumber: "",
       dateOfInjury: "",
       urNumber: "",
       bodyPartsOnClaim: "",
+      settlementAmount: "",
+      settlementDate: "",
+      surgeryNeeded: "unknown",
+      surgeryStatus: "",
       phoneNumber: "",
       email: "",
       address: "",
@@ -335,6 +347,60 @@ export default function PatientSelection() {
                             
                             {watchCaseType === "workers_comp" && (
                               <>
+                                <div className="col-span-2 mt-2">
+                                  <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                                    <h4 className="font-semibold text-amber-800 dark:text-amber-300 mb-2 flex items-center gap-2">
+                                      <Briefcase className="h-4 w-4" />
+                                      Workers' Compensation Case Status
+                                    </h4>
+                                    <p className="text-sm text-amber-700 dark:text-amber-400 mb-3">
+                                      Is this claim accepted, denied, or still pending determination?
+                                    </p>
+                                    <FormField
+                                      control={form.control}
+                                      name="caseStatus"
+                                      render={({ field }) => (
+                                        <FormItem>
+                                          <Select onValueChange={field.onChange} defaultValue={field.value || "unknown"}>
+                                            <FormControl>
+                                              <SelectTrigger data-testid="select-case-status">
+                                                <SelectValue placeholder="Select case status" />
+                                              </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                              <SelectItem value="accepted">
+                                                <span className="flex items-center gap-2">
+                                                  <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                                                  Accepted
+                                                </span>
+                                              </SelectItem>
+                                              <SelectItem value="denied">
+                                                <span className="flex items-center gap-2">
+                                                  <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                                                  Denied
+                                                </span>
+                                              </SelectItem>
+                                              <SelectItem value="pending">
+                                                <span className="flex items-center gap-2">
+                                                  <span className="w-2 h-2 rounded-full bg-yellow-500"></span>
+                                                  Pending
+                                                </span>
+                                              </SelectItem>
+                                              <SelectItem value="unknown">
+                                                <span className="flex items-center gap-2">
+                                                  <span className="w-2 h-2 rounded-full bg-gray-400"></span>
+                                                  Unknown
+                                                </span>
+                                              </SelectItem>
+                                            </SelectContent>
+                                          </Select>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
+                                    />
+                                  </div>
+                                </div>
+
                                 <FormField
                                   control={form.control}
                                   name="claimNumber"
@@ -376,6 +442,20 @@ export default function PatientSelection() {
                                     </FormItem>
                                   )}
                                 />
+
+                                <FormField
+                                  control={form.control}
+                                  name="adjusterNumber"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Adjuster Number</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="ADJ-123456" {...field} data-testid="input-adjuster-number" />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
                                 
                                 <FormField
                                   control={form.control}
@@ -399,6 +479,108 @@ export default function PatientSelection() {
                                       <FormLabel>Body Parts on Claim</FormLabel>
                                       <FormControl>
                                         <Input placeholder="e.g., Right Shoulder, Left Knee" {...field} data-testid="input-body-parts" />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </>
+                            )}
+                            
+                            {watchCaseType === "personal_injury" && (
+                              <>
+                                <div className="col-span-2 mt-2">
+                                  <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
+                                    <h4 className="font-semibold text-red-800 dark:text-red-300 mb-2 flex items-center gap-2">
+                                      <Briefcase className="h-4 w-4" />
+                                      Personal Injury Case Status
+                                    </h4>
+                                    <p className="text-sm text-red-700 dark:text-red-400 mb-3">
+                                      Has this case been settled?
+                                    </p>
+                                    <FormField
+                                      control={form.control}
+                                      name="caseStatus"
+                                      render={({ field }) => (
+                                        <FormItem>
+                                          <Select onValueChange={field.onChange} defaultValue={field.value || "pending"}>
+                                            <FormControl>
+                                              <SelectTrigger data-testid="select-pi-case-status">
+                                                <SelectValue placeholder="Select case status" />
+                                              </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                              <SelectItem value="settled">
+                                                <span className="flex items-center gap-2">
+                                                  <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                                                  Settled
+                                                </span>
+                                              </SelectItem>
+                                              <SelectItem value="pending">
+                                                <span className="flex items-center gap-2">
+                                                  <span className="w-2 h-2 rounded-full bg-yellow-500"></span>
+                                                  Pending / In Litigation
+                                                </span>
+                                              </SelectItem>
+                                            </SelectContent>
+                                          </Select>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
+                                    />
+                                  </div>
+                                </div>
+
+                                <FormField
+                                  control={form.control}
+                                  name="dateOfInjury"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Date of Accident</FormLabel>
+                                      <FormControl>
+                                        <Input type="date" {...field} data-testid="input-pi-date-of-injury" />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+
+                                <FormField
+                                  control={form.control}
+                                  name="bodyPartsOnClaim"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Body Parts Involved</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="e.g., Cervical Spine, Right Shoulder" {...field} data-testid="input-pi-body-parts" />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+
+                                <FormField
+                                  control={form.control}
+                                  name="settlementAmount"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Settlement Amount (if settled)</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="$0.00" {...field} data-testid="input-settlement-amount" />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+
+                                <FormField
+                                  control={form.control}
+                                  name="settlementDate"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Settlement Date</FormLabel>
+                                      <FormControl>
+                                        <Input type="date" {...field} data-testid="input-settlement-date" />
                                       </FormControl>
                                       <FormMessage />
                                     </FormItem>
