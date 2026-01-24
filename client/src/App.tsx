@@ -16,7 +16,6 @@ import Export from "@/pages/export";
 import Settings from "@/pages/settings";
 import ClinicSettings from "@/pages/clinic-settings";
 import ComplianceDashboard from "@/pages/compliance-dashboard";
-import BillingDashboard from "@/components/billing-dashboard";
 import Login from "@/pages/login";
 import Signup from "@/pages/signup";
 import ForgotPassword from "@/pages/forgot-password";
@@ -33,6 +32,7 @@ import SharedPatientsPage from "@/pages/shared-patients";
 import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import SchedulingPage from "@/pages/scheduling";
 import PatientIntakesPage from "@/pages/patient-intakes";
+import BillingDashboard from "@/pages/billing";
 import CopyrightFooter from "@/components/copyright-footer";
 
 import SubscriptionSuccessPage from "@/pages/subscription-success";
@@ -97,9 +97,7 @@ function Router() {
       <Route path="/scheduling" component={SchedulingPage} />
       <Route path="/patient-intakes" component={PatientIntakesPage} />
       <Route path="/compliance" component={ComplianceDashboard} />
-      <Route path="/billing">
-        {() => <BillingDashboard className="p-6" />}
-      </Route>
+      <Route path="/billing" component={BillingDashboard} />
       <Route path="/demo" component={Demo} />
       <Route path="/pricing" component={PricingPage} />
       <Route path="/account" component={AccountPage} />

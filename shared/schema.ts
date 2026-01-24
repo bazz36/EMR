@@ -1656,3 +1656,306 @@ export const insertScheduleBlockoutSchema = scheduleBlockoutSchema.omit({ id: tr
 export const insertVoiceCallLogSchema = voiceCallLogSchema.omit({ id: true, createdAt: true });
 export const insertAppointmentTypeSchema = appointmentTypeSchema.omit({ id: true, createdAt: true, updatedAt: true });
 export const insertNoteExportTemplateSchema = noteExportTemplateSchema.omit({ id: true, createdAt: true, updatedAt: true });
+
+// ======================
+// BILLING AGENT SYSTEM
+// ======================
+
+// Billing Payers (Insurance carriers, claims administrators)
+export const billingPayers = pgTable("billing_payers", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  name: text("name").notNull(),
+  type: text("type").default("claims_administrator"), // claims_administrator, insurance, self_insured
+  address: text("address"),
+  city: text("city"),
+  state: text("state"),
+  zipCode: text("zip_code"),
+  phone: text("phone"),
+  fax: text("fax"),
+  email: text("email"),
+  ediPayerId: text("edi_payer_id"), // Electronic Data Interchange payer ID
+  avgDaysToPay: integer("avg_days_to_pay"),
+  paymentRating: text("payment_rating"), // A, B, C, D, F based on performance
+  totalBilled: real("total_billed").default(0),
+  totalPaid: real("total_paid").default(0),
+  totalDenied: real("total_denied").default(0),
+  notes: text("notes"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Billing Bills
+export const billingBills = pgTable("billing_bills", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  patientId: text("patient_id").notNull(),
+  soapNoteId: text("soap_note_id"),
+  payerId: text("payer_id"),
+  claimNumber: text("claim_number"),
+  billNumber: text("bill_number").notNull(), // Auto-generated unique bill number
+  dateOfService: timestamp("date_of_service").notNull(),
+  dateSubmitted: timestamp("date_submitted"),
+  status: text("status").default("draft"), // draft, pending, submitted, paid, partial, denied, appealed
+  // Procedure codes and charges
+  cptCodes: jsonb("cpt_codes").$type<Array<{code: string, description: string, units: number, chargeAmount: number, allowedAmount: number}>>(),
+  icdCodes: jsonb("icd_codes").$type<string[]>(),
+  totalCharged: real("total_charged").default(0),
+  totalAllowed: real("total_allowed").default(0),
+  totalPaid: real("total_paid").default(0),
+  adjustmentAmount: real("adjustment_amount").default(0),
+  balanceDue: real("balance_due").default(0),
+  // Submission tracking
+  submissionMethod: text("submission_method"), // electronic, paper, fax
+  submissionReference: text("submission_reference"),
+  ediStatus: text("edi_status"), // accepted, rejected, pending
+  // Payment tracking
+  paymentDueDate: timestamp("payment_due_date"),
+  daysOutstanding: integer("days_outstanding").default(0),
+  lastPaymentDate: timestamp("last_payment_date"),
+  // Denial info
+  denialReason: text("denial_reason"),
+  denialCode: text("denial_code"),
+  denialDate: timestamp("denial_date"),
+  // Provider info
+  renderingProviderNpi: text("rendering_provider_npi"),
+  billingProviderNpi: text("billing_provider_npi"),
+  placeOfService: text("place_of_service").default("11"), // 11 = Office
+  // Additional fields
+  notes: text("notes"),
+  attachments: jsonb("attachments").$type<string[]>(),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Billing Payments
+export const billingPayments = pgTable("billing_payments", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  billId: text("bill_id").notNull(),
+  payerId: text("payer_id"),
+  paymentDate: timestamp("payment_date").notNull(),
+  paymentAmount: real("payment_amount").notNull(),
+  paymentMethod: text("payment_method"), // check, eft, credit_card
+  checkNumber: text("check_number"),
+  eftReference: text("eft_reference"),
+  eobReference: text("eob_reference"), // Explanation of Benefits reference
+  // Payment breakdown by CPT code
+  paymentDetails: jsonb("payment_details").$type<Array<{cptCode: string, chargedAmount: number, allowedAmount: number, paidAmount: number, adjustmentReason: string}>>(),
+  adjustmentCodes: jsonb("adjustment_codes").$type<Array<{code: string, amount: number, description: string}>>(),
+  // Status
+  status: text("status").default("posted"), // pending, posted, voided
+  isUnderpayment: boolean("is_underpayment").default(false),
+  underpaymentAmount: real("underpayment_amount").default(0),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Billing Appeals
+export const billingAppeals = pgTable("billing_appeals", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  billId: text("bill_id").notNull(),
+  paymentId: text("payment_id"), // If appealing a specific payment
+  appealType: text("appeal_type").notNull(), // denial, underpayment, late_payment
+  appealReason: text("appeal_reason").notNull(),
+  appealAmount: real("appeal_amount").notNull(), // Amount being disputed
+  originalAmount: real("original_amount").notNull(),
+  status: text("status").default("draft"), // draft, submitted, pending, won, lost, partial
+  // Submission tracking
+  dateSubmitted: timestamp("date_submitted"),
+  submissionMethod: text("submission_method"), // electronic, paper, fax, ibr
+  submissionReference: text("submission_reference"),
+  // Deadlines
+  appealDeadline: timestamp("appeal_deadline"),
+  ibrDeadline: timestamp("ibr_deadline"), // Independent Bill Review deadline
+  // Resolution
+  dateResolved: timestamp("date_resolved"),
+  resolutionAmount: real("resolution_amount"),
+  resolutionNotes: text("resolution_notes"),
+  // Supporting documentation
+  supportingDocuments: jsonb("supporting_documents").$type<string[]>(),
+  argumentText: text("argument_text"), // The actual appeal letter content
+  // CA Workers' Comp specific
+  ibrFiled: boolean("ibr_filed").default(false),
+  ibrCaseNumber: text("ibr_case_number"),
+  ibrDecision: text("ibr_decision"),
+  // Tracking
+  daysOpen: integer("days_open").default(0),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// California Workers' Comp Fee Schedule
+export const billingFeeSchedule = pgTable("billing_fee_schedule", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  cptCode: text("cpt_code").notNull(),
+  description: text("description").notNull(),
+  category: text("category"), // E&M, Surgery, Radiology, etc.
+  baseRate: real("base_rate").notNull(), // Base Medicare rate
+  conversionFactor: real("conversion_factor").default(1.2), // CA WC multiplier (120% of Medicare)
+  allowedAmount: real("allowed_amount").notNull(), // Final calculated amount
+  rvu: real("rvu"), // Relative Value Unit
+  facilityRate: real("facility_rate"),
+  nonFacilityRate: real("non_facility_rate"),
+  effectiveDate: timestamp("effective_date").notNull(),
+  expirationDate: timestamp("expiration_date"),
+  modifier: text("modifier"), // 25, 26, TC, etc.
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Billing Tasks/Reminders
+export const billingTasks = pgTable("billing_tasks", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  billId: text("bill_id"),
+  appealId: text("appeal_id"),
+  patientId: text("patient_id"),
+  taskType: text("task_type").notNull(), // submit_bill, follow_up, appeal, ibr_deadline, payment_due
+  title: text("title").notNull(),
+  description: text("description"),
+  dueDate: timestamp("due_date").notNull(),
+  priority: text("priority").default("normal"), // low, normal, high, urgent
+  status: text("status").default("pending"), // pending, in_progress, completed, cancelled
+  completedAt: timestamp("completed_at"),
+  completedBy: text("completed_by"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Zod Schemas for Billing
+export const billingPayerSchema = createInsertSchema(billingPayers);
+export const billingBillSchema = createInsertSchema(billingBills);
+export const billingPaymentSchema = createInsertSchema(billingPayments);
+export const billingAppealSchema = createInsertSchema(billingAppeals);
+export const billingFeeScheduleSchema = createInsertSchema(billingFeeSchedule);
+export const billingTaskSchema = createInsertSchema(billingTasks);
+
+// Insert schemas
+export const insertBillingPayerSchema = billingPayerSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertBillingBillSchema = billingBillSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertBillingPaymentSchema = billingPaymentSchema.omit({ id: true, createdAt: true });
+export const insertBillingAppealSchema = billingAppealSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertBillingFeeScheduleSchema = billingFeeScheduleSchema.omit({ id: true, createdAt: true });
+export const insertBillingTaskSchema = billingTaskSchema.omit({ id: true, createdAt: true, updatedAt: true });
+
+// Types
+export type BillingPayer = typeof billingPayers.$inferSelect;
+export type InsertBillingPayer = z.infer<typeof insertBillingPayerSchema>;
+export type BillingBill = typeof billingBills.$inferSelect;
+export type InsertBillingBill = z.infer<typeof insertBillingBillSchema>;
+export type BillingPayment = typeof billingPayments.$inferSelect;
+export type InsertBillingPayment = z.infer<typeof insertBillingPaymentSchema>;
+export type BillingAppeal = typeof billingAppeals.$inferSelect;
+export type InsertBillingAppeal = z.infer<typeof insertBillingAppealSchema>;
+export type BillingFeeScheduleItem = typeof billingFeeSchedule.$inferSelect;
+export type InsertBillingFeeScheduleItem = z.infer<typeof insertBillingFeeScheduleSchema>;
+export type BillingTask = typeof billingTasks.$inferSelect;
+export type InsertBillingTask = z.infer<typeof insertBillingTaskSchema>;
+
+// API Schemas for Billing
+export const createBillingPayerApiSchema = z.object({
+  name: z.string().min(1),
+  type: z.enum(["claims_administrator", "insurance", "self_insured"]).optional(),
+  address: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+  zipCode: z.string().optional(),
+  phone: z.string().optional(),
+  fax: z.string().optional(),
+  email: z.string().email().optional(),
+  ediPayerId: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+export const createBillingBillApiSchema = z.object({
+  patientId: z.string().min(1),
+  soapNoteId: z.string().optional(),
+  payerId: z.string().optional(),
+  claimNumber: z.string().optional(),
+  dateOfService: z.string(),
+  cptCodes: z.array(z.object({
+    code: z.string(),
+    description: z.string(),
+    units: z.number().min(1),
+    chargeAmount: z.number(),
+    allowedAmount: z.number(),
+  })).optional(),
+  icdCodes: z.array(z.string()).optional(),
+  renderingProviderNpi: z.string().optional(),
+  billingProviderNpi: z.string().optional(),
+  placeOfService: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+export const updateBillingBillApiSchema = z.object({
+  status: z.enum(["draft", "pending", "submitted", "paid", "partial", "denied", "appealed"]).optional(),
+  payerId: z.string().optional(),
+  dateSubmitted: z.string().optional(),
+  submissionMethod: z.string().optional(),
+  submissionReference: z.string().optional(),
+  denialReason: z.string().optional(),
+  denialCode: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+export const createBillingPaymentApiSchema = z.object({
+  billId: z.string().min(1),
+  payerId: z.string().optional(),
+  paymentDate: z.string(),
+  paymentAmount: z.number(),
+  paymentMethod: z.enum(["check", "eft", "credit_card"]).optional(),
+  checkNumber: z.string().optional(),
+  eftReference: z.string().optional(),
+  eobReference: z.string().optional(),
+  paymentDetails: z.array(z.object({
+    cptCode: z.string(),
+    chargedAmount: z.number(),
+    allowedAmount: z.number(),
+    paidAmount: z.number(),
+    adjustmentReason: z.string().optional(),
+  })).optional(),
+  notes: z.string().optional(),
+});
+
+export const createBillingAppealApiSchema = z.object({
+  billId: z.string().min(1),
+  paymentId: z.string().optional(),
+  appealType: z.enum(["denial", "underpayment", "late_payment"]),
+  appealReason: z.string().min(1),
+  appealAmount: z.number(),
+  originalAmount: z.number(),
+  submissionMethod: z.enum(["electronic", "paper", "fax", "ibr"]).optional(),
+  argumentText: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+export const updateBillingAppealApiSchema = z.object({
+  status: z.enum(["draft", "submitted", "pending", "won", "lost", "partial"]).optional(),
+  dateSubmitted: z.string().optional(),
+  submissionReference: z.string().optional(),
+  dateResolved: z.string().optional(),
+  resolutionAmount: z.number().optional(),
+  resolutionNotes: z.string().optional(),
+  ibrFiled: z.boolean().optional(),
+  ibrCaseNumber: z.string().optional(),
+  ibrDecision: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+export const createBillingTaskApiSchema = z.object({
+  billId: z.string().optional(),
+  appealId: z.string().optional(),
+  patientId: z.string().optional(),
+  taskType: z.enum(["submit_bill", "follow_up", "appeal", "ibr_deadline", "payment_due"]),
+  title: z.string().min(1),
+  description: z.string().optional(),
+  dueDate: z.string(),
+  priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
+  notes: z.string().optional(),
+});

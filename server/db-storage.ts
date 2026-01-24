@@ -34,6 +34,12 @@ import {
   patientComments,
   treatmentRecommendations,
   patientHistoryIntakes,
+  billingPayers,
+  billingBills,
+  billingPayments,
+  billingAppeals,
+  billingFeeSchedule,
+  billingTasks,
   type User,
   type InsertUser,
   type UserProfile,
@@ -96,6 +102,18 @@ import {
   type InsertTreatmentRecommendation,
   type PatientHistoryIntake,
   type InsertPatientHistoryIntake,
+  type BillingPayer,
+  type InsertBillingPayer,
+  type BillingBill,
+  type InsertBillingBill,
+  type BillingPayment,
+  type InsertBillingPayment,
+  type BillingAppeal,
+  type InsertBillingAppeal,
+  type BillingFeeScheduleItem,
+  type InsertBillingFeeScheduleItem,
+  type BillingTask,
+  type InsertBillingTask,
 } from "@shared/schema";
 import { IStorage } from "./firebase-storage";
 
@@ -1665,6 +1683,377 @@ export class DatabaseStorage implements IStorage {
   async deletePatientHistoryIntake(id: string): Promise<boolean> {
     await db.delete(patientHistoryIntakes).where(eq(patientHistoryIntakes.id, id));
     return true;
+  }
+
+  // ======================
+  // BILLING AGENT METHODS
+  // ======================
+
+  // Billing Payers
+  async getBillingPayer(id: string): Promise<BillingPayer | undefined> {
+    const [payer] = await db.select().from(billingPayers).where(eq(billingPayers.id, id));
+    return payer || undefined;
+  }
+
+  async getBillingPayersByUser(userId: string): Promise<BillingPayer[]> {
+    return await db
+      .select()
+      .from(billingPayers)
+      .where(and(eq(billingPayers.userId, userId), eq(billingPayers.isActive, true)))
+      .orderBy(billingPayers.name);
+  }
+
+  async createBillingPayer(payer: InsertBillingPayer): Promise<BillingPayer> {
+    const [newPayer] = await db.insert(billingPayers).values(payer).returning();
+    return newPayer;
+  }
+
+  async updateBillingPayer(id: string, updates: Partial<BillingPayer>): Promise<BillingPayer | undefined> {
+    const [updated] = await db
+      .update(billingPayers)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(billingPayers.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteBillingPayer(id: string): Promise<boolean> {
+    await db.update(billingPayers).set({ isActive: false, updatedAt: new Date() }).where(eq(billingPayers.id, id));
+    return true;
+  }
+
+  // Billing Bills
+  async getBillingBill(id: string): Promise<BillingBill | undefined> {
+    const [bill] = await db.select().from(billingBills).where(eq(billingBills.id, id));
+    return bill || undefined;
+  }
+
+  async getBillingBillsByUser(userId: string, limit?: number): Promise<BillingBill[]> {
+    let query = db
+      .select()
+      .from(billingBills)
+      .where(eq(billingBills.userId, userId))
+      .orderBy(desc(billingBills.dateOfService));
+    
+    if (limit) {
+      query = query.limit(limit) as any;
+    }
+    
+    return await query;
+  }
+
+  async getBillingBillsByPatient(patientId: string): Promise<BillingBill[]> {
+    return await db
+      .select()
+      .from(billingBills)
+      .where(eq(billingBills.patientId, patientId))
+      .orderBy(desc(billingBills.dateOfService));
+  }
+
+  async getBillingBillsByStatus(userId: string, status: string): Promise<BillingBill[]> {
+    return await db
+      .select()
+      .from(billingBills)
+      .where(and(eq(billingBills.userId, userId), eq(billingBills.status, status)))
+      .orderBy(desc(billingBills.dateOfService));
+  }
+
+  async getBillingBillsBySoapNote(soapNoteId: string): Promise<BillingBill[]> {
+    return await db
+      .select()
+      .from(billingBills)
+      .where(eq(billingBills.soapNoteId, soapNoteId))
+      .orderBy(desc(billingBills.createdAt));
+  }
+
+  async createBillingBill(bill: InsertBillingBill): Promise<BillingBill> {
+    const [newBill] = await db.insert(billingBills).values(bill).returning();
+    return newBill;
+  }
+
+  async updateBillingBill(id: string, updates: Partial<BillingBill>): Promise<BillingBill | undefined> {
+    const [updated] = await db
+      .update(billingBills)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(billingBills.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteBillingBill(id: string): Promise<boolean> {
+    await db.delete(billingBills).where(eq(billingBills.id, id));
+    return true;
+  }
+
+  async getOutstandingBills(userId: string): Promise<BillingBill[]> {
+    return await db
+      .select()
+      .from(billingBills)
+      .where(and(
+        eq(billingBills.userId, userId),
+        or(
+          eq(billingBills.status, 'submitted'),
+          eq(billingBills.status, 'pending'),
+          eq(billingBills.status, 'partial')
+        )
+      ))
+      .orderBy(billingBills.dateOfService);
+  }
+
+  // Billing Payments
+  async getBillingPayment(id: string): Promise<BillingPayment | undefined> {
+    const [payment] = await db.select().from(billingPayments).where(eq(billingPayments.id, id));
+    return payment || undefined;
+  }
+
+  async getBillingPaymentsByBill(billId: string): Promise<BillingPayment[]> {
+    return await db
+      .select()
+      .from(billingPayments)
+      .where(eq(billingPayments.billId, billId))
+      .orderBy(desc(billingPayments.paymentDate));
+  }
+
+  async getBillingPaymentsByUser(userId: string, limit?: number): Promise<BillingPayment[]> {
+    let query = db
+      .select()
+      .from(billingPayments)
+      .where(eq(billingPayments.userId, userId))
+      .orderBy(desc(billingPayments.paymentDate));
+    
+    if (limit) {
+      query = query.limit(limit) as any;
+    }
+    
+    return await query;
+  }
+
+  async createBillingPayment(payment: InsertBillingPayment): Promise<BillingPayment> {
+    const [newPayment] = await db.insert(billingPayments).values(payment).returning();
+    return newPayment;
+  }
+
+  async updateBillingPayment(id: string, updates: Partial<BillingPayment>): Promise<BillingPayment | undefined> {
+    const [updated] = await db
+      .update(billingPayments)
+      .set(updates)
+      .where(eq(billingPayments.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteBillingPayment(id: string): Promise<boolean> {
+    await db.delete(billingPayments).where(eq(billingPayments.id, id));
+    return true;
+  }
+
+  // Billing Appeals
+  async getBillingAppeal(id: string): Promise<BillingAppeal | undefined> {
+    const [appeal] = await db.select().from(billingAppeals).where(eq(billingAppeals.id, id));
+    return appeal || undefined;
+  }
+
+  async getBillingAppealsByUser(userId: string): Promise<BillingAppeal[]> {
+    return await db
+      .select()
+      .from(billingAppeals)
+      .where(eq(billingAppeals.userId, userId))
+      .orderBy(desc(billingAppeals.createdAt));
+  }
+
+  async getBillingAppealsByBill(billId: string): Promise<BillingAppeal[]> {
+    return await db
+      .select()
+      .from(billingAppeals)
+      .where(eq(billingAppeals.billId, billId))
+      .orderBy(desc(billingAppeals.createdAt));
+  }
+
+  async getBillingAppealsByStatus(userId: string, status: string): Promise<BillingAppeal[]> {
+    return await db
+      .select()
+      .from(billingAppeals)
+      .where(and(eq(billingAppeals.userId, userId), eq(billingAppeals.status, status)))
+      .orderBy(desc(billingAppeals.createdAt));
+  }
+
+  async getOpenBillingAppeals(userId: string): Promise<BillingAppeal[]> {
+    return await db
+      .select()
+      .from(billingAppeals)
+      .where(and(
+        eq(billingAppeals.userId, userId),
+        or(
+          eq(billingAppeals.status, 'draft'),
+          eq(billingAppeals.status, 'submitted'),
+          eq(billingAppeals.status, 'pending')
+        )
+      ))
+      .orderBy(billingAppeals.appealDeadline);
+  }
+
+  async createBillingAppeal(appeal: InsertBillingAppeal): Promise<BillingAppeal> {
+    const [newAppeal] = await db.insert(billingAppeals).values(appeal).returning();
+    return newAppeal;
+  }
+
+  async updateBillingAppeal(id: string, updates: Partial<BillingAppeal>): Promise<BillingAppeal | undefined> {
+    const [updated] = await db
+      .update(billingAppeals)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(billingAppeals.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteBillingAppeal(id: string): Promise<boolean> {
+    await db.delete(billingAppeals).where(eq(billingAppeals.id, id));
+    return true;
+  }
+
+  // Billing Fee Schedule
+  async getFeeScheduleItem(cptCode: string): Promise<BillingFeeScheduleItem | undefined> {
+    const [item] = await db
+      .select()
+      .from(billingFeeSchedule)
+      .where(and(eq(billingFeeSchedule.cptCode, cptCode), eq(billingFeeSchedule.isActive, true)));
+    return item || undefined;
+  }
+
+  async getFeeScheduleItems(): Promise<BillingFeeScheduleItem[]> {
+    return await db
+      .select()
+      .from(billingFeeSchedule)
+      .where(eq(billingFeeSchedule.isActive, true))
+      .orderBy(billingFeeSchedule.cptCode);
+  }
+
+  async getFeeScheduleItemsByCategory(category: string): Promise<BillingFeeScheduleItem[]> {
+    return await db
+      .select()
+      .from(billingFeeSchedule)
+      .where(and(eq(billingFeeSchedule.category, category), eq(billingFeeSchedule.isActive, true)))
+      .orderBy(billingFeeSchedule.cptCode);
+  }
+
+  async createFeeScheduleItem(item: InsertBillingFeeScheduleItem): Promise<BillingFeeScheduleItem> {
+    const [newItem] = await db.insert(billingFeeSchedule).values(item).returning();
+    return newItem;
+  }
+
+  async updateFeeScheduleItem(id: string, updates: Partial<BillingFeeScheduleItem>): Promise<BillingFeeScheduleItem | undefined> {
+    const [updated] = await db
+      .update(billingFeeSchedule)
+      .set(updates)
+      .where(eq(billingFeeSchedule.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  // Billing Tasks
+  async getBillingTask(id: string): Promise<BillingTask | undefined> {
+    const [task] = await db.select().from(billingTasks).where(eq(billingTasks.id, id));
+    return task || undefined;
+  }
+
+  async getBillingTasksByUser(userId: string): Promise<BillingTask[]> {
+    return await db
+      .select()
+      .from(billingTasks)
+      .where(eq(billingTasks.userId, userId))
+      .orderBy(billingTasks.dueDate);
+  }
+
+  async getPendingBillingTasks(userId: string): Promise<BillingTask[]> {
+    return await db
+      .select()
+      .from(billingTasks)
+      .where(and(
+        eq(billingTasks.userId, userId),
+        or(eq(billingTasks.status, 'pending'), eq(billingTasks.status, 'in_progress'))
+      ))
+      .orderBy(billingTasks.dueDate);
+  }
+
+  async createBillingTask(task: InsertBillingTask): Promise<BillingTask> {
+    const [newTask] = await db.insert(billingTasks).values(task).returning();
+    return newTask;
+  }
+
+  async updateBillingTask(id: string, updates: Partial<BillingTask>): Promise<BillingTask | undefined> {
+    const [updated] = await db
+      .update(billingTasks)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(billingTasks.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteBillingTask(id: string): Promise<boolean> {
+    await db.delete(billingTasks).where(eq(billingTasks.id, id));
+    return true;
+  }
+
+  // Billing Analytics
+  async getBillingStats(userId: string): Promise<{
+    totalBilled: number;
+    totalPaid: number;
+    totalOutstanding: number;
+    totalDenied: number;
+    avgDaysToPay: number;
+    avgDaysOutstanding: number;
+    openAppeals: number;
+    pendingTasks: number;
+    aging: { current: number; over30: number; over60: number; over90: number };
+  }> {
+    const bills = await this.getBillingBillsByUser(userId);
+    const appeals = await this.getOpenBillingAppeals(userId);
+    const tasks = await this.getPendingBillingTasks(userId);
+    
+    const totalBilled = bills.reduce((sum, b) => sum + (b.totalCharged || 0), 0);
+    const totalPaid = bills.reduce((sum, b) => sum + (b.totalPaid || 0), 0);
+    const outstandingBills = bills.filter(b => ['submitted', 'pending', 'partial'].includes(b.status || ''));
+    const totalOutstanding = outstandingBills.reduce((sum, b) => sum + (b.balanceDue || 0), 0);
+    const totalDenied = bills.filter(b => b.status === 'denied').reduce((sum, b) => sum + (b.totalCharged || 0), 0);
+    
+    // Calculate days to pay for paid bills
+    const paidBills = bills.filter(b => b.status === 'paid' && b.daysOutstanding);
+    const avgDaysToPay = paidBills.length > 0 
+      ? paidBills.reduce((sum, b) => sum + (b.daysOutstanding || 0), 0) / paidBills.length 
+      : 0;
+    
+    // Calculate aging for outstanding bills
+    const today = new Date();
+    let current = 0, over30 = 0, over60 = 0, over90 = 0;
+    let totalDaysOutstanding = 0;
+    
+    for (const bill of outstandingBills) {
+      const dateOfService = bill.dateOfService ? new Date(bill.dateOfService) : new Date(bill.createdAt || today);
+      const daysAging = Math.max(0, Math.floor((today.getTime() - dateOfService.getTime()) / (1000 * 60 * 60 * 24)));
+      const balance = bill.balanceDue || 0;
+      totalDaysOutstanding += daysAging;
+      
+      if (daysAging > 90) over90 += balance;
+      else if (daysAging > 60) over60 += balance;
+      else if (daysAging > 30) over30 += balance;
+      else current += balance;
+    }
+    
+    const avgDaysOutstanding = outstandingBills.length > 0 
+      ? totalDaysOutstanding / outstandingBills.length 
+      : 0;
+    
+    return {
+      totalBilled,
+      totalPaid,
+      totalOutstanding,
+      totalDenied,
+      avgDaysToPay: Math.round(avgDaysToPay),
+      avgDaysOutstanding: Math.round(avgDaysOutstanding),
+      openAppeals: appeals.length,
+      pendingTasks: tasks.length,
+      aging: { current, over30, over60, over90 },
+    };
   }
 }
 

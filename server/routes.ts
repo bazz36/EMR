@@ -39,7 +39,14 @@ import {
   createScheduleBlockoutApiSchema,
   createVoiceCallLogApiSchema,
   createAppointmentTypeApiSchema,
-  createNoteExportTemplateApiSchema
+  createNoteExportTemplateApiSchema,
+  createBillingPayerApiSchema,
+  createBillingBillApiSchema,
+  updateBillingBillApiSchema,
+  createBillingPaymentApiSchema,
+  createBillingAppealApiSchema,
+  updateBillingAppealApiSchema,
+  createBillingTaskApiSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { ZodError } from "zod";
@@ -7193,6 +7200,646 @@ Details of pilot participation, including performance metrics and feedback, are 
     } catch (error) {
       console.error("Error generating PDF export:", error);
       res.status(500).json({ error: "Failed to generate PDF export" });
+    }
+  });
+
+  // ======================
+  // BILLING AGENT ROUTES
+  // ======================
+
+  // Get billing dashboard stats
+  app.get("/api/billing/stats", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const stats = await storage.getBillingStats(userId.toString());
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching billing stats:", error);
+      res.status(500).json({ error: "Failed to fetch billing stats" });
+    }
+  });
+
+  // Billing Payers
+  app.get("/api/billing/payers", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const payers = await storage.getBillingPayersByUser(userId.toString());
+      res.json(payers);
+    } catch (error) {
+      console.error("Error fetching billing payers:", error);
+      res.status(500).json({ error: "Failed to fetch billing payers" });
+    }
+  });
+
+  app.get("/api/billing/payers/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const payer = await storage.getBillingPayer(req.params.id);
+      if (!payer || payer.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Payer not found" });
+      }
+
+      res.json(payer);
+    } catch (error) {
+      console.error("Error fetching billing payer:", error);
+      res.status(500).json({ error: "Failed to fetch billing payer" });
+    }
+  });
+
+  app.post("/api/billing/payers", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validatedData = createBillingPayerApiSchema.parse(req.body);
+      const payer = await storage.createBillingPayer({
+        ...validatedData,
+        userId: userId.toString(),
+      });
+
+      res.status(201).json(payer);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error creating billing payer:", error);
+      res.status(500).json({ error: "Failed to create billing payer" });
+    }
+  });
+
+  app.patch("/api/billing/payers/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const payer = await storage.getBillingPayer(req.params.id);
+      if (!payer || payer.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Payer not found" });
+      }
+
+      const updated = await storage.updateBillingPayer(req.params.id, req.body);
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating billing payer:", error);
+      res.status(500).json({ error: "Failed to update billing payer" });
+    }
+  });
+
+  app.delete("/api/billing/payers/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const payer = await storage.getBillingPayer(req.params.id);
+      if (!payer || payer.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Payer not found" });
+      }
+
+      await storage.deleteBillingPayer(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting billing payer:", error);
+      res.status(500).json({ error: "Failed to delete billing payer" });
+    }
+  });
+
+  // Billing Bills
+  app.get("/api/billing/bills", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const status = req.query.status as string | undefined;
+      const patientId = req.query.patientId as string | undefined;
+
+      let bills;
+      if (status) {
+        bills = await storage.getBillingBillsByStatus(userId.toString(), status);
+      } else if (patientId) {
+        bills = await storage.getBillingBillsByPatient(patientId);
+        bills = bills.filter(b => b.userId === userId.toString());
+      } else {
+        bills = await storage.getBillingBillsByUser(userId.toString());
+      }
+
+      res.json(bills);
+    } catch (error) {
+      console.error("Error fetching billing bills:", error);
+      res.status(500).json({ error: "Failed to fetch billing bills" });
+    }
+  });
+
+  app.get("/api/billing/bills/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const bill = await storage.getBillingBill(req.params.id);
+      if (!bill || bill.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Bill not found" });
+      }
+
+      res.json(bill);
+    } catch (error) {
+      console.error("Error fetching billing bill:", error);
+      res.status(500).json({ error: "Failed to fetch billing bill" });
+    }
+  });
+
+  app.post("/api/billing/bills", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validatedData = createBillingBillApiSchema.parse(req.body);
+      
+      const billNumber = `BILL-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      
+      const cptCodes = validatedData.cptCodes || [];
+      const totalCharged = cptCodes.reduce((sum, c) => sum + (c.chargeAmount * c.units), 0);
+      const totalAllowed = cptCodes.reduce((sum, c) => sum + (c.allowedAmount * c.units), 0);
+
+      const bill = await storage.createBillingBill({
+        ...validatedData,
+        userId: userId.toString(),
+        billNumber,
+        dateOfService: new Date(validatedData.dateOfService),
+        totalCharged,
+        totalAllowed,
+        balanceDue: totalAllowed,
+        status: 'draft',
+      });
+
+      res.status(201).json(bill);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error creating billing bill:", error);
+      res.status(500).json({ error: "Failed to create billing bill" });
+    }
+  });
+
+  app.patch("/api/billing/bills/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const bill = await storage.getBillingBill(req.params.id);
+      if (!bill || bill.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Bill not found" });
+      }
+
+      const validatedData = updateBillingBillApiSchema.parse(req.body);
+      const updates: any = { ...validatedData };
+      
+      if (validatedData.dateSubmitted) {
+        updates.dateSubmitted = new Date(validatedData.dateSubmitted);
+      }
+
+      const updated = await storage.updateBillingBill(req.params.id, updates);
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error updating billing bill:", error);
+      res.status(500).json({ error: "Failed to update billing bill" });
+    }
+  });
+
+  app.delete("/api/billing/bills/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const bill = await storage.getBillingBill(req.params.id);
+      if (!bill || bill.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Bill not found" });
+      }
+
+      await storage.deleteBillingBill(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting billing bill:", error);
+      res.status(500).json({ error: "Failed to delete billing bill" });
+    }
+  });
+
+  // Billing Payments
+  app.get("/api/billing/payments", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const billId = req.query.billId as string | undefined;
+      
+      let payments;
+      if (billId) {
+        payments = await storage.getBillingPaymentsByBill(billId);
+        const bill = await storage.getBillingBill(billId);
+        if (!bill || bill.userId !== userId.toString()) {
+          return res.status(404).json({ error: "Bill not found" });
+        }
+      } else {
+        payments = await storage.getBillingPaymentsByUser(userId.toString());
+      }
+
+      res.json(payments);
+    } catch (error) {
+      console.error("Error fetching billing payments:", error);
+      res.status(500).json({ error: "Failed to fetch billing payments" });
+    }
+  });
+
+  app.post("/api/billing/payments", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validatedData = createBillingPaymentApiSchema.parse(req.body);
+      
+      const bill = await storage.getBillingBill(validatedData.billId);
+      if (!bill || bill.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Bill not found" });
+      }
+
+      const payment = await storage.createBillingPayment({
+        ...validatedData,
+        userId: userId.toString(),
+        paymentDate: new Date(validatedData.paymentDate),
+      });
+
+      const newTotalPaid = (bill.totalPaid || 0) + validatedData.paymentAmount;
+      const newBalanceDue = (bill.totalAllowed || 0) - newTotalPaid;
+      const isUnderpayment = newBalanceDue > 0 && validatedData.paymentAmount > 0;
+      
+      // Calculate days to payment from date of service
+      const dateOfService = bill.dateOfService ? new Date(bill.dateOfService) : new Date(bill.createdAt || new Date());
+      const paymentDate = new Date(validatedData.paymentDate);
+      const daysToPay = Math.max(0, Math.floor((paymentDate.getTime() - dateOfService.getTime()) / (1000 * 60 * 60 * 24)));
+      
+      await storage.updateBillingBill(bill.id, {
+        totalPaid: newTotalPaid,
+        balanceDue: Math.max(0, newBalanceDue),
+        lastPaymentDate: new Date(),
+        daysOutstanding: daysToPay,
+        status: newBalanceDue <= 0 ? 'paid' : 'partial',
+      });
+
+      if (isUnderpayment) {
+        await storage.updateBillingPayment(payment.id, {
+          isUnderpayment: true,
+          underpaymentAmount: newBalanceDue,
+        });
+      }
+
+      res.status(201).json(payment);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error creating billing payment:", error);
+      res.status(500).json({ error: "Failed to create billing payment" });
+    }
+  });
+
+  // Billing Appeals
+  app.get("/api/billing/appeals", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const status = req.query.status as string | undefined;
+      const billId = req.query.billId as string | undefined;
+      
+      let appeals;
+      if (status) {
+        appeals = await storage.getBillingAppealsByStatus(userId.toString(), status);
+      } else if (billId) {
+        appeals = await storage.getBillingAppealsByBill(billId);
+        appeals = appeals.filter(a => a.userId === userId.toString());
+      } else {
+        appeals = await storage.getBillingAppealsByUser(userId.toString());
+      }
+
+      res.json(appeals);
+    } catch (error) {
+      console.error("Error fetching billing appeals:", error);
+      res.status(500).json({ error: "Failed to fetch billing appeals" });
+    }
+  });
+
+  app.get("/api/billing/appeals/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const appeal = await storage.getBillingAppeal(req.params.id);
+      if (!appeal || appeal.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Appeal not found" });
+      }
+
+      res.json(appeal);
+    } catch (error) {
+      console.error("Error fetching billing appeal:", error);
+      res.status(500).json({ error: "Failed to fetch billing appeal" });
+    }
+  });
+
+  app.post("/api/billing/appeals", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validatedData = createBillingAppealApiSchema.parse(req.body);
+      
+      const bill = await storage.getBillingBill(validatedData.billId);
+      if (!bill || bill.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Bill not found" });
+      }
+
+      const appealDeadline = new Date();
+      appealDeadline.setDate(appealDeadline.getDate() + 90);
+      
+      const ibrDeadline = new Date();
+      ibrDeadline.setDate(ibrDeadline.getDate() + 180);
+
+      const appeal = await storage.createBillingAppeal({
+        ...validatedData,
+        userId: userId.toString(),
+        status: 'draft',
+        appealDeadline,
+        ibrDeadline,
+      });
+
+      await storage.updateBillingBill(bill.id, { status: 'appealed' });
+
+      res.status(201).json(appeal);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error creating billing appeal:", error);
+      res.status(500).json({ error: "Failed to create billing appeal" });
+    }
+  });
+
+  app.patch("/api/billing/appeals/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const appeal = await storage.getBillingAppeal(req.params.id);
+      if (!appeal || appeal.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Appeal not found" });
+      }
+
+      const validatedData = updateBillingAppealApiSchema.parse(req.body);
+      const updates: any = { ...validatedData };
+      
+      // Validate submission date against deadlines
+      if (validatedData.dateSubmitted) {
+        const submissionDate = new Date(validatedData.dateSubmitted);
+        updates.dateSubmitted = submissionDate;
+        
+        // Check appeal deadline (90 days)
+        if (appeal.appealDeadline && submissionDate > new Date(appeal.appealDeadline)) {
+          return res.status(400).json({ 
+            error: "Appeal deadline exceeded", 
+            details: "Cannot submit appeal after the 90-day appeal deadline" 
+          });
+        }
+        
+        // Check IBR deadline (180 days) for IBR submissions
+        if (validatedData.status === 'ibr_filed' && appeal.ibrDeadline && submissionDate > new Date(appeal.ibrDeadline)) {
+          return res.status(400).json({ 
+            error: "IBR deadline exceeded", 
+            details: "Cannot file IBR after the 180-day deadline" 
+          });
+        }
+      }
+      
+      if (validatedData.dateResolved) {
+        updates.dateResolved = new Date(validatedData.dateResolved);
+      }
+
+      const updated = await storage.updateBillingAppeal(req.params.id, updates);
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error updating billing appeal:", error);
+      res.status(500).json({ error: "Failed to update billing appeal" });
+    }
+  });
+
+  // Billing Tasks
+  app.get("/api/billing/tasks", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const pending = req.query.pending === 'true';
+      
+      const tasks = pending 
+        ? await storage.getPendingBillingTasks(userId.toString())
+        : await storage.getBillingTasksByUser(userId.toString());
+
+      res.json(tasks);
+    } catch (error) {
+      console.error("Error fetching billing tasks:", error);
+      res.status(500).json({ error: "Failed to fetch billing tasks" });
+    }
+  });
+
+  app.post("/api/billing/tasks", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validatedData = createBillingTaskApiSchema.parse(req.body);
+      
+      const task = await storage.createBillingTask({
+        ...validatedData,
+        userId: userId.toString(),
+        dueDate: new Date(validatedData.dueDate),
+      });
+
+      res.status(201).json(task);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error creating billing task:", error);
+      res.status(500).json({ error: "Failed to create billing task" });
+    }
+  });
+
+  app.patch("/api/billing/tasks/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const task = await storage.getBillingTask(req.params.id);
+      if (!task || task.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Task not found" });
+      }
+
+      const updated = await storage.updateBillingTask(req.params.id, req.body);
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating billing task:", error);
+      res.status(500).json({ error: "Failed to update billing task" });
+    }
+  });
+
+  app.delete("/api/billing/tasks/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const task = await storage.getBillingTask(req.params.id);
+      if (!task || task.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Task not found" });
+      }
+
+      await storage.deleteBillingTask(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting billing task:", error);
+      res.status(500).json({ error: "Failed to delete billing task" });
+    }
+  });
+
+  // Fee Schedule lookup
+  app.get("/api/billing/fee-schedule", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const cptCode = req.query.cptCode as string | undefined;
+      const category = req.query.category as string | undefined;
+      
+      let items;
+      if (cptCode) {
+        const item = await storage.getFeeScheduleItem(cptCode);
+        items = item ? [item] : [];
+      } else if (category) {
+        items = await storage.getFeeScheduleItemsByCategory(category);
+      } else {
+        items = await storage.getFeeScheduleItems();
+      }
+
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching fee schedule:", error);
+      res.status(500).json({ error: "Failed to fetch fee schedule" });
+    }
+  });
+
+  // Generate bill from SOAP note
+  app.post("/api/billing/bills/from-soap-note/:soapNoteId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const soapNote = await storage.getSoapNote(req.params.soapNoteId);
+      if (!soapNote || soapNote.userId !== userId.toString()) {
+        return res.status(404).json({ error: "SOAP note not found" });
+      }
+
+      const patient = await storage.getPatient(soapNote.patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+
+      const existingBills = await storage.getBillingBillsBySoapNote(soapNote.id);
+      if (existingBills.length > 0) {
+        return res.status(400).json({ error: "Bill already exists for this SOAP note", existingBillId: existingBills[0].id });
+      }
+
+      const billingCodes = soapNote.billingCodes as any;
+      const cptCodes = billingCodes?.cptCodes || [];
+      const icdCodes = billingCodes?.icdCodes || [];
+
+      const billNumber = `BILL-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+      const totalCharged = cptCodes.reduce((sum: number, c: any) => sum + (c.chargeAmount || 0) * (c.units || 1), 0);
+      const totalAllowed = cptCodes.reduce((sum: number, c: any) => sum + (c.allowedAmount || 0) * (c.units || 1), 0);
+
+      const bill = await storage.createBillingBill({
+        userId: userId.toString(),
+        patientId: soapNote.patientId,
+        soapNoteId: soapNote.id,
+        claimNumber: patient.claimNumber || undefined,
+        billNumber,
+        dateOfService: soapNote.createdAt,
+        status: 'draft',
+        cptCodes: cptCodes.length > 0 ? cptCodes : null,
+        icdCodes: icdCodes.length > 0 ? icdCodes : null,
+        totalCharged,
+        totalAllowed,
+        balanceDue: totalAllowed,
+      });
+
+      res.status(201).json(bill);
+    } catch (error) {
+      console.error("Error creating bill from SOAP note:", error);
+      res.status(500).json({ error: "Failed to create bill from SOAP note" });
     }
   });
 
