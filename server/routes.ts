@@ -7967,6 +7967,162 @@ Details of pilot participation, including performance metrics and feedback, are 
     }
   });
 
+  // Fee Schedule Calculator - Calculate allowed amount with modifiers
+  app.post("/api/billing/fee-schedule/calculate", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { cptCode, units = 1, modifiers = [], facilityType = 'non-facility' } = req.body;
+      
+      if (!cptCode) {
+        return res.status(400).json({ error: "CPT code is required" });
+      }
+
+      // Get the base fee schedule item
+      const feeItem = await storage.getFeeScheduleItem(cptCode);
+      
+      if (!feeItem) {
+        return res.status(404).json({ error: `CPT code ${cptCode} not found in fee schedule` });
+      }
+
+      // Start with base allowed amount
+      let baseAmount = facilityType === 'facility' ? 
+        (feeItem.facilityRate || feeItem.allowedAmount) : 
+        (feeItem.nonFacilityRate || feeItem.allowedAmount);
+
+      // Apply modifier adjustments (CA OMFS rules)
+      let modifierMultiplier = 1.0;
+      const modifierDetails: { modifier: string; description: string; multiplier: number }[] = [];
+
+      for (const mod of modifiers as string[]) {
+        switch (mod.toUpperCase()) {
+          case '26': // Professional component only
+            modifierMultiplier *= 0.4; // ~40% for professional component
+            modifierDetails.push({ modifier: '26', description: 'Professional Component', multiplier: 0.4 });
+            break;
+          case 'TC': // Technical component only
+            modifierMultiplier *= 0.6; // ~60% for technical component
+            modifierDetails.push({ modifier: 'TC', description: 'Technical Component', multiplier: 0.6 });
+            break;
+          case '50': // Bilateral procedure
+            modifierMultiplier *= 1.5; // 150% for bilateral
+            modifierDetails.push({ modifier: '50', description: 'Bilateral Procedure', multiplier: 1.5 });
+            break;
+          case '51': // Multiple procedures
+            modifierMultiplier *= 0.5; // 50% reduction for additional procedures
+            modifierDetails.push({ modifier: '51', description: 'Multiple Procedure (50% reduction)', multiplier: 0.5 });
+            break;
+          case '59': // Distinct procedural service
+            modifierMultiplier *= 1.0; // No change, just unbundles
+            modifierDetails.push({ modifier: '59', description: 'Distinct Procedural Service', multiplier: 1.0 });
+            break;
+          case '25': // Significant, separately identifiable E/M
+            modifierMultiplier *= 1.0; // No change
+            modifierDetails.push({ modifier: '25', description: 'Significant E/M Service', multiplier: 1.0 });
+            break;
+          case 'GP': // Physical Therapy
+          case 'GO': // Occupational Therapy
+          case 'GN': // Speech Therapy
+            modifierMultiplier *= 1.0; // Therapy modifier, no value change
+            modifierDetails.push({ modifier: mod, description: `${mod === 'GP' ? 'Physical' : mod === 'GO' ? 'Occupational' : 'Speech'} Therapy`, multiplier: 1.0 });
+            break;
+          default:
+            modifierDetails.push({ modifier: mod, description: 'Unknown modifier', multiplier: 1.0 });
+        }
+      }
+
+      const calculatedAmount = baseAmount * modifierMultiplier * units;
+
+      res.json({
+        cptCode: feeItem.cptCode,
+        description: feeItem.description,
+        category: feeItem.category,
+        baseRate: baseAmount,
+        rvu: feeItem.rvu,
+        units,
+        modifiers: modifierDetails,
+        modifierMultiplier,
+        facilityType,
+        conversionFactor: feeItem.conversionFactor,
+        calculatedAmount: Math.round(calculatedAmount * 100) / 100,
+        effectiveDate: feeItem.effectiveDate,
+        note: "Based on California OMFS (Official Medical Fee Schedule) rates"
+      });
+    } catch (error) {
+      console.error("Error calculating fee:", error);
+      res.status(500).json({ error: "Failed to calculate fee" });
+    }
+  });
+
+  // Seed Fee Schedule with common orthopedic CPT codes
+  app.post("/api/billing/fee-schedule/seed", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Check if already seeded
+      const existing = await storage.getFeeScheduleItems();
+      if (existing.length > 0) {
+        return res.json({ message: "Fee schedule already populated", count: existing.length });
+      }
+
+      // Common orthopedic CPT codes with 2024 CA OMFS rates (approximations)
+      const omfsRates = [
+        // E&M Codes
+        { cptCode: "99213", description: "Office visit, established patient, low complexity", category: "E&M", baseRate: 89.34, allowedAmount: 107.21, rvu: 1.30, nonFacilityRate: 107.21, facilityRate: 70.52 },
+        { cptCode: "99214", description: "Office visit, established patient, moderate complexity", category: "E&M", baseRate: 130.68, allowedAmount: 156.82, rvu: 1.92, nonFacilityRate: 156.82, facilityRate: 103.71 },
+        { cptCode: "99215", description: "Office visit, established patient, high complexity", category: "E&M", baseRate: 175.44, allowedAmount: 210.53, rvu: 2.80, nonFacilityRate: 210.53, facilityRate: 148.29 },
+        { cptCode: "99203", description: "Office visit, new patient, low complexity", category: "E&M", baseRate: 112.35, allowedAmount: 134.82, rvu: 1.60, nonFacilityRate: 134.82, facilityRate: 88.14 },
+        { cptCode: "99204", description: "Office visit, new patient, moderate complexity", category: "E&M", baseRate: 172.81, allowedAmount: 207.37, rvu: 2.60, nonFacilityRate: 207.37, facilityRate: 145.81 },
+        { cptCode: "99205", description: "Office visit, new patient, high complexity", category: "E&M", baseRate: 218.42, allowedAmount: 262.10, rvu: 3.50, nonFacilityRate: 262.10, facilityRate: 185.94 },
+        // Physical Medicine
+        { cptCode: "97110", description: "Therapeutic exercises, each 15 min", category: "Physical Medicine", baseRate: 31.87, allowedAmount: 38.24, rvu: 0.45, nonFacilityRate: 38.24, facilityRate: 26.12 },
+        { cptCode: "97140", description: "Manual therapy, each 15 min", category: "Physical Medicine", baseRate: 33.91, allowedAmount: 40.69, rvu: 0.48, nonFacilityRate: 40.69, facilityRate: 27.84 },
+        { cptCode: "97530", description: "Therapeutic activities, each 15 min", category: "Physical Medicine", baseRate: 38.14, allowedAmount: 45.77, rvu: 0.54, nonFacilityRate: 45.77, facilityRate: 32.18 },
+        { cptCode: "97161", description: "PT evaluation, low complexity", category: "Physical Medicine", baseRate: 85.24, allowedAmount: 102.29, rvu: 1.20, nonFacilityRate: 102.29, facilityRate: 72.81 },
+        { cptCode: "97162", description: "PT evaluation, moderate complexity", category: "Physical Medicine", baseRate: 99.84, allowedAmount: 119.81, rvu: 1.40, nonFacilityRate: 119.81, facilityRate: 85.64 },
+        // Injections
+        { cptCode: "20610", description: "Arthrocentesis, major joint", category: "Injections", baseRate: 89.41, allowedAmount: 107.29, rvu: 1.20, nonFacilityRate: 107.29, facilityRate: 65.82 },
+        { cptCode: "20605", description: "Arthrocentesis, intermediate joint", category: "Injections", baseRate: 71.54, allowedAmount: 85.85, rvu: 0.95, nonFacilityRate: 85.85, facilityRate: 52.41 },
+        { cptCode: "64483", description: "Transforaminal epidural, lumbar/sacral", category: "Injections", baseRate: 285.62, allowedAmount: 342.74, rvu: 4.85, nonFacilityRate: 342.74, facilityRate: 162.18 },
+        { cptCode: "64493", description: "Paravertebral facet joint, lumbar/sacral L1-L2", category: "Injections", baseRate: 182.45, allowedAmount: 218.94, rvu: 2.90, nonFacilityRate: 218.94, facilityRate: 94.82 },
+        // Imaging
+        { cptCode: "73030", description: "X-ray, shoulder, minimum 2 views", category: "Radiology", baseRate: 28.42, allowedAmount: 34.10, rvu: 0.18, nonFacilityRate: 34.10, facilityRate: 34.10 },
+        { cptCode: "73060", description: "X-ray, humerus, minimum 2 views", category: "Radiology", baseRate: 25.14, allowedAmount: 30.17, rvu: 0.16, nonFacilityRate: 30.17, facilityRate: 30.17 },
+        { cptCode: "73130", description: "X-ray, hand, minimum 3 views", category: "Radiology", baseRate: 26.42, allowedAmount: 31.70, rvu: 0.17, nonFacilityRate: 31.70, facilityRate: 31.70 },
+        { cptCode: "72148", description: "MRI, lumbar spine without contrast", category: "Radiology", baseRate: 285.14, allowedAmount: 342.17, rvu: 1.54, nonFacilityRate: 342.17, facilityRate: 342.17 },
+        { cptCode: "73221", description: "MRI, upper extremity joint without contrast", category: "Radiology", baseRate: 312.45, allowedAmount: 374.94, rvu: 1.68, nonFacilityRate: 374.94, facilityRate: 374.94 },
+        // Orthopedic Surgery
+        { cptCode: "23412", description: "Repair of ruptured rotator cuff, open", category: "Surgery", baseRate: 985.42, allowedAmount: 1182.50, rvu: 14.21, nonFacilityRate: 1182.50, facilityRate: 1182.50 },
+        { cptCode: "29881", description: "Arthroscopy, knee, surgical, meniscectomy", category: "Surgery", baseRate: 612.84, allowedAmount: 735.41, rvu: 8.42, nonFacilityRate: 735.41, facilityRate: 735.41 },
+        { cptCode: "27447", description: "Total knee arthroplasty", category: "Surgery", baseRate: 1842.15, allowedAmount: 2210.58, rvu: 26.12, nonFacilityRate: 2210.58, facilityRate: 2210.58 },
+        { cptCode: "27130", description: "Total hip arthroplasty", category: "Surgery", baseRate: 1756.84, allowedAmount: 2108.21, rvu: 24.81, nonFacilityRate: 2108.21, facilityRate: 2108.21 },
+        { cptCode: "22612", description: "Lumbar spine fusion, posterior approach", category: "Surgery", baseRate: 2145.62, allowedAmount: 2574.74, rvu: 30.42, nonFacilityRate: 2574.74, facilityRate: 2574.74 },
+      ];
+
+      let created = 0;
+      for (const rate of omfsRates) {
+        await storage.createFeeScheduleItem({
+          ...rate,
+          conversionFactor: 1.2, // CA WC is 120% of Medicare
+          effectiveDate: new Date('2024-01-01'),
+          isActive: true,
+        });
+        created++;
+      }
+
+      res.json({ message: "Fee schedule seeded successfully", count: created });
+    } catch (error) {
+      console.error("Error seeding fee schedule:", error);
+      res.status(500).json({ error: "Failed to seed fee schedule" });
+    }
+  });
+
   // Generate bill from SOAP note
   app.post("/api/billing/bills/from-soap-note/:soapNoteId", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {

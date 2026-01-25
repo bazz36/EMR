@@ -27,6 +27,7 @@ import {
   Building2,
   Calendar,
   ArrowRight,
+  Calculator,
   RefreshCw,
   BarChart3,
   ListTodo
@@ -84,6 +85,12 @@ export default function BillingDashboard() {
   const [reviewReason, setReviewReason] = useState("fee_schedule_discrepancy");
   const [reviewDescription, setReviewDescription] = useState("");
   const [eorDate, setEorDate] = useState("");
+  // Fee Schedule Calculator state
+  const [calcCptCode, setCalcCptCode] = useState("");
+  const [calcUnits, setCalcUnits] = useState(1);
+  const [calcModifiers, setCalcModifiers] = useState("");
+  const [calcFacilityType, setCalcFacilityType] = useState("non-facility");
+  const [calcResult, setCalcResult] = useState<any>(null);
 
   // Fetch billing stats
   const { data: stats, isLoading: statsLoading } = useQuery<BillingStats>({
@@ -148,6 +155,52 @@ export default function BillingDashboard() {
   // Query for second reviews
   const { data: secondReviews = [] } = useQuery<any[]>({
     queryKey: ['/api/billing/second-reviews'],
+  });
+
+  // Query for fee schedule
+  const { data: feeScheduleItems = [], isLoading: feeScheduleLoading } = useQuery<any[]>({
+    queryKey: ['/api/billing/fee-schedule'],
+  });
+
+  // Fee schedule calculator mutation
+  const calculateFeeMutation = useMutation({
+    mutationFn: async (data: { cptCode: string; units: number; modifiers: string[]; facilityType: string }) => {
+      const res = await apiRequest('POST', '/api/billing/fee-schedule/calculate', data);
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setCalcResult(data);
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Calculation Error", 
+        description: error.message || "CPT code not found in fee schedule",
+        variant: "destructive" 
+      });
+      setCalcResult(null);
+    },
+  });
+
+  // Seed fee schedule mutation
+  const seedFeeScheduleMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest('POST', '/api/billing/fee-schedule/seed', {});
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/fee-schedule'] });
+      toast({ 
+        title: "Fee Schedule Loaded",
+        description: `${data.count || 'OMFS'} rates loaded successfully`,
+      });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Failed to Load Fee Schedule", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
   });
 
   // E-Billing submission mutation
@@ -364,6 +417,10 @@ export default function BillingDashboard() {
               <TabsTrigger value="appeals" className="data-[state=active]:bg-indigo-100 dark:data-[state=active]:bg-indigo-900">
                 <Gavel className="h-4 w-4 mr-2" />
                 Appeals ({openAppeals.length})
+              </TabsTrigger>
+              <TabsTrigger value="fee-schedule" className="data-[state=active]:bg-lime-100 dark:data-[state=active]:bg-lime-900">
+                <Calculator className="h-4 w-4 mr-2" />
+                Fee Schedule
               </TabsTrigger>
               <TabsTrigger value="payers" className="data-[state=active]:bg-indigo-100 dark:data-[state=active]:bg-indigo-900">
                 <Building2 className="h-4 w-4 mr-2" />
@@ -844,6 +901,177 @@ export default function BillingDashboard() {
                       </table>
                     </div>
                   )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Fee Schedule Tab */}
+            <TabsContent value="fee-schedule" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <Calculator className="h-5 w-5 text-lime-600" />
+                        California OMFS Fee Schedule Calculator
+                      </CardTitle>
+                      <CardDescription>
+                        Look up and calculate CA Workers' Comp allowed amounts with modifiers
+                      </CardDescription>
+                    </div>
+                    {feeScheduleItems.length === 0 && (
+                      <Button 
+                        onClick={() => seedFeeScheduleMutation.mutate()}
+                        disabled={seedFeeScheduleMutation.isPending}
+                        className="bg-lime-600 hover:bg-lime-700"
+                      >
+                        {seedFeeScheduleMutation.isPending ? 'Loading...' : 'Load OMFS Rates'}
+                      </Button>
+                    )}
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* Calculator Form */}
+                    <div className="space-y-4">
+                      <h4 className="font-medium">Fee Calculator</h4>
+                      <div>
+                        <Label>CPT Code</Label>
+                        <div className="flex gap-2">
+                          <Input
+                            placeholder="e.g., 99214"
+                            value={calcCptCode}
+                            onChange={(e) => setCalcCptCode(e.target.value.toUpperCase())}
+                            className="font-mono"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label>Units</Label>
+                          <Input
+                            type="number"
+                            min={1}
+                            value={calcUnits}
+                            onChange={(e) => setCalcUnits(parseInt(e.target.value) || 1)}
+                          />
+                        </div>
+                        <div>
+                          <Label>Facility Type</Label>
+                          <Select value={calcFacilityType} onValueChange={setCalcFacilityType}>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="non-facility">Non-Facility (Office)</SelectItem>
+                              <SelectItem value="facility">Facility (Hospital/ASC)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <div>
+                        <Label>Modifiers (comma-separated)</Label>
+                        <Input
+                          placeholder="e.g., 25, 59"
+                          value={calcModifiers}
+                          onChange={(e) => setCalcModifiers(e.target.value)}
+                        />
+                        <p className="text-xs text-gray-500 mt-1">Common: 25, 26, 50, 51, 59, TC, GP</p>
+                      </div>
+                      <Button 
+                        onClick={() => {
+                          if (calcCptCode) {
+                            calculateFeeMutation.mutate({
+                              cptCode: calcCptCode,
+                              units: calcUnits,
+                              modifiers: calcModifiers.split(',').map(m => m.trim()).filter(m => m),
+                              facilityType: calcFacilityType,
+                            });
+                          }
+                        }}
+                        disabled={!calcCptCode || calculateFeeMutation.isPending}
+                        className="w-full bg-lime-600 hover:bg-lime-700"
+                      >
+                        {calculateFeeMutation.isPending ? 'Calculating...' : 'Calculate Allowed Amount'}
+                      </Button>
+
+                      {/* Result Display */}
+                      {calcResult && (
+                        <div className="mt-4 p-4 bg-lime-50 dark:bg-lime-900/20 rounded-lg border border-lime-200 dark:border-lime-800">
+                          <h5 className="font-medium text-lime-800 dark:text-lime-200 mb-2">Calculation Result</h5>
+                          <div className="space-y-2 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-gray-600 dark:text-gray-400">CPT Code:</span>
+                              <span className="font-mono font-medium">{calcResult.cptCode}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600 dark:text-gray-400">Description:</span>
+                              <span className="text-right max-w-[200px]">{calcResult.description}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600 dark:text-gray-400">Base Rate:</span>
+                              <span>{formatCurrency(calcResult.baseRate)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600 dark:text-gray-400">Units:</span>
+                              <span>{calcResult.units}</span>
+                            </div>
+                            {calcResult.modifiers?.length > 0 && (
+                              <div className="flex justify-between">
+                                <span className="text-gray-600 dark:text-gray-400">Modifiers:</span>
+                                <span>{calcResult.modifiers.map((m: any) => m.modifier).join(', ')}</span>
+                              </div>
+                            )}
+                            <div className="flex justify-between">
+                              <span className="text-gray-600 dark:text-gray-400">Modifier Multiplier:</span>
+                              <span>{(calcResult.modifierMultiplier * 100).toFixed(0)}%</span>
+                            </div>
+                            <hr className="border-lime-300 dark:border-lime-700" />
+                            <div className="flex justify-between font-bold text-lg text-lime-700 dark:text-lime-300">
+                              <span>Allowed Amount:</span>
+                              <span>{formatCurrency(calcResult.calculatedAmount)}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Fee Schedule List */}
+                    <div>
+                      <h4 className="font-medium mb-4">Fee Schedule ({feeScheduleItems.length} codes)</h4>
+                      {feeScheduleLoading ? (
+                        <p className="text-center py-8">Loading fee schedule...</p>
+                      ) : feeScheduleItems.length === 0 ? (
+                        <div className="text-center py-8 bg-gray-50 dark:bg-slate-800 rounded-lg">
+                          <Calculator className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                          <p className="text-gray-500">No fee schedule data loaded</p>
+                          <p className="text-sm text-gray-400">Click "Load OMFS Rates" to get started</p>
+                        </div>
+                      ) : (
+                        <div className="max-h-[500px] overflow-y-auto">
+                          <table className="w-full text-sm">
+                            <thead className="sticky top-0 bg-white dark:bg-slate-900">
+                              <tr className="border-b">
+                                <th className="text-left py-2 px-2">CPT</th>
+                                <th className="text-left py-2 px-2">Description</th>
+                                <th className="text-right py-2 px-2">Allowed</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {feeScheduleItems.map((item: any) => (
+                                <tr key={item.id} className="border-b hover:bg-gray-50 dark:hover:bg-slate-800 cursor-pointer"
+                                  onClick={() => setCalcCptCode(item.cptCode)}>
+                                  <td className="py-2 px-2 font-mono text-indigo-600">{item.cptCode}</td>
+                                  <td className="py-2 px-2 truncate max-w-[200px]">{item.description}</td>
+                                  <td className="py-2 px-2 text-right font-medium">{formatCurrency(item.allowedAmount)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
