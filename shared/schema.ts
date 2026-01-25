@@ -1861,6 +1861,47 @@ export const billingSubmissions = pgTable("billing_submissions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Second Review Requests - California Workers' Comp
+// When a provider believes they were underpaid, they can request a Second Review
+export const billingSecondReviews = pgTable("billing_second_reviews", {
+  id: varchar("id").primaryKey().$defaultFn(() => `SR-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  billId: text("bill_id").notNull(),
+  payerId: text("payer_id"),
+  // Original claim info
+  originalAmountBilled: real("original_amount_billed").notNull(),
+  originalAmountPaid: real("original_amount_paid").notNull(),
+  amountDisputed: real("amount_disputed").notNull(), // Difference being disputed
+  // CPT codes being disputed
+  disputedCptCodes: text("disputed_cpt_codes").array(), // e.g., ["99213", "97140"]
+  disputedLineItems: jsonb("disputed_line_items"), // Detailed breakdown per line item
+  // Reason for second review
+  reviewReason: text("review_reason").notNull(), // fee_schedule_discrepancy, incorrect_modifier, missing_units, bundling_dispute, etc.
+  reasonDescription: text("reason_description").notNull(), // Detailed explanation
+  supportingDocumentation: text("supporting_documentation").array(), // Links to attachments
+  // OMFS/Fee Schedule reference
+  feeScheduleYear: integer("fee_schedule_year"), // Which OMFS year applies
+  feeScheduleReference: text("fee_schedule_reference"), // Citation to specific OMFS section
+  calculatedCorrectAmount: real("calculated_correct_amount"), // What provider calculates should have been paid
+  // Status tracking
+  status: text("status").default("draft"), // draft, submitted, under_review, approved, partially_approved, denied, closed
+  statusReason: text("status_reason"),
+  // Response from claims admin
+  responseDate: timestamp("response_date"),
+  responseAmount: real("response_amount"), // Additional amount paid after review
+  responseNotes: text("response_notes"),
+  // Deadlines - Must be within 90 days of EOR
+  originalEorDate: timestamp("original_eor_date"), // Explanation of Review date
+  deadlineDate: timestamp("deadline_date"), // 90 days from EOR
+  submittedDate: timestamp("submitted_date"),
+  // If denied, can escalate to IBR
+  escalatedToIbr: boolean("escalated_to_ibr").default(false),
+  ibrReferenceId: text("ibr_reference_id"),
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Zod Schemas for Billing
 export const billingPayerSchema = createInsertSchema(billingPayers);
 export const billingBillSchema = createInsertSchema(billingBills);
@@ -1869,6 +1910,7 @@ export const billingAppealSchema = createInsertSchema(billingAppeals);
 export const billingFeeScheduleSchema = createInsertSchema(billingFeeSchedule);
 export const billingTaskSchema = createInsertSchema(billingTasks);
 export const billingSubmissionSchema = createInsertSchema(billingSubmissions);
+export const billingSecondReviewSchema = createInsertSchema(billingSecondReviews);
 
 // Insert schemas
 export const insertBillingPayerSchema = billingPayerSchema.omit({ id: true, createdAt: true, updatedAt: true });
@@ -1878,6 +1920,7 @@ export const insertBillingAppealSchema = billingAppealSchema.omit({ id: true, cr
 export const insertBillingFeeScheduleSchema = billingFeeScheduleSchema.omit({ id: true, createdAt: true });
 export const insertBillingTaskSchema = billingTaskSchema.omit({ id: true, createdAt: true, updatedAt: true });
 export const insertBillingSubmissionSchema = billingSubmissionSchema.omit({ id: true, createdAt: true });
+export const insertBillingSecondReviewSchema = billingSecondReviewSchema.omit({ id: true, createdAt: true, updatedAt: true });
 
 // Types
 export type BillingPayer = typeof billingPayers.$inferSelect;
@@ -1894,6 +1937,8 @@ export type BillingTask = typeof billingTasks.$inferSelect;
 export type InsertBillingTask = z.infer<typeof insertBillingTaskSchema>;
 export type BillingSubmission = typeof billingSubmissions.$inferSelect;
 export type InsertBillingSubmission = z.infer<typeof insertBillingSubmissionSchema>;
+export type BillingSecondReview = typeof billingSecondReviews.$inferSelect;
+export type InsertBillingSecondReview = z.infer<typeof insertBillingSecondReviewSchema>;
 
 // API Schemas for Billing
 export const createBillingPayerApiSchema = z.object({
@@ -2002,4 +2047,40 @@ export const submitBillElectronicallyApiSchema = z.object({
   billId: z.string().min(1),
   submissionType: z.enum(["initial", "corrected", "void"]).default("initial"),
   clearinghouse: z.enum(["direct", "availity", "trizetto", "change_healthcare"]).default("direct"),
+});
+
+// Second Review Request API Schema
+export const createSecondReviewApiSchema = z.object({
+  billId: z.string().min(1),
+  disputedCptCodes: z.array(z.string()).optional(),
+  reviewReason: z.enum([
+    "fee_schedule_discrepancy",
+    "incorrect_modifier",
+    "missing_units",
+    "bundling_dispute",
+    "medical_necessity",
+    "duplicate_denial",
+    "timely_filing",
+    "authorization_issue",
+    "other"
+  ]),
+  reasonDescription: z.string().min(10, "Please provide a detailed explanation"),
+  feeScheduleYear: z.number().optional(),
+  feeScheduleReference: z.string().optional(),
+  calculatedCorrectAmount: z.number().optional(),
+  originalEorDate: z.string().optional(), // ISO date string
+});
+
+// Update Second Review API Schema
+export const updateSecondReviewApiSchema = z.object({
+  status: z.enum(["draft", "submitted", "under_review", "approved", "partially_approved", "denied", "closed"]).optional(),
+  statusReason: z.string().optional(),
+  responseDate: z.string().optional(),
+  responseAmount: z.number().optional(),
+  responseNotes: z.string().optional(),
+  escalatedToIbr: z.boolean().optional(),
+  ibrReferenceId: z.string().optional(),
+  reasonDescription: z.string().optional(),
+  feeScheduleReference: z.string().optional(),
+  calculatedCorrectAmount: z.number().optional(),
 });

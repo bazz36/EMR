@@ -41,6 +41,7 @@ import {
   billingFeeSchedule,
   billingTasks,
   billingSubmissions,
+  billingSecondReviews,
   type User,
   type InsertUser,
   type UserProfile,
@@ -117,6 +118,8 @@ import {
   type BillingSubmission,
   type InsertBillingSubmission,
   type InsertBillingTask,
+  type BillingSecondReview,
+  type InsertBillingSecondReview,
 } from "@shared/schema";
 import { IStorage } from "./firebase-storage";
 
@@ -2095,6 +2098,50 @@ export class DatabaseStorage implements IStorage {
       .where(eq(billingSubmissions.userId, userId))
       .orderBy(desc(billingSubmissions.submittedAt))
       .limit(limit);
+  }
+
+  // Second Review Request Methods
+  async createSecondReview(data: InsertBillingSecondReview): Promise<BillingSecondReview> {
+    const [review] = await db.insert(billingSecondReviews).values(data).returning();
+    return review;
+  }
+
+  async getSecondReview(id: string): Promise<BillingSecondReview | undefined> {
+    const [review] = await db.select().from(billingSecondReviews).where(eq(billingSecondReviews.id, id));
+    return review;
+  }
+
+  async getSecondReviewsByBill(billId: string): Promise<BillingSecondReview[]> {
+    return db.select().from(billingSecondReviews)
+      .where(eq(billingSecondReviews.billId, billId))
+      .orderBy(desc(billingSecondReviews.createdAt));
+  }
+
+  async getSecondReviewsByUser(userId: string): Promise<BillingSecondReview[]> {
+    return db.select().from(billingSecondReviews)
+      .where(eq(billingSecondReviews.userId, userId))
+      .orderBy(desc(billingSecondReviews.createdAt));
+  }
+
+  async updateSecondReview(id: string, updates: Partial<BillingSecondReview>): Promise<BillingSecondReview | undefined> {
+    const [review] = await db.update(billingSecondReviews)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(billingSecondReviews.id, id))
+      .returning();
+    return review;
+  }
+
+  async getPendingSecondReviews(userId: string): Promise<BillingSecondReview[]> {
+    return db.select().from(billingSecondReviews)
+      .where(and(
+        eq(billingSecondReviews.userId, userId),
+        or(
+          eq(billingSecondReviews.status, 'draft'),
+          eq(billingSecondReviews.status, 'submitted'),
+          eq(billingSecondReviews.status, 'under_review')
+        )
+      ))
+      .orderBy(desc(billingSecondReviews.createdAt));
   }
 }
 

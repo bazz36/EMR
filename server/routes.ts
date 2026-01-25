@@ -47,7 +47,9 @@ import {
   createBillingAppealApiSchema,
   updateBillingAppealApiSchema,
   createBillingTaskApiSchema,
-  submitBillElectronicallyApiSchema
+  submitBillElectronicallyApiSchema,
+  createSecondReviewApiSchema,
+  updateSecondReviewApiSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { ZodError } from "zod";
@@ -8016,6 +8018,169 @@ Details of pilot participation, including performance metrics and feedback, are 
     } catch (error) {
       console.error("Error creating bill from SOAP note:", error);
       res.status(500).json({ error: "Failed to create bill from SOAP note" });
+    }
+  });
+
+  // ========== SECOND REVIEW REQUESTS ==========
+  // Create a Second Review Request for an underpaid bill
+  app.post("/api/billing/second-reviews", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validatedData = createSecondReviewApiSchema.parse(req.body);
+      
+      // Get the bill
+      const bill = await storage.getBillingBill(validatedData.billId);
+      if (!bill || bill.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Bill not found" });
+      }
+
+      // Calculate disputed amount (difference between billed and paid)
+      const amountDisputed = (bill.totalCharged || 0) - (bill.totalPaid || 0);
+      if (amountDisputed <= 0) {
+        return res.status(400).json({ error: "Bill has no underpayment to dispute" });
+      }
+
+      // Calculate deadline (90 days from EOR date or from submission)
+      const eorDate = validatedData.originalEorDate ? new Date(validatedData.originalEorDate) : bill.dateSubmitted ? new Date(bill.dateSubmitted) : new Date();
+      const deadlineDate = new Date(eorDate);
+      deadlineDate.setDate(deadlineDate.getDate() + 90);
+
+      // Check if deadline has passed
+      if (new Date() > deadlineDate) {
+        return res.status(400).json({ 
+          error: "Second Review deadline has passed",
+          deadlineDate: deadlineDate.toISOString(),
+          message: "Second Review must be filed within 90 days of the Explanation of Review"
+        });
+      }
+
+      const secondReview = await storage.createSecondReview({
+        userId: userId.toString(),
+        billId: bill.id,
+        payerId: bill.payerId,
+        originalAmountBilled: bill.totalCharged || 0,
+        originalAmountPaid: bill.totalPaid || 0,
+        amountDisputed,
+        disputedCptCodes: validatedData.disputedCptCodes,
+        reviewReason: validatedData.reviewReason,
+        reasonDescription: validatedData.reasonDescription,
+        feeScheduleYear: validatedData.feeScheduleYear,
+        feeScheduleReference: validatedData.feeScheduleReference,
+        calculatedCorrectAmount: validatedData.calculatedCorrectAmount,
+        originalEorDate: eorDate,
+        deadlineDate,
+        status: 'draft',
+      });
+
+      // Audit log
+      auditLogger.logResourceAccess(userId.toString(), 'create', 'second_review', secondReview.id, req.ip || '');
+
+      res.status(201).json(secondReview);
+    } catch (error: any) {
+      if (error.errors) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error creating second review:", error);
+      res.status(500).json({ error: "Failed to create second review" });
+    }
+  });
+
+  // Get all second reviews for user
+  app.get("/api/billing/second-reviews", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const reviews = await storage.getSecondReviewsByUser(userId.toString());
+      res.json(reviews);
+    } catch (error) {
+      console.error("Error fetching second reviews:", error);
+      res.status(500).json({ error: "Failed to fetch second reviews" });
+    }
+  });
+
+  // Get second review by ID
+  app.get("/api/billing/second-reviews/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const review = await storage.getSecondReview(req.params.id);
+      if (!review || review.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Second review not found" });
+      }
+
+      res.json(review);
+    } catch (error) {
+      console.error("Error fetching second review:", error);
+      res.status(500).json({ error: "Failed to fetch second review" });
+    }
+  });
+
+  // Update second review (submit, add response, etc.)
+  app.patch("/api/billing/second-reviews/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const review = await storage.getSecondReview(req.params.id);
+      if (!review || review.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Second review not found" });
+      }
+
+      // Validate updates with Zod schema
+      const validatedUpdates = updateSecondReviewApiSchema.parse(req.body);
+      
+      // If submitting, set the submitted date and validate deadline
+      if (validatedUpdates.status === 'submitted' && review.status === 'draft') {
+        if (review.deadlineDate && new Date() > new Date(review.deadlineDate)) {
+          return res.status(400).json({ 
+            error: "Second Review deadline has passed",
+            message: "Cannot submit after the 90-day deadline"
+          });
+        }
+        (validatedUpdates as any).submittedDate = new Date();
+      }
+
+      const updatedReview = await storage.updateSecondReview(req.params.id, validatedUpdates);
+      
+      auditLogger.logResourceAccess(userId.toString(), 'update', 'second_review', req.params.id, req.ip || '');
+
+      res.json(updatedReview);
+    } catch (error) {
+      console.error("Error updating second review:", error);
+      res.status(500).json({ error: "Failed to update second review" });
+    }
+  });
+
+  // Get second reviews for a specific bill
+  app.get("/api/billing/bills/:billId/second-reviews", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const bill = await storage.getBillingBill(req.params.billId);
+      if (!bill || bill.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Bill not found" });
+      }
+
+      const reviews = await storage.getSecondReviewsByBill(req.params.billId);
+      res.json(reviews);
+    } catch (error) {
+      console.error("Error fetching second reviews for bill:", error);
+      res.status(500).json({ error: "Failed to fetch second reviews" });
     }
   });
 

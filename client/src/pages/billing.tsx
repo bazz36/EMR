@@ -15,7 +15,8 @@ import { apiRequest } from "@/lib/queryClient";
 import Sidebar from "@/components/sidebar";
 import { 
   DollarSign, 
-  FileText, 
+  FileText,
+  FileCheck,
   AlertTriangle, 
   CheckCircle, 
   Clock, 
@@ -77,6 +78,12 @@ export default function BillingDashboard() {
   const [showNewPayerDialog, setShowNewPayerDialog] = useState(false);
   const [newPayerName, setNewPayerName] = useState("");
   const [newPayerType, setNewPayerType] = useState("claims_administrator");
+  // Second Review state
+  const [showSecondReviewDialog, setShowSecondReviewDialog] = useState(false);
+  const [selectedBillForReview, setSelectedBillForReview] = useState<any>(null);
+  const [reviewReason, setReviewReason] = useState("fee_schedule_discrepancy");
+  const [reviewDescription, setReviewDescription] = useState("");
+  const [eorDate, setEorDate] = useState("");
 
   // Fetch billing stats
   const { data: stats, isLoading: statsLoading } = useQuery<BillingStats>({
@@ -138,6 +145,11 @@ export default function BillingDashboard() {
     },
   });
 
+  // Query for second reviews
+  const { data: secondReviews = [] } = useQuery<any[]>({
+    queryKey: ['/api/billing/second-reviews'],
+  });
+
   // E-Billing submission mutation
   const submitElectronicallyMutation = useMutation({
     mutationFn: async (billId: string) => {
@@ -160,6 +172,34 @@ export default function BillingDashboard() {
       toast({ 
         title: "Submission Failed", 
         description: error.message || "Failed to submit bill electronically",
+        variant: "destructive" 
+      });
+    },
+  });
+
+  // Second Review mutation
+  const createSecondReviewMutation = useMutation({
+    mutationFn: async (data: { billId: string; reviewReason: string; reasonDescription: string; originalEorDate?: string }) => {
+      const res = await apiRequest('POST', '/api/billing/second-reviews', data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/second-reviews'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/bills'] });
+      toast({ 
+        title: "Second Review Created",
+        description: "Your Second Review request has been created. Submit it within 90 days of the EOR.",
+      });
+      setShowSecondReviewDialog(false);
+      setSelectedBillForReview(null);
+      setReviewReason("fee_schedule_discrepancy");
+      setReviewDescription("");
+      setEorDate("");
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Failed to Create Second Review", 
+        description: error.message || "Could not create second review request",
         variant: "destructive" 
       });
     },
@@ -192,6 +232,7 @@ export default function BillingDashboard() {
                 queryClient.invalidateQueries({ queryKey: ['/api/billing/bills'] });
                 queryClient.invalidateQueries({ queryKey: ['/api/billing/payers'] });
                 queryClient.invalidateQueries({ queryKey: ['/api/billing/appeals'] });
+                queryClient.invalidateQueries({ queryKey: ['/api/billing/second-reviews'] });
                 queryClient.invalidateQueries({ queryKey: ['/api/billing/tasks?pending=true'] });
               }}>
                 <RefreshCw className="h-4 w-4 mr-2" />
@@ -315,6 +356,10 @@ export default function BillingDashboard() {
               <TabsTrigger value="bills" className="data-[state=active]:bg-indigo-100 dark:data-[state=active]:bg-indigo-900">
                 <FileText className="h-4 w-4 mr-2" />
                 Bills ({bills.length})
+              </TabsTrigger>
+              <TabsTrigger value="second-reviews" className="data-[state=active]:bg-violet-100 dark:data-[state=active]:bg-violet-900">
+                <FileCheck className="h-4 w-4 mr-2" />
+                2nd Reviews ({secondReviews.length})
               </TabsTrigger>
               <TabsTrigger value="appeals" className="data-[state=active]:bg-indigo-100 dark:data-[state=active]:bg-indigo-900">
                 <Gavel className="h-4 w-4 mr-2" />
@@ -612,6 +657,126 @@ export default function BillingDashboard() {
                                       Appeal
                                     </Button>
                                   )}
+                                  {/* Second Review button for underpaid bills */}
+                                  {(bill.status === 'paid' || bill.status === 'partial') && 
+                                   (bill.totalCharged || 0) > (bill.totalPaid || 0) && (
+                                    <Button 
+                                      size="sm" 
+                                      variant="outline"
+                                      className="border-violet-500 text-violet-600 hover:bg-violet-50"
+                                      onClick={() => {
+                                        setSelectedBillForReview(bill);
+                                        setShowSecondReviewDialog(true);
+                                      }}
+                                    >
+                                      <FileText className="h-3 w-3 mr-1" />
+                                      2nd Review
+                                    </Button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Second Reviews Tab */}
+            <TabsContent value="second-reviews" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <FileCheck className="h-5 w-5 text-violet-600" />
+                        Second Review Requests
+                      </CardTitle>
+                      <CardDescription>
+                        Track underpayment disputes within 90 days of the Explanation of Review (EOR)
+                      </CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {secondReviews.length === 0 ? (
+                    <div className="text-center py-12">
+                      <FileCheck className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No Second Reviews</h3>
+                      <p className="text-gray-500">Create a second review from underpaid bills in the Bills tab</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead>
+                          <tr className="border-b">
+                            <th className="text-left py-3 px-4">Review ID</th>
+                            <th className="text-left py-3 px-4">Reason</th>
+                            <th className="text-right py-3 px-4">Disputed</th>
+                            <th className="text-left py-3 px-4">Status</th>
+                            <th className="text-left py-3 px-4">Deadline</th>
+                            <th className="text-right py-3 px-4">Response</th>
+                            <th className="text-right py-3 px-4">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {secondReviews.map((review: any) => (
+                            <tr key={review.id} className="border-b hover:bg-gray-50 dark:hover:bg-slate-800">
+                              <td className="py-3 px-4 font-medium text-sm">{review.id.slice(0, 16)}...</td>
+                              <td className="py-3 px-4">
+                                <Badge variant="outline" className="capitalize">
+                                  {review.reviewReason?.replace(/_/g, ' ')}
+                                </Badge>
+                              </td>
+                              <td className="py-3 px-4 text-right font-medium text-violet-600">
+                                {formatCurrency(review.amountDisputed || 0)}
+                              </td>
+                              <td className="py-3 px-4">
+                                {getStatusBadge(review.status)}
+                              </td>
+                              <td className="py-3 px-4">
+                                {review.deadlineDate && (
+                                  <span className={new Date(review.deadlineDate) < new Date() ? 'text-red-500' : ''}>
+                                    {formatDate(review.deadlineDate)}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 text-right">
+                                {review.responseAmount ? (
+                                  <span className="text-green-600 font-medium">
+                                    {formatCurrency(review.responseAmount)}
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-400">-</span>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 text-right">
+                                <div className="flex justify-end gap-2">
+                                  {review.status === 'draft' && (
+                                    <Button 
+                                      size="sm"
+                                      className="bg-violet-600 hover:bg-violet-700"
+                                      onClick={() => {
+                                        // Submit the second review
+                                        apiRequest('PATCH', `/api/billing/second-reviews/${review.id}`, { status: 'submitted' })
+                                          .then(() => {
+                                            queryClient.invalidateQueries({ queryKey: ['/api/billing/second-reviews'] });
+                                            toast({ title: "Second Review Submitted" });
+                                          });
+                                      }}
+                                    >
+                                      <Send className="h-3 w-3 mr-1" />
+                                      Submit
+                                    </Button>
+                                  )}
+                                  {review.status === 'denied' && !review.escalatedToIbr && (
+                                    <Button size="sm" variant="destructive">
+                                      Escalate to IBR
+                                    </Button>
+                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -795,6 +960,110 @@ export default function BillingDashboard() {
               </Card>
             </TabsContent>
           </Tabs>
+
+          {/* Second Review Dialog */}
+          <Dialog open={showSecondReviewDialog} onOpenChange={setShowSecondReviewDialog}>
+            <DialogContent className="max-w-lg">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5 text-violet-600" />
+                  Create Second Review Request
+                </DialogTitle>
+                <DialogDescription>
+                  Request a second review for underpaid bills within 90 days of the Explanation of Review (EOR)
+                </DialogDescription>
+              </DialogHeader>
+              {selectedBillForReview && (
+                <div className="space-y-4 py-4">
+                  <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-lg">
+                    <h4 className="font-medium mb-2">Bill Details</h4>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div>Bill #: <span className="font-medium">{selectedBillForReview.billNumber}</span></div>
+                      <div>DOS: <span className="font-medium">{formatDate(selectedBillForReview.dateOfService)}</span></div>
+                      <div>Billed: <span className="font-medium text-indigo-600">{formatCurrency(selectedBillForReview.totalCharged || 0)}</span></div>
+                      <div>Paid: <span className="font-medium text-green-600">{formatCurrency(selectedBillForReview.totalPaid || 0)}</span></div>
+                      <div className="col-span-2">
+                        Disputed Amount: <span className="font-bold text-violet-600">
+                          {formatCurrency((selectedBillForReview.totalCharged || 0) - (selectedBillForReview.totalPaid || 0))}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <Label>Reason for Second Review</Label>
+                    <Select value={reviewReason} onValueChange={setReviewReason}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="fee_schedule_discrepancy">Fee Schedule Discrepancy (OMFS)</SelectItem>
+                        <SelectItem value="incorrect_modifier">Incorrect Modifier Application</SelectItem>
+                        <SelectItem value="missing_units">Missing or Incorrect Units</SelectItem>
+                        <SelectItem value="bundling_dispute">Incorrect Bundling/Unbundling</SelectItem>
+                        <SelectItem value="medical_necessity">Medical Necessity Dispute</SelectItem>
+                        <SelectItem value="duplicate_denial">Improper Duplicate Denial</SelectItem>
+                        <SelectItem value="timely_filing">Timely Filing Dispute</SelectItem>
+                        <SelectItem value="authorization_issue">Authorization Issue</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label>Detailed Explanation</Label>
+                    <Textarea
+                      placeholder="Explain why you believe this bill was underpaid. Reference specific CPT codes, OMFS rates, or other supporting information..."
+                      value={reviewDescription}
+                      onChange={(e) => setReviewDescription(e.target.value)}
+                      className="min-h-[100px]"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Minimum 10 characters required</p>
+                  </div>
+
+                  <div>
+                    <Label>Explanation of Review (EOR) Date</Label>
+                    <Input
+                      type="date"
+                      value={eorDate}
+                      onChange={(e) => setEorDate(e.target.value)}
+                      max={new Date().toISOString().split('T')[0]}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Date you received the EOR from the claims administrator. Deadline is 90 days from this date.
+                    </p>
+                  </div>
+
+                  <div className="flex justify-end gap-3 pt-4">
+                    <Button variant="outline" onClick={() => {
+                      setShowSecondReviewDialog(false);
+                      setSelectedBillForReview(null);
+                      setReviewDescription("");
+                      setEorDate("");
+                    }}>
+                      Cancel
+                    </Button>
+                    <Button 
+                      onClick={() => {
+                        if (selectedBillForReview && reviewDescription.length >= 10) {
+                          createSecondReviewMutation.mutate({
+                            billId: selectedBillForReview.id,
+                            reviewReason,
+                            reasonDescription: reviewDescription,
+                            originalEorDate: eorDate || undefined,
+                          });
+                        }
+                      }}
+                      disabled={reviewDescription.length < 10 || createSecondReviewMutation.isPending}
+                      className="bg-violet-600 hover:bg-violet-700"
+                    >
+                      {createSecondReviewMutation.isPending ? 'Creating...' : 'Create Second Review'}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
     </div>
