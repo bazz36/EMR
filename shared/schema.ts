@@ -1828,6 +1828,56 @@ export const billingTasks = pgTable("billing_tasks", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// ERA/EOB Import Records
+export const billingEraImports = pgTable("billing_era_imports", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  fileName: text("file_name").notNull(),
+  fileType: text("file_type").notNull(), // era_835, eob_manual, eob_scan
+  payerName: text("payer_name"),
+  payerId: text("payer_id"),
+  checkNumber: text("check_number"),
+  checkDate: timestamp("check_date"),
+  checkAmount: real("check_amount"),
+  paymentDate: timestamp("payment_date"),
+  totalClaimsCount: integer("total_claims_count").default(0),
+  matchedClaimsCount: integer("matched_claims_count").default(0),
+  totalPaidAmount: real("total_paid_amount").default(0),
+  totalAdjustedAmount: real("total_adjusted_amount").default(0),
+  status: text("status").default("pending"), // pending, processing, completed, error
+  errorMessage: text("error_message"),
+  rawContent: text("raw_content"), // Store raw ERA 835 content
+  parsedData: jsonb("parsed_data"), // Parsed claim-level data
+  processedAt: timestamp("processed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// ERA Line Item Details (individual claim payments)
+export const billingEraLineItems = pgTable("billing_era_line_items", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  eraImportId: text("era_import_id").notNull(),
+  billId: text("bill_id"), // Matched bill ID (null if unmatched)
+  patientName: text("patient_name"),
+  patientAccountNumber: text("patient_account_number"),
+  claimNumber: text("claim_number"),
+  serviceDate: timestamp("service_date"),
+  cptCode: text("cpt_code"),
+  modifiers: text("modifiers"),
+  billedAmount: real("billed_amount"),
+  allowedAmount: real("allowed_amount"),
+  paidAmount: real("paid_amount"),
+  adjustmentAmount: real("adjustment_amount"),
+  adjustmentReasonCode: text("adjustment_reason_code"), // CO-45, PR-1, etc.
+  adjustmentDescription: text("adjustment_description"),
+  patientResponsibility: real("patient_responsibility").default(0),
+  remarkCodes: text("remark_codes"), // N130, M144, etc.
+  remarkDescriptions: text("remark_descriptions"),
+  matchStatus: text("match_status").default("unmatched"), // matched, unmatched, multiple_matches
+  isPosted: boolean("is_posted").default(false),
+  postedAt: timestamp("posted_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // E-Billing Submission History
 export const billingSubmissions = pgTable("billing_submissions", {
   id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
@@ -1902,11 +1952,31 @@ export const billingSecondReviews = pgTable("billing_second_reviews", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Document Attachments for Bills and Appeals
+export const billingDocuments = pgTable("billing_documents", {
+  id: varchar("id").primaryKey().$defaultFn(() => `DOC-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  billId: text("bill_id"),
+  appealId: text("appeal_id"),
+  secondReviewId: text("second_review_id"),
+  patientId: text("patient_id"),
+  documentType: text("document_type").notNull(), // medical_record, eob, eor, authorization, imaging, lab, correspondence, other
+  documentName: text("document_name").notNull(),
+  fileName: text("file_name").notNull(),
+  fileSize: integer("file_size"),
+  mimeType: text("mime_type"),
+  storageKey: text("storage_key"), // For file storage
+  description: text("description"),
+  uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
+  uploadedBy: text("uploaded_by"),
+});
+
 // Zod Schemas for Billing
 export const billingPayerSchema = createInsertSchema(billingPayers);
 export const billingBillSchema = createInsertSchema(billingBills);
 export const billingPaymentSchema = createInsertSchema(billingPayments);
 export const billingAppealSchema = createInsertSchema(billingAppeals);
+export const billingDocumentSchema = createInsertSchema(billingDocuments).omit({ id: true, uploadedAt: true });
 export const billingFeeScheduleSchema = createInsertSchema(billingFeeSchedule);
 export const billingTaskSchema = createInsertSchema(billingTasks);
 export const billingSubmissionSchema = createInsertSchema(billingSubmissions);

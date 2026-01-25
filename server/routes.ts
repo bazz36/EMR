@@ -8123,6 +8123,1204 @@ Details of pilot participation, including performance metrics and feedback, are 
     }
   });
 
+  // ===============================
+  // ERA/EOB Import Routes
+  // ===============================
+
+  // Get all ERA imports
+  app.get("/api/billing/era-imports", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const imports = await storage.getEraImports(userId);
+      res.json(imports);
+    } catch (error) {
+      console.error("Error fetching ERA imports:", error);
+      res.status(500).json({ error: "Failed to fetch ERA imports" });
+    }
+  });
+
+  // Get ERA line items for a specific import
+  app.get("/api/billing/era-imports/:importId/line-items", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { importId } = req.params;
+      const lineItems = await storage.getEraLineItems(importId);
+      res.json(lineItems);
+    } catch (error) {
+      console.error("Error fetching ERA line items:", error);
+      res.status(500).json({ error: "Failed to fetch ERA line items" });
+    }
+  });
+
+  // Parse ERA 835 content helper function
+  function parseERA835(content: string): any[] {
+    const claims: any[] = [];
+    const lines = content.split('\n').map(l => l.trim()).filter(l => l);
+    
+    let currentPayer = '';
+    let currentCheck = '';
+    let currentClaim: any = null;
+
+    for (const line of lines) {
+      const segments = line.split('*');
+      const segmentId = segments[0];
+
+      if (segmentId === 'N1' && segments[1] === 'PR') {
+        currentPayer = segments[2] || 'Unknown Payer';
+      } else if (segmentId === 'BPR') {
+        currentCheck = segments[2] || '';
+      } else if (segmentId === 'CLP') {
+        if (currentClaim) claims.push(currentClaim);
+        currentClaim = {
+          payerName: currentPayer,
+          checkNumber: currentCheck,
+          patientAccountNumber: segments[1] || '',
+          claimNumber: segments[7] || segments[1] || '',
+          billedAmount: parseFloat(segments[3]) || 0,
+          paidAmount: parseFloat(segments[4]) || 0,
+          patientResponsibility: parseFloat(segments[5]) || 0,
+          patientName: '',
+          serviceDate: null,
+          cptCode: '',
+          modifiers: '',
+          allowedAmount: 0,
+          adjustmentAmount: 0,
+          adjustmentReasonCode: '',
+          adjustmentDescription: '',
+          remarkCodes: '',
+          remarkDescriptions: '',
+        };
+      } else if (segmentId === 'NM1' && segments[1] === 'QC' && currentClaim) {
+        currentClaim.patientName = `${segments[4] || ''} ${segments[3] || ''}`.trim();
+      } else if (segmentId === 'DTM' && segments[1] === '232' && currentClaim) {
+        const dateStr = segments[2] || '';
+        if (dateStr.length === 8) {
+          currentClaim.serviceDate = new Date(`${dateStr.slice(0,4)}-${dateStr.slice(4,6)}-${dateStr.slice(6,8)}`);
+        }
+      } else if (segmentId === 'SVC' && currentClaim) {
+        const svcInfo = (segments[1] || '').split(':');
+        currentClaim.cptCode = svcInfo[1] || svcInfo[0] || '';
+        currentClaim.modifiers = svcInfo.slice(2).join(',');
+        currentClaim.allowedAmount = parseFloat(segments[3]) || currentClaim.paidAmount;
+      } else if (segmentId === 'CAS' && currentClaim) {
+        const reasonCode = `${segments[1]}-${segments[2]}`;
+        const adjustAmt = parseFloat(segments[3]) || 0;
+        currentClaim.adjustmentReasonCode = reasonCode;
+        currentClaim.adjustmentAmount += adjustAmt;
+        currentClaim.adjustmentDescription = getAdjustmentDescription(segments[1], segments[2]);
+      } else if (segmentId === 'LQ' && currentClaim) {
+        currentClaim.remarkCodes = segments[2] || '';
+        currentClaim.remarkDescriptions = getRemarkDescription(segments[2]);
+      }
+    }
+    
+    if (currentClaim) claims.push(currentClaim);
+    return claims;
+  }
+
+  function getAdjustmentDescription(group: string, code: string): string {
+    const descriptions: Record<string, string> = {
+      'CO-45': 'Charges exceed fee schedule/maximum allowable',
+      'CO-4': 'Procedure code inconsistent with modifier',
+      'CO-97': 'Payment adjusted based on benefit limit',
+      'PR-1': 'Deductible amount',
+      'PR-2': 'Coinsurance amount',
+      'PR-3': 'Copay amount',
+      'OA-23': 'Payment adjusted - claim not received timely',
+    };
+    return descriptions[`${group}-${code}`] || `${group}-${code}`;
+  }
+
+  function getRemarkDescription(code: string): string {
+    const descriptions: Record<string, string> = {
+      'N130': 'Claim includes physician quality reporting',
+      'M144': 'Pre-payment/postpayment review performed',
+      'N381': 'Alert: This service may be subject to recovery based on review',
+    };
+    return descriptions[code] || code;
+  }
+
+  // Import ERA 835 file (electronic remittance advice)
+  app.post("/api/billing/era-imports/parse", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { fileName, fileContent, fileType = 'era_835' } = req.body;
+      
+      if (!fileName || !fileContent) {
+        return res.status(400).json({ error: "File name and content are required" });
+      }
+
+      // Create the ERA import record
+      const eraImport = await storage.createEraImport({
+        userId,
+        fileName,
+        fileType,
+        rawContent: fileContent,
+        status: 'processing',
+      });
+
+      // Parse the ERA 835 content
+      const parsedClaims = parseERA835(fileContent);
+      
+      // Create line items for each parsed claim
+      let matchedCount = 0;
+      let totalPaid = 0;
+      let totalAdjusted = 0;
+
+      for (const claim of parsedClaims) {
+        // Try to match with existing bills
+        const matchedBill = await storage.findBillByClaimNumber(userId, claim.claimNumber);
+        
+        await storage.createEraLineItem({
+          eraImportId: eraImport.id,
+          billId: matchedBill?.id || null,
+          patientName: claim.patientName,
+          patientAccountNumber: claim.patientAccountNumber,
+          claimNumber: claim.claimNumber,
+          serviceDate: claim.serviceDate,
+          cptCode: claim.cptCode,
+          modifiers: claim.modifiers,
+          billedAmount: claim.billedAmount,
+          allowedAmount: claim.allowedAmount,
+          paidAmount: claim.paidAmount,
+          adjustmentAmount: claim.adjustmentAmount,
+          adjustmentReasonCode: claim.adjustmentReasonCode,
+          adjustmentDescription: claim.adjustmentDescription,
+          patientResponsibility: claim.patientResponsibility || 0,
+          remarkCodes: claim.remarkCodes,
+          remarkDescriptions: claim.remarkDescriptions,
+          matchStatus: matchedBill ? 'matched' : 'unmatched',
+        });
+
+        if (matchedBill) matchedCount++;
+        totalPaid += claim.paidAmount || 0;
+        totalAdjusted += claim.adjustmentAmount || 0;
+      }
+
+      // Update the import record with parsed data
+      await storage.updateEraImport(eraImport.id, {
+        payerName: parsedClaims[0]?.payerName || 'Unknown',
+        checkNumber: parsedClaims[0]?.checkNumber,
+        checkAmount: totalPaid,
+        totalClaimsCount: parsedClaims.length,
+        matchedClaimsCount: matchedCount,
+        totalPaidAmount: totalPaid,
+        totalAdjustedAmount: totalAdjusted,
+        status: 'completed',
+        processedAt: new Date(),
+      });
+
+      res.json({ 
+        message: "ERA file parsed successfully",
+        importId: eraImport.id,
+        totalClaims: parsedClaims.length,
+        matchedClaims: matchedCount,
+        totalPaid,
+        totalAdjusted,
+      });
+    } catch (error) {
+      console.error("Error parsing ERA file:", error);
+      res.status(500).json({ error: "Failed to parse ERA file" });
+    }
+  });
+
+  // Manual EOB entry
+  app.post("/api/billing/era-imports/manual", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { payerName, checkNumber, checkDate, checkAmount, lineItems } = req.body;
+      
+      if (!payerName || !lineItems || !Array.isArray(lineItems)) {
+        return res.status(400).json({ error: "Payer name and line items are required" });
+      }
+
+      // Create the ERA import record for manual entry
+      const eraImport = await storage.createEraImport({
+        userId,
+        fileName: `Manual EOB - ${checkNumber || 'No Check #'}`,
+        fileType: 'eob_manual',
+        payerName,
+        checkNumber,
+        checkDate: checkDate ? new Date(checkDate) : null,
+        checkAmount: parseFloat(checkAmount) || 0,
+        status: 'completed',
+        processedAt: new Date(),
+      });
+
+      let matchedCount = 0;
+      let totalPaid = 0;
+      let totalAdjusted = 0;
+
+      // Create line items
+      for (const item of lineItems) {
+        const matchedBill = item.billId ? await storage.getBillingBill(item.billId) : null;
+        
+        await storage.createEraLineItem({
+          eraImportId: eraImport.id,
+          billId: item.billId || null,
+          patientName: item.patientName,
+          claimNumber: item.claimNumber,
+          serviceDate: item.serviceDate ? new Date(item.serviceDate) : null,
+          cptCode: item.cptCode,
+          billedAmount: parseFloat(item.billedAmount) || 0,
+          allowedAmount: parseFloat(item.allowedAmount) || 0,
+          paidAmount: parseFloat(item.paidAmount) || 0,
+          adjustmentAmount: parseFloat(item.adjustmentAmount) || 0,
+          adjustmentReasonCode: item.adjustmentReasonCode,
+          patientResponsibility: parseFloat(item.patientResponsibility) || 0,
+          matchStatus: item.billId ? 'matched' : 'unmatched',
+        });
+
+        if (item.billId) matchedCount++;
+        totalPaid += parseFloat(item.paidAmount) || 0;
+        totalAdjusted += parseFloat(item.adjustmentAmount) || 0;
+      }
+
+      // Update totals
+      await storage.updateEraImport(eraImport.id, {
+        totalClaimsCount: lineItems.length,
+        matchedClaimsCount: matchedCount,
+        totalPaidAmount: totalPaid,
+        totalAdjustedAmount: totalAdjusted,
+      });
+
+      res.json({
+        message: "Manual EOB created successfully",
+        importId: eraImport.id,
+        totalClaims: lineItems.length,
+        matchedClaims: matchedCount,
+      });
+    } catch (error) {
+      console.error("Error creating manual EOB:", error);
+      res.status(500).json({ error: "Failed to create manual EOB" });
+    }
+  });
+
+  // Post payments from ERA line items to bills
+  app.post("/api/billing/era-imports/:importId/post-payments", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { importId } = req.params;
+      const { lineItemIds } = req.body;
+
+      const lineItems = await storage.getEraLineItems(importId);
+      const itemsToPost = lineItemIds 
+        ? lineItems.filter(item => lineItemIds.includes(item.id))
+        : lineItems.filter(item => item.matchStatus === 'matched' && !item.isPosted);
+
+      let postedCount = 0;
+      for (const item of itemsToPost) {
+        if (item.billId && !item.isPosted) {
+          // Update the bill with payment info
+          const bill = await storage.getBillingBill(item.billId);
+          if (bill) {
+            const currentPaidAmount = bill.totalPaid || 0;
+            const newPaidAmount = currentPaidAmount + (item.paidAmount || 0);
+            const newStatus = newPaidAmount >= (bill.totalCharged || 0) ? 'paid' : 
+                              newPaidAmount > 0 ? 'partial' : bill.status;
+
+            await storage.updateBillingBill(item.billId, {
+              totalPaid: newPaidAmount,
+              status: newStatus,
+            });
+          }
+
+          // Mark line item as posted
+          await storage.updateEraLineItem(item.id, {
+            isPosted: true,
+            postedAt: new Date(),
+          });
+          postedCount++;
+        }
+      }
+
+      res.json({
+        message: `Posted ${postedCount} payments successfully`,
+        postedCount,
+      });
+    } catch (error) {
+      console.error("Error posting payments:", error);
+      res.status(500).json({ error: "Failed to post payments" });
+    }
+  });
+
+  // ===============================
+  // Denial Pattern Analysis Routes
+  // ===============================
+
+  // Analyze denial patterns with AI
+  app.get("/api/billing/denial-analysis", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Get all bills with denial info
+      const bills = await storage.getBillingBillsByUser(userId);
+      const deniedBills = bills.filter(b => b.status === 'denied' || (b.denialReasonCode && b.denialReasonCode !== ''));
+      const eraImports = await storage.getEraImports(userId);
+      
+      // Gather all ERA line items with adjustments
+      const allAdjustments: any[] = [];
+      for (const eraImport of eraImports) {
+        const lineItems = await storage.getEraLineItems(eraImport.id);
+        allAdjustments.push(...lineItems.filter(item => item.adjustmentReasonCode));
+      }
+
+      // Build denial statistics
+      const denialsByReason: Record<string, { count: number; totalAmount: number; descriptions: string[] }> = {};
+      const denialsByPayer: Record<string, { count: number; totalAmount: number }> = {};
+      const denialsByCPT: Record<string, { count: number; totalAmount: number }> = {};
+
+      // Process denied bills
+      for (const bill of deniedBills) {
+        const reason = bill.denialReasonCode || 'UNKNOWN';
+        if (!denialsByReason[reason]) {
+          denialsByReason[reason] = { count: 0, totalAmount: 0, descriptions: [] };
+        }
+        denialsByReason[reason].count++;
+        denialsByReason[reason].totalAmount += bill.totalCharged || 0;
+        if (bill.denialReasonDescription) {
+          denialsByReason[reason].descriptions.push(bill.denialReasonDescription);
+        }
+
+        const payer = bill.payerName || 'Unknown Payer';
+        if (!denialsByPayer[payer]) {
+          denialsByPayer[payer] = { count: 0, totalAmount: 0 };
+        }
+        denialsByPayer[payer].count++;
+        denialsByPayer[payer].totalAmount += bill.totalCharged || 0;
+
+        // Parse CPT codes from bill
+        const cptCodes = bill.cptCodes as any[];
+        if (cptCodes && Array.isArray(cptCodes)) {
+          for (const cpt of cptCodes) {
+            const code = cpt.code || cpt.cptCode || 'UNKNOWN';
+            if (!denialsByCPT[code]) {
+              denialsByCPT[code] = { count: 0, totalAmount: 0 };
+            }
+            denialsByCPT[code].count++;
+            denialsByCPT[code].totalAmount += cpt.chargeAmount || 0;
+          }
+        }
+      }
+
+      // Process ERA adjustments (denials/reductions)
+      for (const adj of allAdjustments) {
+        const reason = adj.adjustmentReasonCode || 'UNKNOWN';
+        if (!denialsByReason[reason]) {
+          denialsByReason[reason] = { count: 0, totalAmount: 0, descriptions: [] };
+        }
+        denialsByReason[reason].count++;
+        denialsByReason[reason].totalAmount += adj.adjustmentAmount || 0;
+        if (adj.adjustmentDescription) {
+          denialsByReason[reason].descriptions.push(adj.adjustmentDescription);
+        }
+
+        if (adj.cptCode) {
+          if (!denialsByCPT[adj.cptCode]) {
+            denialsByCPT[adj.cptCode] = { count: 0, totalAmount: 0 };
+          }
+          denialsByCPT[adj.cptCode].count++;
+          denialsByCPT[adj.cptCode].totalAmount += adj.adjustmentAmount || 0;
+        }
+      }
+
+      // Sort and get top issues
+      const topReasons = Object.entries(denialsByReason)
+        .map(([code, data]) => ({ code, ...data }))
+        .sort((a, b) => b.totalAmount - a.totalAmount)
+        .slice(0, 10);
+
+      const topPayers = Object.entries(denialsByPayer)
+        .map(([name, data]) => ({ name, ...data }))
+        .sort((a, b) => b.totalAmount - a.totalAmount)
+        .slice(0, 5);
+
+      const topCPTs = Object.entries(denialsByCPT)
+        .map(([code, data]) => ({ code, ...data }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
+
+      // Calculate summary stats
+      const totalDenialAmount = Object.values(denialsByReason).reduce((sum, d) => sum + d.totalAmount, 0);
+      const totalDenialCount = Object.values(denialsByReason).reduce((sum, d) => sum + d.count, 0);
+      const totalBilledAmount = bills.reduce((sum, b) => sum + (b.totalCharged || 0), 0);
+      const denialRate = totalBilledAmount > 0 ? (totalDenialAmount / totalBilledAmount * 100) : 0;
+
+      res.json({
+        summary: {
+          totalDenialCount,
+          totalDenialAmount,
+          totalBilledAmount,
+          denialRate: denialRate.toFixed(1),
+          analyzedBills: bills.length,
+          analyzedERAImports: eraImports.length,
+        },
+        topReasons,
+        topPayers,
+        topCPTs,
+        lastUpdated: new Date().toISOString(),
+      });
+    } catch (error) {
+      console.error("Error analyzing denial patterns:", error);
+      res.status(500).json({ error: "Failed to analyze denial patterns" });
+    }
+  });
+
+  // AI-powered denial trend insights
+  app.post("/api/billing/denial-analysis/ai-insights", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Get denial data
+      const bills = await storage.getBillingBillsByUser(userId);
+      const deniedBills = bills.filter(b => b.status === 'denied' || b.denialReasonCode);
+      const eraImports = await storage.getEraImports(userId);
+      
+      const allAdjustments: any[] = [];
+      for (const eraImport of eraImports) {
+        const lineItems = await storage.getEraLineItems(eraImport.id);
+        allAdjustments.push(...lineItems.filter(item => item.adjustmentReasonCode));
+      }
+
+      // Build context for AI
+      const denialSummary = deniedBills.map(b => ({
+        payer: b.payerName,
+        reason: b.denialReasonCode,
+        description: b.denialReasonDescription,
+        amount: b.totalCharged,
+        cptCodes: b.cptCodes,
+      }));
+
+      const adjustmentSummary = allAdjustments.map(a => ({
+        reason: a.adjustmentReasonCode,
+        description: a.adjustmentDescription,
+        amount: a.adjustmentAmount,
+        cptCode: a.cptCode,
+      }));
+
+      if (denialSummary.length === 0 && adjustmentSummary.length === 0) {
+        return res.json({
+          insights: "No denial or adjustment data available yet. Import ERA files or wait for bill denials to generate AI insights.",
+          recommendations: [],
+          lastGenerated: new Date().toISOString(),
+        });
+      }
+
+      const prompt = `Analyze the following Workers' Compensation billing denial patterns for an orthopedic practice and provide actionable insights.
+
+DENIAL DATA:
+${JSON.stringify(denialSummary.slice(0, 20), null, 2)}
+
+ADJUSTMENT DATA FROM ERA FILES:
+${JSON.stringify(adjustmentSummary.slice(0, 30), null, 2)}
+
+Based on this data, provide:
+1. KEY PATTERNS: Identify the top 3 denial patterns and their likely causes
+2. ROOT CAUSES: Explain the most common reasons for these denials (CO-45 = fee schedule, CO-4 = modifier issues, PR codes = patient responsibility, etc.)
+3. ACTIONABLE RECOMMENDATIONS: Provide 3-5 specific steps the practice can take to reduce denials
+4. ESTIMATED IMPACT: Estimate potential revenue recovery if recommendations are implemented
+
+Format your response as JSON with these fields:
+{
+  "keyPatterns": [{ "pattern": "", "frequency": "", "cause": "" }],
+  "rootCauses": [{ "code": "", "description": "", "preventionTip": "" }],
+  "recommendations": [{ "priority": 1, "action": "", "expectedImpact": "" }],
+  "estimatedRecovery": "",
+  "summary": ""
+}`;
+
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o',
+          messages: [
+            { role: 'system', content: 'You are an expert medical billing analyst specializing in Workers Compensation claims and denial management for orthopedic practices. Provide actionable, data-driven insights.' },
+            { role: 'user', content: prompt },
+          ],
+          temperature: 0.3,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to get AI insights');
+      }
+
+      const data = await response.json();
+      const content = data.choices?.[0]?.message?.content || '';
+      
+      // Try to parse as JSON, fall back to raw text
+      let insights;
+      try {
+        // Remove markdown code blocks if present
+        const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+        insights = JSON.parse(cleanContent);
+      } catch {
+        insights = {
+          summary: content,
+          keyPatterns: [],
+          rootCauses: [],
+          recommendations: [],
+          estimatedRecovery: 'Unable to calculate',
+        };
+      }
+
+      res.json({
+        ...insights,
+        lastGenerated: new Date().toISOString(),
+      });
+    } catch (error) {
+      console.error("Error generating AI denial insights:", error);
+      res.status(500).json({ error: "Failed to generate AI insights" });
+    }
+  });
+
+  // ===============================
+  // Auto-Generated Follow-up Tasks
+  // ===============================
+
+  // Generate follow-up tasks for aging bills
+  app.post("/api/billing/tasks/generate-followups", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const bills = await storage.getBillingBillsByUser(userId);
+      const now = new Date();
+      let tasksCreated = 0;
+      const createdTasks: any[] = [];
+
+      // Filter to outstanding bills (not paid, not cancelled)
+      const outstandingBills = bills.filter(b => 
+        !['paid', 'cancelled', 'void'].includes(b.status || '') && 
+        (b.balanceDue || 0) > 0
+      );
+
+      for (const bill of outstandingBills) {
+        const serviceDate = bill.dateOfService ? new Date(bill.dateOfService) : new Date(bill.createdAt);
+        const daysSinceService = Math.floor((now.getTime() - serviceDate.getTime()) / (1000 * 60 * 60 * 24));
+
+        // Check for existing tasks for this bill
+        const existingTasks = await storage.getBillingTasksByBill(bill.id);
+        const existingTaskTypes = new Set(existingTasks.filter(t => t.status !== 'completed').map(t => t.taskType));
+
+        // 30-day follow-up
+        if (daysSinceService >= 30 && daysSinceService < 60 && !existingTaskTypes.has('follow_up_30')) {
+          const task = await storage.createBillingTask({
+            userId,
+            billId: bill.id,
+            patientId: bill.patientId,
+            taskType: 'follow_up_30',
+            title: `30-Day Follow-up: ${bill.billNumber}`,
+            description: `Bill ${bill.billNumber} is 30+ days old. Contact payer to verify claim status. Balance: $${(bill.balanceDue || 0).toFixed(2)}`,
+            dueDate: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000), // 3 days from now
+            priority: 'normal',
+            status: 'pending',
+          });
+          createdTasks.push(task);
+          tasksCreated++;
+        }
+
+        // 45-day follow-up (urgent)
+        if (daysSinceService >= 45 && daysSinceService < 60 && !existingTaskTypes.has('follow_up_45')) {
+          const task = await storage.createBillingTask({
+            userId,
+            billId: bill.id,
+            patientId: bill.patientId,
+            taskType: 'follow_up_45',
+            title: `45-Day Urgent Follow-up: ${bill.billNumber}`,
+            description: `Bill ${bill.billNumber} approaching 60-day mark. Request claim status update. Balance: $${(bill.balanceDue || 0).toFixed(2)}`,
+            dueDate: new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000), // 2 days from now
+            priority: 'high',
+            status: 'pending',
+          });
+          createdTasks.push(task);
+          tasksCreated++;
+        }
+
+        // 60-day follow-up (high priority)
+        if (daysSinceService >= 60 && daysSinceService < 90 && !existingTaskTypes.has('follow_up_60')) {
+          const task = await storage.createBillingTask({
+            userId,
+            billId: bill.id,
+            patientId: bill.patientId,
+            taskType: 'follow_up_60',
+            title: `60-Day Action Required: ${bill.billNumber}`,
+            description: `Bill ${bill.billNumber} is 60+ days old. Escalate to supervisor if no response. Consider second bill. Balance: $${(bill.balanceDue || 0).toFixed(2)}`,
+            dueDate: now, // Due immediately
+            priority: 'urgent',
+            status: 'pending',
+          });
+          createdTasks.push(task);
+          tasksCreated++;
+        }
+
+        // 90-day follow-up (critical - appeal deadline approaching)
+        if (daysSinceService >= 90 && !existingTaskTypes.has('follow_up_90')) {
+          const task = await storage.createBillingTask({
+            userId,
+            billId: bill.id,
+            patientId: bill.patientId,
+            taskType: 'follow_up_90',
+            title: `90-Day CRITICAL: ${bill.billNumber}`,
+            description: `Bill ${bill.billNumber} is 90+ days old! Appeal deadline may be approaching. File Second Review or IBR immediately. Balance: $${(bill.balanceDue || 0).toFixed(2)}`,
+            dueDate: now, // Due immediately
+            priority: 'urgent',
+            status: 'pending',
+          });
+          createdTasks.push(task);
+          tasksCreated++;
+        }
+
+        // Denied bill follow-up
+        if (bill.status === 'denied' && !existingTaskTypes.has('denial_response')) {
+          const task = await storage.createBillingTask({
+            userId,
+            billId: bill.id,
+            patientId: bill.patientId,
+            taskType: 'denial_response',
+            title: `Denial Response Required: ${bill.billNumber}`,
+            description: `Bill ${bill.billNumber} was denied. Reason: ${bill.denialReasonDescription || bill.denialReasonCode || 'Unknown'}. Review and file appeal or Second Review within deadline.`,
+            dueDate: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000), // 7 days
+            priority: 'urgent',
+            status: 'pending',
+          });
+          createdTasks.push(task);
+          tasksCreated++;
+        }
+
+        // Partial payment follow-up
+        if (bill.status === 'partial' && !existingTaskTypes.has('partial_payment')) {
+          const task = await storage.createBillingTask({
+            userId,
+            billId: bill.id,
+            patientId: bill.patientId,
+            taskType: 'partial_payment',
+            title: `Partial Payment Review: ${bill.billNumber}`,
+            description: `Bill ${bill.billNumber} has partial payment. Paid: $${(bill.totalPaid || 0).toFixed(2)}, Remaining: $${(bill.balanceDue || 0).toFixed(2)}. Review EOB and consider Second Review for underpayment.`,
+            dueDate: new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000), // 5 days
+            priority: 'high',
+            status: 'pending',
+          });
+          createdTasks.push(task);
+          tasksCreated++;
+        }
+      }
+
+      res.json({
+        message: `Generated ${tasksCreated} follow-up tasks`,
+        tasksCreated,
+        tasks: createdTasks.map(t => ({ id: t.id, title: t.title, priority: t.priority })),
+      });
+    } catch (error) {
+      console.error("Error generating follow-up tasks:", error);
+      res.status(500).json({ error: "Failed to generate follow-up tasks" });
+    }
+  });
+
+  // Get aging summary for task generation preview
+  app.get("/api/billing/aging-summary", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const bills = await storage.getBillingBillsByUser(userId);
+      const now = new Date();
+
+      const agingSummary = {
+        current: { count: 0, amount: 0 },
+        over30: { count: 0, amount: 0 },
+        over45: { count: 0, amount: 0 },
+        over60: { count: 0, amount: 0 },
+        over90: { count: 0, amount: 0 },
+        denied: { count: 0, amount: 0 },
+        partial: { count: 0, amount: 0 },
+      };
+
+      const outstandingBills = bills.filter(b => 
+        !['paid', 'cancelled', 'void'].includes(b.status || '') && 
+        (b.balanceDue || 0) > 0
+      );
+
+      for (const bill of outstandingBills) {
+        const serviceDate = bill.dateOfService ? new Date(bill.dateOfService) : new Date(bill.createdAt);
+        const daysSinceService = Math.floor((now.getTime() - serviceDate.getTime()) / (1000 * 60 * 60 * 24));
+        const balance = bill.balanceDue || 0;
+
+        if (daysSinceService >= 90) {
+          agingSummary.over90.count++;
+          agingSummary.over90.amount += balance;
+        } else if (daysSinceService >= 60) {
+          agingSummary.over60.count++;
+          agingSummary.over60.amount += balance;
+        } else if (daysSinceService >= 45) {
+          agingSummary.over45.count++;
+          agingSummary.over45.amount += balance;
+        } else if (daysSinceService >= 30) {
+          agingSummary.over30.count++;
+          agingSummary.over30.amount += balance;
+        } else {
+          agingSummary.current.count++;
+          agingSummary.current.amount += balance;
+        }
+
+        if (bill.status === 'denied') {
+          agingSummary.denied.count++;
+          agingSummary.denied.amount += balance;
+        } else if (bill.status === 'partial') {
+          agingSummary.partial.count++;
+          agingSummary.partial.amount += balance;
+        }
+      }
+
+      res.json(agingSummary);
+    } catch (error) {
+      console.error("Error getting aging summary:", error);
+      res.status(500).json({ error: "Failed to get aging summary" });
+    }
+  });
+
+  // ===============================
+  // Batch Bill Submission
+  // ===============================
+
+  // Submit multiple bills at once
+  app.post("/api/billing/bills/batch-submit", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { billIds } = req.body;
+      if (!billIds || !Array.isArray(billIds) || billIds.length === 0) {
+        return res.status(400).json({ error: "Bill IDs array is required" });
+      }
+
+      const results = {
+        submitted: [] as any[],
+        failed: [] as any[],
+        skipped: [] as any[],
+      };
+
+      for (const billId of billIds) {
+        try {
+          const bill = await storage.getBillingBill(billId);
+          
+          if (!bill || bill.userId !== userId.toString()) {
+            results.failed.push({ billId, error: 'Bill not found' });
+            continue;
+          }
+
+          // Skip bills that are already submitted or not in draft/pending status
+          if (!['draft', 'pending', 'rejected'].includes(bill.status || '')) {
+            results.skipped.push({ billId, reason: `Already in ${bill.status} status` });
+            continue;
+          }
+
+          // Generate EDI 837P for this bill
+          const patient = await storage.getPatient(bill.patientId);
+          const clinicSettings = await storage.getClinicSettingsByUser(userId);
+          const clinic = clinicSettings[0];
+
+          const edi837 = generateEDI837P(bill, patient, clinic);
+
+          // Create submission record
+          const submission = await storage.createBillingSubmission({
+            userId,
+            billId: bill.id,
+            submissionType: 'electronic',
+            clearinghouse: 'Simulated WC Clearinghouse',
+            ediContent: edi837,
+            status: 'pending',
+          });
+
+          // Update bill status
+          await storage.updateBillingBill(bill.id, {
+            status: 'submitted',
+            submissionDate: new Date().toISOString(),
+          });
+
+          // Simulate clearinghouse acknowledgment (would be async in production)
+          setTimeout(async () => {
+            const ackStatus = Math.random() > 0.1 ? 'accepted' : 'rejected';
+            await storage.updateBillingSubmission(submission.id, {
+              status: ackStatus,
+              responseMessage: ackStatus === 'accepted' 
+                ? 'Claim accepted by clearinghouse'
+                : 'Claim rejected: Missing required field',
+              responseDate: new Date(),
+            });
+          }, 2000);
+
+          results.submitted.push({ 
+            billId: bill.id, 
+            billNumber: bill.billNumber,
+            submissionId: submission.id,
+          });
+        } catch (error: any) {
+          results.failed.push({ billId, error: error.message || 'Unknown error' });
+        }
+      }
+
+      res.json({
+        message: `Batch submission complete: ${results.submitted.length} submitted, ${results.failed.length} failed, ${results.skipped.length} skipped`,
+        ...results,
+      });
+    } catch (error) {
+      console.error("Error in batch submission:", error);
+      res.status(500).json({ error: "Failed to process batch submission" });
+    }
+  });
+
+  // Get bills ready for batch submission
+  app.get("/api/billing/bills/batch-ready", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const bills = await storage.getBillingBillsByUser(userId);
+      const readyBills = bills.filter(b => 
+        ['draft', 'pending', 'rejected'].includes(b.status || '') &&
+        (b.totalCharged || 0) > 0
+      );
+
+      res.json(readyBills);
+    } catch (error) {
+      console.error("Error getting batch-ready bills:", error);
+      res.status(500).json({ error: "Failed to get batch-ready bills" });
+    }
+  });
+
+  // ===============================
+  // Document Attachment Routes
+  // ===============================
+
+  // Get documents for a bill
+  app.get("/api/billing/bills/:billId/documents", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const documents = await storage.getBillingDocuments(userId, req.params.billId);
+      res.json(documents);
+    } catch (error) {
+      console.error("Error fetching documents:", error);
+      res.status(500).json({ error: "Failed to fetch documents" });
+    }
+  });
+
+  // Add document metadata (file upload would be separate)
+  app.post("/api/billing/documents", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { billId, appealId, secondReviewId, patientId, documentType, documentName, fileName, fileSize, mimeType, storageKey, description } = req.body;
+
+      // Validate required fields
+      if (!documentType || !documentName || !fileName) {
+        return res.status(400).json({ error: "Document type, name, and file name are required" });
+      }
+
+      // Validate ownership of linked resources
+      if (billId) {
+        const bill = await storage.getBillingBill(billId);
+        if (!bill || bill.userId !== userId) {
+          return res.status(403).json({ error: "Not authorized to attach document to this bill" });
+        }
+      }
+
+      if (appealId) {
+        const appeal = await storage.getBillingAppeal(appealId);
+        if (!appeal || appeal.userId !== userId) {
+          return res.status(403).json({ error: "Not authorized to attach document to this appeal" });
+        }
+      }
+
+      if (secondReviewId) {
+        const review = await storage.getBillingSecondReview(secondReviewId);
+        if (!review || review.userId !== userId) {
+          return res.status(403).json({ error: "Not authorized to attach document to this second review" });
+        }
+      }
+
+      if (patientId) {
+        const patient = await storage.getPatient(patientId);
+        if (!patient || patient.userId !== userId.toString()) {
+          return res.status(403).json({ error: "Not authorized to attach document to this patient" });
+        }
+      }
+
+      const document = await storage.createBillingDocument({
+        userId,
+        billId,
+        appealId,
+        secondReviewId,
+        patientId,
+        documentType,
+        documentName,
+        fileName,
+        fileSize,
+        mimeType,
+        storageKey,
+        description,
+        uploadedBy: userId,
+      });
+
+      res.status(201).json(document);
+    } catch (error) {
+      console.error("Error creating document:", error);
+      res.status(500).json({ error: "Failed to create document" });
+    }
+  });
+
+  // Delete document with ownership verification
+  app.delete("/api/billing/documents/:documentId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Verify ownership before deletion
+      const document = await storage.getBillingDocument(req.params.documentId);
+      if (!document) {
+        return res.status(404).json({ error: "Document not found" });
+      }
+      if (document.userId !== userId) {
+        return res.status(403).json({ error: "Not authorized to delete this document" });
+      }
+
+      await storage.deleteBillingDocument(req.params.documentId);
+      res.json({ message: "Document deleted" });
+    } catch (error) {
+      console.error("Error deleting document:", error);
+      res.status(500).json({ error: "Failed to delete document" });
+    }
+  });
+
+  // ===============================
+  // Collection Rate by Payer Analytics
+  // ===============================
+
+  app.get("/api/billing/analytics/payer-performance", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const bills = await storage.getBillingBillsByUser(userId);
+      const payers = await storage.getBillingPayersByUser(userId);
+
+      // Build payer performance metrics
+      const payerMetrics: Record<string, {
+        payerName: string;
+        totalBilled: number;
+        totalPaid: number;
+        totalDenied: number;
+        billCount: number;
+        paidCount: number;
+        deniedCount: number;
+        avgDaysToPay: number;
+        collectionRate: number;
+        denialRate: number;
+      }> = {};
+
+      for (const bill of bills) {
+        const payerName = bill.payerName || 'Unknown Payer';
+        
+        if (!payerMetrics[payerName]) {
+          payerMetrics[payerName] = {
+            payerName,
+            totalBilled: 0,
+            totalPaid: 0,
+            totalDenied: 0,
+            billCount: 0,
+            paidCount: 0,
+            deniedCount: 0,
+            avgDaysToPay: 0,
+            collectionRate: 0,
+            denialRate: 0,
+          };
+        }
+
+        payerMetrics[payerName].totalBilled += bill.totalCharged || 0;
+        payerMetrics[payerName].billCount++;
+
+        if (bill.status === 'paid' || bill.status === 'partial') {
+          payerMetrics[payerName].totalPaid += bill.totalPaid || 0;
+          payerMetrics[payerName].paidCount++;
+          if (bill.daysOutstanding) {
+            payerMetrics[payerName].avgDaysToPay += bill.daysOutstanding;
+          }
+        }
+
+        if (bill.status === 'denied') {
+          payerMetrics[payerName].totalDenied += bill.totalCharged || 0;
+          payerMetrics[payerName].deniedCount++;
+        }
+      }
+
+      // Calculate rates
+      const payerPerformance = Object.values(payerMetrics).map(p => ({
+        ...p,
+        collectionRate: p.totalBilled > 0 ? ((p.totalPaid / p.totalBilled) * 100) : 0,
+        denialRate: p.billCount > 0 ? ((p.deniedCount / p.billCount) * 100) : 0,
+        avgDaysToPay: p.paidCount > 0 ? Math.round(p.avgDaysToPay / p.paidCount) : 0,
+      })).sort((a, b) => b.totalBilled - a.totalBilled);
+
+      res.json({
+        payerPerformance,
+        summary: {
+          totalPayers: payerPerformance.length,
+          avgCollectionRate: payerPerformance.length > 0 
+            ? (payerPerformance.reduce((sum, p) => sum + p.collectionRate, 0) / payerPerformance.length).toFixed(1)
+            : 0,
+          avgDenialRate: payerPerformance.length > 0
+            ? (payerPerformance.reduce((sum, p) => sum + p.denialRate, 0) / payerPerformance.length).toFixed(1)
+            : 0,
+        },
+      });
+    } catch (error) {
+      console.error("Error getting payer performance:", error);
+      res.status(500).json({ error: "Failed to get payer performance" });
+    }
+  });
+
+  // ===============================
+  // Revenue Forecasting
+  // ===============================
+
+  app.get("/api/billing/analytics/revenue-forecast", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const bills = await storage.getBillingBillsByUser(userId);
+      const now = new Date();
+
+      // Calculate historical collection metrics
+      const paidBills = bills.filter(b => b.status === 'paid' || b.status === 'partial');
+      const totalPaid = paidBills.reduce((sum, b) => sum + (b.totalPaid || 0), 0);
+      const avgCollectionRate = paidBills.length > 0 
+        ? paidBills.reduce((sum, b) => sum + ((b.totalPaid || 0) / (b.totalCharged || 1)), 0) / paidBills.length
+        : 0.85; // Default 85% if no data
+
+      // Get outstanding bills for forecasting
+      const outstandingBills = bills.filter(b => 
+        ['submitted', 'pending', 'partial'].includes(b.status || '') &&
+        (b.balanceDue || 0) > 0
+      );
+
+      // Group by age buckets and apply collection probability
+      const forecast = {
+        current: { amount: 0, expectedCollection: 0, probability: 0.95 },
+        days30_60: { amount: 0, expectedCollection: 0, probability: 0.85 },
+        days60_90: { amount: 0, expectedCollection: 0, probability: 0.70 },
+        over90: { amount: 0, expectedCollection: 0, probability: 0.40 },
+      };
+
+      for (const bill of outstandingBills) {
+        const serviceDate = bill.dateOfService ? new Date(bill.dateOfService) : new Date(bill.createdAt);
+        const daysOld = Math.floor((now.getTime() - serviceDate.getTime()) / (1000 * 60 * 60 * 24));
+        const balance = bill.balanceDue || 0;
+
+        if (daysOld < 30) {
+          forecast.current.amount += balance;
+          forecast.current.expectedCollection += balance * forecast.current.probability;
+        } else if (daysOld < 60) {
+          forecast.days30_60.amount += balance;
+          forecast.days30_60.expectedCollection += balance * forecast.days30_60.probability;
+        } else if (daysOld < 90) {
+          forecast.days60_90.amount += balance;
+          forecast.days60_90.expectedCollection += balance * forecast.days60_90.probability;
+        } else {
+          forecast.over90.amount += balance;
+          forecast.over90.expectedCollection += balance * forecast.over90.probability;
+        }
+      }
+
+      const totalOutstanding = Object.values(forecast).reduce((sum, f) => sum + f.amount, 0);
+      const totalExpectedCollection = Object.values(forecast).reduce((sum, f) => sum + f.expectedCollection, 0);
+
+      // Monthly forecast based on historical patterns
+      const last90Days = bills.filter(b => {
+        const date = new Date(b.createdAt);
+        return (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24) <= 90;
+      });
+      const avgMonthlyBilled = (last90Days.reduce((sum, b) => sum + (b.totalCharged || 0), 0) / 3) || 0;
+      const avgMonthlyCollected = avgMonthlyBilled * avgCollectionRate;
+
+      res.json({
+        currentOutstanding: {
+          total: totalOutstanding,
+          expectedCollection: totalExpectedCollection,
+          overallProbability: totalOutstanding > 0 ? ((totalExpectedCollection / totalOutstanding) * 100).toFixed(1) : 0,
+        },
+        agingForecast: forecast,
+        monthlyProjection: {
+          avgMonthlyBilled: Math.round(avgMonthlyBilled),
+          avgMonthlyCollected: Math.round(avgMonthlyCollected),
+          historicalCollectionRate: (avgCollectionRate * 100).toFixed(1),
+          projectedNext30Days: Math.round(forecast.current.expectedCollection + avgMonthlyCollected * 0.3),
+          projectedNext60Days: Math.round(forecast.current.expectedCollection + forecast.days30_60.expectedCollection + avgMonthlyCollected * 0.6),
+          projectedNext90Days: Math.round(totalExpectedCollection + avgMonthlyCollected),
+        },
+        historicalMetrics: {
+          totalPaidLast90Days: totalPaid,
+          billsPaidCount: paidBills.length,
+          avgPaymentAmount: paidBills.length > 0 ? Math.round(totalPaid / paidBills.length) : 0,
+        },
+      });
+    } catch (error) {
+      console.error("Error getting revenue forecast:", error);
+      res.status(500).json({ error: "Failed to get revenue forecast" });
+    }
+  });
+
   // Generate bill from SOAP note
   app.post("/api/billing/bills/from-soap-note/:soapNoteId", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {

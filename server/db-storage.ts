@@ -42,6 +42,9 @@ import {
   billingTasks,
   billingSubmissions,
   billingSecondReviews,
+  billingEraImports,
+  billingEraLineItems,
+  billingDocuments,
   type User,
   type InsertUser,
   type UserProfile,
@@ -1956,6 +1959,101 @@ export class DatabaseStorage implements IStorage {
     return updated || undefined;
   }
 
+  // ERA/EOB Import Methods
+  async getEraImports(userId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(billingEraImports)
+      .where(eq(billingEraImports.userId, userId))
+      .orderBy(desc(billingEraImports.createdAt));
+  }
+
+  async getEraImport(id: string): Promise<any> {
+    const [eraImport] = await db.select().from(billingEraImports).where(eq(billingEraImports.id, id));
+    return eraImport || undefined;
+  }
+
+  async createEraImport(data: any): Promise<any> {
+    const [newImport] = await db.insert(billingEraImports).values(data).returning();
+    return newImport;
+  }
+
+  async updateEraImport(id: string, updates: any): Promise<any> {
+    const [updated] = await db
+      .update(billingEraImports)
+      .set(updates)
+      .where(eq(billingEraImports.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async getEraLineItems(eraImportId: string): Promise<any[]> {
+    return await db
+      .select()
+      .from(billingEraLineItems)
+      .where(eq(billingEraLineItems.eraImportId, eraImportId))
+      .orderBy(billingEraLineItems.createdAt);
+  }
+
+  async createEraLineItem(data: any): Promise<any> {
+    const [newItem] = await db.insert(billingEraLineItems).values(data).returning();
+    return newItem;
+  }
+
+  async updateEraLineItem(id: string, updates: any): Promise<any> {
+    const [updated] = await db
+      .update(billingEraLineItems)
+      .set(updates)
+      .where(eq(billingEraLineItems.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async findBillByClaimNumber(userId: string, claimNumber: string): Promise<any> {
+    if (!claimNumber) return undefined;
+    const [bill] = await db
+      .select()
+      .from(billingBills)
+      .where(and(
+        eq(billingBills.userId, userId),
+        eq(billingBills.claimNumber, claimNumber)
+      ));
+    return bill || undefined;
+  }
+
+  // Billing Document Methods
+  async getBillingDocuments(userId: string, billId?: string): Promise<any[]> {
+    if (billId) {
+      return await db
+        .select()
+        .from(billingDocuments)
+        .where(and(
+          eq(billingDocuments.userId, userId),
+          eq(billingDocuments.billId, billId)
+        ))
+        .orderBy(desc(billingDocuments.uploadedAt));
+    }
+    return await db
+      .select()
+      .from(billingDocuments)
+      .where(eq(billingDocuments.userId, userId))
+      .orderBy(desc(billingDocuments.uploadedAt));
+  }
+
+  async getBillingDocument(id: string): Promise<any | undefined> {
+    const [doc] = await db.select().from(billingDocuments).where(eq(billingDocuments.id, id));
+    return doc || undefined;
+  }
+
+  async createBillingDocument(data: any): Promise<any> {
+    const [newDoc] = await db.insert(billingDocuments).values(data).returning();
+    return newDoc;
+  }
+
+  async deleteBillingDocument(id: string): Promise<void> {
+    await db.delete(billingDocuments).where(eq(billingDocuments.id, id));
+  }
+
   // Billing Tasks
   async getBillingTask(id: string): Promise<BillingTask | undefined> {
     const [task] = await db.select().from(billingTasks).where(eq(billingTasks.id, id));
@@ -1979,6 +2077,14 @@ export class DatabaseStorage implements IStorage {
         or(eq(billingTasks.status, 'pending'), eq(billingTasks.status, 'in_progress'))
       ))
       .orderBy(billingTasks.dueDate);
+  }
+
+  async getBillingTasksByBill(billId: string): Promise<BillingTask[]> {
+    return await db
+      .select()
+      .from(billingTasks)
+      .where(eq(billingTasks.billId, billId))
+      .orderBy(billingTasks.createdAt);
   }
 
   async createBillingTask(task: InsertBillingTask): Promise<BillingTask> {

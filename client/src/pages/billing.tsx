@@ -30,7 +30,17 @@ import {
   Calculator,
   RefreshCw,
   BarChart3,
-  ListTodo
+  ListTodo,
+  Upload,
+  Download,
+  FileInput,
+  CreditCard,
+  Brain,
+  PieChart,
+  AlertCircle,
+  Paperclip,
+  Target,
+  Percent
 } from "lucide-react";
 import type { BillingBill, BillingAppeal, BillingPayer, BillingTask, Patient } from "@shared/schema";
 
@@ -91,6 +101,15 @@ export default function BillingDashboard() {
   const [calcModifiers, setCalcModifiers] = useState("");
   const [calcFacilityType, setCalcFacilityType] = useState("non-facility");
   const [calcResult, setCalcResult] = useState<any>(null);
+  // ERA/EOB Import state
+  const [showEraImportDialog, setShowEraImportDialog] = useState(false);
+  const [eraFileContent, setEraFileContent] = useState("");
+  const [eraFileName, setEraFileName] = useState("");
+  const [selectedEraImport, setSelectedEraImport] = useState<any>(null);
+  // Denial Analysis state
+  const [aiInsights, setAiInsights] = useState<any>(null);
+  // Batch submission state
+  const [selectedBillIds, setSelectedBillIds] = useState<string[]>([]);
 
   // Fetch billing stats
   const { data: stats, isLoading: statsLoading } = useQuery<BillingStats>({
@@ -162,6 +181,32 @@ export default function BillingDashboard() {
     queryKey: ['/api/billing/fee-schedule'],
   });
 
+  // Query for ERA imports
+  const { data: eraImports = [], isLoading: eraImportsLoading } = useQuery<any[]>({
+    queryKey: ['/api/billing/era-imports'],
+  });
+
+  // Query for ERA line items (when an import is selected)
+  const { data: eraLineItems = [], isLoading: eraLineItemsLoading } = useQuery<any[]>({
+    queryKey: ['/api/billing/era-imports', selectedEraImport?.id, 'line-items'],
+    enabled: !!selectedEraImport,
+  });
+
+  // Query for denial analysis
+  const { data: denialAnalysis, isLoading: denialAnalysisLoading } = useQuery<any>({
+    queryKey: ['/api/billing/denial-analysis'],
+  });
+
+  // Query for payer performance
+  const { data: payerPerformance, isLoading: payerPerformanceLoading } = useQuery<any>({
+    queryKey: ['/api/billing/analytics/payer-performance'],
+  });
+
+  // Query for revenue forecast
+  const { data: revenueForecast, isLoading: revenueForecastLoading } = useQuery<any>({
+    queryKey: ['/api/billing/analytics/revenue-forecast'],
+  });
+
   // Fee schedule calculator mutation
   const calculateFeeMutation = useMutation({
     mutationFn: async (data: { cptCode: string; units: number; modifiers: string[]; facilityType: string }) => {
@@ -199,6 +244,122 @@ export default function BillingDashboard() {
         title: "Failed to Load Fee Schedule", 
         description: error.message,
         variant: "destructive" 
+      });
+    },
+  });
+
+  // Parse ERA file mutation
+  const parseEraMutation = useMutation({
+    mutationFn: async (data: { fileName: string; fileContent: string }) => {
+      const res = await apiRequest('POST', '/api/billing/era-imports/parse', data);
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/era-imports'] });
+      toast({
+        title: "ERA File Imported",
+        description: `${data.totalClaims} claims parsed, ${data.matchedClaims} matched to bills`,
+      });
+      setShowEraImportDialog(false);
+      setEraFileContent("");
+      setEraFileName("");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Import Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Post payments from ERA mutation
+  const postPaymentsMutation = useMutation({
+    mutationFn: async (importId: string) => {
+      const res = await apiRequest('POST', `/api/billing/era-imports/${importId}/post-payments`, {});
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/billing'] });
+      toast({
+        title: "Payments Posted",
+        description: `${data.postedCount} payments applied to bills`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Post Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // AI denial insights mutation
+  const getAiInsightsMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest('POST', '/api/billing/denial-analysis/ai-insights', {});
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setAiInsights(data);
+      toast({
+        title: "AI Analysis Complete",
+        description: "Denial insights generated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Analysis Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Generate follow-up tasks mutation
+  const generateFollowupsMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest('POST', '/api/billing/tasks/generate-followups', {});
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/tasks'] });
+      toast({
+        title: "Follow-up Tasks Generated",
+        description: data.tasksCreated > 0 
+          ? `Created ${data.tasksCreated} new tasks for aging bills`
+          : "No new follow-up tasks needed - all aging bills already have tasks",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Generation Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Batch bill submission mutation
+  const batchSubmitMutation = useMutation({
+    mutationFn: async (billIds: string[]) => {
+      const res = await apiRequest('POST', '/api/billing/bills/batch-submit', { billIds });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/billing'] });
+      setSelectedBillIds([]);
+      toast({
+        title: "Batch Submission Complete",
+        description: `${data.submitted?.length || 0} bills submitted, ${data.failed?.length || 0} failed, ${data.skipped?.length || 0} skipped`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Batch Submission Failed",
+        description: error.message,
+        variant: "destructive",
       });
     },
   });
@@ -422,6 +583,14 @@ export default function BillingDashboard() {
                 <Calculator className="h-4 w-4 mr-2" />
                 Fee Schedule
               </TabsTrigger>
+              <TabsTrigger value="era-imports" className="data-[state=active]:bg-violet-100 dark:data-[state=active]:bg-violet-900">
+                <FileInput className="h-4 w-4 mr-2" />
+                ERA/EOB ({eraImports.length})
+              </TabsTrigger>
+              <TabsTrigger value="denial-analysis" className="data-[state=active]:bg-red-100 dark:data-[state=active]:bg-red-900">
+                <PieChart className="h-4 w-4 mr-2" />
+                Denial Analysis
+              </TabsTrigger>
               <TabsTrigger value="payers" className="data-[state=active]:bg-indigo-100 dark:data-[state=active]:bg-indigo-900">
                 <Building2 className="h-4 w-4 mr-2" />
                 Payers ({payers.length})
@@ -429,6 +598,10 @@ export default function BillingDashboard() {
               <TabsTrigger value="tasks" className="data-[state=active]:bg-indigo-100 dark:data-[state=active]:bg-indigo-900">
                 <ListTodo className="h-4 w-4 mr-2" />
                 Tasks ({tasks.length})
+              </TabsTrigger>
+              <TabsTrigger value="analytics" className="data-[state=active]:bg-lime-100 dark:data-[state=active]:bg-lime-900">
+                <Target className="h-4 w-4 mr-2" />
+                Analytics
               </TabsTrigger>
             </TabsList>
 
@@ -647,8 +820,31 @@ export default function BillingDashboard() {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle>All Bills</CardTitle>
-                      <CardDescription>Manage your workers' comp bills</CardDescription>
+                      <CardTitle className="flex items-center gap-2">
+                        <FileText className="h-5 w-5 text-indigo-600" />
+                        All Bills
+                      </CardTitle>
+                      <CardDescription>Manage your workers' comp bills with batch submission support</CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {selectedBillIds.length > 0 && (
+                        <Button
+                          onClick={() => batchSubmitMutation.mutate(selectedBillIds)}
+                          disabled={batchSubmitMutation.isPending}
+                          className="bg-indigo-600 hover:bg-indigo-700"
+                        >
+                          <Send className="h-4 w-4 mr-2" />
+                          {batchSubmitMutation.isPending ? 'Submitting...' : `Batch Submit (${selectedBillIds.length})`}
+                        </Button>
+                      )}
+                      {selectedBillIds.length > 0 && (
+                        <Button
+                          variant="outline"
+                          onClick={() => setSelectedBillIds([])}
+                        >
+                          Clear Selection
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </CardHeader>
@@ -666,6 +862,20 @@ export default function BillingDashboard() {
                       <table className="w-full">
                         <thead>
                           <tr className="border-b">
+                            <th className="text-left py-3 px-2 w-10">
+                              <input
+                                type="checkbox"
+                                checked={selectedBillIds.length === bills.filter(b => ['draft', 'pending', 'rejected'].includes(b.status || '')).length && selectedBillIds.length > 0}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedBillIds(bills.filter(b => ['draft', 'pending', 'rejected'].includes(b.status || '')).map(b => b.id));
+                                  } else {
+                                    setSelectedBillIds([]);
+                                  }
+                                }}
+                                className="h-4 w-4 rounded border-gray-300"
+                              />
+                            </th>
                             <th className="text-left py-3 px-4">Bill #</th>
                             <th className="text-left py-3 px-4">Date of Service</th>
                             <th className="text-left py-3 px-4">Status</th>
@@ -679,6 +889,22 @@ export default function BillingDashboard() {
                         <tbody>
                           {bills.map((bill) => (
                             <tr key={bill.id} className="border-b hover:bg-gray-50 dark:hover:bg-slate-800">
+                              <td className="py-3 px-2">
+                                {['draft', 'pending', 'rejected'].includes(bill.status || '') && (
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedBillIds.includes(bill.id)}
+                                    onChange={(e) => {
+                                      if (e.target.checked) {
+                                        setSelectedBillIds([...selectedBillIds, bill.id]);
+                                      } else {
+                                        setSelectedBillIds(selectedBillIds.filter(id => id !== bill.id));
+                                      }
+                                    }}
+                                    className="h-4 w-4 rounded border-gray-300"
+                                  />
+                                )}
+                              </td>
                               <td className="py-3 px-4 font-medium">{bill.billNumber}</td>
                               <td className="py-3 px-4">{formatDate(bill.dateOfService)}</td>
                               <td className="py-3 px-4">{getStatusBadge(bill.status)}</td>
@@ -1076,6 +1302,364 @@ export default function BillingDashboard() {
               </Card>
             </TabsContent>
 
+            {/* ERA/EOB Import Tab */}
+            <TabsContent value="era-imports" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <FileInput className="h-5 w-5 text-violet-600" />
+                        ERA/EOB Payment Import
+                      </CardTitle>
+                      <CardDescription>
+                        Import electronic remittance advice (ERA 835) or enter EOB data manually
+                      </CardDescription>
+                    </div>
+                    <Dialog open={showEraImportDialog} onOpenChange={setShowEraImportDialog}>
+                      <DialogTrigger asChild>
+                        <Button className="bg-violet-600 hover:bg-violet-700">
+                          <Upload className="h-4 w-4 mr-2" />
+                          Import ERA File
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-2xl">
+                        <DialogHeader>
+                          <DialogTitle>Import ERA 835 File</DialogTitle>
+                          <DialogDescription>
+                            Paste the contents of your ERA 835 file to auto-import payment data
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                          <div>
+                            <Label>File Name</Label>
+                            <Input
+                              placeholder="e.g., ERA_2025_01_15.835"
+                              value={eraFileName}
+                              onChange={(e) => setEraFileName(e.target.value)}
+                            />
+                          </div>
+                          <div>
+                            <Label>ERA 835 Content</Label>
+                            <Textarea
+                              placeholder="Paste ERA 835 file content here..."
+                              value={eraFileContent}
+                              onChange={(e) => setEraFileContent(e.target.value)}
+                              className="font-mono text-xs h-64"
+                            />
+                          </div>
+                        </div>
+                        <DialogFooter>
+                          <Button variant="outline" onClick={() => setShowEraImportDialog(false)}>
+                            Cancel
+                          </Button>
+                          <Button
+                            onClick={() => parseEraMutation.mutate({ fileName: eraFileName || 'ERA Import', fileContent: eraFileContent })}
+                            disabled={!eraFileContent || parseEraMutation.isPending}
+                            className="bg-violet-600 hover:bg-violet-700"
+                          >
+                            {parseEraMutation.isPending ? 'Parsing...' : 'Import & Parse'}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* ERA Imports List */}
+                    <div>
+                      <h4 className="font-medium mb-4">Import History</h4>
+                      {eraImportsLoading ? (
+                        <p className="text-center py-8">Loading imports...</p>
+                      ) : eraImports.length === 0 ? (
+                        <div className="text-center py-8 bg-gray-50 dark:bg-slate-800 rounded-lg">
+                          <FileInput className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                          <p className="text-gray-500">No ERA/EOB imports yet</p>
+                          <p className="text-sm text-gray-400">Import an ERA file to get started</p>
+                        </div>
+                      ) : (
+                        <div className="space-y-2 max-h-[400px] overflow-y-auto">
+                          {eraImports.map((eraImport: any) => (
+                            <div
+                              key={eraImport.id}
+                              className={`p-4 border rounded-lg cursor-pointer transition-all ${
+                                selectedEraImport?.id === eraImport.id
+                                  ? 'border-violet-500 bg-violet-50 dark:bg-violet-900/20'
+                                  : 'hover:border-violet-300'
+                              }`}
+                              onClick={() => setSelectedEraImport(eraImport)}
+                            >
+                              <div className="flex items-center justify-between mb-2">
+                                <span className="font-medium truncate">{eraImport.fileName}</span>
+                                <Badge className={
+                                  eraImport.status === 'completed' ? 'bg-green-100 text-green-800' :
+                                  eraImport.status === 'processing' ? 'bg-yellow-100 text-yellow-800' :
+                                  'bg-red-100 text-red-800'
+                                }>
+                                  {eraImport.status}
+                                </Badge>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 text-sm text-gray-600 dark:text-gray-400">
+                                <div>Payer: {eraImport.payerName || 'Unknown'}</div>
+                                <div>Check: {eraImport.checkNumber || 'N/A'}</div>
+                                <div>Claims: {eraImport.totalClaimsCount || 0}</div>
+                                <div>Matched: {eraImport.matchedClaimsCount || 0}</div>
+                              </div>
+                              <div className="flex justify-between items-center mt-2 pt-2 border-t">
+                                <span className="text-sm font-medium text-violet-600">
+                                  Total Paid: {formatCurrency(eraImport.totalPaidAmount || 0)}
+                                </span>
+                                {eraImport.matchedClaimsCount > 0 && (
+                                  <Button
+                                    size="sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      postPaymentsMutation.mutate(eraImport.id);
+                                    }}
+                                    disabled={postPaymentsMutation.isPending}
+                                    className="bg-green-600 hover:bg-green-700"
+                                  >
+                                    <CreditCard className="h-3 w-3 mr-1" />
+                                    Post Payments
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Line Items Detail */}
+                    <div>
+                      <h4 className="font-medium mb-4">
+                        {selectedEraImport ? `Payment Details - ${selectedEraImport.fileName}` : 'Select an Import'}
+                      </h4>
+                      {!selectedEraImport ? (
+                        <div className="text-center py-8 bg-gray-50 dark:bg-slate-800 rounded-lg">
+                          <Download className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                          <p className="text-gray-500">Select an import to view payment details</p>
+                        </div>
+                      ) : eraLineItemsLoading ? (
+                        <p className="text-center py-8">Loading line items...</p>
+                      ) : eraLineItems.length === 0 ? (
+                        <div className="text-center py-8 bg-gray-50 dark:bg-slate-800 rounded-lg">
+                          <p className="text-gray-500">No line items found</p>
+                        </div>
+                      ) : (
+                        <div className="space-y-2 max-h-[400px] overflow-y-auto">
+                          {eraLineItems.map((item: any) => (
+                            <div key={item.id} className="p-3 border rounded-lg text-sm">
+                              <div className="flex justify-between items-start mb-2">
+                                <div>
+                                  <span className="font-medium">{item.patientName || 'Unknown Patient'}</span>
+                                  {item.cptCode && <span className="ml-2 text-gray-500">({item.cptCode})</span>}
+                                </div>
+                                <Badge className={
+                                  item.matchStatus === 'matched' ? 'bg-green-100 text-green-800' :
+                                  item.matchStatus === 'unmatched' ? 'bg-yellow-100 text-yellow-800' :
+                                  'bg-red-100 text-red-800'
+                                }>
+                                  {item.matchStatus}
+                                </Badge>
+                              </div>
+                              <div className="grid grid-cols-3 gap-2 text-xs text-gray-600 dark:text-gray-400">
+                                <div>Billed: {formatCurrency(item.billedAmount || 0)}</div>
+                                <div>Allowed: {formatCurrency(item.allowedAmount || 0)}</div>
+                                <div className="font-medium text-green-600">Paid: {formatCurrency(item.paidAmount || 0)}</div>
+                              </div>
+                              {item.adjustmentReasonCode && (
+                                <div className="mt-1 text-xs text-orange-600">
+                                  Adj: {item.adjustmentReasonCode} - {item.adjustmentDescription || ''} ({formatCurrency(item.adjustmentAmount || 0)})
+                                </div>
+                              )}
+                              {item.isPosted && (
+                                <Badge className="mt-2 bg-blue-100 text-blue-800">Posted</Badge>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Denial Analysis Tab */}
+            <TabsContent value="denial-analysis" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <PieChart className="h-5 w-5 text-red-600" />
+                        Denial Pattern Analysis
+                      </CardTitle>
+                      <CardDescription>
+                        Analyze denial trends and get AI-powered insights to reduce claim rejections
+                      </CardDescription>
+                    </div>
+                    <Button
+                      onClick={() => getAiInsightsMutation.mutate()}
+                      disabled={getAiInsightsMutation.isPending}
+                      className="bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700"
+                    >
+                      <Brain className="h-4 w-4 mr-2" />
+                      {getAiInsightsMutation.isPending ? 'Analyzing...' : 'Get AI Insights'}
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {denialAnalysisLoading ? (
+                    <div className="text-center py-8">Loading denial analysis...</div>
+                  ) : !denialAnalysis ? (
+                    <div className="text-center py-8 bg-gray-50 dark:bg-slate-800 rounded-lg">
+                      <AlertCircle className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                      <p className="text-gray-500">No denial data available</p>
+                      <p className="text-sm text-gray-400">Import ERA files or process bill denials to see analysis</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      {/* Summary Stats */}
+                      <div className="space-y-4">
+                        <h4 className="font-medium">Denial Summary</h4>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg">
+                            <div className="text-2xl font-bold text-red-600">{denialAnalysis.summary?.totalDenialCount || 0}</div>
+                            <div className="text-sm text-gray-600 dark:text-gray-400">Total Denials</div>
+                          </div>
+                          <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg">
+                            <div className="text-2xl font-bold text-red-600">{formatCurrency(denialAnalysis.summary?.totalDenialAmount || 0)}</div>
+                            <div className="text-sm text-gray-600 dark:text-gray-400">Denial Amount</div>
+                          </div>
+                          <div className="bg-orange-50 dark:bg-orange-900/20 p-4 rounded-lg">
+                            <div className="text-2xl font-bold text-orange-600">{denialAnalysis.summary?.denialRate || 0}%</div>
+                            <div className="text-sm text-gray-600 dark:text-gray-400">Denial Rate</div>
+                          </div>
+                          <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                            <div className="text-2xl font-bold text-blue-600">{denialAnalysis.summary?.analyzedBills || 0}</div>
+                            <div className="text-sm text-gray-600 dark:text-gray-400">Bills Analyzed</div>
+                          </div>
+                        </div>
+
+                        {/* Top Denial Reasons */}
+                        <h4 className="font-medium mt-6">Top Denial Reasons</h4>
+                        {denialAnalysis.topReasons?.length > 0 ? (
+                          <div className="space-y-2">
+                            {denialAnalysis.topReasons.map((reason: any, idx: number) => (
+                              <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-800 rounded-lg">
+                                <div>
+                                  <span className="font-mono text-sm font-medium text-red-600">{reason.code}</span>
+                                  <p className="text-xs text-gray-500 truncate max-w-[200px]">
+                                    {reason.descriptions?.[0] || 'No description'}
+                                  </p>
+                                </div>
+                                <div className="text-right">
+                                  <div className="font-medium">{reason.count}x</div>
+                                  <div className="text-xs text-gray-500">{formatCurrency(reason.totalAmount)}</div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-gray-500">No denial reasons found</p>
+                        )}
+
+                        {/* Top Denied CPT Codes */}
+                        <h4 className="font-medium mt-6">Frequently Denied CPT Codes</h4>
+                        {denialAnalysis.topCPTs?.length > 0 ? (
+                          <div className="space-y-2">
+                            {denialAnalysis.topCPTs.slice(0, 5).map((cpt: any, idx: number) => (
+                              <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-slate-800 rounded-lg">
+                                <span className="font-mono text-sm font-medium text-indigo-600">{cpt.code}</span>
+                                <div className="text-right">
+                                  <div className="font-medium">{cpt.count}x</div>
+                                  <div className="text-xs text-gray-500">{formatCurrency(cpt.totalAmount)}</div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-gray-500">No CPT denial data found</p>
+                        )}
+                      </div>
+
+                      {/* AI Insights */}
+                      <div>
+                        <h4 className="font-medium mb-4 flex items-center gap-2">
+                          <Brain className="h-4 w-4 text-violet-600" />
+                          AI-Powered Insights
+                        </h4>
+                        {!aiInsights ? (
+                          <div className="text-center py-8 bg-gradient-to-br from-violet-50 to-indigo-50 dark:from-violet-900/20 dark:to-indigo-900/20 rounded-lg">
+                            <Brain className="h-12 w-12 text-violet-300 mx-auto mb-4" />
+                            <p className="text-gray-500">Click "Get AI Insights" to analyze denial patterns</p>
+                            <p className="text-sm text-gray-400">AI will identify root causes and provide recommendations</p>
+                          </div>
+                        ) : (
+                          <div className="space-y-4">
+                            {/* Summary */}
+                            {aiInsights.summary && (
+                              <div className="p-4 bg-violet-50 dark:bg-violet-900/20 rounded-lg">
+                                <p className="text-sm">{aiInsights.summary}</p>
+                              </div>
+                            )}
+
+                            {/* Key Patterns */}
+                            {aiInsights.keyPatterns?.length > 0 && (
+                              <div>
+                                <h5 className="text-sm font-medium mb-2">Key Patterns Identified</h5>
+                                <div className="space-y-2">
+                                  {aiInsights.keyPatterns.map((pattern: any, idx: number) => (
+                                    <div key={idx} className="p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg text-sm">
+                                      <div className="font-medium text-orange-700 dark:text-orange-300">{pattern.pattern}</div>
+                                      <div className="text-gray-600 dark:text-gray-400 mt-1">{pattern.cause}</div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Recommendations */}
+                            {aiInsights.recommendations?.length > 0 && (
+                              <div>
+                                <h5 className="text-sm font-medium mb-2">Recommendations</h5>
+                                <div className="space-y-2">
+                                  {aiInsights.recommendations.map((rec: any, idx: number) => (
+                                    <div key={idx} className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg text-sm">
+                                      <div className="flex items-start gap-2">
+                                        <Badge className="bg-green-600 text-white">#{rec.priority || idx + 1}</Badge>
+                                        <div>
+                                          <div className="font-medium text-green-700 dark:text-green-300">{rec.action}</div>
+                                          {rec.expectedImpact && (
+                                            <div className="text-gray-600 dark:text-gray-400 mt-1">Impact: {rec.expectedImpact}</div>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Estimated Recovery */}
+                            {aiInsights.estimatedRecovery && (
+                              <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                                <div className="text-sm text-gray-600 dark:text-gray-400">Estimated Revenue Recovery</div>
+                                <div className="text-xl font-bold text-blue-600">{aiInsights.estimatedRecovery}</div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
             {/* Payers Tab */}
             <TabsContent value="payers" className="space-y-4">
               <Card>
@@ -1144,9 +1728,20 @@ export default function BillingDashboard() {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle>Billing Tasks</CardTitle>
-                      <CardDescription>Action items and reminders</CardDescription>
+                      <CardTitle className="flex items-center gap-2">
+                        <ListTodo className="h-5 w-5 text-indigo-600" />
+                        Billing Tasks
+                      </CardTitle>
+                      <CardDescription>Action items and reminders with auto-generation at aging thresholds</CardDescription>
                     </div>
+                    <Button
+                      onClick={() => generateFollowupsMutation.mutate()}
+                      disabled={generateFollowupsMutation.isPending}
+                      className="bg-indigo-600 hover:bg-indigo-700"
+                    >
+                      <Clock className="h-4 w-4 mr-2" />
+                      {generateFollowupsMutation.isPending ? 'Generating...' : 'Generate Follow-ups'}
+                    </Button>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -1186,6 +1781,178 @@ export default function BillingDashboard() {
                   )}
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            {/* Analytics Tab - Collection Rate by Payer & Revenue Forecasting */}
+            <TabsContent value="analytics" className="space-y-4">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                {/* Collection Rate by Payer */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Percent className="h-5 w-5 text-lime-600" />
+                      Collection Rate by Payer
+                    </CardTitle>
+                    <CardDescription>Performance metrics for each insurance payer</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {payerPerformanceLoading ? (
+                      <p className="text-center py-8">Loading payer analytics...</p>
+                    ) : !payerPerformance?.payerPerformance?.length ? (
+                      <div className="text-center py-12">
+                        <Percent className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No payer data</h3>
+                        <p className="text-gray-500">Submit bills to see payer performance</p>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Summary */}
+                        <div className="grid grid-cols-2 gap-4 mb-6 p-4 bg-lime-50 dark:bg-lime-900/20 rounded-lg">
+                          <div className="text-center">
+                            <p className="text-3xl font-bold text-lime-600">{payerPerformance.summary.avgCollectionRate}%</p>
+                            <p className="text-sm text-gray-500">Avg Collection Rate</p>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-3xl font-bold text-red-500">{payerPerformance.summary.avgDenialRate}%</p>
+                            <p className="text-sm text-gray-500">Avg Denial Rate</p>
+                          </div>
+                        </div>
+                        {/* Payer Table */}
+                        <div className="space-y-3 max-h-[400px] overflow-y-auto">
+                          {payerPerformance.payerPerformance.map((payer: any, idx: number) => (
+                            <div key={idx} className="p-4 bg-gray-50 dark:bg-slate-800 rounded-lg">
+                              <div className="flex items-center justify-between mb-2">
+                                <p className="font-medium">{payer.payerName}</p>
+                                <span className={`px-2 py-1 text-xs rounded-full ${
+                                  payer.collectionRate >= 80 ? 'bg-green-100 text-green-700' :
+                                  payer.collectionRate >= 60 ? 'bg-amber-100 text-amber-700' :
+                                  'bg-red-100 text-red-700'
+                                }`}>
+                                  {payer.collectionRate.toFixed(1)}% collected
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-4 gap-2 text-sm">
+                                <div>
+                                  <p className="text-gray-500">Billed</p>
+                                  <p className="font-medium">${payer.totalBilled.toLocaleString()}</p>
+                                </div>
+                                <div>
+                                  <p className="text-gray-500">Paid</p>
+                                  <p className="font-medium text-green-600">${payer.totalPaid.toLocaleString()}</p>
+                                </div>
+                                <div>
+                                  <p className="text-gray-500">Bills</p>
+                                  <p className="font-medium">{payer.billCount}</p>
+                                </div>
+                                <div>
+                                  <p className="text-gray-500">Avg Days</p>
+                                  <p className="font-medium">{payer.avgDaysToPay || '-'}</p>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Revenue Forecasting */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <TrendingUp className="h-5 w-5 text-violet-600" />
+                      Revenue Forecast
+                    </CardTitle>
+                    <CardDescription>Projected collections based on aging buckets and historical data</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {revenueForecastLoading ? (
+                      <p className="text-center py-8">Loading forecast...</p>
+                    ) : !revenueForecast ? (
+                      <div className="text-center py-12">
+                        <TrendingUp className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No forecast data</h3>
+                        <p className="text-gray-500">Submit bills to generate forecast</p>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Total Outstanding */}
+                        <div className="p-4 bg-violet-50 dark:bg-violet-900/20 rounded-lg mb-6">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-gray-600 dark:text-gray-300">Total Outstanding</span>
+                            <span className="text-2xl font-bold">${revenueForecast.currentOutstanding.total.toLocaleString()}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-gray-600 dark:text-gray-300">Expected Collection</span>
+                            <span className="text-2xl font-bold text-violet-600">
+                              ${Math.round(revenueForecast.currentOutstanding.expectedCollection).toLocaleString()}
+                            </span>
+                          </div>
+                          <p className="text-sm text-gray-500 mt-2">
+                            {revenueForecast.currentOutstanding.overallProbability}% probability based on aging
+                          </p>
+                        </div>
+
+                        {/* Aging Buckets */}
+                        <div className="space-y-3 mb-6">
+                          <h4 className="font-medium text-gray-700 dark:text-gray-300">Aging Analysis</h4>
+                          {[
+                            { label: '0-30 Days', key: 'current', color: 'bg-green-500' },
+                            { label: '30-60 Days', key: 'days30_60', color: 'bg-lime-500' },
+                            { label: '60-90 Days', key: 'days60_90', color: 'bg-amber-500' },
+                            { label: '90+ Days', key: 'over90', color: 'bg-red-500' },
+                          ].map(({ label, key, color }) => (
+                            <div key={key} className="flex items-center gap-4">
+                              <div className={`w-3 h-3 rounded-full ${color}`} />
+                              <div className="flex-1">
+                                <div className="flex justify-between text-sm">
+                                  <span>{label}</span>
+                                  <span className="font-medium">
+                                    ${revenueForecast.agingForecast[key].amount.toLocaleString()}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between text-xs text-gray-500">
+                                  <span>{(revenueForecast.agingForecast[key].probability * 100)}% probability</span>
+                                  <span className="text-green-600">
+                                    Expected: ${Math.round(revenueForecast.agingForecast[key].expectedCollection).toLocaleString()}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Monthly Projection */}
+                        <div className="p-4 bg-gray-50 dark:bg-slate-800 rounded-lg">
+                          <h4 className="font-medium mb-3">Monthly Projection</h4>
+                          <div className="grid grid-cols-2 gap-4 text-sm">
+                            <div>
+                              <p className="text-gray-500">Avg Monthly Billed</p>
+                              <p className="font-medium">${revenueForecast.monthlyProjection.avgMonthlyBilled.toLocaleString()}</p>
+                            </div>
+                            <div>
+                              <p className="text-gray-500">Avg Monthly Collected</p>
+                              <p className="font-medium text-green-600">${revenueForecast.monthlyProjection.avgMonthlyCollected.toLocaleString()}</p>
+                            </div>
+                            <div>
+                              <p className="text-gray-500">Next 30 Days</p>
+                              <p className="font-medium text-violet-600">${revenueForecast.monthlyProjection.projectedNext30Days.toLocaleString()}</p>
+                            </div>
+                            <div>
+                              <p className="text-gray-500">Next 90 Days</p>
+                              <p className="font-medium text-violet-600">${revenueForecast.monthlyProjection.projectedNext90Days.toLocaleString()}</p>
+                            </div>
+                          </div>
+                          <p className="text-xs text-gray-500 mt-3">
+                            Historical collection rate: {revenueForecast.monthlyProjection.historicalCollectionRate}%
+                          </p>
+                        </div>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
             </TabsContent>
           </Tabs>
 
