@@ -138,6 +138,33 @@ export default function BillingDashboard() {
     },
   });
 
+  // E-Billing submission mutation
+  const submitElectronicallyMutation = useMutation({
+    mutationFn: async (billId: string) => {
+      const res = await apiRequest('POST', '/api/billing/submit', {
+        billId,
+        submissionType: 'initial',
+        clearinghouse: 'direct',
+      });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/bills'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/stats'] });
+      toast({ 
+        title: "Bill Submitted Electronically",
+        description: `Transaction ID: ${data.ediTransactionId}`,
+      });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Submission Failed", 
+        description: error.message || "Failed to submit bill electronically",
+        variant: "destructive" 
+      });
+    },
+  });
+
   const outstandingBills = bills.filter(b => ['submitted', 'pending', 'partial'].includes(b.status || ''));
   const deniedBills = bills.filter(b => b.status === 'denied');
   const openAppeals = appeals.filter(a => ['draft', 'submitted', 'pending'].includes(a.status || ''));
@@ -540,6 +567,7 @@ export default function BillingDashboard() {
                             <th className="text-left py-3 px-4">Bill #</th>
                             <th className="text-left py-3 px-4">Date of Service</th>
                             <th className="text-left py-3 px-4">Status</th>
+                            <th className="text-left py-3 px-4">EDI Status</th>
                             <th className="text-right py-3 px-4">Charged</th>
                             <th className="text-right py-3 px-4">Paid</th>
                             <th className="text-right py-3 px-4">Balance</th>
@@ -552,18 +580,30 @@ export default function BillingDashboard() {
                               <td className="py-3 px-4 font-medium">{bill.billNumber}</td>
                               <td className="py-3 px-4">{formatDate(bill.dateOfService)}</td>
                               <td className="py-3 px-4">{getStatusBadge(bill.status)}</td>
+                              <td className="py-3 px-4">
+                                {bill.ediStatus ? (
+                                  <Badge variant={bill.ediStatus === 'accepted' ? 'default' : bill.ediStatus === 'rejected' ? 'destructive' : 'secondary'} 
+                                    className={bill.ediStatus === 'accepted' ? 'bg-green-500' : ''}>
+                                    {bill.ediStatus === 'accepted' ? '✓ Accepted' : bill.ediStatus === 'rejected' ? '✗ Rejected' : '⋯ Pending'}
+                                  </Badge>
+                                ) : (
+                                  <span className="text-gray-400 text-sm">-</span>
+                                )}
+                              </td>
                               <td className="py-3 px-4 text-right">{formatCurrency(bill.totalCharged || 0)}</td>
                               <td className="py-3 px-4 text-right text-green-600">{formatCurrency(bill.totalPaid || 0)}</td>
                               <td className="py-3 px-4 text-right text-amber-600">{formatCurrency(bill.balanceDue || 0)}</td>
                               <td className="py-3 px-4 text-right">
                                 <div className="flex justify-end gap-2">
-                                  {bill.status === 'draft' && (
+                                  {(bill.status === 'draft' || bill.status === 'pending') && (
                                     <Button 
                                       size="sm" 
-                                      onClick={() => updateBillMutation.mutate({ id: bill.id, updates: { status: 'submitted', dateSubmitted: new Date().toISOString() } })}
+                                      onClick={() => submitElectronicallyMutation.mutate(bill.id)}
+                                      disabled={submitElectronicallyMutation.isPending}
+                                      className="bg-indigo-600 hover:bg-indigo-700"
                                     >
                                       <Send className="h-3 w-3 mr-1" />
-                                      Submit
+                                      {submitElectronicallyMutation.isPending ? 'Submitting...' : 'e-Submit'}
                                     </Button>
                                   )}
                                   {bill.status === 'denied' && (

@@ -40,6 +40,7 @@ import {
   billingAppeals,
   billingFeeSchedule,
   billingTasks,
+  billingSubmissions,
   type User,
   type InsertUser,
   type UserProfile,
@@ -113,6 +114,8 @@ import {
   type BillingFeeScheduleItem,
   type InsertBillingFeeScheduleItem,
   type BillingTask,
+  type BillingSubmission,
+  type InsertBillingSubmission,
   type InsertBillingTask,
 } from "@shared/schema";
 import { IStorage } from "./firebase-storage";
@@ -2054,6 +2057,44 @@ export class DatabaseStorage implements IStorage {
       pendingTasks: tasks.length,
       aging: { current, over30, over60, over90 },
     };
+  }
+
+  // Billing Submissions (E-Billing)
+  async createBillingSubmission(data: InsertBillingSubmission): Promise<BillingSubmission> {
+    const [submission] = await db.insert(billingSubmissions).values(data).returning();
+    return submission;
+  }
+
+  async getBillingSubmission(id: string): Promise<BillingSubmission | undefined> {
+    const [submission] = await db.select().from(billingSubmissions).where(eq(billingSubmissions.id, id));
+    return submission;
+  }
+
+  async getBillingSubmissionsByBill(billId: string): Promise<BillingSubmission[]> {
+    return db.select().from(billingSubmissions)
+      .where(eq(billingSubmissions.billId, billId))
+      .orderBy(desc(billingSubmissions.submittedAt));
+  }
+
+  async getBillingSubmissionsByUser(userId: string): Promise<BillingSubmission[]> {
+    return db.select().from(billingSubmissions)
+      .where(eq(billingSubmissions.userId, userId))
+      .orderBy(desc(billingSubmissions.submittedAt));
+  }
+
+  async updateBillingSubmission(id: string, updates: Partial<BillingSubmission>): Promise<BillingSubmission | undefined> {
+    const [submission] = await db.update(billingSubmissions)
+      .set(updates)
+      .where(eq(billingSubmissions.id, id))
+      .returning();
+    return submission;
+  }
+
+  async getRecentSubmissions(userId: string, limit: number = 10): Promise<BillingSubmission[]> {
+    return db.select().from(billingSubmissions)
+      .where(eq(billingSubmissions.userId, userId))
+      .orderBy(desc(billingSubmissions.submittedAt))
+      .limit(limit);
   }
 }
 

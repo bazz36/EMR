@@ -1828,6 +1828,39 @@ export const billingTasks = pgTable("billing_tasks", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// E-Billing Submission History
+export const billingSubmissions = pgTable("billing_submissions", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  billId: text("bill_id").notNull(),
+  payerId: text("payer_id"),
+  submissionType: text("submission_type").notNull(), // initial, corrected, void
+  submissionMethod: text("submission_method").notNull(), // electronic, paper, fax
+  // EDI/Clearinghouse info
+  clearinghouse: text("clearinghouse"), // e.g., "Availity", "Trizetto", "Change Healthcare"
+  ediTransactionId: text("edi_transaction_id"),
+  ediControlNumber: text("edi_control_number"),
+  edi837Content: text("edi_837_content"), // The actual EDI content if stored
+  // Status tracking
+  status: text("status").default("pending"), // pending, accepted, rejected, acknowledged, paid
+  statusMessage: text("status_message"),
+  responseCode: text("response_code"),
+  responseMessage: text("response_message"),
+  // Timestamps
+  submittedAt: timestamp("submitted_at").defaultNow().notNull(),
+  acknowledgedAt: timestamp("acknowledged_at"),
+  processedAt: timestamp("processed_at"),
+  // Error handling
+  errorCode: text("error_code"),
+  errorDescription: text("error_description"),
+  retryCount: integer("retry_count").default(0),
+  lastRetryAt: timestamp("last_retry_at"),
+  // Metadata
+  submittedBy: text("submitted_by"),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Zod Schemas for Billing
 export const billingPayerSchema = createInsertSchema(billingPayers);
 export const billingBillSchema = createInsertSchema(billingBills);
@@ -1835,6 +1868,7 @@ export const billingPaymentSchema = createInsertSchema(billingPayments);
 export const billingAppealSchema = createInsertSchema(billingAppeals);
 export const billingFeeScheduleSchema = createInsertSchema(billingFeeSchedule);
 export const billingTaskSchema = createInsertSchema(billingTasks);
+export const billingSubmissionSchema = createInsertSchema(billingSubmissions);
 
 // Insert schemas
 export const insertBillingPayerSchema = billingPayerSchema.omit({ id: true, createdAt: true, updatedAt: true });
@@ -1843,6 +1877,7 @@ export const insertBillingPaymentSchema = billingPaymentSchema.omit({ id: true, 
 export const insertBillingAppealSchema = billingAppealSchema.omit({ id: true, createdAt: true, updatedAt: true });
 export const insertBillingFeeScheduleSchema = billingFeeScheduleSchema.omit({ id: true, createdAt: true });
 export const insertBillingTaskSchema = billingTaskSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertBillingSubmissionSchema = billingSubmissionSchema.omit({ id: true, createdAt: true });
 
 // Types
 export type BillingPayer = typeof billingPayers.$inferSelect;
@@ -1857,6 +1892,8 @@ export type BillingFeeScheduleItem = typeof billingFeeSchedule.$inferSelect;
 export type InsertBillingFeeScheduleItem = z.infer<typeof insertBillingFeeScheduleSchema>;
 export type BillingTask = typeof billingTasks.$inferSelect;
 export type InsertBillingTask = z.infer<typeof insertBillingTaskSchema>;
+export type BillingSubmission = typeof billingSubmissions.$inferSelect;
+export type InsertBillingSubmission = z.infer<typeof insertBillingSubmissionSchema>;
 
 // API Schemas for Billing
 export const createBillingPayerApiSchema = z.object({
@@ -1958,4 +1995,11 @@ export const createBillingTaskApiSchema = z.object({
   dueDate: z.string(),
   priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
   notes: z.string().optional(),
+});
+
+// E-Billing Submission API Schema
+export const submitBillElectronicallyApiSchema = z.object({
+  billId: z.string().min(1),
+  submissionType: z.enum(["initial", "corrected", "void"]).default("initial"),
+  clearinghouse: z.enum(["direct", "availity", "trizetto", "change_healthcare"]).default("direct"),
 });

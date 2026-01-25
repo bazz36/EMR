@@ -46,7 +46,8 @@ import {
   createBillingPaymentApiSchema,
   createBillingAppealApiSchema,
   updateBillingAppealApiSchema,
-  createBillingTaskApiSchema
+  createBillingTaskApiSchema,
+  submitBillElectronicallyApiSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { ZodError } from "zod";
@@ -127,6 +128,58 @@ function parseDocBody(docBody: string): {
   }
 
   return result;
+}
+
+// Generate EDI 837P (Professional Claim) content for electronic billing
+function generateEDI837P(bill: any, patient: any, controlNumber: string): string {
+  const now = new Date();
+  const dateStr = now.toISOString().split('T')[0].replace(/-/g, '');
+  const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '').slice(0, 4);
+  
+  const segments = [
+    `ISA*00*          *00*          *ZZ*ORTHOPALAI     *ZZ*CLEARINGHOUSE  *${dateStr}*${timeStr}*^*00501*${controlNumber}*0*P*:~`,
+    `GS*HC*ORTHOPALAI*CLEARINGHOUSE*${dateStr}*${timeStr}*1*X*005010X222A1~`,
+    `ST*837*0001*005010X222A1~`,
+    `BHT*0019*00*${bill.billNumber || bill.id}*${dateStr}*${timeStr}*CH~`,
+    `NM1*41*2*ORTHOPAL AI PRO*****46*${bill.billingProviderNpi || '1234567890'}~`,
+    `PER*IC*BILLING DEPT*TE*5551234567~`,
+    `NM1*40*2*CLEARINGHOUSE*****46*987654321~`,
+    `HL*1**20*1~`,
+    `NM1*85*2*ORTHOPAL AI PRO*****XX*${bill.billingProviderNpi || '1234567890'}~`,
+    `N3*123 MEDICAL CENTER DR~`,
+    `N4*ANYTOWN*CA*90210~`,
+    `REF*EI*123456789~`,
+    `HL*2*1*22*0~`,
+    `SBR*P*18*******WC~`,
+    `NM1*IL*1*${patient.lastName || 'PATIENT'}*${patient.firstName || 'UNKNOWN'}****MI*${patient.claimNumber || 'CLAIM001'}~`,
+    `N3*${patient.address || '123 PATIENT ST'}~`,
+    `N4*${patient.city || 'ANYTOWN'}*${patient.state || 'CA'}*${patient.zipCode || '90210'}~`,
+    `DMG*D8*${patient.dateOfBirth ? new Date(patient.dateOfBirth).toISOString().split('T')[0].replace(/-/g, '') : '19800101'}*${patient.gender?.charAt(0) || 'U'}~`,
+    `NM1*PR*2*WORKERS COMP CARRIER*****PI*WC001~`,
+    `CLM*${bill.billNumber || bill.id}*${bill.totalCharged || 0}***11:B:1*Y*A*Y*Y~`,
+    `DTP*431*D8*${bill.dateOfService ? new Date(bill.dateOfService).toISOString().split('T')[0].replace(/-/g, '') : dateStr}~`,
+    `REF*Y4*${patient.claimNumber || 'CLAIM001'}~`,
+  ];
+
+  // Add diagnosis codes
+  const icdCodes = bill.icdCodes || ['M54.5'];
+  icdCodes.forEach((icd: string, index: number) => {
+    segments.push(`HI*${index === 0 ? 'ABK' : 'ABF'}:${icd.replace('.', '')}~`);
+  });
+
+  // Add service lines
+  const cptCodes = bill.cptCodes || [{ code: '99213', chargeAmount: 150, units: 1 }];
+  cptCodes.forEach((cpt: any, index: number) => {
+    segments.push(`LX*${index + 1}~`);
+    segments.push(`SV1*HC:${cpt.code}*${cpt.chargeAmount}*UN*${cpt.units}***1~`);
+    segments.push(`DTP*472*D8*${bill.dateOfService ? new Date(bill.dateOfService).toISOString().split('T')[0].replace(/-/g, '') : dateStr}~`);
+  });
+
+  segments.push(`SE*${segments.length - 1}*0001~`);
+  segments.push(`GE*1*1~`);
+  segments.push(`IEA*1*${controlNumber}~`);
+
+  return segments.join('\n');
 }
 
 // Helper to find patient by phone number
@@ -7758,6 +7811,129 @@ Details of pilot participation, including performance metrics and feedback, are 
     } catch (error) {
       console.error("Error deleting billing task:", error);
       res.status(500).json({ error: "Failed to delete billing task" });
+    }
+  });
+
+  // E-Billing Submission Routes
+  app.post("/api/billing/submit", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const validatedData = submitBillElectronicallyApiSchema.parse(req.body);
+      
+      // Get the bill
+      const bill = await storage.getBillingBill(validatedData.billId);
+      if (!bill || bill.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Bill not found" });
+      }
+
+      // Check if bill is in a submittable state
+      if (!['draft', 'pending'].includes(bill.status || '')) {
+        return res.status(400).json({ error: "Bill has already been submitted" });
+      }
+
+      // Get patient and payer info for EDI generation
+      const patient = await storage.getPatient(bill.patientId);
+      if (!patient) {
+        return res.status(400).json({ error: "Patient not found" });
+      }
+
+      // Generate EDI control number
+      const ediControlNumber = `EDI${Date.now()}`;
+      const ediTransactionId = `TXN-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+
+      // Generate simulated EDI 837P content (Professional Claim)
+      const edi837Content = generateEDI837P(bill, patient, ediControlNumber);
+
+      // Create submission record
+      const submission = await storage.createBillingSubmission({
+        userId: userId.toString(),
+        billId: bill.id,
+        payerId: bill.payerId,
+        submissionType: validatedData.submissionType,
+        submissionMethod: 'electronic',
+        clearinghouse: validatedData.clearinghouse,
+        ediTransactionId,
+        ediControlNumber,
+        edi837Content,
+        status: 'pending',
+        statusMessage: 'Submitted to clearinghouse',
+        submittedBy: userId.toString(),
+      });
+
+      // Update bill status
+      await storage.updateBillingBill(bill.id, {
+        status: 'submitted',
+        submissionMethod: 'electronic',
+        submissionReference: ediTransactionId,
+        ediStatus: 'pending',
+      });
+
+      // Simulate clearinghouse acknowledgment (in real world, this would be async)
+      setTimeout(async () => {
+        await storage.updateBillingSubmission(submission.id, {
+          status: 'accepted',
+          statusMessage: 'Accepted by clearinghouse',
+          acknowledgedAt: new Date(),
+        });
+        await storage.updateBillingBill(bill.id, {
+          ediStatus: 'accepted',
+        });
+      }, 2000);
+
+      res.status(201).json({
+        success: true,
+        submission,
+        message: 'Bill submitted electronically',
+        ediTransactionId,
+      });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      console.error("Error submitting bill electronically:", error);
+      res.status(500).json({ error: "Failed to submit bill" });
+    }
+  });
+
+  // Get submission history for a bill
+  app.get("/api/billing/submissions/:billId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const bill = await storage.getBillingBill(req.params.billId);
+      if (!bill || bill.userId !== userId.toString()) {
+        return res.status(404).json({ error: "Bill not found" });
+      }
+
+      const submissions = await storage.getBillingSubmissionsByBill(req.params.billId);
+      res.json(submissions);
+    } catch (error) {
+      console.error("Error fetching submissions:", error);
+      res.status(500).json({ error: "Failed to fetch submissions" });
+    }
+  });
+
+  // Get recent submissions for user
+  app.get("/api/billing/submissions", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const limit = parseInt(req.query.limit as string) || 20;
+      const submissions = await storage.getRecentSubmissions(userId.toString(), limit);
+      res.json(submissions);
+    } catch (error) {
+      console.error("Error fetching submissions:", error);
+      res.status(500).json({ error: "Failed to fetch submissions" });
     }
   });
 
