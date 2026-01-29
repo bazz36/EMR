@@ -21,6 +21,10 @@ app.use(sanitizeHeaders);
 import stripeRoutes from "./routes/stripe";
 app.use("/api/stripe", stripeRoutes);
 
+// Mount ElevenLabs Agent webhooks (needs raw JSON body for signature verification)
+import elevenlabsAgentRoutes from "./elevenlabs-agent";
+app.use("/api/elevenlabs-agent", elevenlabsAgentRoutes);
+
 // Parsers (after webhook)
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: false, limit: "50mb" }));
