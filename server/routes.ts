@@ -8,6 +8,7 @@ import emrRoutes from "./routes/emr";
 import complianceRoutes from "./routes/compliance";
 import stripeRoutes from "./routes/stripe";
 import { contractsRouter } from "./routes/contracts";
+import { registerN8nRoutes } from "./n8n-integration";
 import { rbac, Permission } from "./security/rbac";
 import twilio from "twilio";
 import { 
@@ -10114,6 +10115,9 @@ Format your response as JSON with these fields:
 
   // Mount additional route modules
   app.use("/api/contracts", contractsRouter);
+  
+  // Register N8N integration routes
+  registerN8nRoutes(app);
   app.use("/api/emr", emrRoutes);
   app.use("/api/compliance", complianceRoutes);
 
