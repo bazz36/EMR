@@ -77,6 +77,10 @@ export default function Dashboard() {
   const [newPatientMRN, setNewPatientMRN] = useState("");
   const [newPatientDOB, setNewPatientDOB] = useState("");
   const shouldAutoSaveRef = useRef(false);
+  
+  // Generated note preview state
+  const [showNotePreview, setShowNotePreview] = useState(false);
+  const [generatedNote, setGeneratedNote] = useState<any>(null);
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -297,7 +301,7 @@ export default function Dashboard() {
       });
       return response.json();
     },
-    onSuccess: async () => {
+    onSuccess: async (data) => {
       // Update session status to completed before clearing local state
       if (currentSession) {
         try {
@@ -311,18 +315,15 @@ export default function Dashboard() {
       }
       
       queryClient.invalidateQueries({ queryKey: ["/api/sessions/recent"] });
+      
+      // Store the generated note and show preview modal
+      setGeneratedNote(data);
+      setShowNotePreview(true);
+      
       toast({
         title: "SOAP Note Generated",
-        description: "Navigating to patient chart to view note...",
+        description: "Review your note below.",
       });
-      
-      // Set the patient in global context and navigate to patient chart
-      if (selectedPatient) {
-        setGlobalPatient(selectedPatient);
-        setLocation("/patients");
-      } else {
-        handleCompleteSession();
-      }
     },
     onError: (error: any) => {
       toast({
@@ -838,6 +839,95 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+
+      {/* SOAP Note Preview Modal */}
+      <Dialog open={showNotePreview} onOpenChange={setShowNotePreview}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <FileText className="h-5 w-5 text-indigo-600" />
+              Generated SOAP Note - {selectedPatient?.name}
+            </DialogTitle>
+          </DialogHeader>
+          
+          {generatedNote && (
+            <div className="space-y-4 mt-4">
+              {/* Chief Complaint */}
+              {generatedNote.chiefComplaint && (
+                <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                  <h4 className="font-semibold text-blue-700 dark:text-blue-300 mb-2">Chief Complaint</h4>
+                  <p className="text-slate-700 dark:text-slate-300">{generatedNote.chiefComplaint}</p>
+                </div>
+              )}
+              
+              {/* Subjective */}
+              {generatedNote.subjective && (
+                <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+                  <h4 className="font-semibold text-green-700 dark:text-green-300 mb-2">Subjective</h4>
+                  <p className="text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{generatedNote.subjective}</p>
+                </div>
+              )}
+              
+              {/* Objective */}
+              {generatedNote.objective && (
+                <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
+                  <h4 className="font-semibold text-purple-700 dark:text-purple-300 mb-2">Objective</h4>
+                  <p className="text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{generatedNote.objective}</p>
+                </div>
+              )}
+              
+              {/* Assessment */}
+              {generatedNote.assessment && (
+                <div className="bg-orange-50 dark:bg-orange-900/20 p-4 rounded-lg">
+                  <h4 className="font-semibold text-orange-700 dark:text-orange-300 mb-2">Assessment</h4>
+                  <p className="text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{generatedNote.assessment}</p>
+                </div>
+              )}
+              
+              {/* Plan */}
+              {generatedNote.plan && (
+                <div className="bg-teal-50 dark:bg-teal-900/20 p-4 rounded-lg">
+                  <h4 className="font-semibold text-teal-700 dark:text-teal-300 mb-2">Plan</h4>
+                  <p className="text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{generatedNote.plan}</p>
+                </div>
+              )}
+              
+              {/* Full content fallback if structured fields not available */}
+              {!generatedNote.subjective && !generatedNote.objective && generatedNote.content && (
+                <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-lg">
+                  <p className="text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{generatedNote.content}</p>
+                </div>
+              )}
+              
+              {/* Action Buttons */}
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowNotePreview(false);
+                    handleCompleteSession();
+                  }}
+                >
+                  Start New Note
+                </Button>
+                <Button
+                  className="bg-indigo-600 hover:bg-indigo-700"
+                  onClick={() => {
+                    setShowNotePreview(false);
+                    if (selectedPatient) {
+                      setGlobalPatient(selectedPatient);
+                      setLocation("/patient-summary");
+                    }
+                    handleCompleteSession();
+                  }}
+                >
+                  View in Patient Chart
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
