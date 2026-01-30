@@ -4,8 +4,54 @@
 
 import { Router, Request, Response } from 'express';
 import { storage } from './storage';
+import twilio from 'twilio';
 
 const router = Router();
+
+// Initialize Twilio client for SMS confirmations
+const twilioClient = process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN
+  ? twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN)
+  : null;
+
+const twilioFromNumber = process.env.TWILIO_PHONE_NUMBER;
+
+// Send SMS confirmation
+async function sendSmsConfirmation(
+  toPhone: string,
+  message: string
+): Promise<boolean> {
+  if (!twilioClient || !twilioFromNumber) {
+    console.log('[ElevenLabs Agent] Twilio not configured, skipping SMS');
+    return false;
+  }
+
+  if (!toPhone || toPhone.length < 10) {
+    console.log('[ElevenLabs Agent] Invalid phone number, skipping SMS');
+    return false;
+  }
+
+  try {
+    // Format phone number
+    let formattedPhone = toPhone.replace(/\D/g, '');
+    if (formattedPhone.length === 10) {
+      formattedPhone = '+1' + formattedPhone;
+    } else if (!formattedPhone.startsWith('+')) {
+      formattedPhone = '+' + formattedPhone;
+    }
+
+    await twilioClient.messages.create({
+      body: message,
+      from: twilioFromNumber,
+      to: formattedPhone
+    });
+
+    console.log(`[ElevenLabs Agent] SMS sent to ${formattedPhone}`);
+    return true;
+  } catch (error) {
+    console.error('[ElevenLabs Agent] SMS send error:', error);
+    return false;
+  }
+}
 
 // Verify webhook signature (for production security)
 function verifyElevenLabsWebhook(req: Request): boolean {
@@ -299,10 +345,23 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
       status: 'scheduled',
     });
 
+    // Send SMS confirmation
+    const formattedDate = appointmentDateTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    const smsMessage = `OrthoPal Medical: Your ${appointment_type || 'follow-up'} appointment has been confirmed for ${formattedDate} at ${time}. Please call our office if you need to reschedule.`;
+    
+    let smsSent = false;
+    if (caller_phone) {
+      smsSent = await sendSmsConfirmation(caller_phone, smsMessage);
+      if (smsSent) {
+        await storage.updateAppointment(appointment.id, { confirmationSent: true });
+      }
+    }
+
     res.json({
       success: true,
-      message: `I've scheduled your appointment for ${appointmentDateTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} at ${time}. You'll receive a confirmation text shortly.`,
+      message: `I've scheduled your appointment for ${formattedDate} at ${time}.${smsSent ? ' A confirmation text has been sent to your phone.' : ''}`,
       appointmentId: appointment.id,
+      smsSent,
       appointmentDetails: {
         date: appointmentDateTime.toLocaleDateString(),
         time: time,
@@ -371,9 +430,19 @@ router.post('/tools/reschedule-appointment', async (req: Request, res: Response)
       notes: `Rescheduled by phone agent. Previous: ${new Date(appointment.appointmentDate).toLocaleString()}. Reason: ${reason || 'Not specified'}`
     });
 
+    // Send SMS confirmation for reschedule
+    const formattedNewDate = newDateTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    const smsMessage = `OrthoPal Medical: Your appointment has been rescheduled to ${formattedNewDate} at ${new_time}. Please call our office if you have any questions.`;
+    
+    let smsSent = false;
+    if (appointment.patientPhone) {
+      smsSent = await sendSmsConfirmation(appointment.patientPhone, smsMessage);
+    }
+
     res.json({
       success: true,
-      message: `I've rescheduled your appointment from ${new Date(appointment.appointmentDate).toLocaleDateString()} to ${newDateTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} at ${new_time}. You'll receive a confirmation text shortly.`,
+      message: `I've rescheduled your appointment from ${new Date(appointment.appointmentDate).toLocaleDateString()} to ${formattedNewDate} at ${new_time}.${smsSent ? ' A confirmation text has been sent.' : ''}`,
+      smsSent,
       oldAppointment: {
         date: new Date(appointment.appointmentDate).toLocaleDateString(),
         time: new Date(appointment.appointmentDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -426,12 +495,23 @@ router.post('/tools/cancel-appointment', async (req: Request, res: Response) => 
       notes: `Cancelled by phone agent. Reason: ${reason || 'Not specified'}`
     });
 
+    // Send SMS confirmation for cancellation
+    const cancelledDate = new Date(appointment.appointmentDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    const cancelledTime = new Date(appointment.appointmentDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const smsMessage = `OrthoPal Medical: Your appointment on ${cancelledDate} at ${cancelledTime} has been cancelled. Please call our office to reschedule.`;
+    
+    let smsSent = false;
+    if (appointment.patientPhone) {
+      smsSent = await sendSmsConfirmation(appointment.patientPhone, smsMessage);
+    }
+
     res.json({
       success: true,
-      message: `I've cancelled your appointment for ${new Date(appointment.appointmentDate).toLocaleDateString()} at ${new Date(appointment.appointmentDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}. Would you like to schedule a new appointment?`,
+      message: `I've cancelled your appointment for ${cancelledDate} at ${cancelledTime}.${smsSent ? ' A confirmation text has been sent.' : ''} Would you like to schedule a new appointment?`,
+      smsSent,
       cancelledAppointment: {
         date: new Date(appointment.appointmentDate).toLocaleDateString(),
-        time: new Date(appointment.appointmentDate).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+        time: cancelledTime,
         type: appointment.appointmentType
       }
     });
