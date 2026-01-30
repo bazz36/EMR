@@ -84,7 +84,7 @@ interface ImagingInfo {
 export default function PatientSummary() {
   const [, setLocation] = useLocation();
   const { selectedPatient } = usePatient();
-  const [activeTab, setActiveTab] = useState("case-info");
+  const [activeTab, setActiveTab] = useState("summary");
   const [visitTypeFilter, setVisitTypeFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
@@ -150,6 +150,15 @@ export default function PatientSummary() {
   const [wsReturnDate, setWsReturnDate] = useState("");
   const [wsDuration, setWsDuration] = useState("");
   const [wsPhysician, setWsPhysician] = useState("");
+
+  // Pre-visit Summary edit state
+  const [showPrevisitEditDialog, setShowPrevisitEditDialog] = useState(false);
+  const [previsitSocial, setPrevisitSocial] = useState("");
+  const [previsitSurgical, setPrevisitSurgical] = useState("");
+  const [previsitPast, setPrevisitPast] = useState("");
+  const [previsitHabits, setPrevisitHabits] = useState("");
+  const [previsitCareParticipation, setPrevisitCareParticipation] = useState("");
+  const [previsitSupports, setPrevisitSupports] = useState("");
 
   useEffect(() => {
     if (!selectedPatient) {
@@ -320,6 +329,25 @@ export default function PatientSummary() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "referrals"] });
+    }
+  });
+
+  // Update pre-visit summary mutation
+  const updatePrevisitSummaryMutation = useMutation({
+    mutationFn: async (data: {
+      socialSummary?: string;
+      surgicalSummary?: string;
+      pastMedicalSummary?: string;
+      habitsSummary?: string;
+      careParticipationSummary?: string;
+      supportsToCareSummary?: string;
+    }) => {
+      return await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id] });
+      setShowPrevisitEditDialog(false);
     }
   });
 
@@ -531,13 +559,24 @@ export default function PatientSummary() {
     }));
 
   // Extract imaging from SOAP notes
-  const imaging: ImagingInfo[] = soapNotes
+  const imagingInfo: ImagingInfo[] = soapNotes
     .filter(note => note.imaging)
     .map(note => ({
       id: note.id,
       date: note.createdAt,
       findings: note.imaging,
       sessionId: note.sessionId,
+    }));
+
+  // Create visits array from SOAP notes for Summary tab with proper structure
+  const visits = [...soapNotes]
+    .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .map((note: any) => ({
+      ...note,
+      visitDate: note.createdAt,
+      hpi: note.subjective || note.historyOfPresentIllness || '',
+      assessmentText: note.assessment || note.primaryDiagnosis || '',
+      planText: note.plan || '',
     }));
 
   // Filter sessions by visit type and category
@@ -612,7 +651,11 @@ export default function PatientSummary() {
 
             {/* Tabbed Navigation */}
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-4 lg:grid-cols-12 mb-6">
+              <TabsList className="grid w-full grid-cols-4 lg:grid-cols-13 mb-6">
+                <TabsTrigger value="summary" className="text-xs md:text-sm bg-gradient-to-r from-indigo-100 to-violet-100 dark:from-indigo-900/40 dark:to-violet-900/40 font-semibold">
+                  <ClipboardList className="h-4 w-4 mr-1" />
+                  Summary
+                </TabsTrigger>
                 <TabsTrigger value="case-info" className="text-xs md:text-sm bg-indigo-50 dark:bg-indigo-900/30">
                   <Briefcase className="h-4 w-4 mr-1" />
                   Case Info
@@ -662,6 +705,271 @@ export default function PatientSummary() {
                   E-Prescribe
                 </TabsTrigger>
               </TabsList>
+
+              {/* Summary Tab - Last Visit & Pre-visit Summary */}
+              <TabsContent value="summary">
+                <div className="space-y-6">
+                  {/* Last Visit Summary */}
+                  <Card className="border-2 border-violet-200 bg-gradient-to-br from-violet-50 to-white dark:from-violet-900/20 dark:to-slate-800">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="p-2 bg-gradient-to-br from-violet-500 to-purple-600 rounded-lg">
+                            <Calendar className="h-5 w-5 text-white" />
+                          </div>
+                          <div>
+                            <CardTitle className="text-lg">Last-visit Summary</CardTitle>
+                            <CardDescription>Previous visit: {visits && visits.length > 0 ? format(new Date(visits[0].visitDate || visits[0].createdAt), 'MMMM d, yyyy') : 'No previous visits'}</CardDescription>
+                          </div>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      {visits && visits.length > 0 ? (
+                        <div className="space-y-4">
+                          <div>
+                            <h4 className="text-sm font-semibold text-violet-700 dark:text-violet-300 mb-2 flex items-center">
+                              <FileText className="h-4 w-4 mr-2" />
+                              HPI:
+                            </h4>
+                            <p className="text-sm text-slate-700 dark:text-slate-300 bg-violet-50 dark:bg-violet-900/20 p-3 rounded-lg">
+                              {visits[0].subjective || visits[0].historyOfPresentIllness || 'No HPI recorded'}
+                            </p>
+                          </div>
+                          <div>
+                            <h4 className="text-sm font-semibold text-violet-700 dark:text-violet-300 mb-2 flex items-center">
+                              <Activity className="h-4 w-4 mr-2" />
+                              Assessment:
+                            </h4>
+                            <p className="text-sm text-slate-700 dark:text-slate-300 bg-violet-50 dark:bg-violet-900/20 p-3 rounded-lg">
+                              {visits[0].assessment || visits[0].primaryDiagnosis || 'No assessment recorded'}
+                            </p>
+                          </div>
+                          <div>
+                            <h4 className="text-sm font-semibold text-violet-700 dark:text-violet-300 mb-2 flex items-center">
+                              <ClipboardList className="h-4 w-4 mr-2" />
+                              Plan:
+                            </h4>
+                            <p className="text-sm text-slate-700 dark:text-slate-300 bg-violet-50 dark:bg-violet-900/20 p-3 rounded-lg">
+                              {visits[0].plan || 'No plan recorded'}
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center py-8 text-slate-500">
+                          <Calendar className="h-12 w-12 mx-auto mb-3 text-slate-300" />
+                          <p>No previous visits recorded</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Pre-visit Summary */}
+                  <Card className="border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 to-white dark:from-indigo-900/20 dark:to-slate-800">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="p-2 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg">
+                            <User className="h-5 w-5 text-white" />
+                          </div>
+                          <div>
+                            <CardTitle className="text-lg">Pre-visit Summary</CardTitle>
+                            <CardDescription>Patient background information</CardDescription>
+                          </div>
+                        </div>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => setShowPrevisitEditDialog(true)}
+                          className="border-indigo-300 text-indigo-600 hover:bg-indigo-50"
+                        >
+                          Edit
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
+                          <h4 className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-2">Social:</h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400">
+                            {selectedPatient?.socialSummary || 'No social history recorded'}
+                          </p>
+                        </div>
+                        <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
+                          <h4 className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-2">Surgical:</h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400">
+                            {selectedPatient?.surgicalSummary || 'No surgical history provided'}
+                          </p>
+                        </div>
+                        <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
+                          <h4 className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-2">Past:</h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400">
+                            {selectedPatient?.pastMedicalSummary || 'No past medical history recorded'}
+                          </p>
+                        </div>
+                        <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
+                          <h4 className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-2">Habits:</h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400">
+                            {selectedPatient?.habitsSummary || 'No habit information recorded'}
+                          </p>
+                        </div>
+                        <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
+                          <h4 className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-2">Care Participation:</h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400">
+                            {selectedPatient?.careParticipationSummary || 'No care participation recorded'}
+                          </p>
+                        </div>
+                        <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
+                          <h4 className="text-sm font-semibold text-indigo-700 dark:text-indigo-300 mb-2">Supports to Care:</h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400">
+                            {selectedPatient?.supportsToCareSummary || 'No supports to care recorded'}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Patient History Section */}
+                  <Card className="border-2 border-green-200 bg-gradient-to-br from-green-50 to-white dark:from-green-900/20 dark:to-slate-800">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg">
+                          <FileText className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <CardTitle className="text-lg">Patient-History</CardTitle>
+                          <CardDescription>Medical history and current status</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg border border-red-200 dark:border-red-800">
+                          <h4 className="text-sm font-semibold text-red-700 dark:text-red-300 mb-2 flex items-center">
+                            <AlertTriangle className="h-4 w-4 mr-2" />
+                            Allergies:
+                          </h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400">
+                            {patientAlerts?.filter((a: any) => a.alertType === 'allergy').map((a: any) => a.title).join(', ') || 'None'}
+                          </p>
+                        </div>
+                        <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+                          <h4 className="text-sm font-semibold text-blue-700 dark:text-blue-300 mb-2 flex items-center">
+                            <Pill className="h-4 w-4 mr-2" />
+                            Medications:
+                          </h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400">
+                            {prescriptions?.map((p: any) => `${p.medication} ${p.dosage}`).join(', ') || 'None currently'}
+                          </p>
+                        </div>
+                        <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg border border-amber-200 dark:border-amber-800">
+                          <h4 className="text-sm font-semibold text-amber-700 dark:text-amber-300 mb-2 flex items-center">
+                            <Activity className="h-4 w-4 mr-2" />
+                            Past Medical History:
+                          </h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400">
+                            {selectedPatient?.pastMedicalSummary || 
+                             soapNotes.find((n: any) => n.pastMedicalHistory)?.pastMedicalHistory ||
+                             diagnoses?.map((d: any) => d.primaryDiagnosis).join(', ') || 
+                             'No past medical history'}
+                          </p>
+                        </div>
+                        <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg border border-purple-200 dark:border-purple-800">
+                          <h4 className="text-sm font-semibold text-purple-700 dark:text-purple-300 mb-2 flex items-center">
+                            <ImageIcon className="h-4 w-4 mr-2" />
+                            Imaging:
+                          </h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400">
+                            {imagingInfo.length > 0 ? imagingInfo.map((i: any) => i.findings?.substring(0, 100)).join('; ') : 'No imaging on file'}
+                          </p>
+                        </div>
+                        <div className="bg-teal-50 dark:bg-teal-900/20 p-4 rounded-lg border border-teal-200 dark:border-teal-800 md:col-span-2">
+                          <h4 className="text-sm font-semibold text-teal-700 dark:text-teal-300 mb-2 flex items-center">
+                            <Mail className="h-4 w-4 mr-2" />
+                            Referrals:
+                          </h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400">
+                            {patientReferrals?.map((r: any) => `${r.specialistName} (${r.specialty})`).join(', ') || 'None'}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Previous Visits Section */}
+                  <Card className="border-2 border-slate-200 bg-white dark:bg-slate-800">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 bg-gradient-to-br from-slate-500 to-slate-600 rounded-lg">
+                          <Calendar className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <CardTitle className="text-lg">Previous Visits</CardTitle>
+                          <CardDescription>Complete visit history</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <ScrollArea className="h-[400px] pr-4">
+                        {visits && visits.length > 0 ? (
+                          <div className="space-y-4">
+                            {visits.slice(0, 10).map((visit: any, index: number) => (
+                              <div key={visit.id} className="border border-slate-200 dark:border-slate-700 rounded-lg p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                                <div className="flex items-center justify-between mb-3">
+                                  <div className="flex items-center gap-2">
+                                    <Badge variant="outline" className="bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300">
+                                      {format(new Date(visit.visitDate || visit.createdAt), 'MMMM d, yyyy')}
+                                    </Badge>
+                                    {visit.status === 'finalized' && (
+                                      <Badge variant="default" className="bg-green-500">Finalized</Badge>
+                                    )}
+                                  </div>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm"
+                                    onClick={() => {
+                                      setSelectedVisitId(visit.id);
+                                      setShowNoteDialog(true);
+                                    }}
+                                  >
+                                    <ArrowRight className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                                <div className="space-y-2">
+                                  <div>
+                                    <span className="text-xs font-semibold text-violet-600 dark:text-violet-400">HPI:</span>
+                                    <p className="text-sm text-slate-600 dark:text-slate-400 line-clamp-2">
+                                      {visit.subjective || visit.historyOfPresentIllness || 'No HPI recorded'}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <span className="text-xs font-semibold text-violet-600 dark:text-violet-400">Assessment:</span>
+                                    <p className="text-sm text-slate-600 dark:text-slate-400 line-clamp-1">
+                                      {visit.assessment || visit.primaryDiagnosis || 'No assessment'}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <span className="text-xs font-semibold text-violet-600 dark:text-violet-400">Plan:</span>
+                                    <p className="text-sm text-slate-600 dark:text-slate-400 line-clamp-1">
+                                      {visit.plan || 'No plan'}
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-center py-12 text-slate-500">
+                            <Calendar className="h-16 w-16 mx-auto mb-4 text-slate-300" />
+                            <p className="text-lg font-medium">No previous visits</p>
+                            <p className="text-sm">Start a new transcription to create visit records</p>
+                          </div>
+                        )}
+                      </ScrollArea>
+                    </CardContent>
+                  </Card>
+                </div>
+              </TabsContent>
 
               {/* Case Information Tab */}
               <TabsContent value="case-info">
@@ -3209,6 +3517,121 @@ export default function PatientSummary() {
                 className="bg-green-600 hover:bg-green-700"
               >
                 {createWorkStatusMutation.isPending ? "Creating..." : "Create Form"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Pre-visit Summary Edit Dialog */}
+      <Dialog open={showPrevisitEditDialog} onOpenChange={(open) => {
+        setShowPrevisitEditDialog(open);
+        if (open && selectedPatient) {
+          setPrevisitSocial(selectedPatient.socialSummary || "");
+          setPrevisitSurgical(selectedPatient.surgicalSummary || "");
+          setPrevisitPast(selectedPatient.pastMedicalSummary || "");
+          setPrevisitHabits(selectedPatient.habitsSummary || "");
+          setPrevisitCareParticipation(selectedPatient.careParticipationSummary || "");
+          setPrevisitSupports(selectedPatient.supportsToCareSummary || "");
+        }
+      }}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <User className="h-5 w-5 text-indigo-600" />
+              Edit Pre-visit Summary
+            </DialogTitle>
+            <DialogDescription>
+              Update the patient's background information for visit preparation
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div className="space-y-2">
+              <Label htmlFor="previsit-social" className="text-sm font-medium">Social</Label>
+              <Textarea
+                id="previsit-social"
+                placeholder="Employment status, therapy participation, concerns..."
+                value={previsitSocial}
+                onChange={(e) => setPrevisitSocial(e.target.value)}
+                rows={2}
+                className="resize-none"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="previsit-surgical" className="text-sm font-medium">Surgical History</Label>
+              <Textarea
+                id="previsit-surgical"
+                placeholder="Previous surgeries, procedures..."
+                value={previsitSurgical}
+                onChange={(e) => setPrevisitSurgical(e.target.value)}
+                rows={2}
+                className="resize-none"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="previsit-past" className="text-sm font-medium">Past Medical History</Label>
+              <Textarea
+                id="previsit-past"
+                placeholder="Previous conditions, injuries, diagnoses..."
+                value={previsitPast}
+                onChange={(e) => setPrevisitPast(e.target.value)}
+                rows={2}
+                className="resize-none"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="previsit-habits" className="text-sm font-medium">Habits</Label>
+              <Textarea
+                id="previsit-habits"
+                placeholder="Current medications, pain management approaches..."
+                value={previsitHabits}
+                onChange={(e) => setPrevisitHabits(e.target.value)}
+                rows={2}
+                className="resize-none"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="previsit-care" className="text-sm font-medium">Care Participation</Label>
+              <Textarea
+                id="previsit-care"
+                placeholder="Physical therapy, acupuncture, home exercises..."
+                value={previsitCareParticipation}
+                onChange={(e) => setPrevisitCareParticipation(e.target.value)}
+                rows={2}
+                className="resize-none"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="previsit-supports" className="text-sm font-medium">Supports to Care</Label>
+              <Textarea
+                id="previsit-supports"
+                placeholder="Pending authorizations, equipment needed..."
+                value={previsitSupports}
+                onChange={(e) => setPrevisitSupports(e.target.value)}
+                rows={2}
+                className="resize-none"
+              />
+            </div>
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowPrevisitEditDialog(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => updatePrevisitSummaryMutation.mutate({
+                  socialSummary: previsitSocial,
+                  surgicalSummary: previsitSurgical,
+                  pastMedicalSummary: previsitPast,
+                  habitsSummary: previsitHabits,
+                  careParticipationSummary: previsitCareParticipation,
+                  supportsToCareSummary: previsitSupports,
+                })}
+                disabled={updatePrevisitSummaryMutation.isPending}
+                className="bg-indigo-600 hover:bg-indigo-700"
+              >
+                {updatePrevisitSummaryMutation.isPending ? "Saving..." : "Save Changes"}
               </Button>
             </div>
           </div>

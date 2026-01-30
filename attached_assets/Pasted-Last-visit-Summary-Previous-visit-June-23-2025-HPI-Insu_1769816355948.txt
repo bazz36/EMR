@@ -1,0 +1,124 @@
+Last-visit Summary
+
+Previous visit:
+June 23, 2025
+
+HPI:
+Insurance and Surgical Authorization Issues
+
+Patient presents reporting that his planned surgery was denied because insurance indicated he did not receive a cortisone injection as part of conservative management.
+
+The provider explained that conservative management for workers comp requires a cortisone injection first, followed by a PRP injection if needed before surgery is indicated.
+He noted that the insurance denied the cortisone shot, stating that his MRI findings did not support its need, although he trusts the interpretation of his specialist.
+It was discussed that a peer-to-peer review will be requested so that a specialist can communicate directly with the insurance representative to reconsider the decision and allow surgical intervention.
+Medication and Pharmacy Coordination
+
+Patient discussed new medication orders and coordination with pharmacy details.
+
+The provider stated that, in the meantime, a prescription for meloxicam and a muscle relaxer will be processed.
+The patient confirmed his pharmacy is CVS on Main Street in Hesperia.
+It was explained that these orders must also be approved by insurance, but the patient may choose to pay out of pocket if necessary, which raised concerns due to his upcoming new job and potential impact on his work performance.
+Assessment:
+Insurance Denial, Pain Management
+
+Plan:
+Request reauthorization for surgery
+Process orders for meloxicam
+Process orders for muscle relaxer
+Initiate stimulation unit order
+
+Pre-visit summary
+
+Social:
+Ryan is currently employed. He has previously participated in physical therapy and acupuncture. He expressed concern about his ability to work given current pain and is scheduled to start a new job next month.
+Surgical:
+No surgical history was provided.
+Past:
+Partial tear in left shoulder (current), biceps tendonitis (current), lateral epicondylitis (current).
+Habits:
+Not currently taking any oral pain medications.
+Care Participation:
+Participated in physical therapy and acupuncture.
+Supports to Care:
+Pending authorization for a cortisone injection.
+
+Patient-History
+
+Allergies:
+None
+Medications:
+None currently; meloxicam and muscle relaxer prescribed pending insurance approval.
+Past Medical History:
+AC tendonitis, biceps tendonitis, carpal tunnel syndrome, lateral epicondylitis, history of elbow fracture.
+Imaging:
+MRI of the shoulder showing biceps tendon pathology, AC joint osteoarthritis, and labral pathology.
+Referrals:
+None
+Previous visit:
+December 4, 2024
+
+HPI:
+Ryan Youngquist, a male presenting with shoulder and elbow pain, reports that his shoulder pain currently rates around 5 out of 10 while his elbow pain is about 3 to 4 out of 10. He notes that his shoulder has been hurting persistently. Although surgery was previously considered, insurance denied the procedure, and they now require documentation of a cortisone injection. Ryan has been diagnosed with a partial tear in his shoulder along with biceps tendonitis. For his elbow, he has lateral epicondylitis, and while he reports some improvement from earlier physical therapy and acupuncture, he is now experiencing increased pain in that area. Ryan mentioned that he is not currently taking any oral pain medications. The provider discussed attempting a combination of over‐the‐counter topical pain relievers by mixing a product containing lidocaine (using a product such as Icy Hot as an example) with Diclofenac (Voltaren) to be applied up to four times a day. In addition, to better control his pain and inflammation, the provider recommended using an oral NSAID (Aleve taken twice daily with food for two weeks) and advised continuing with home-based exercises assisted by a shoulder kit and an elbow kit. The plan includes requesting authorization for a cortisone injection for the left shoulder, as well as acupuncture (three times a week for 12 total visits) for the elbow, and an elbow strap applied just below the elbow to help stabilize the tendons.
+
+Assessment:
+Partial tear
+Biceps tendonitis
+Lateral epicondylitis
+Plan:
+Cortisone injection authorization
+Topical pain relievers
+Oral NSAID for pain
+Home exercise kits
+Acupuncture sessions
+Elbow strap application
+Template Name:
+Subjective Report
+
+Previous visit:
+May 23, 2025
+
+HPI:
+Pending Cortisone Injection Authorization
+
+Patient presents with concerns related to the pending authorization for a cortisone injection.
+
+The patient notes that authorization for the cortisone injection is still pending.
+He was informed that once approval is received, he will be scheduled to come in for the injection.
+The patient acknowledges that no additional intervention is available at this time and appears agreeable to waiting for the authorization.
+Trouble Connecting
+
+Patient indicates initial difficulty with connecting to the tele visit.
+
+He mentioned having trouble connecting at the start of the visit.
+Once connected, the patient was able to proceed with the tele medicine encounter without further issues.
+Assessment:
+Pending Authorization
+
+Plan:
+Await authorization notification
+
+Previous visit:
+June 23, 2025
+
+HPI:
+Insurance and Surgical Authorization Issues
+
+Patient presents reporting that his planned surgery was denied because insurance indicated he did not receive a cortisone injection as part of conservative management.
+
+The provider explained that conservative management for workers comp requires a cortisone injection first, followed by a PRP injection if needed before surgery is indicated.
+He noted that the insurance denied the cortisone shot, stating that his MRI findings did not support its need, although he trusts the interpretation of his specialist.
+It was discussed that a peer-to-peer review will be requested so that a specialist can communicate directly with the insurance representative to reconsider the decision and allow surgical intervention.
+Medication and Pharmacy Coordination
+
+Patient discussed new medication orders and coordination with pharmacy details.
+
+The provider stated that, in the meantime, a prescription for meloxicam and a muscle relaxer will be processed.
+The patient confirmed his pharmacy is CVS on Main Street in Hesperia.
+It was explained that these orders must also be approved by insurance, but the patient may choose to pay out of pocket if necessary, which raised concerns due to his upcoming new job and potential impact on his work performance.
+Assessment:
+Insurance Denial, Pain Management
+
+Plan:
+Request reauthorization for surgery
+Process meloxicam and muscle relaxer
+Initiate stimulation unit order

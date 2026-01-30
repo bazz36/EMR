@@ -101,6 +101,13 @@ export const patients = pgTable("patients", {
   emrSystemId: text("emr_system_id"),
   fhirId: text("fhir_id"),
   lastSyncAt: timestamp("last_sync_at"),
+  // Pre-visit Summary fields
+  socialSummary: text("social_summary"),
+  surgicalSummary: text("surgical_summary"),
+  pastMedicalSummary: text("past_medical_summary"),
+  habitsSummary: text("habits_summary"),
+  careParticipationSummary: text("care_participation_summary"),
+  supportsToCareSummary: text("supports_to_care_summary"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
