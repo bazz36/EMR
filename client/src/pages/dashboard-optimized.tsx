@@ -80,7 +80,14 @@ export default function Dashboard() {
   
   // Generated note preview state
   const [showNotePreview, setShowNotePreview] = useState(false);
-  const [generatedNote, setGeneratedNote] = useState<any>(null);
+  const [generatedNote, setGeneratedNote] = useState<{
+    chiefComplaint?: string;
+    subjective?: string;
+    objective?: string;
+    assessment?: string;
+    plan?: string;
+    content?: string;
+  } | null>(null);
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -899,12 +906,20 @@ export default function Dashboard() {
                 </div>
               )}
               
+              {/* Empty state if no content available */}
+              {!generatedNote.subjective && !generatedNote.objective && !generatedNote.content && (
+                <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg text-center">
+                  <p className="text-amber-700 dark:text-amber-300">Note generated but content format not recognized. Please check the patient chart for the full note.</p>
+                </div>
+              )}
+              
               {/* Action Buttons */}
               <div className="flex justify-end gap-3 pt-4 border-t">
                 <Button
                   variant="outline"
                   onClick={() => {
                     setShowNotePreview(false);
+                    setGeneratedNote(null);
                     handleCompleteSession();
                   }}
                 >
@@ -913,12 +928,13 @@ export default function Dashboard() {
                 <Button
                   className="bg-indigo-600 hover:bg-indigo-700"
                   onClick={() => {
-                    setShowNotePreview(false);
+                    // Set patient context first, then navigate (don't clear session until after navigation)
                     if (selectedPatient) {
                       setGlobalPatient(selectedPatient);
-                      setLocation("/patient-summary");
                     }
-                    handleCompleteSession();
+                    setShowNotePreview(false);
+                    setGeneratedNote(null);
+                    setLocation("/patients");
                   }}
                 >
                   View in Patient Chart
