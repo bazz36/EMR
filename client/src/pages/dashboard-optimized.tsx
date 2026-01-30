@@ -56,10 +56,10 @@ const PROCEDURES_BY_REGION = {
 
 export default function Dashboard() {
   const [, setLocation] = useLocation();
-  const { setSelectedPatient: setGlobalPatient } = usePatient();
+  const { selectedPatient: globalPatient, setSelectedPatient: setGlobalPatient } = usePatient();
   
-  // Patient and session state
-  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
+  // Patient and session state - initialize with global patient if available
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(globalPatient);
   const [currentSession, setCurrentSession] = useState<TranscriptionSession | null>(null);
   const [selectedVisitType, setSelectedVisitType] = useState("initial");
   const [selectedProcedure, setSelectedProcedure] = useState("Consultation");
@@ -81,6 +81,13 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { user } = useAuth();
+
+  // Sync local patient state with global context when navigating from patient pages
+  useEffect(() => {
+    if (globalPatient && !selectedPatient) {
+      setSelectedPatient(globalPatient);
+    }
+  }, [globalPatient]);
 
   // Fetch patients
   const { data: patientsData } = useQuery({
