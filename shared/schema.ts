@@ -2154,3 +2154,164 @@ export const updateSecondReviewApiSchema = z.object({
   feeScheduleReference: z.string().optional(),
   calculatedCorrectAmount: z.number().optional(),
 });
+
+// Patient Alerts Table - allergies, drug interactions, clinical warnings
+export const patientAlerts = pgTable("patient_alerts", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  patientId: text("patient_id").notNull(),
+  alertType: text("alert_type").notNull(), // allergy, drug_interaction, clinical_warning, fall_risk, immunocompromised
+  severity: text("severity").notNull(), // low, moderate, high, critical
+  title: text("title").notNull(),
+  description: text("description"),
+  allergen: text("allergen"), // for allergy alerts
+  reaction: text("reaction"), // allergic reaction description
+  interactingDrugs: text("interacting_drugs"), // comma-separated drug names for interactions
+  onsetDate: text("onset_date"),
+  verifiedBy: text("verified_by"),
+  verifiedAt: timestamp("verified_at"),
+  isActive: boolean("is_active").default(true).notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Patient Vitals Table - tracking vital signs over time
+export const patientVitals = pgTable("patient_vitals", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  patientId: text("patient_id").notNull(),
+  soapNoteId: text("soap_note_id"),
+  recordedAt: timestamp("recorded_at").defaultNow().notNull(),
+  recordedBy: text("recorded_by").notNull(),
+  bloodPressureSystolic: integer("blood_pressure_systolic"),
+  bloodPressureDiastolic: integer("blood_pressure_diastolic"),
+  heartRate: integer("heart_rate"),
+  respiratoryRate: integer("respiratory_rate"),
+  temperature: real("temperature"),
+  temperatureUnit: text("temperature_unit").default("F"), // F or C
+  oxygenSaturation: integer("oxygen_saturation"),
+  weight: real("weight"),
+  weightUnit: text("weight_unit").default("lbs"), // lbs or kg
+  height: real("height"),
+  heightUnit: text("height_unit").default("in"), // in or cm
+  bmi: real("bmi"),
+  painLevel: integer("pain_level"), // 0-10 scale
+  painLocation: text("pain_location"),
+  bloodGlucose: integer("blood_glucose"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Patient Referrals Table - specialist referrals and consultations
+export const patientReferrals = pgTable("patient_referrals", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  patientId: text("patient_id").notNull(),
+  soapNoteId: text("soap_note_id"),
+  referralDate: text("referral_date").notNull(),
+  referringPhysician: text("referring_physician").notNull(),
+  specialistName: text("specialist_name").notNull(),
+  specialistSpecialty: text("specialist_specialty").notNull(),
+  specialistPhone: text("specialist_phone"),
+  specialistFax: text("specialist_fax"),
+  specialistAddress: text("specialist_address"),
+  reasonForReferral: text("reason_for_referral").notNull(),
+  urgency: text("urgency").default("routine").notNull(), // routine, urgent, stat
+  status: text("status").default("pending").notNull(), // pending, scheduled, completed, cancelled
+  appointmentDate: text("appointment_date"),
+  consultNotes: text("consult_notes"),
+  followUpRequired: boolean("follow_up_required").default(false),
+  authorizationRequired: boolean("authorization_required").default(false),
+  authorizationNumber: text("authorization_number"),
+  authorizationStatus: text("authorization_status"), // pending, approved, denied
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Zod schemas for patient alerts, vitals, and referrals
+export const patientAlertSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  patientId: z.string(),
+  alertType: z.enum(["allergy", "drug_interaction", "clinical_warning", "fall_risk", "immunocompromised", "other"]),
+  severity: z.enum(["low", "moderate", "high", "critical"]),
+  title: z.string(),
+  description: z.string().optional(),
+  allergen: z.string().optional(),
+  reaction: z.string().optional(),
+  interactingDrugs: z.string().optional(),
+  onsetDate: z.string().optional(),
+  verifiedBy: z.string().optional(),
+  verifiedAt: z.date().optional(),
+  isActive: z.boolean().default(true),
+  notes: z.string().optional(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export const patientVitalSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  patientId: z.string(),
+  soapNoteId: z.string().optional(),
+  recordedAt: z.date(),
+  recordedBy: z.string(),
+  bloodPressureSystolic: z.number().optional(),
+  bloodPressureDiastolic: z.number().optional(),
+  heartRate: z.number().optional(),
+  respiratoryRate: z.number().optional(),
+  temperature: z.number().optional(),
+  temperatureUnit: z.enum(["F", "C"]).default("F"),
+  oxygenSaturation: z.number().optional(),
+  weight: z.number().optional(),
+  weightUnit: z.enum(["lbs", "kg"]).default("lbs"),
+  height: z.number().optional(),
+  heightUnit: z.enum(["in", "cm"]).default("in"),
+  bmi: z.number().optional(),
+  painLevel: z.number().min(0).max(10).optional(),
+  painLocation: z.string().optional(),
+  bloodGlucose: z.number().optional(),
+  notes: z.string().optional(),
+  createdAt: z.date(),
+});
+
+export const patientReferralSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  patientId: z.string(),
+  soapNoteId: z.string().optional(),
+  referralDate: z.string(),
+  referringPhysician: z.string(),
+  specialistName: z.string(),
+  specialistSpecialty: z.string(),
+  specialistPhone: z.string().optional(),
+  specialistFax: z.string().optional(),
+  specialistAddress: z.string().optional(),
+  reasonForReferral: z.string(),
+  urgency: z.enum(["routine", "urgent", "stat"]).default("routine"),
+  status: z.enum(["pending", "scheduled", "completed", "cancelled"]).default("pending"),
+  appointmentDate: z.string().optional(),
+  consultNotes: z.string().optional(),
+  followUpRequired: z.boolean().default(false),
+  authorizationRequired: z.boolean().default(false),
+  authorizationNumber: z.string().optional(),
+  authorizationStatus: z.enum(["pending", "approved", "denied"]).optional(),
+  notes: z.string().optional(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+// Insert schemas
+export const insertPatientAlertSchema = createInsertSchema(patientAlerts).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertPatientVitalSchema = createInsertSchema(patientVitals).omit({ id: true, createdAt: true });
+export const insertPatientReferralSchema = createInsertSchema(patientReferrals).omit({ id: true, createdAt: true, updatedAt: true });
+
+// Types
+export type PatientAlert = typeof patientAlerts.$inferSelect;
+export type InsertPatientAlert = z.infer<typeof insertPatientAlertSchema>;
+export type PatientVital = typeof patientVitals.$inferSelect;
+export type InsertPatientVital = z.infer<typeof insertPatientVitalSchema>;
+export type PatientReferral = typeof patientReferrals.$inferSelect;
+export type InsertPatientReferral = z.infer<typeof insertPatientReferralSchema>;

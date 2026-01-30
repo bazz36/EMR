@@ -9587,6 +9587,531 @@ Format your response as JSON with these fields:
     }
   });
 
+  // ===== PRESCRIPTIONS ROUTES =====
+  
+  // Get patient prescriptions
+  app.get("/api/patients/:patientId/prescriptions", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const patient = await storage.getPatient(patientId);
+      if (!patient || patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const prescriptions = await storage.getPatientPrescriptions(patientId);
+      res.json(prescriptions);
+    } catch (error) {
+      console.error("Error fetching prescriptions:", error);
+      res.status(500).json({ error: "Failed to fetch prescriptions" });
+    }
+  });
+
+  // Create prescription
+  app.post("/api/patients/:patientId/prescriptions", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const patient = await storage.getPatient(patientId);
+      if (!patient || patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const prescriptionData = {
+        ...req.body,
+        userId: userId.toString(),
+        patientId,
+        prescribedDate: req.body.prescribedDate || new Date().toISOString().split('T')[0],
+      };
+
+      const prescription = await storage.createPrescription(prescriptionData);
+      res.json(prescription);
+    } catch (error) {
+      console.error("Error creating prescription:", error);
+      res.status(500).json({ error: "Failed to create prescription" });
+    }
+  });
+
+  // Update prescription
+  app.patch("/api/prescriptions/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const prescription = await storage.updatePrescription(id, req.body);
+      res.json(prescription);
+    } catch (error) {
+      console.error("Error updating prescription:", error);
+      res.status(500).json({ error: "Failed to update prescription" });
+    }
+  });
+
+  // Delete prescription
+  app.delete("/api/prescriptions/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      await storage.deletePrescription(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting prescription:", error);
+      res.status(500).json({ error: "Failed to delete prescription" });
+    }
+  });
+
+  // ===== WORK STATUS FORMS ROUTES =====
+  
+  // Get patient work status forms
+  app.get("/api/patients/:patientId/work-status-forms", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const patient = await storage.getPatient(patientId);
+      if (!patient || patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const forms = await storage.getPatientWorkStatusForms(patientId);
+      res.json(forms);
+    } catch (error) {
+      console.error("Error fetching work status forms:", error);
+      res.status(500).json({ error: "Failed to fetch work status forms" });
+    }
+  });
+
+  // Create work status form
+  app.post("/api/patients/:patientId/work-status-forms", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const patient = await storage.getPatient(patientId);
+      if (!patient || patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const formData = {
+        ...req.body,
+        userId: userId.toString(),
+        patientId,
+        formDate: req.body.formDate || new Date().toISOString().split('T')[0],
+      };
+
+      const form = await storage.createWorkStatusForm(formData);
+      res.json(form);
+    } catch (error) {
+      console.error("Error creating work status form:", error);
+      res.status(500).json({ error: "Failed to create work status form" });
+    }
+  });
+
+  // Delete work status form
+  app.delete("/api/work-status-forms/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      await storage.deleteWorkStatusForm(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting work status form:", error);
+      res.status(500).json({ error: "Failed to delete work status form" });
+    }
+  });
+
+  // ===== RFA FORMS ROUTES =====
+  
+  // Get patient RFA forms
+  app.get("/api/patients/:patientId/rfa-forms", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const patient = await storage.getPatient(patientId);
+      if (!patient || patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const forms = await storage.getPatientRfaForms(patientId);
+      res.json(forms);
+    } catch (error) {
+      console.error("Error fetching RFA forms:", error);
+      res.status(500).json({ error: "Failed to fetch RFA forms" });
+    }
+  });
+
+  // ===== PATIENT ALERTS ROUTES =====
+  
+  // Get patient alerts
+  app.get("/api/patients/:patientId/alerts", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      const { active } = req.query;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Verify patient belongs to user
+      const patient = await storage.getPatient(patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      if (patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const alerts = active === 'true' 
+        ? await storage.getActivePatientAlerts(patientId)
+        : await storage.getPatientAlerts(patientId);
+      res.json(alerts);
+    } catch (error) {
+      console.error("Error fetching patient alerts:", error);
+      res.status(500).json({ error: "Failed to fetch patient alerts" });
+    }
+  });
+
+  // Create patient alert
+  app.post("/api/patients/:patientId/alerts", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Verify patient belongs to user
+      const patient = await storage.getPatient(patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      if (patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const alertData = {
+        ...req.body,
+        userId: userId.toString(),
+        patientId,
+      };
+
+      const alert = await storage.createPatientAlert(alertData);
+      res.json(alert);
+    } catch (error) {
+      console.error("Error creating patient alert:", error);
+      res.status(500).json({ error: "Failed to create patient alert" });
+    }
+  });
+
+  // Update patient alert
+  app.patch("/api/alerts/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const alert = await storage.updatePatientAlert(id, req.body);
+      if (!alert) {
+        return res.status(404).json({ error: "Alert not found" });
+      }
+      res.json(alert);
+    } catch (error) {
+      console.error("Error updating patient alert:", error);
+      res.status(500).json({ error: "Failed to update patient alert" });
+    }
+  });
+
+  // Delete patient alert
+  app.delete("/api/alerts/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      await storage.deletePatientAlert(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting patient alert:", error);
+      res.status(500).json({ error: "Failed to delete patient alert" });
+    }
+  });
+
+  // ===== PATIENT VITALS ROUTES =====
+  
+  // Get patient vitals
+  app.get("/api/patients/:patientId/vitals", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Verify patient belongs to user
+      const patient = await storage.getPatient(patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      if (patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const vitals = await storage.getPatientVitals(patientId);
+      res.json(vitals);
+    } catch (error) {
+      console.error("Error fetching patient vitals:", error);
+      res.status(500).json({ error: "Failed to fetch patient vitals" });
+    }
+  });
+
+  // Get latest vitals
+  app.get("/api/patients/:patientId/vitals/latest", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const patient = await storage.getPatient(patientId);
+      if (!patient || patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const vitals = await storage.getLatestPatientVitals(patientId);
+      res.json(vitals || null);
+    } catch (error) {
+      console.error("Error fetching latest vitals:", error);
+      res.status(500).json({ error: "Failed to fetch latest vitals" });
+    }
+  });
+
+  // Create patient vitals
+  app.post("/api/patients/:patientId/vitals", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const patient = await storage.getPatient(patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      if (patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      // Calculate BMI if height and weight provided
+      let bmi = req.body.bmi;
+      if (!bmi && req.body.height && req.body.weight) {
+        const heightInM = req.body.heightUnit === 'cm' 
+          ? req.body.height / 100 
+          : req.body.height * 0.0254;
+        const weightInKg = req.body.weightUnit === 'kg' 
+          ? req.body.weight 
+          : req.body.weight * 0.453592;
+        bmi = parseFloat((weightInKg / (heightInM * heightInM)).toFixed(1));
+      }
+
+      const vitalData = {
+        ...req.body,
+        userId: userId.toString(),
+        patientId,
+        bmi,
+        recordedAt: new Date(),
+      };
+
+      const vital = await storage.createPatientVital(vitalData);
+      res.json(vital);
+    } catch (error) {
+      console.error("Error creating patient vitals:", error);
+      res.status(500).json({ error: "Failed to create patient vitals" });
+    }
+  });
+
+  // Delete patient vitals
+  app.delete("/api/vitals/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      await storage.deletePatientVital(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting patient vitals:", error);
+      res.status(500).json({ error: "Failed to delete patient vitals" });
+    }
+  });
+
+  // ===== PATIENT REFERRALS ROUTES =====
+  
+  // Get patient referrals
+  app.get("/api/patients/:patientId/referrals", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const patient = await storage.getPatient(patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      if (patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const referrals = await storage.getPatientReferrals(patientId);
+      res.json(referrals);
+    } catch (error) {
+      console.error("Error fetching patient referrals:", error);
+      res.status(500).json({ error: "Failed to fetch patient referrals" });
+    }
+  });
+
+  // Create patient referral
+  app.post("/api/patients/:patientId/referrals", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const patient = await storage.getPatient(patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      if (patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const referralData = {
+        ...req.body,
+        userId: userId.toString(),
+        patientId,
+      };
+
+      const referral = await storage.createPatientReferral(referralData);
+      res.json(referral);
+    } catch (error) {
+      console.error("Error creating patient referral:", error);
+      res.status(500).json({ error: "Failed to create patient referral" });
+    }
+  });
+
+  // Update patient referral
+  app.patch("/api/referrals/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const referral = await storage.updatePatientReferral(id, req.body);
+      if (!referral) {
+        return res.status(404).json({ error: "Referral not found" });
+      }
+      res.json(referral);
+    } catch (error) {
+      console.error("Error updating patient referral:", error);
+      res.status(500).json({ error: "Failed to update patient referral" });
+    }
+  });
+
+  // Delete patient referral
+  app.delete("/api/referrals/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      await storage.deletePatientReferral(id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting patient referral:", error);
+      res.status(500).json({ error: "Failed to delete patient referral" });
+    }
+  });
+
+  // Get pending referrals for user (for dashboard)
+  app.get("/api/referrals/pending", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const referrals = await storage.getPendingReferrals(userId.toString());
+      res.json(referrals);
+    } catch (error) {
+      console.error("Error fetching pending referrals:", error);
+      res.status(500).json({ error: "Failed to fetch pending referrals" });
+    }
+  });
+
   // Mount additional route modules
   app.use("/api/contracts", contractsRouter);
   app.use("/api/emr", emrRoutes);

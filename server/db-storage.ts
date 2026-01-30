@@ -45,6 +45,12 @@ import {
   billingEraImports,
   billingEraLineItems,
   billingDocuments,
+  patientAlerts,
+  patientVitals,
+  patientReferrals,
+  prescriptions,
+  workStatusForms,
+  rfaForms,
   type User,
   type InsertUser,
   type UserProfile,
@@ -123,6 +129,12 @@ import {
   type InsertBillingTask,
   type BillingSecondReview,
   type InsertBillingSecondReview,
+  type PatientAlert,
+  type InsertPatientAlert,
+  type PatientVital,
+  type InsertPatientVital,
+  type PatientReferral,
+  type InsertPatientReferral,
 } from "@shared/schema";
 import { IStorage } from "./firebase-storage";
 
@@ -2248,6 +2260,172 @@ export class DatabaseStorage implements IStorage {
         )
       ))
       .orderBy(desc(billingSecondReviews.createdAt));
+  }
+
+  // Patient Alerts
+  async createPatientAlert(alert: InsertPatientAlert): Promise<PatientAlert> {
+    const [result] = await db.insert(patientAlerts).values(alert).returning();
+    return result;
+  }
+
+  async getPatientAlerts(patientId: string): Promise<PatientAlert[]> {
+    return db.select().from(patientAlerts)
+      .where(eq(patientAlerts.patientId, patientId))
+      .orderBy(desc(patientAlerts.createdAt));
+  }
+
+  async getActivePatientAlerts(patientId: string): Promise<PatientAlert[]> {
+    return db.select().from(patientAlerts)
+      .where(and(
+        eq(patientAlerts.patientId, patientId),
+        eq(patientAlerts.isActive, true)
+      ))
+      .orderBy(desc(patientAlerts.severity));
+  }
+
+  async updatePatientAlert(id: string, updates: Partial<PatientAlert>): Promise<PatientAlert | undefined> {
+    const [alert] = await db.update(patientAlerts)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(patientAlerts.id, id))
+      .returning();
+    return alert;
+  }
+
+  async deletePatientAlert(id: string): Promise<boolean> {
+    const result = await db.delete(patientAlerts).where(eq(patientAlerts.id, id));
+    return true;
+  }
+
+  // Patient Vitals
+  async createPatientVital(vital: InsertPatientVital): Promise<PatientVital> {
+    const [result] = await db.insert(patientVitals).values(vital).returning();
+    return result;
+  }
+
+  async getPatientVitals(patientId: string): Promise<PatientVital[]> {
+    return db.select().from(patientVitals)
+      .where(eq(patientVitals.patientId, patientId))
+      .orderBy(desc(patientVitals.recordedAt));
+  }
+
+  async getPatientVitalsByDateRange(patientId: string, startDate: Date, endDate: Date): Promise<PatientVital[]> {
+    return db.select().from(patientVitals)
+      .where(and(
+        eq(patientVitals.patientId, patientId),
+        gte(patientVitals.recordedAt, startDate),
+        lte(patientVitals.recordedAt, endDate)
+      ))
+      .orderBy(desc(patientVitals.recordedAt));
+  }
+
+  async getLatestPatientVitals(patientId: string): Promise<PatientVital | undefined> {
+    const [vital] = await db.select().from(patientVitals)
+      .where(eq(patientVitals.patientId, patientId))
+      .orderBy(desc(patientVitals.recordedAt))
+      .limit(1);
+    return vital;
+  }
+
+  async deletePatientVital(id: string): Promise<boolean> {
+    await db.delete(patientVitals).where(eq(patientVitals.id, id));
+    return true;
+  }
+
+  // Patient Referrals
+  async createPatientReferral(referral: InsertPatientReferral): Promise<PatientReferral> {
+    const [result] = await db.insert(patientReferrals).values(referral).returning();
+    return result;
+  }
+
+  async getPatientReferrals(patientId: string): Promise<PatientReferral[]> {
+    return db.select().from(patientReferrals)
+      .where(eq(patientReferrals.patientId, patientId))
+      .orderBy(desc(patientReferrals.createdAt));
+  }
+
+  async getPatientReferral(id: string): Promise<PatientReferral | undefined> {
+    const [referral] = await db.select().from(patientReferrals)
+      .where(eq(patientReferrals.id, id));
+    return referral;
+  }
+
+  async updatePatientReferral(id: string, updates: Partial<PatientReferral>): Promise<PatientReferral | undefined> {
+    const [referral] = await db.update(patientReferrals)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(patientReferrals.id, id))
+      .returning();
+    return referral;
+  }
+
+  async deletePatientReferral(id: string): Promise<boolean> {
+    await db.delete(patientReferrals).where(eq(patientReferrals.id, id));
+    return true;
+  }
+
+  async getPendingReferrals(userId: string): Promise<PatientReferral[]> {
+    return db.select().from(patientReferrals)
+      .where(and(
+        eq(patientReferrals.userId, userId),
+        eq(patientReferrals.status, 'pending')
+      ))
+      .orderBy(desc(patientReferrals.createdAt));
+  }
+
+  // Prescriptions
+  async createPrescription(prescription: any): Promise<any> {
+    const [result] = await db.insert(prescriptions).values(prescription).returning();
+    return result;
+  }
+
+  async getPatientPrescriptions(patientId: string): Promise<any[]> {
+    return db.select().from(prescriptions)
+      .where(eq(prescriptions.patientId, patientId))
+      .orderBy(desc(prescriptions.createdAt));
+  }
+
+  async updatePrescription(id: string, updates: any): Promise<any> {
+    const [result] = await db.update(prescriptions)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(prescriptions.id, id))
+      .returning();
+    return result;
+  }
+
+  async deletePrescription(id: string): Promise<boolean> {
+    await db.delete(prescriptions).where(eq(prescriptions.id, id));
+    return true;
+  }
+
+  // Work Status Forms
+  async createWorkStatusForm(form: any): Promise<any> {
+    const [result] = await db.insert(workStatusForms).values(form).returning();
+    return result;
+  }
+
+  async getPatientWorkStatusForms(patientId: string): Promise<any[]> {
+    return db.select().from(workStatusForms)
+      .where(eq(workStatusForms.patientId, patientId))
+      .orderBy(desc(workStatusForms.createdAt));
+  }
+
+  async updateWorkStatusForm(id: string, updates: any): Promise<any> {
+    const [result] = await db.update(workStatusForms)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(workStatusForms.id, id))
+      .returning();
+    return result;
+  }
+
+  async deleteWorkStatusForm(id: string): Promise<boolean> {
+    await db.delete(workStatusForms).where(eq(workStatusForms.id, id));
+    return true;
+  }
+
+  // RFA Forms
+  async getPatientRfaForms(patientId: string): Promise<any[]> {
+    return db.select().from(rfaForms)
+      .where(eq(rfaForms.patientId, patientId))
+      .orderBy(desc(rfaForms.createdAt));
   }
 }
 

@@ -9,6 +9,9 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { usePatient } from "@/contexts/PatientContext";
@@ -101,6 +104,52 @@ export default function PatientSummary() {
   const [appointmentDuration, setAppointmentDuration] = useState("30");
   const [appointmentChiefComplaint, setAppointmentChiefComplaint] = useState("");
   const [appointmentNotes, setAppointmentNotes] = useState("");
+  
+  // Alerts state
+  const [showAlertDialog, setShowAlertDialog] = useState(false);
+  const [alertType, setAlertType] = useState("allergy");
+  const [alertSeverity, setAlertSeverity] = useState("moderate");
+  const [alertTitle, setAlertTitle] = useState("");
+  const [alertDescription, setAlertDescription] = useState("");
+  const [alertAllergen, setAlertAllergen] = useState("");
+  const [alertReaction, setAlertReaction] = useState("");
+  
+  // Vitals state
+  const [showVitalsDialog, setShowVitalsDialog] = useState(false);
+  const [vitalsBP, setVitalsBP] = useState({ systolic: "", diastolic: "" });
+  const [vitalsHR, setVitalsHR] = useState("");
+  const [vitalsTemp, setVitalsTemp] = useState("");
+  const [vitalsWeight, setVitalsWeight] = useState("");
+  const [vitalsHeight, setVitalsHeight] = useState("");
+  const [vitalsPainLevel, setVitalsPainLevel] = useState("");
+  const [vitalsO2, setVitalsO2] = useState("");
+  const [vitalsRecordedBy, setVitalsRecordedBy] = useState("");
+  
+  // Referrals state
+  const [showReferralDialog, setShowReferralDialog] = useState(false);
+  const [referralSpecialist, setReferralSpecialist] = useState("");
+  const [referralSpecialty, setReferralSpecialty] = useState("");
+  const [referralReason, setReferralReason] = useState("");
+  const [referralUrgency, setReferralUrgency] = useState("routine");
+  const [referralPhysician, setReferralPhysician] = useState("");
+  
+  // Prescription state
+  const [showPrescriptionDialog, setShowPrescriptionDialog] = useState(false);
+  const [rxMedication, setRxMedication] = useState("");
+  const [rxDosage, setRxDosage] = useState("");
+  const [rxFrequency, setRxFrequency] = useState("");
+  const [rxDuration, setRxDuration] = useState("");
+  const [rxQuantity, setRxQuantity] = useState("");
+  const [rxRefills, setRxRefills] = useState("0");
+  const [rxPhysician, setRxPhysician] = useState("");
+  
+  // Work Status state
+  const [showWorkStatusDialog, setShowWorkStatusDialog] = useState(false);
+  const [wsStatus, setWsStatus] = useState("modified_duty");
+  const [wsRestrictions, setWsRestrictions] = useState("");
+  const [wsReturnDate, setWsReturnDate] = useState("");
+  const [wsDuration, setWsDuration] = useState("");
+  const [wsPhysician, setWsPhysician] = useState("");
 
   useEffect(() => {
     if (!selectedPatient) {
@@ -166,6 +215,182 @@ export default function PatientSummary() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "admin-comments"] });
     }
+  });
+
+  // Fetch patient alerts
+  const { data: patientAlerts = [], isLoading: alertsLoading } = useQuery<any[]>({
+    queryKey: ["/api/patients", selectedPatient?.id, "alerts"],
+    enabled: !!selectedPatient,
+  });
+
+  // Fetch patient vitals
+  const { data: patientVitals = [], isLoading: vitalsLoading } = useQuery<any[]>({
+    queryKey: ["/api/patients", selectedPatient?.id, "vitals"],
+    enabled: !!selectedPatient,
+  });
+
+  // Fetch patient referrals
+  const { data: patientReferrals = [], isLoading: referralsLoading } = useQuery<any[]>({
+    queryKey: ["/api/patients", selectedPatient?.id, "referrals"],
+    enabled: !!selectedPatient,
+  });
+
+  // Create alert mutation
+  const createAlertMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest("POST", `/api/patients/${selectedPatient?.id}/alerts`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "alerts"] });
+      setShowAlertDialog(false);
+      setAlertTitle("");
+      setAlertDescription("");
+      setAlertAllergen("");
+      setAlertReaction("");
+    }
+  });
+
+  // Delete alert mutation
+  const deleteAlertMutation = useMutation({
+    mutationFn: async (alertId: string) => {
+      return await apiRequest("DELETE", `/api/alerts/${alertId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "alerts"] });
+    }
+  });
+
+  // Create vitals mutation
+  const createVitalsMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest("POST", `/api/patients/${selectedPatient?.id}/vitals`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "vitals"] });
+      setShowVitalsDialog(false);
+      setVitalsBP({ systolic: "", diastolic: "" });
+      setVitalsHR("");
+      setVitalsTemp("");
+      setVitalsWeight("");
+      setVitalsHeight("");
+      setVitalsPainLevel("");
+      setVitalsO2("");
+    }
+  });
+
+  // Delete vitals mutation
+  const deleteVitalsMutation = useMutation({
+    mutationFn: async (vitalId: string) => {
+      return await apiRequest("DELETE", `/api/vitals/${vitalId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "vitals"] });
+    }
+  });
+
+  // Create referral mutation
+  const createReferralMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest("POST", `/api/patients/${selectedPatient?.id}/referrals`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "referrals"] });
+      setShowReferralDialog(false);
+      setReferralSpecialist("");
+      setReferralSpecialty("");
+      setReferralReason("");
+      setReferralUrgency("routine");
+    }
+  });
+
+  // Update referral mutation
+  const updateReferralMutation = useMutation({
+    mutationFn: async ({ id, updates }: { id: string; updates: any }) => {
+      return await apiRequest("PATCH", `/api/referrals/${id}`, updates);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "referrals"] });
+    }
+  });
+
+  // Delete referral mutation
+  const deleteReferralMutation = useMutation({
+    mutationFn: async (referralId: string) => {
+      return await apiRequest("DELETE", `/api/referrals/${referralId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "referrals"] });
+    }
+  });
+
+  // Fetch prescriptions
+  const { data: prescriptions = [], isLoading: prescriptionsLoading } = useQuery<any[]>({
+    queryKey: ["/api/patients", selectedPatient?.id, "prescriptions"],
+    enabled: !!selectedPatient,
+  });
+
+  // Create prescription mutation
+  const createPrescriptionMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest("POST", `/api/patients/${selectedPatient?.id}/prescriptions`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "prescriptions"] });
+      setShowPrescriptionDialog(false);
+      setRxMedication("");
+      setRxDosage("");
+      setRxFrequency("");
+      setRxDuration("");
+      setRxQuantity("");
+      setRxRefills("0");
+    }
+  });
+
+  // Delete prescription mutation
+  const deletePrescriptionMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest("DELETE", `/api/prescriptions/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "prescriptions"] });
+    }
+  });
+
+  // Fetch work status forms
+  const { data: workStatusForms = [], isLoading: workStatusLoading } = useQuery<any[]>({
+    queryKey: ["/api/patients", selectedPatient?.id, "work-status-forms"],
+    enabled: !!selectedPatient,
+  });
+
+  // Create work status form mutation
+  const createWorkStatusMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest("POST", `/api/patients/${selectedPatient?.id}/work-status-forms`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "work-status-forms"] });
+      setShowWorkStatusDialog(false);
+      setWsStatus("modified_duty");
+      setWsRestrictions("");
+      setWsReturnDate("");
+      setWsDuration("");
+    }
+  });
+
+  // Delete work status form mutation
+  const deleteWorkStatusMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest("DELETE", `/api/work-status-forms/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "work-status-forms"] });
+    }
+  });
+
+  // Fetch RFA forms
+  const { data: rfaForms = [], isLoading: rfaFormsLoading } = useQuery<any[]>({
+    queryKey: ["/api/patients", selectedPatient?.id, "rfa-forms"],
+    enabled: !!selectedPatient,
   });
 
   const handleAddComment = () => {
@@ -1363,16 +1588,91 @@ export default function PatientSummary() {
               {/* Alerts Tab */}
               <TabsContent value="alerts">
                 <Card className="border-2">
-                  <CardHeader>
-                    <CardTitle>Patient Alerts</CardTitle>
-                    <CardDescription>Important clinical alerts and warnings</CardDescription>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                      <CardTitle>Patient Alerts</CardTitle>
+                      <CardDescription>Allergies, drug interactions, and clinical warnings</CardDescription>
+                    </div>
+                    <Button onClick={() => setShowAlertDialog(true)} className="bg-indigo-600 hover:bg-indigo-700">
+                      <AlertTriangle className="h-4 w-4 mr-2" />
+                      Add Alert
+                    </Button>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-center py-12 text-slate-500">
-                      <AlertTriangle className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                      <p className="text-lg mb-2">No active alerts</p>
-                      <p className="text-sm text-slate-400">Allergies, drug interactions, and clinical warnings</p>
-                    </div>
+                    {alertsLoading ? (
+                      <div className="flex justify-center py-8">
+                        <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                      </div>
+                    ) : patientAlerts.length === 0 ? (
+                      <div className="text-center py-12 text-slate-500">
+                        <AlertTriangle className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                        <p className="text-lg mb-2">No active alerts</p>
+                        <p className="text-sm text-slate-400">Click "Add Alert" to add allergies, warnings, or other clinical alerts</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {patientAlerts.map((alert: any) => (
+                          <div
+                            key={alert.id}
+                            className={`p-4 rounded-lg border-2 ${
+                              alert.severity === 'critical' ? 'bg-red-50 border-red-300 dark:bg-red-900/20' :
+                              alert.severity === 'high' ? 'bg-orange-50 border-orange-300 dark:bg-orange-900/20' :
+                              alert.severity === 'moderate' ? 'bg-yellow-50 border-yellow-300 dark:bg-yellow-900/20' :
+                              'bg-blue-50 border-blue-300 dark:bg-blue-900/20'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-start gap-3">
+                                <AlertTriangle className={`h-5 w-5 mt-0.5 ${
+                                  alert.severity === 'critical' ? 'text-red-600' :
+                                  alert.severity === 'high' ? 'text-orange-600' :
+                                  alert.severity === 'moderate' ? 'text-yellow-600' :
+                                  'text-blue-600'
+                                }`} />
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-semibold text-slate-900 dark:text-slate-100">{alert.title}</span>
+                                    <Badge variant="outline" className={
+                                      alert.alertType === 'allergy' ? 'bg-red-100 text-red-700 border-red-300' :
+                                      alert.alertType === 'drug_interaction' ? 'bg-purple-100 text-purple-700 border-purple-300' :
+                                      alert.alertType === 'fall_risk' ? 'bg-orange-100 text-orange-700 border-orange-300' :
+                                      'bg-slate-100 text-slate-700 border-slate-300'
+                                    }>
+                                      {alert.alertType?.replace('_', ' ')}
+                                    </Badge>
+                                    <Badge variant="outline" className={
+                                      alert.severity === 'critical' ? 'bg-red-100 text-red-700' :
+                                      alert.severity === 'high' ? 'bg-orange-100 text-orange-700' :
+                                      alert.severity === 'moderate' ? 'bg-yellow-100 text-yellow-700' :
+                                      'bg-blue-100 text-blue-700'
+                                    }>
+                                      {alert.severity}
+                                    </Badge>
+                                  </div>
+                                  {alert.description && (
+                                    <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{alert.description}</p>
+                                  )}
+                                  {alert.allergen && (
+                                    <p className="text-sm mt-1"><span className="font-medium">Allergen:</span> {alert.allergen}</p>
+                                  )}
+                                  {alert.reaction && (
+                                    <p className="text-sm mt-1"><span className="font-medium">Reaction:</span> {alert.reaction}</p>
+                                  )}
+                                </div>
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => deleteAlertMutation.mutate(alert.id)}
+                                className="text-slate-400 hover:text-red-600"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -1394,39 +1694,54 @@ export default function PatientSummary() {
                       </div>
                     </CardHeader>
                     <CardContent>
-                      <div className="text-center py-8 text-slate-500">
-                        <FileText className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                        <p className="text-sm">No RFA forms on file</p>
-                        <p className="text-xs text-slate-400 mt-1">Generate RFAs from SOAP notes</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Prescriptions */}
-                  <Card className="border-2 border-violet-200">
-                    <CardHeader>
-                      <div className="flex items-center space-x-3">
-                        <div className="p-2 bg-gradient-to-br from-violet-500 to-violet-600 rounded-lg">
-                          <Pill className="h-5 w-5 text-white" />
+                      {rfaFormsLoading ? (
+                        <div className="flex justify-center py-6">
+                          <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
                         </div>
-                        <div>
-                          <CardTitle>Prescriptions</CardTitle>
-                          <CardDescription>Medication history and active prescriptions</CardDescription>
+                      ) : rfaForms.length === 0 ? (
+                        <div className="text-center py-8 text-slate-500">
+                          <FileText className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                          <p className="text-sm">No RFA forms on file</p>
+                          <p className="text-xs text-slate-400 mt-1">Generate RFAs from SOAP notes</p>
                         </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="text-center py-8 text-slate-500">
-                        <Pill className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                        <p className="text-sm">No prescriptions on file</p>
-                        <p className="text-xs text-slate-400 mt-1">Prescription history will appear here</p>
-                      </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {rfaForms.map((rfa: any) => (
+                            <div key={rfa.id} className="p-4 bg-indigo-50 dark:bg-slate-800 rounded-lg border border-indigo-200">
+                              <div className="flex items-start justify-between">
+                                <div className="flex-1">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <FileText className="h-4 w-4 text-indigo-600" />
+                                    <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                      RFA - {rfa.treatmentRequested || "Treatment Request"}
+                                    </span>
+                                    <Badge variant="outline" className={
+                                      rfa.status === 'approved' ? 'bg-green-100 text-green-700 border-green-300' :
+                                      rfa.status === 'denied' ? 'bg-red-100 text-red-700 border-red-300' :
+                                      rfa.status === 'pending' ? 'bg-yellow-100 text-yellow-700 border-yellow-300' :
+                                      'bg-slate-100 text-slate-700 border-slate-300'
+                                    }>
+                                      {rfa.status || "draft"}
+                                    </Badge>
+                                  </div>
+                                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                                    {rfa.diagnosis || "No diagnosis specified"}
+                                  </p>
+                                  <p className="text-xs text-slate-500 mt-2">
+                                    Created: {format(new Date(rfa.createdAt), "MMM d, yyyy")}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
 
                   {/* Work Status Forms */}
                   <Card className="border-2 border-green-200">
-                    <CardHeader>
+                    <CardHeader className="flex flex-row items-center justify-between">
                       <div className="flex items-center space-x-3">
                         <div className="p-2 bg-gradient-to-br from-green-500 to-green-600 rounded-lg">
                           <ClipboardList className="h-5 w-5 text-white" />
@@ -1436,13 +1751,67 @@ export default function PatientSummary() {
                           <CardDescription>Return to work and disability status documentation</CardDescription>
                         </div>
                       </div>
+                      <Button onClick={() => setShowWorkStatusDialog(true)} size="sm" className="bg-green-600 hover:bg-green-700">
+                        <Plus className="h-4 w-4 mr-1" />
+                        Add Form
+                      </Button>
                     </CardHeader>
                     <CardContent>
-                      <div className="text-center py-8 text-slate-500">
-                        <ClipboardList className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                        <p className="text-sm">No work status forms on file</p>
-                        <p className="text-xs text-slate-400 mt-1">Work status documentation will appear here</p>
-                      </div>
+                      {workStatusLoading ? (
+                        <div className="flex justify-center py-6">
+                          <div className="w-6 h-6 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
+                        </div>
+                      ) : workStatusForms.length === 0 ? (
+                        <div className="text-center py-8 text-slate-500">
+                          <ClipboardList className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                          <p className="text-sm">No work status forms on file</p>
+                          <p className="text-xs text-slate-400 mt-1">Click "Add Form" to create a work status document</p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {workStatusForms.map((form: any) => (
+                            <div key={form.id} className="p-4 bg-green-50 dark:bg-slate-800 rounded-lg border border-green-200 flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <ClipboardList className="h-4 w-4 text-green-600" />
+                                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                    Work Status - {format(new Date(form.formDate), "MMM d, yyyy")}
+                                  </span>
+                                  <Badge variant="outline" className={
+                                    form.workStatus === 'full_duty' ? 'bg-green-100 text-green-700 border-green-300' :
+                                    form.workStatus === 'modified_duty' ? 'bg-yellow-100 text-yellow-700 border-yellow-300' :
+                                    form.workStatus === 'off_work' ? 'bg-red-100 text-red-700 border-red-300' :
+                                    'bg-slate-100 text-slate-700 border-slate-300'
+                                  }>
+                                    {form.workStatus?.replace('_', ' ') || "N/A"}
+                                  </Badge>
+                                </div>
+                                {form.restrictions && (
+                                  <p className="text-sm text-slate-600 dark:text-slate-400 mb-1">
+                                    <strong>Restrictions:</strong> {form.restrictions}
+                                  </p>
+                                )}
+                                {form.returnToWorkDate && (
+                                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                                    <strong>Return Date:</strong> {format(new Date(form.returnToWorkDate), "MMM d, yyyy")}
+                                  </p>
+                                )}
+                                <p className="text-xs text-slate-500 mt-2">
+                                  Issued by {form.physicianName || "Physician"}
+                                </p>
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => deleteWorkStatusMutation.mutate(form.id)}
+                                className="text-slate-400 hover:text-red-600"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 </div>
@@ -1772,16 +2141,106 @@ export default function PatientSummary() {
               {/* Vitals Tab */}
               <TabsContent value="vitals">
                 <Card className="border-2">
-                  <CardHeader>
-                    <CardTitle>Vital Signs</CardTitle>
-                    <CardDescription>Blood pressure, heart rate, temperature, and more</CardDescription>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                      <CardTitle>Vital Signs</CardTitle>
+                      <CardDescription>Blood pressure, heart rate, temperature, and more</CardDescription>
+                    </div>
+                    <Button onClick={() => setShowVitalsDialog(true)} className="bg-indigo-600 hover:bg-indigo-700">
+                      <Activity className="h-4 w-4 mr-2" />
+                      Record Vitals
+                    </Button>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-center py-12 text-slate-500">
-                      <Stethoscope className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                      <p className="text-lg mb-2">No vitals recorded</p>
-                      <p className="text-sm text-slate-400">Track patient vital signs over time</p>
-                    </div>
+                    {vitalsLoading ? (
+                      <div className="flex justify-center py-8">
+                        <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                      </div>
+                    ) : patientVitals.length === 0 ? (
+                      <div className="text-center py-12 text-slate-500">
+                        <Stethoscope className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                        <p className="text-lg mb-2">No vitals recorded</p>
+                        <p className="text-sm text-slate-400">Click "Record Vitals" to add vital signs</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {patientVitals.map((vital: any) => (
+                          <div key={vital.id} className="p-4 bg-slate-50 dark:bg-slate-800 rounded-lg border">
+                            <div className="flex items-center justify-between mb-3">
+                              <div className="flex items-center gap-2">
+                                <Clock className="h-4 w-4 text-slate-400" />
+                                <span className="text-sm font-medium">
+                                  {format(new Date(vital.recordedAt), "MMM d, yyyy 'at' h:mm a")}
+                                </span>
+                                {vital.recordedBy && (
+                                  <span className="text-sm text-slate-500">by {vital.recordedBy}</span>
+                                )}
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => deleteVitalsMutation.mutate(vital.id)}
+                                className="text-slate-400 hover:text-red-600"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                              {vital.bloodPressureSystolic && vital.bloodPressureDiastolic && (
+                                <div className="p-3 bg-white dark:bg-slate-700 rounded-lg">
+                                  <p className="text-xs text-slate-500 mb-1">Blood Pressure</p>
+                                  <p className="text-lg font-semibold text-red-600">{vital.bloodPressureSystolic}/{vital.bloodPressureDiastolic} mmHg</p>
+                                </div>
+                              )}
+                              {vital.heartRate && (
+                                <div className="p-3 bg-white dark:bg-slate-700 rounded-lg">
+                                  <p className="text-xs text-slate-500 mb-1">Heart Rate</p>
+                                  <p className="text-lg font-semibold text-pink-600">{vital.heartRate} bpm</p>
+                                </div>
+                              )}
+                              {vital.temperature && (
+                                <div className="p-3 bg-white dark:bg-slate-700 rounded-lg">
+                                  <p className="text-xs text-slate-500 mb-1">Temperature</p>
+                                  <p className="text-lg font-semibold text-orange-600">{vital.temperature}° {vital.temperatureUnit || 'F'}</p>
+                                </div>
+                              )}
+                              {vital.oxygenSaturation && (
+                                <div className="p-3 bg-white dark:bg-slate-700 rounded-lg">
+                                  <p className="text-xs text-slate-500 mb-1">O2 Saturation</p>
+                                  <p className="text-lg font-semibold text-blue-600">{vital.oxygenSaturation}%</p>
+                                </div>
+                              )}
+                              {vital.weight && (
+                                <div className="p-3 bg-white dark:bg-slate-700 rounded-lg">
+                                  <p className="text-xs text-slate-500 mb-1">Weight</p>
+                                  <p className="text-lg font-semibold text-green-600">{vital.weight} {vital.weightUnit || 'lbs'}</p>
+                                </div>
+                              )}
+                              {vital.height && (
+                                <div className="p-3 bg-white dark:bg-slate-700 rounded-lg">
+                                  <p className="text-xs text-slate-500 mb-1">Height</p>
+                                  <p className="text-lg font-semibold text-indigo-600">{vital.height} {vital.heightUnit || 'in'}</p>
+                                </div>
+                              )}
+                              {vital.bmi && (
+                                <div className="p-3 bg-white dark:bg-slate-700 rounded-lg">
+                                  <p className="text-xs text-slate-500 mb-1">BMI</p>
+                                  <p className="text-lg font-semibold text-purple-600">{vital.bmi}</p>
+                                </div>
+                              )}
+                              {vital.painLevel !== null && vital.painLevel !== undefined && (
+                                <div className="p-3 bg-white dark:bg-slate-700 rounded-lg">
+                                  <p className="text-xs text-slate-500 mb-1">Pain Level</p>
+                                  <p className={`text-lg font-semibold ${vital.painLevel >= 7 ? 'text-red-600' : vital.painLevel >= 4 ? 'text-yellow-600' : 'text-green-600'}`}>
+                                    {vital.painLevel}/10
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -1789,16 +2248,96 @@ export default function PatientSummary() {
               {/* Referrals Tab */}
               <TabsContent value="referrals">
                 <Card className="border-2">
-                  <CardHeader>
-                    <CardTitle>Referrals</CardTitle>
-                    <CardDescription>Specialist referrals and consultations</CardDescription>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                      <CardTitle>Referrals</CardTitle>
+                      <CardDescription>Specialist referrals and consultations</CardDescription>
+                    </div>
+                    <Button onClick={() => setShowReferralDialog(true)} className="bg-indigo-600 hover:bg-indigo-700">
+                      <Send className="h-4 w-4 mr-2" />
+                      New Referral
+                    </Button>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-center py-12 text-slate-500">
-                      <Mail className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                      <p className="text-lg mb-2">No active referrals</p>
-                      <p className="text-sm text-slate-400">Manage referrals to specialists</p>
-                    </div>
+                    {referralsLoading ? (
+                      <div className="flex justify-center py-8">
+                        <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                      </div>
+                    ) : patientReferrals.length === 0 ? (
+                      <div className="text-center py-12 text-slate-500">
+                        <Mail className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                        <p className="text-lg mb-2">No active referrals</p>
+                        <p className="text-sm text-slate-400">Click "New Referral" to refer to a specialist</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {patientReferrals.map((referral: any) => (
+                          <div key={referral.id} className="p-4 bg-slate-50 dark:bg-slate-800 rounded-lg border">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                    {referral.specialistName}
+                                  </span>
+                                  <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200">
+                                    {referral.specialistSpecialty}
+                                  </Badge>
+                                  <Badge variant="outline" className={
+                                    referral.status === 'completed' ? 'bg-green-100 text-green-700 border-green-300' :
+                                    referral.status === 'scheduled' ? 'bg-blue-100 text-blue-700 border-blue-300' :
+                                    referral.status === 'cancelled' ? 'bg-red-100 text-red-700 border-red-300' :
+                                    'bg-yellow-100 text-yellow-700 border-yellow-300'
+                                  }>
+                                    {referral.status}
+                                  </Badge>
+                                  <Badge variant="outline" className={
+                                    referral.urgency === 'stat' ? 'bg-red-100 text-red-700' :
+                                    referral.urgency === 'urgent' ? 'bg-orange-100 text-orange-700' :
+                                    'bg-slate-100 text-slate-700'
+                                  }>
+                                    {referral.urgency}
+                                  </Badge>
+                                </div>
+                                <p className="text-sm text-slate-600 dark:text-slate-400 mb-2">
+                                  <span className="font-medium">Reason:</span> {referral.reasonForReferral}
+                                </p>
+                                <div className="flex items-center gap-4 text-xs text-slate-500">
+                                  <span>Referred: {format(new Date(referral.referralDate), "MMM d, yyyy")}</span>
+                                  {referral.appointmentDate && (
+                                    <span>Appointment: {format(new Date(referral.appointmentDate), "MMM d, yyyy")}</span>
+                                  )}
+                                  <span>By: {referral.referringPhysician}</span>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Select
+                                  value={referral.status}
+                                  onValueChange={(value) => updateReferralMutation.mutate({ id: referral.id, updates: { status: value } })}
+                                >
+                                  <SelectTrigger className="w-32">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="pending">Pending</SelectItem>
+                                    <SelectItem value="scheduled">Scheduled</SelectItem>
+                                    <SelectItem value="completed">Completed</SelectItem>
+                                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => deleteReferralMutation.mutate(referral.id)}
+                                  className="text-slate-400 hover:text-red-600"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -1806,16 +2345,65 @@ export default function PatientSummary() {
               {/* E-Prescribe Tab */}
               <TabsContent value="eprescribe">
                 <Card className="border-2">
-                  <CardHeader>
-                    <CardTitle>E-Prescribe</CardTitle>
-                    <CardDescription>Electronic prescriptions and medication management</CardDescription>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                      <CardTitle>E-Prescribe</CardTitle>
+                      <CardDescription>Electronic prescriptions and medication management</CardDescription>
+                    </div>
+                    <Button onClick={() => setShowPrescriptionDialog(true)} className="bg-indigo-600 hover:bg-indigo-700">
+                      <Pill className="h-4 w-4 mr-2" />
+                      New Prescription
+                    </Button>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-center py-12 text-slate-500">
-                      <Pill className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                      <p className="text-lg mb-2">No prescriptions</p>
-                      <p className="text-sm text-slate-400">Electronic prescription management coming soon</p>
-                    </div>
+                    {prescriptionsLoading ? (
+                      <div className="flex justify-center py-8">
+                        <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                      </div>
+                    ) : prescriptions.length === 0 ? (
+                      <div className="text-center py-12 text-slate-500">
+                        <Pill className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                        <p className="text-lg mb-2">No prescriptions</p>
+                        <p className="text-sm text-slate-400">Click "New Prescription" to add a medication</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {prescriptions.map((rx: any) => (
+                          <div key={rx.id} className="p-4 bg-slate-50 dark:bg-slate-800 rounded-lg border flex items-start justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-2">
+                                <Pill className="h-4 w-4 text-violet-600" />
+                                <span className="font-semibold text-slate-900 dark:text-slate-100">{rx.medicationName}</span>
+                                <Badge variant="outline" className={
+                                  rx.status === 'active' ? 'bg-green-100 text-green-700 border-green-300' :
+                                  rx.status === 'completed' ? 'bg-slate-100 text-slate-700 border-slate-300' :
+                                  'bg-red-100 text-red-700 border-red-300'
+                                }>
+                                  {rx.status}
+                                </Badge>
+                              </div>
+                              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm text-slate-600 dark:text-slate-400">
+                                <span><strong>Dosage:</strong> {rx.dosage}</span>
+                                <span><strong>Frequency:</strong> {rx.frequency}</span>
+                                {rx.quantity && <span><strong>Qty:</strong> {rx.quantity}</span>}
+                                {rx.refills !== undefined && <span><strong>Refills:</strong> {rx.refills}</span>}
+                              </div>
+                              <div className="mt-2 text-xs text-slate-500">
+                                Prescribed: {format(new Date(rx.prescribedDate), "MMM d, yyyy")} by {rx.prescribingPhysician}
+                              </div>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => deletePrescriptionMutation.mutate(rx.id)}
+                              className="text-slate-400 hover:text-red-600"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -2123,6 +2711,504 @@ export default function PatientSummary() {
                     Schedule Appointment
                   </>
                 )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Alert Dialog */}
+      <Dialog open={showAlertDialog} onOpenChange={setShowAlertDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Patient Alert</DialogTitle>
+            <DialogDescription>Add an allergy, drug interaction, or clinical warning</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Alert Type</Label>
+                <Select value={alertType} onValueChange={setAlertType}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="allergy">Allergy</SelectItem>
+                    <SelectItem value="drug_interaction">Drug Interaction</SelectItem>
+                    <SelectItem value="clinical_warning">Clinical Warning</SelectItem>
+                    <SelectItem value="fall_risk">Fall Risk</SelectItem>
+                    <SelectItem value="immunocompromised">Immunocompromised</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Severity</Label>
+                <Select value={alertSeverity} onValueChange={setAlertSeverity}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">Low</SelectItem>
+                    <SelectItem value="moderate">Moderate</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="critical">Critical</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div>
+              <Label>Alert Title</Label>
+              <Input
+                value={alertTitle}
+                onChange={(e) => setAlertTitle(e.target.value)}
+                placeholder="e.g., Penicillin Allergy"
+              />
+            </div>
+            {alertType === 'allergy' && (
+              <>
+                <div>
+                  <Label>Allergen</Label>
+                  <Input
+                    value={alertAllergen}
+                    onChange={(e) => setAlertAllergen(e.target.value)}
+                    placeholder="e.g., Penicillin"
+                  />
+                </div>
+                <div>
+                  <Label>Reaction</Label>
+                  <Input
+                    value={alertReaction}
+                    onChange={(e) => setAlertReaction(e.target.value)}
+                    placeholder="e.g., Hives, anaphylaxis"
+                  />
+                </div>
+              </>
+            )}
+            <div>
+              <Label>Description</Label>
+              <Textarea
+                value={alertDescription}
+                onChange={(e) => setAlertDescription(e.target.value)}
+                placeholder="Additional details..."
+                rows={3}
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowAlertDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => createAlertMutation.mutate({
+                  alertType,
+                  severity: alertSeverity,
+                  title: alertTitle,
+                  description: alertDescription,
+                  allergen: alertAllergen,
+                  reaction: alertReaction,
+                })}
+                disabled={!alertTitle || createAlertMutation.isPending}
+                className="bg-indigo-600 hover:bg-indigo-700"
+              >
+                {createAlertMutation.isPending ? "Adding..." : "Add Alert"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Record Vitals Dialog */}
+      <Dialog open={showVitalsDialog} onOpenChange={setShowVitalsDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Record Vital Signs</DialogTitle>
+            <DialogDescription>Enter patient vital measurements</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Blood Pressure (Systolic)</Label>
+                <Input
+                  type="number"
+                  value={vitalsBP.systolic}
+                  onChange={(e) => setVitalsBP({ ...vitalsBP, systolic: e.target.value })}
+                  placeholder="120"
+                />
+              </div>
+              <div>
+                <Label>Blood Pressure (Diastolic)</Label>
+                <Input
+                  type="number"
+                  value={vitalsBP.diastolic}
+                  onChange={(e) => setVitalsBP({ ...vitalsBP, diastolic: e.target.value })}
+                  placeholder="80"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Heart Rate (bpm)</Label>
+                <Input
+                  type="number"
+                  value={vitalsHR}
+                  onChange={(e) => setVitalsHR(e.target.value)}
+                  placeholder="72"
+                />
+              </div>
+              <div>
+                <Label>Temperature (°F)</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={vitalsTemp}
+                  onChange={(e) => setVitalsTemp(e.target.value)}
+                  placeholder="98.6"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>O2 Saturation (%)</Label>
+                <Input
+                  type="number"
+                  value={vitalsO2}
+                  onChange={(e) => setVitalsO2(e.target.value)}
+                  placeholder="98"
+                />
+              </div>
+              <div>
+                <Label>Pain Level (0-10)</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  max="10"
+                  value={vitalsPainLevel}
+                  onChange={(e) => setVitalsPainLevel(e.target.value)}
+                  placeholder="0"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Weight (lbs)</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={vitalsWeight}
+                  onChange={(e) => setVitalsWeight(e.target.value)}
+                  placeholder="150"
+                />
+              </div>
+              <div>
+                <Label>Height (inches)</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={vitalsHeight}
+                  onChange={(e) => setVitalsHeight(e.target.value)}
+                  placeholder="68"
+                />
+              </div>
+            </div>
+            <div>
+              <Label>Recorded By</Label>
+              <Input
+                value={vitalsRecordedBy}
+                onChange={(e) => setVitalsRecordedBy(e.target.value)}
+                placeholder="Staff name"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowVitalsDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => createVitalsMutation.mutate({
+                  bloodPressureSystolic: vitalsBP.systolic ? parseInt(vitalsBP.systolic) : undefined,
+                  bloodPressureDiastolic: vitalsBP.diastolic ? parseInt(vitalsBP.diastolic) : undefined,
+                  heartRate: vitalsHR ? parseInt(vitalsHR) : undefined,
+                  temperature: vitalsTemp ? parseFloat(vitalsTemp) : undefined,
+                  oxygenSaturation: vitalsO2 ? parseInt(vitalsO2) : undefined,
+                  painLevel: vitalsPainLevel ? parseInt(vitalsPainLevel) : undefined,
+                  weight: vitalsWeight ? parseFloat(vitalsWeight) : undefined,
+                  height: vitalsHeight ? parseFloat(vitalsHeight) : undefined,
+                  recordedBy: vitalsRecordedBy,
+                })}
+                disabled={createVitalsMutation.isPending}
+                className="bg-indigo-600 hover:bg-indigo-700"
+              >
+                {createVitalsMutation.isPending ? "Recording..." : "Record Vitals"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* New Referral Dialog */}
+      <Dialog open={showReferralDialog} onOpenChange={setShowReferralDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create Referral</DialogTitle>
+            <DialogDescription>Refer patient to a specialist</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Specialist Name</Label>
+              <Input
+                value={referralSpecialist}
+                onChange={(e) => setReferralSpecialist(e.target.value)}
+                placeholder="Dr. John Smith"
+              />
+            </div>
+            <div>
+              <Label>Specialty</Label>
+              <Select value={referralSpecialty} onValueChange={setReferralSpecialty}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select specialty..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Orthopedic Surgery">Orthopedic Surgery</SelectItem>
+                  <SelectItem value="Spine Surgery">Spine Surgery</SelectItem>
+                  <SelectItem value="Pain Management">Pain Management</SelectItem>
+                  <SelectItem value="Physical Therapy">Physical Therapy</SelectItem>
+                  <SelectItem value="Neurology">Neurology</SelectItem>
+                  <SelectItem value="Neurosurgery">Neurosurgery</SelectItem>
+                  <SelectItem value="Rheumatology">Rheumatology</SelectItem>
+                  <SelectItem value="Sports Medicine">Sports Medicine</SelectItem>
+                  <SelectItem value="Radiology">Radiology</SelectItem>
+                  <SelectItem value="Internal Medicine">Internal Medicine</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Urgency</Label>
+              <Select value={referralUrgency} onValueChange={setReferralUrgency}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="routine">Routine</SelectItem>
+                  <SelectItem value="urgent">Urgent</SelectItem>
+                  <SelectItem value="stat">STAT</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Reason for Referral</Label>
+              <Textarea
+                value={referralReason}
+                onChange={(e) => setReferralReason(e.target.value)}
+                placeholder="Describe the reason for this referral..."
+                rows={3}
+              />
+            </div>
+            <div>
+              <Label>Referring Physician</Label>
+              <Input
+                value={referralPhysician}
+                onChange={(e) => setReferralPhysician(e.target.value)}
+                placeholder="Your name"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowReferralDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => createReferralMutation.mutate({
+                  specialistName: referralSpecialist,
+                  specialistSpecialty: referralSpecialty,
+                  urgency: referralUrgency,
+                  reasonForReferral: referralReason,
+                  referringPhysician: referralPhysician,
+                  referralDate: new Date().toISOString().split('T')[0],
+                })}
+                disabled={!referralSpecialist || !referralSpecialty || !referralReason || createReferralMutation.isPending}
+                className="bg-indigo-600 hover:bg-indigo-700"
+              >
+                {createReferralMutation.isPending ? "Creating..." : "Create Referral"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* New Prescription Dialog */}
+      <Dialog open={showPrescriptionDialog} onOpenChange={setShowPrescriptionDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>New Prescription</DialogTitle>
+            <DialogDescription>Create an electronic prescription for this patient</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Medication Name</Label>
+              <Input
+                value={rxMedication}
+                onChange={(e) => setRxMedication(e.target.value)}
+                placeholder="e.g., Ibuprofen 800mg"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Dosage</Label>
+                <Input
+                  value={rxDosage}
+                  onChange={(e) => setRxDosage(e.target.value)}
+                  placeholder="e.g., 800mg"
+                />
+              </div>
+              <div>
+                <Label>Frequency</Label>
+                <Select value={rxFrequency} onValueChange={setRxFrequency}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Once daily">Once daily</SelectItem>
+                    <SelectItem value="Twice daily">Twice daily</SelectItem>
+                    <SelectItem value="Three times daily">Three times daily</SelectItem>
+                    <SelectItem value="Four times daily">Four times daily</SelectItem>
+                    <SelectItem value="Every 4 hours">Every 4 hours</SelectItem>
+                    <SelectItem value="Every 6 hours">Every 6 hours</SelectItem>
+                    <SelectItem value="Every 8 hours">Every 8 hours</SelectItem>
+                    <SelectItem value="As needed">As needed (PRN)</SelectItem>
+                    <SelectItem value="At bedtime">At bedtime</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label>Duration</Label>
+                <Input
+                  value={rxDuration}
+                  onChange={(e) => setRxDuration(e.target.value)}
+                  placeholder="e.g., 14 days"
+                />
+              </div>
+              <div>
+                <Label>Quantity</Label>
+                <Input
+                  value={rxQuantity}
+                  onChange={(e) => setRxQuantity(e.target.value)}
+                  placeholder="e.g., 30"
+                />
+              </div>
+              <div>
+                <Label>Refills</Label>
+                <Select value={rxRefills} onValueChange={setRxRefills}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0">0</SelectItem>
+                    <SelectItem value="1">1</SelectItem>
+                    <SelectItem value="2">2</SelectItem>
+                    <SelectItem value="3">3</SelectItem>
+                    <SelectItem value="5">5</SelectItem>
+                    <SelectItem value="11">11</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div>
+              <Label>Prescribing Physician</Label>
+              <Input
+                value={rxPhysician}
+                onChange={(e) => setRxPhysician(e.target.value)}
+                placeholder="Your name"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowPrescriptionDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => createPrescriptionMutation.mutate({
+                  medicationName: rxMedication,
+                  dosage: rxDosage,
+                  frequency: rxFrequency,
+                  duration: rxDuration,
+                  quantity: rxQuantity ? parseInt(rxQuantity) : null,
+                  refills: parseInt(rxRefills),
+                  prescribingPhysician: rxPhysician,
+                  status: 'active',
+                })}
+                disabled={!rxMedication || !rxDosage || !rxFrequency || !rxPhysician || createPrescriptionMutation.isPending}
+                className="bg-indigo-600 hover:bg-indigo-700"
+              >
+                {createPrescriptionMutation.isPending ? "Creating..." : "Create Prescription"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Work Status Form Dialog */}
+      <Dialog open={showWorkStatusDialog} onOpenChange={setShowWorkStatusDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Work Status Form</DialogTitle>
+            <DialogDescription>Create a work status/return to work document</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Work Status</Label>
+              <Select value={wsStatus} onValueChange={setWsStatus}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="full_duty">Full Duty - No Restrictions</SelectItem>
+                  <SelectItem value="modified_duty">Modified Duty</SelectItem>
+                  <SelectItem value="off_work">Off Work - Temporary Total Disability</SelectItem>
+                  <SelectItem value="permanent_restrictions">Permanent Restrictions</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Work Restrictions (if applicable)</Label>
+              <Textarea
+                value={wsRestrictions}
+                onChange={(e) => setWsRestrictions(e.target.value)}
+                placeholder="e.g., No lifting over 10 lbs, no repetitive bending, sit-stand option required..."
+                rows={3}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Return to Work Date</Label>
+                <Input
+                  type="date"
+                  value={wsReturnDate}
+                  onChange={(e) => setWsReturnDate(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Duration</Label>
+                <Input
+                  value={wsDuration}
+                  onChange={(e) => setWsDuration(e.target.value)}
+                  placeholder="e.g., 2 weeks"
+                />
+              </div>
+            </div>
+            <div>
+              <Label>Physician Name</Label>
+              <Input
+                value={wsPhysician}
+                onChange={(e) => setWsPhysician(e.target.value)}
+                placeholder="Your name"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowWorkStatusDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => createWorkStatusMutation.mutate({
+                  workStatus: wsStatus,
+                  restrictions: wsRestrictions,
+                  returnToWorkDate: wsReturnDate || null,
+                  duration: wsDuration,
+                  physicianName: wsPhysician,
+                })}
+                disabled={!wsStatus || !wsPhysician || createWorkStatusMutation.isPending}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                {createWorkStatusMutation.isPending ? "Creating..." : "Create Form"}
               </Button>
             </div>
           </div>
