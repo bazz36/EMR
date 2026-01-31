@@ -3779,8 +3779,8 @@ ${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified med
       const path = await import('path');
       const { PDFDocument } = await import('pdf-lib');
 
-      // Read the PDF file
-      const pdfPath = path.join(process.cwd(), 'attached_assets', 'IMR_FormRFAClean_1754433097299.pdf');
+      // Read the official DWC Form RFA PDF file
+      const pdfPath = path.join(process.cwd(), 'attached_assets', 'dwc_form_rfa_1769840761301.pdf');
       const pdfBytes = fs.readFileSync(pdfPath);
       
       // Load the PDF document

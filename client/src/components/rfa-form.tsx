@@ -282,140 +282,89 @@ export default function RFAForm({ selectedPatient, patientData, sessionData, soa
 
   const generatePDF = async () => {
     try {
-      // Load the original PDF form
-      const response = await fetch('/attached_assets/IMR_FormRFAClean_1754433097299.pdf');
+      // Load the official DWC Form RFA PDF template
+      const response = await fetch('/attached_assets/dwc_form_rfa_1769840761301.pdf');
       const existingPdfBytes = await response.arrayBuffer();
 
       // Load the PDF document
       const pdfDoc = await PDFDocument.load(existingPdfBytes);
       const form = pdfDoc.getForm();
 
-      // Get all form fields to understand the structure
-      const fields = form.getFields();
-      console.log('Available form fields:', fields.map(field => ({ name: field.getName(), type: field.constructor.name })));
+      // Parse employee name into first, middle, last
+      const nameParts = formData.employeeName.trim().split(/\s+/);
+      const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : nameParts[0] || '';
+      const firstName = nameParts.length > 1 ? nameParts[0] : '';
+      const middleName = nameParts.length > 2 ? nameParts.slice(1, -1).join(' ') : '';
 
-      // Try to fill form fields based on common field names
-      // Employee Information
-      try {
-        const employeeNameField = form.getTextField('employee_name') || form.getTextField('name') || form.getTextField('patient_name');
-        if (employeeNameField) employeeNameField.setText(formData.employeeName);
-      } catch (e) { console.log('Employee name field not found'); }
+      // Helper function to safely set text field
+      const setTextField = (fieldName: string, value: string) => {
+        try {
+          const field = form.getTextField(fieldName);
+          if (field && value) field.setText(value);
+        } catch (e) { console.log(`Field not found: ${fieldName}`); }
+      };
 
-      try {
-        const dateOfInjuryField = form.getTextField('date_of_injury') || form.getTextField('injury_date');
-        if (dateOfInjuryField) dateOfInjuryField.setText(formData.dateOfInjury);
-      } catch (e) { console.log('Date of injury field not found'); }
+      // Helper function to safely check checkbox
+      const setCheckBox = (fieldName: string, checked: boolean) => {
+        try {
+          const field = form.getCheckBox(fieldName);
+          if (field && checked) field.check();
+          else if (field && !checked) field.uncheck();
+        } catch (e) { console.log(`Checkbox not found: ${fieldName}`); }
+      };
 
-      try {
-        const dateOfBirthField = form.getTextField('date_of_birth') || form.getTextField('dob');
-        if (dateOfBirthField) dateOfBirthField.setText(formData.dateOfBirth);
-      } catch (e) { console.log('Date of birth field not found'); }
+      // Request Type Checkboxes (DWC Form RFA field names)
+      setCheckBox('New Request', formData.newRequest);
+      setCheckBox('Resubmission – Change in Material Facts', formData.resubmission);
+      setCheckBox('Expedited Review Check box if employee faces an imminent and serious threat to his or her health', formData.expeditedReview);
+      setCheckBox('Check box if request is a written confirmation of a prior oral request', formData.writtenConfirmation);
 
-      try {
-        const claimNumberField = form.getTextField('claim_number') || form.getTextField('claim_no');
-        if (claimNumberField) claimNumberField.setText(formData.claimNumber);
-      } catch (e) { console.log('Claim number field not found'); }
+      // Employee Information (DWC Form RFA field names)
+      setTextField('Employee Last Name', lastName);
+      setTextField('Employee First Name', firstName);
+      setTextField('Employee Middle Name', middleName);
+      setTextField('Date of Injury (MM/DD/YYYY)', formData.dateOfInjury);
+      setTextField('Date of Birth (MM/DD/YYYY)', formData.dateOfBirth);
+      setTextField('Claim Number', formData.claimNumber);
+      setTextField('Employer', formData.employer);
 
-      try {
-        const employerField = form.getTextField('employer') || form.getTextField('employer_name');
-        if (employerField) employerField.setText(formData.employer);
-      } catch (e) { console.log('Employer field not found'); }
+      // Requesting Physician Information (DWC Form RFA field names)
+      setTextField('Requesting Physician Name', formData.physicianName);
+      setTextField('Practice Name', formData.practiceName);
+      setTextField('Contact Name', formData.contactName);
+      setTextField('Requesting Physician Address', formData.address);
+      setTextField('Requesting Physician City', formData.city);
+      setTextField('Requesting Physician State', formData.state);
+      setTextField('Requesting Physician Zip Code', formData.zipCode);
+      setTextField('Requesting Physician Phone', formData.phone);
+      setTextField('Requesting Physician Fax Number', formData.fax);
+      setTextField('Requesting Physician E-mail Address', formData.email);
+      setTextField('Specialty', formData.specialty);
+      setTextField('NPI Number', formData.npiNumber);
 
-      // Physician Information
-      try {
-        const physicianNameField = form.getTextField('physician_name') || form.getTextField('doctor_name');
-        if (physicianNameField) physicianNameField.setText(formData.physicianName);
-      } catch (e) { console.log('Physician name field not found'); }
+      // Claims Administrator Information (DWC Form RFA field names)
+      setTextField('Company Name', formData.companyName);
+      setTextField('Contact Name 2', formData.adminContactName);
+      setTextField('Claims Administrator Address', formData.adminAddress);
+      setTextField('Claims Administrator City', formData.adminCity);
+      setTextField('Claims Administrator State', formData.adminState);
+      setTextField('Claims Administrator Zip Code', formData.adminZipCode);
+      setTextField('Claims Administrator Phone', formData.adminPhone);
+      setTextField('Claims Administrator Fax Number', formData.adminFax);
+      setTextField('Claims Administrator E-mail Address', formData.adminEmail);
 
-      try {
-        const practiceNameField = form.getTextField('practice_name') || form.getTextField('clinic_name');
-        if (practiceNameField) practiceNameField.setText(formData.practiceName);
-      } catch (e) { console.log('Practice name field not found'); }
-
-      try {
-        const addressField = form.getTextField('address') || form.getTextField('physician_address');
-        if (addressField) addressField.setText(formData.address);
-      } catch (e) { console.log('Address field not found'); }
-
-      try {
-        const cityField = form.getTextField('city') || form.getTextField('physician_city');
-        if (cityField) cityField.setText(formData.city);
-      } catch (e) { console.log('City field not found'); }
-
-      try {
-        const stateField = form.getTextField('state') || form.getTextField('physician_state');
-        if (stateField) stateField.setText(formData.state);
-      } catch (e) { console.log('State field not found'); }
-
-      try {
-        const zipField = form.getTextField('zip') || form.getTextField('zip_code') || form.getTextField('postal_code');
-        if (zipField) zipField.setText(formData.zipCode);
-      } catch (e) { console.log('Zip field not found'); }
-
-      try {
-        const phoneField = form.getTextField('phone') || form.getTextField('physician_phone');
-        if (phoneField) phoneField.setText(formData.phone);
-      } catch (e) { console.log('Phone field not found'); }
-
-      try {
-        const npiField = form.getTextField('npi') || form.getTextField('npi_number');
-        if (npiField) npiField.setText(formData.npiNumber);
-      } catch (e) { console.log('NPI field not found'); }
-
-      try {
-        const emailField = form.getTextField('email') || form.getTextField('physician_email');
-        if (emailField) emailField.setText(formData.email);
-      } catch (e) { console.log('Email field not found'); }
-
-      // Treatment Information
+      // Treatment Information - Up to 5 rows (DWC Form RFA field names)
       formData.treatments.forEach((treatment, index) => {
-        try {
-          const diagnosisField = form.getTextField(`diagnosis_${index + 1}`) || form.getTextField(`diagnosis${index + 1}`);
-          if (diagnosisField) diagnosisField.setText(treatment.diagnosis);
-        } catch (e) { console.log(`Diagnosis ${index + 1} field not found`); }
-
-        try {
-          const icdField = form.getTextField(`icd_${index + 1}`) || form.getTextField(`icd${index + 1}`);
-          if (icdField) icdField.setText(treatment.icdCode);
-        } catch (e) { console.log(`ICD ${index + 1} field not found`); }
-
-        try {
-          const serviceField = form.getTextField(`service_${index + 1}`) || form.getTextField(`service${index + 1}`);
-          if (serviceField) serviceField.setText(treatment.serviceRequested);
-        } catch (e) { console.log(`Service ${index + 1} field not found`); }
-
-        try {
-          const cptField = form.getTextField(`cpt_${index + 1}`) || form.getTextField(`cpt${index + 1}`);
-          if (cptField) cptField.setText(treatment.cptCode);
-        } catch (e) { console.log(`CPT ${index + 1} field not found`); }
+        const rowNum = index + 1;
+        setTextField(`Diagnosis (Required) Row ${rowNum}`, treatment.diagnosis);
+        setTextField(`ICD-Code (Required) Row ${rowNum}`, treatment.icdCode);
+        setTextField(`Service or Good Requested (Required) Row ${rowNum}`, treatment.serviceRequested);
+        setTextField(`CPT or HCPCS Code (If known) Row ${rowNum}`, treatment.cptCode);
+        setTextField(`Other Information: (Frequency, Duration Quantity, etc.) Row ${rowNum}`, treatment.otherInfo);
       });
 
-      // Request Type Checkboxes
-      try {
-        const newRequestBox = form.getCheckBox('new_request') || form.getCheckBox('new');
-        if (newRequestBox && formData.newRequest) newRequestBox.check();
-      } catch (e) { console.log('New request checkbox not found'); }
-
-      try {
-        const resubmissionBox = form.getCheckBox('resubmission') || form.getCheckBox('resubmit');
-        if (resubmissionBox && formData.resubmission) resubmissionBox.check();
-      } catch (e) { console.log('Resubmission checkbox not found'); }
-
-      try {
-        const expeditedBox = form.getCheckBox('expedited') || form.getCheckBox('expedited_review');
-        if (expeditedBox && formData.expeditedReview) expeditedBox.check();
-      } catch (e) { console.log('Expedited checkbox not found'); }
-
-      // Signature and Date
-      try {
-        const signatureField = form.getTextField('signature') || form.getTextField('physician_signature');
-        if (signatureField) signatureField.setText(formData.physicianSignature);
-      } catch (e) { console.log('Signature field not found'); }
-
-      try {
-        const signatureDateField = form.getTextField('signature_date') || form.getTextField('date');
-        if (signatureDateField) signatureDateField.setText(formData.signatureDate);
-      } catch (e) { console.log('Signature date field not found'); }
+      // Physician Signature Date (DWC Form RFA field name)
+      setTextField('Date (MM/DD/YYYY)', formData.signatureDate);
 
       // Serialize the PDF
       const pdfBytes = await pdfDoc.save();
