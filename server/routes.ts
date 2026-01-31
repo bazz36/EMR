@@ -1869,6 +1869,95 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AMA 5th Edition Impairment Rating endpoints
+  const impairmentRatingInputSchema = z.object({
+    patientId: z.number().min(1, "Valid patient ID is required"),
+    patientName: z.string().min(1, "Patient name is required"),
+    dateOfInjury: z.string().optional().default(''),
+    bodyPart: z.string().min(1, "Body part is required"),
+    soapNotes: z.array(z.string()).optional().default([]),
+    imagingResults: z.array(z.string()).optional().default([]),
+    medicalRecords: z.array(z.string()).optional().default([]),
+    physicalExamFindings: z.string().optional().default(''),
+    diagnosisCodes: z.array(z.string()).optional().default([]),
+    proceduresPerformed: z.array(z.string()).optional().default([])
+  });
+
+  app.post("/api/impairment-rating/calculate", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { amaImpairmentRatingService } = await import("./services/ama-impairment-rating");
+      
+      // Validate input with Zod schema
+      const parseResult = impairmentRatingInputSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        return res.status(400).json({ 
+          message: "Invalid input data", 
+          errors: parseResult.error.errors.map(e => e.message) 
+        });
+      }
+      
+      const input = parseResult.data;
+
+      // Check if there's enough clinical data
+      const hasData = input.soapNotes.length > 0 || input.physicalExamFindings || input.imagingResults.length > 0;
+      if (!hasData) {
+        return res.status(400).json({ 
+          message: "Insufficient clinical data. At least one SOAP note, physical exam, or imaging result is required." 
+        });
+      }
+
+      const result = await amaImpairmentRatingService.calculateRating(input);
+      
+      // Log PHI access for HIPAA compliance
+      console.log(`[AUDIT] Impairment rating calculated for patient ${input.patientId} by user ${req.user.id}`);
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Impairment rating calculation error:", error);
+      res.status(500).json({ message: "Failed to calculate impairment rating" });
+    }
+  });
+
+  app.get("/api/impairment-rating/reference/:bodyPart", async (req, res) => {
+    try {
+      const { AMA_QUICK_REFERENCE } = await import("./services/ama-impairment-rating");
+      const bodyPart = req.params.bodyPart.toLowerCase();
+      
+      let reference;
+      if (bodyPart.includes('cervical') || bodyPart.includes('thoracic') || bodyPart.includes('lumbar') || bodyPart.includes('spine')) {
+        reference = AMA_QUICK_REFERENCE.spine;
+      } else if (bodyPart.includes('shoulder') || bodyPart.includes('elbow') || bodyPart.includes('wrist') || bodyPart.includes('hand')) {
+        reference = AMA_QUICK_REFERENCE.upperExtremity;
+      } else if (bodyPart.includes('hip') || bodyPart.includes('knee') || bodyPart.includes('ankle') || bodyPart.includes('foot')) {
+        reference = AMA_QUICK_REFERENCE.lowerExtremity;
+      } else {
+        reference = { message: "No specific reference table for this body part" };
+      }
+      
+      res.json(reference);
+    } catch (error) {
+      console.error("Error fetching AMA reference:", error);
+      res.status(500).json({ message: "Failed to fetch AMA reference tables" });
+    }
+  });
+
+  app.post("/api/impairment-rating/combine", async (req, res) => {
+    try {
+      const { amaImpairmentRatingService } = await import("./services/ama-impairment-rating");
+      const { values } = req.body;
+      
+      if (!Array.isArray(values)) {
+        return res.status(400).json({ message: "Values must be an array of numbers" });
+      }
+      
+      const combined = amaImpairmentRatingService.combineImpairments(values);
+      res.json({ combined, values, formula: "A + B(1-A) applied sequentially" });
+    } catch (error) {
+      console.error("Combined values calculation error:", error);
+      res.status(500).json({ message: "Failed to calculate combined values" });
+    }
+  });
+
   // Case history endpoints
   app.get("/api/case-history", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
     try {

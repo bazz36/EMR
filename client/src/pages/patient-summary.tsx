@@ -20,6 +20,7 @@ import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
 import MTUSTemplateSelector from "@/components/mtus-template-selector";
+import { ImpairmentRatingCalculator } from "@/components/impairment-rating-calculator";
 
 // Document type categories for medical records
 const DOCUMENT_TYPE_SECTIONS = [
@@ -684,6 +685,10 @@ export default function PatientSummary() {
                 <TabsTrigger value="mtus-auth" className="text-xs md:text-sm">
                   <ClipboardList className="h-4 w-4 mr-1" />
                   MTUS Auth
+                </TabsTrigger>
+                <TabsTrigger value="impairment" className="text-xs md:text-sm">
+                  <Activity className="h-4 w-4 mr-1" />
+                  Impairment Rating
                 </TabsTrigger>
                 <TabsTrigger value="visits" className="text-xs md:text-sm">
                   <Calendar className="h-4 w-4 mr-1" />
@@ -2151,6 +2156,23 @@ export default function PatientSummary() {
                       selectedPatient?.injuredBodyPart?.toLowerCase().includes('knee') ? 'knee' :
                       'cervical'
                     }
+                  />
+                </div>
+              </TabsContent>
+
+              {/* Impairment Rating Tab */}
+              <TabsContent value="impairment">
+                <div className="space-y-4">
+                  <ImpairmentRatingCalculator
+                    patientId={selectedPatient?.id || 0}
+                    patientName={`${selectedPatient?.firstName || ''} ${selectedPatient?.lastName || ''}`.trim()}
+                    dateOfInjury={selectedPatient?.dateOfInjury || ''}
+                    bodyPart={selectedPatient?.injuredBodyPart || ''}
+                    soapNotes={visits?.map((v: any) => v.soapNote).filter(Boolean) || []}
+                    imagingResults={visits?.map((v: any) => v.imagingFindings).filter(Boolean) || []}
+                    physicalExamFindings={visits?.[0]?.physicalExam || ''}
+                    diagnosisCodes={selectedPatient?.diagnosisCodes || []}
+                    proceduresPerformed={visits?.flatMap((v: any) => v.procedures || []).filter(Boolean) || []}
                   />
                 </div>
               </TabsContent>
