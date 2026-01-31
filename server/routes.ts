@@ -1767,6 +1767,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // MTUS Scribe Templates endpoints - Authorization request language with MTUS references
+  app.get("/api/mtus-scribe-templates", async (req, res) => {
+    try {
+      const { mtusScribeTemplatesService } = await import("./services/mtus-scribe-templates");
+      const templates = mtusScribeTemplatesService.getAllTemplates();
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching MTUS scribe templates:", error);
+      res.status(500).json({ message: "Failed to fetch MTUS scribe templates" });
+    }
+  });
+
+  app.get("/api/mtus-scribe-templates/body-part/:bodyPart", async (req, res) => {
+    try {
+      const { mtusScribeTemplatesService } = await import("./services/mtus-scribe-templates");
+      const bodyPart = req.params.bodyPart;
+      const templates = mtusScribeTemplatesService.getTemplatesByBodyPart(bodyPart);
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching MTUS templates by body part:", error);
+      res.status(500).json({ message: "Failed to fetch MTUS templates" });
+    }
+  });
+
+  app.get("/api/mtus-scribe-templates/search", async (req, res) => {
+    try {
+      const { mtusScribeTemplatesService } = await import("./services/mtus-scribe-templates");
+      const keyword = req.query.q as string || '';
+      const templates = mtusScribeTemplatesService.searchTemplates(keyword);
+      res.json(templates);
+    } catch (error) {
+      console.error("Error searching MTUS templates:", error);
+      res.status(500).json({ message: "Failed to search MTUS templates" });
+    }
+  });
+
+  app.get("/api/mtus-scribe-templates/physical-exam", async (req, res) => {
+    try {
+      const { mtusScribeTemplatesService } = await import("./services/mtus-scribe-templates");
+      const templates = mtusScribeTemplatesService.getPhysicalExamTemplates();
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching physical exam templates:", error);
+      res.status(500).json({ message: "Failed to fetch physical exam templates" });
+    }
+  });
+
+  app.get("/api/mtus-scribe-templates/physical-exam/:bodyPart", async (req, res) => {
+    try {
+      const { mtusScribeTemplatesService } = await import("./services/mtus-scribe-templates");
+      const bodyPart = req.params.bodyPart;
+      const template = mtusScribeTemplatesService.getPhysicalExamTemplate(bodyPart);
+      if (template) {
+        res.json(template);
+      } else {
+        res.status(404).json({ message: "Physical exam template not found for this body part" });
+      }
+    } catch (error) {
+      console.error("Error fetching physical exam template:", error);
+      res.status(500).json({ message: "Failed to fetch physical exam template" });
+    }
+  });
+
+  app.post("/api/mtus-scribe-templates/generate-authorization", async (req, res) => {
+    try {
+      const { mtusScribeTemplatesService } = await import("./services/mtus-scribe-templates");
+      const { bodyPart, treatmentType, customizations } = req.body;
+      
+      const template = mtusScribeTemplatesService.getTemplate(bodyPart, treatmentType);
+      if (!template) {
+        return res.status(404).json({ message: "Template not found for specified body part and treatment type" });
+      }
+
+      // Apply any customizations (disc levels, side, etc.)
+      let authText = template.authorizationText;
+      if (customizations) {
+        if (customizations.discLevels) {
+          authText = authText.replace('____', customizations.discLevels);
+          authText = authText.replace('disc levels', `disc levels ${customizations.discLevels}`);
+        }
+        if (customizations.side) {
+          authText = authText.replace('bilaterally/right side/left side', customizations.side);
+          authText = authText.replace('bilaterally / on the right side / on the left side', customizations.side);
+        }
+        if (customizations.frequency) {
+          authText = authText.replace(template.frequency, customizations.frequency);
+        }
+        if (customizations.duration) {
+          authText = authText.replace(template.duration, customizations.duration);
+        }
+      }
+
+      res.json({
+        ...template,
+        authorizationText: authText
+      });
+    } catch (error) {
+      console.error("Error generating authorization text:", error);
+      res.status(500).json({ message: "Failed to generate authorization text" });
+    }
+  });
+
   // Case history endpoints
   app.get("/api/case-history", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
     try {

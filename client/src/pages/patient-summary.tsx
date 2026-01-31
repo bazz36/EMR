@@ -19,6 +19,7 @@ import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, Clip
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
+import MTUSTemplateSelector from "@/components/mtus-template-selector";
 
 // Document type categories for medical records
 const DOCUMENT_TYPE_SECTIONS = [
@@ -679,6 +680,10 @@ export default function PatientSummary() {
                 <TabsTrigger value="forms" className="text-xs md:text-sm">
                   <FileSpreadsheet className="h-4 w-4 mr-1" />
                   Forms
+                </TabsTrigger>
+                <TabsTrigger value="mtus-auth" className="text-xs md:text-sm">
+                  <ClipboardList className="h-4 w-4 mr-1" />
+                  MTUS Auth
                 </TabsTrigger>
                 <TabsTrigger value="visits" className="text-xs md:text-sm">
                   <Calendar className="h-4 w-4 mr-1" />
@@ -2122,6 +2127,31 @@ export default function PatientSummary() {
                       )}
                     </CardContent>
                   </Card>
+                </div>
+              </TabsContent>
+
+              {/* MTUS Authorization Templates Tab */}
+              <TabsContent value="mtus-auth">
+                <div className="space-y-4">
+                  <div className="mb-4">
+                    <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                      <ClipboardList className="h-5 w-5 text-indigo-600" />
+                      MTUS Authorization Templates
+                    </h3>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                      Pre-written authorization requests with MTUS guideline references. Click on a template to view details or copy the authorization text.
+                    </p>
+                  </div>
+                  <MTUSTemplateSelector 
+                    selectedBodyPart={
+                      selectedPatient?.injuredBodyPart?.toLowerCase().includes('cervical') ? 'cervical' :
+                      selectedPatient?.injuredBodyPart?.toLowerCase().includes('lumbar') ? 'lumbar' :
+                      selectedPatient?.injuredBodyPart?.toLowerCase().includes('thoracic') ? 'thoracic' :
+                      selectedPatient?.injuredBodyPart?.toLowerCase().includes('shoulder') ? 'shoulder' :
+                      selectedPatient?.injuredBodyPart?.toLowerCase().includes('knee') ? 'knee' :
+                      'cervical'
+                    }
+                  />
                 </div>
               </TabsContent>
 
