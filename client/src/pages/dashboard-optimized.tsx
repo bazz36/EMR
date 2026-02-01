@@ -334,26 +334,26 @@ export default function Dashboard() {
         content?: string;
       } = { content: soapNoteContent };
       
-      // Extract sections from SOAP note string
+      // Extract sections from SOAP note string (handles both markdown headers and traditional formats)
       if (soapNoteContent) {
-        // Extract Chief Complaint
-        const ccMatch = soapNoteContent.match(/(?:Chief Complaint|CC):\s*([\s\S]*?)(?=\n(?:Subjective|S:|History|HPI)|$)/i);
+        // Extract Chief Complaint (markdown ###### Chief Complaint or traditional Chief Complaint:)
+        const ccMatch = soapNoteContent.match(/(?:#{1,6}\s*Chief Complaint|Chief Complaint:|CC:)\s*([\s\S]*?)(?=\n#{1,6}\s|(?:History of Present Illness|HPI|Subjective|Medical History)[:|\n]|$)/i);
         if (ccMatch) parsedNote.chiefComplaint = ccMatch[1].trim();
         
-        // Extract Subjective
-        const subjMatch = soapNoteContent.match(/(?:Subjective|S:|History of Present Illness|HPI):\s*([\s\S]*?)(?=\n(?:Objective|O:|Physical Exam)|$)/i);
+        // Extract History of Present Illness / Subjective (includes everything under Subjective section)
+        const subjMatch = soapNoteContent.match(/(?:#{1,6}\s*(?:Subjective|History of Present Illness)|Subjective:|S:|HPI:)\s*([\s\S]*?)(?=\n#{1,6}\s*(?:Objective|Physical Exam)|Objective:|O:|$)/i);
         if (subjMatch) parsedNote.subjective = subjMatch[1].trim();
         
         // Extract Objective
-        const objMatch = soapNoteContent.match(/(?:Objective|O:|Physical Exam|Physical Examination):\s*([\s\S]*?)(?=\n(?:Assessment|A:|Impression)|$)/i);
+        const objMatch = soapNoteContent.match(/(?:#{1,6}\s*(?:Objective|Physical Exam)|Objective:|O:)\s*([\s\S]*?)(?=\n#{1,6}\s*(?:Assessment|Impression)|Assessment:|A:|$)/i);
         if (objMatch) parsedNote.objective = objMatch[1].trim();
         
         // Extract Assessment
-        const assessMatch = soapNoteContent.match(/(?:Assessment|A:|Impression|Diagnosis):\s*([\s\S]*?)(?=\n(?:Plan|P:|Recommendations|Treatment)|$)/i);
+        const assessMatch = soapNoteContent.match(/(?:#{1,6}\s*(?:Assessment|Impression)|Assessment:|A:)\s*([\s\S]*?)(?=\n#{1,6}\s*(?:Plan|Recommendations)|Plan:|P:|$)/i);
         if (assessMatch) parsedNote.assessment = assessMatch[1].trim();
         
         // Extract Plan
-        const planMatch = soapNoteContent.match(/(?:Plan|P:|Recommendations|Treatment Plan):\s*([\s\S]*?)$/i);
+        const planMatch = soapNoteContent.match(/(?:#{1,6}\s*(?:Plan|Recommendations)|Plan:|P:)\s*([\s\S]*?)$/i);
         if (planMatch) parsedNote.plan = planMatch[1].trim();
       }
       
