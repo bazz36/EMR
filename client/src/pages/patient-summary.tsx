@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { usePatient } from "@/contexts/PatientContext";
-import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles, FileX, Clock, ImageIcon, FolderOpen } from "lucide-react";
+import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles, FileX, Clock, ImageIcon, FolderOpen, Plus } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
@@ -2149,11 +2149,11 @@ export default function PatientSummary() {
                   </div>
                   <MTUSTemplateSelector 
                     selectedBodyPart={
-                      selectedPatient?.injuredBodyPart?.toLowerCase().includes('cervical') ? 'cervical' :
-                      selectedPatient?.injuredBodyPart?.toLowerCase().includes('lumbar') ? 'lumbar' :
-                      selectedPatient?.injuredBodyPart?.toLowerCase().includes('thoracic') ? 'thoracic' :
-                      selectedPatient?.injuredBodyPart?.toLowerCase().includes('shoulder') ? 'shoulder' :
-                      selectedPatient?.injuredBodyPart?.toLowerCase().includes('knee') ? 'knee' :
+                      selectedPatient?.chiefComplaint?.toLowerCase().includes('cervical') ? 'cervical' :
+                      selectedPatient?.chiefComplaint?.toLowerCase().includes('lumbar') ? 'lumbar' :
+                      selectedPatient?.chiefComplaint?.toLowerCase().includes('thoracic') ? 'thoracic' :
+                      selectedPatient?.chiefComplaint?.toLowerCase().includes('shoulder') ? 'shoulder' :
+                      selectedPatient?.chiefComplaint?.toLowerCase().includes('knee') ? 'knee' :
                       'cervical'
                     }
                   />
@@ -2164,14 +2164,14 @@ export default function PatientSummary() {
               <TabsContent value="impairment">
                 <div className="space-y-4">
                   <ImpairmentRatingCalculator
-                    patientId={selectedPatient?.id || 0}
-                    patientName={`${selectedPatient?.firstName || ''} ${selectedPatient?.lastName || ''}`.trim()}
+                    patientId={parseInt(String(selectedPatient?.id)) || 0}
+                    patientName={selectedPatient?.name || ''}
                     dateOfInjury={selectedPatient?.dateOfInjury || ''}
-                    bodyPart={selectedPatient?.injuredBodyPart || ''}
+                    bodyPart={selectedPatient?.chiefComplaint || ''}
                     soapNotes={visits?.map((v: any) => v.soapNote).filter(Boolean) || []}
                     imagingResults={visits?.map((v: any) => v.imagingFindings).filter(Boolean) || []}
                     physicalExamFindings={visits?.[0]?.physicalExam || ''}
-                    diagnosisCodes={selectedPatient?.diagnosisCodes || []}
+                    diagnosisCodes={[]}
                     proceduresPerformed={visits?.flatMap((v: any) => v.procedures || []).filter(Boolean) || []}
                   />
                 </div>
