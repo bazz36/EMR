@@ -21,6 +21,7 @@ import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
 import MTUSTemplateSelector from "@/components/mtus-template-selector";
 import { ImpairmentRatingCalculator } from "@/components/impairment-rating-calculator";
+import { PatientHistoryViewer } from "@/components/patient-history-viewer";
 
 // Document type categories for medical records
 const DOCUMENT_TYPE_SECTIONS = [
@@ -689,6 +690,10 @@ export default function PatientSummary() {
                 <TabsTrigger value="impairment" className="text-xs md:text-sm">
                   <Activity className="h-4 w-4 mr-1" />
                   Impairment Rating
+                </TabsTrigger>
+                <TabsTrigger value="patient-history" className="text-xs md:text-sm bg-green-50 dark:bg-green-900/30">
+                  <ClipboardList className="h-4 w-4 mr-1" />
+                  History Intake
                 </TabsTrigger>
                 <TabsTrigger value="visits" className="text-xs md:text-sm">
                   <Calendar className="h-4 w-4 mr-1" />
@@ -2175,6 +2180,18 @@ export default function PatientSummary() {
                     proceduresPerformed={visits?.flatMap((v: any) => v.procedures || []).filter(Boolean) || []}
                   />
                 </div>
+              </TabsContent>
+
+              {/* Patient History Intake Tab */}
+              <TabsContent value="patient-history">
+                <PatientHistoryViewer
+                  patientId={selectedPatient?.id}
+                  patientName={selectedPatient?.name || ''}
+                  patientGender="male"
+                  onHistoryGenerated={(history) => {
+                    console.log("Generated history:", history.substring(0, 100));
+                  }}
+                />
               </TabsContent>
 
               {/* Previous Visits Tab */}

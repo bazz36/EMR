@@ -4,8 +4,22 @@ import twilio from "twilio";
 import { storage } from "./storage";
 import { auditLogger } from "./security/audit-logger";
 import { ORTHOPAL_VOICE_AGENT_PROMPT } from "./prompts/voice-agent-prompt";
+import { PATIENT_HISTORY_INTAKE_PROMPT } from "./prompts/patient-history-intake-prompt";
 
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+
+export type VoiceAgentMode = "scheduling" | "history_intake";
+
+function getSystemPrompt(mode: VoiceAgentMode): string {
+  switch (mode) {
+    case "history_intake":
+      return PATIENT_HISTORY_INTAKE_PROMPT;
+    case "scheduling":
+    default:
+      return ORTHOPAL_VOICE_AGENT_PROMPT;
+  }
+}
+
 const SYSTEM_MESSAGE = ORTHOPAL_VOICE_AGENT_PROMPT;
 
 // Voice agent configuration
@@ -27,12 +41,24 @@ export class VoiceAgent {
   private wss: WebSocketServer | null = null;
   private openAiWsConnections = new Map<string, WebSocket>();
   private streamSidToUserId = new Map<string, number>();
+  private callModes = new Map<string, VoiceAgentMode>();
+  
+  public setCallMode(callSid: string, mode: VoiceAgentMode) {
+    this.callModes.set(callSid, mode);
+  }
+  
+  public getCallMode(callSid: string): VoiceAgentMode {
+    return this.callModes.get(callSid) || "scheduling";
+  }
   
   public setupWebSocket(server: Server) {
     this.wss = new WebSocketServer({ server, path: "/media-stream" });
     
-    this.wss.on("connection", (ws) => {
+    this.wss.on("connection", (ws, req) => {
       console.log("📞 [VoiceAgent] New Twilio media stream connection");
+      
+      const urlParams = new URL(req.url || "", "http://localhost").searchParams;
+      let agentMode: VoiceAgentMode = (urlParams.get("mode") as VoiceAgentMode) || "scheduling";
       
       let streamSid: string | null = null;
       let callSid: string | null = null;
@@ -44,7 +70,6 @@ export class VoiceAgent {
       let chiefComplaint = "";
       let appointmentBooked = false;
 
-      // Connect to OpenAI Realtime API
       const url = "wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview-2024-10-01";
       openAiWs = new WebSocket(url, {
         headers: {
@@ -53,11 +78,12 @@ export class VoiceAgent {
         }
       });
 
-      // OpenAI WebSocket connection opened
       openAiWs.on("open", () => {
         console.log("✅ [VoiceAgent] Connected to OpenAI Realtime API");
+        console.log(`📋 [VoiceAgent] Agent mode: ${agentMode}`);
         
-        // Send session configuration
+        const systemPrompt = getSystemPrompt(agentMode);
+        
         const sessionUpdate = {
           type: "session.update",
           session: {
@@ -65,7 +91,7 @@ export class VoiceAgent {
             input_audio_format: "g711_ulaw",
             output_audio_format: "g711_ulaw",
             voice: VOICE,
-            instructions: SYSTEM_MESSAGE,
+            instructions: systemPrompt,
             modalities: ["text", "audio"],
             temperature: 0.8,
           }

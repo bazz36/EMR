@@ -7020,6 +7020,105 @@ Details of pilot participation, including performance metrics and feedback, are 
     }
   });
 
+  // CONEXEM Patient History Template Endpoints
+  
+  // Generate structured history from voice call transcript
+  app.post("/api/patient-history/generate", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { transcript, patientName, patientGender, patientId } = req.body;
+      
+      if (!transcript || !patientName || !patientGender) {
+        return res.status(400).json({ error: "Missing required fields: transcript, patientName, patientGender" });
+      }
+
+      const { conexemHistoryService } = await import("./services/conexem-history-template");
+      
+      const historyData = await conexemHistoryService.extractHistoryFromVoiceCall(
+        transcript,
+        patientName,
+        patientGender as "male" | "female"
+      );
+      
+      const formattedHistory = conexemHistoryService.generateConexemHistory(historyData);
+
+      await auditLogger.logPhiAccess({
+        userId: userId.toString(),
+        action: 'CREATE',
+        resourceType: 'patient_history',
+        resourceId: patientId || 'new',
+        details: { source: 'voice_call', patientName },
+      });
+
+      res.json({
+        success: true,
+        historyData,
+        formattedHistory
+      });
+    } catch (error) {
+      console.error("Error generating patient history:", error);
+      res.status(500).json({ error: "Failed to generate patient history" });
+    }
+  });
+
+  // Generate history from existing voice call log
+  app.post("/api/patient-history/from-call/:callId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { callId } = req.params;
+      const { patientGender } = req.body;
+      
+      const callLog = await storage.getVoiceCallLog(callId);
+      if (!callLog) {
+        return res.status(404).json({ error: "Voice call log not found" });
+      }
+
+      if (!callLog.transcript) {
+        return res.status(400).json({ error: "No transcript available for this call" });
+      }
+
+      const patientName = callLog.patientName || "Unknown Patient";
+      const gender = patientGender || "male";
+
+      const { conexemHistoryService } = await import("./services/conexem-history-template");
+      
+      const historyData = await conexemHistoryService.extractHistoryFromVoiceCall(
+        callLog.transcript,
+        patientName,
+        gender as "male" | "female"
+      );
+      
+      const formattedHistory = conexemHistoryService.generateConexemHistory(historyData);
+
+      await auditLogger.logPhiAccess({
+        userId: userId.toString(),
+        action: 'CREATE',
+        resourceType: 'patient_history',
+        resourceId: callId,
+        details: { source: 'voice_call_log', callId, patientName },
+      });
+
+      res.json({
+        success: true,
+        callId,
+        patientName,
+        historyData,
+        formattedHistory
+      });
+    } catch (error) {
+      console.error("Error generating history from call:", error);
+      res.status(500).json({ error: "Failed to generate history from call" });
+    }
+  });
+
   // Get appointment types
   app.get("/api/appointment-types", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {
