@@ -1467,7 +1467,7 @@ export default function PatientSummary() {
                                       <div className="flex items-center gap-2 mt-2 text-xs text-slate-500">
                                         <span className="font-medium">{comment.authorName}</span>
                                         <span>•</span>
-                                        <span>{format(new Date(comment.createdAt), 'MMM d, yyyy h:mm a')}</span>
+                                        <span>{comment.createdAt ? format(new Date(comment.createdAt), 'MMM d, yyyy h:mm a') : 'Unknown'}</span>
                                       </div>
                                     </div>
                                     <Button
@@ -1576,7 +1576,7 @@ export default function PatientSummary() {
                                                 )}
                                                 {record.uploadedAt && (
                                                   <span className="text-slate-400">
-                                                    Uploaded {format(new Date(record.uploadedAt), 'MMM d, yyyy')}
+                                                    Uploaded {record.uploadedAt ? format(new Date(record.uploadedAt), 'MMM d, yyyy') : 'Unknown'}
                                                   </span>
                                                 )}
                                               </div>
@@ -2046,7 +2046,7 @@ export default function PatientSummary() {
                                     {rfa.diagnosis || "No diagnosis specified"}
                                   </p>
                                   <p className="text-xs text-slate-500 mt-2">
-                                    Created: {format(new Date(rfa.createdAt), "MMM d, yyyy")}
+                                    Created: {rfa.createdAt ? format(new Date(rfa.createdAt), "MMM d, yyyy") : 'N/A'}
                                   </p>
                                 </div>
                               </div>
@@ -2093,7 +2093,7 @@ export default function PatientSummary() {
                                 <div className="flex items-center gap-2 mb-2">
                                   <ClipboardList className="h-4 w-4 text-green-600" />
                                   <span className="font-semibold text-slate-900 dark:text-slate-100">
-                                    Work Status - {format(new Date(form.formDate), "MMM d, yyyy")}
+                                    Work Status - {form.formDate ? format(new Date(form.formDate), "MMM d, yyyy") : 'N/A'}
                                   </span>
                                   <Badge variant="outline" className={
                                     form.workStatus === 'full_duty' ? 'bg-green-100 text-green-700 border-green-300' :
@@ -2530,7 +2530,7 @@ export default function PatientSummary() {
                               <div className="flex items-center gap-2">
                                 <Clock className="h-4 w-4 text-slate-400" />
                                 <span className="text-sm font-medium">
-                                  {format(new Date(vital.recordedAt), "MMM d, yyyy 'at' h:mm a")}
+                                  {vital.recordedAt ? format(new Date(vital.recordedAt), "MMM d, yyyy 'at' h:mm a") : 'Unknown'}
                                 </span>
                                 {vital.recordedBy && (
                                   <span className="text-sm text-slate-500">by {vital.recordedBy}</span>
@@ -2662,9 +2662,9 @@ export default function PatientSummary() {
                                   <span className="font-medium">Reason:</span> {referral.reasonForReferral}
                                 </p>
                                 <div className="flex items-center gap-4 text-xs text-slate-500">
-                                  <span>Referred: {format(new Date(referral.referralDate), "MMM d, yyyy")}</span>
+                                  <span>Referred: {referral.referralDate ? format(new Date(referral.referralDate), "MMM d, yyyy") : 'Unknown'}</span>
                                   {referral.appointmentDate && (
-                                    <span>Appointment: {format(new Date(referral.appointmentDate), "MMM d, yyyy")}</span>
+                                    <span>Appointment: {referral.appointmentDate ? format(new Date(referral.appointmentDate), "MMM d, yyyy") : 'TBD'}</span>
                                   )}
                                   <span>By: {referral.referringPhysician}</span>
                                 </div>
@@ -2749,7 +2749,7 @@ export default function PatientSummary() {
                                 {rx.refills !== undefined && <span><strong>Refills:</strong> {rx.refills}</span>}
                               </div>
                               <div className="mt-2 text-xs text-slate-500">
-                                Prescribed: {format(new Date(rx.prescribedDate), "MMM d, yyyy")} by {rx.prescribingPhysician}
+                                Prescribed: {rx.prescribedDate ? format(new Date(rx.prescribedDate), "MMM d, yyyy") : 'Unknown'} by {rx.prescribingPhysician}
                               </div>
                             </div>
                             <Button
