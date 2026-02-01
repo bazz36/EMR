@@ -323,8 +323,42 @@ export default function Dashboard() {
       
       queryClient.invalidateQueries({ queryKey: ["/api/sessions/recent"] });
       
+      // Parse SOAP note sections from the response
+      const soapNoteContent = data.soapNote || data.content || '';
+      const parsedNote: {
+        chiefComplaint?: string;
+        subjective?: string;
+        objective?: string;
+        assessment?: string;
+        plan?: string;
+        content?: string;
+      } = { content: soapNoteContent };
+      
+      // Extract sections from SOAP note string
+      if (soapNoteContent) {
+        // Extract Chief Complaint
+        const ccMatch = soapNoteContent.match(/(?:Chief Complaint|CC):\s*([\s\S]*?)(?=\n(?:Subjective|S:|History|HPI)|$)/i);
+        if (ccMatch) parsedNote.chiefComplaint = ccMatch[1].trim();
+        
+        // Extract Subjective
+        const subjMatch = soapNoteContent.match(/(?:Subjective|S:|History of Present Illness|HPI):\s*([\s\S]*?)(?=\n(?:Objective|O:|Physical Exam)|$)/i);
+        if (subjMatch) parsedNote.subjective = subjMatch[1].trim();
+        
+        // Extract Objective
+        const objMatch = soapNoteContent.match(/(?:Objective|O:|Physical Exam|Physical Examination):\s*([\s\S]*?)(?=\n(?:Assessment|A:|Impression)|$)/i);
+        if (objMatch) parsedNote.objective = objMatch[1].trim();
+        
+        // Extract Assessment
+        const assessMatch = soapNoteContent.match(/(?:Assessment|A:|Impression|Diagnosis):\s*([\s\S]*?)(?=\n(?:Plan|P:|Recommendations|Treatment)|$)/i);
+        if (assessMatch) parsedNote.assessment = assessMatch[1].trim();
+        
+        // Extract Plan
+        const planMatch = soapNoteContent.match(/(?:Plan|P:|Recommendations|Treatment Plan):\s*([\s\S]*?)$/i);
+        if (planMatch) parsedNote.plan = planMatch[1].trim();
+      }
+      
       // Store the generated note and show preview modal
-      setGeneratedNote(data);
+      setGeneratedNote(parsedNote);
       setShowNotePreview(true);
       
       toast({
