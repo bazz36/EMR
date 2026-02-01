@@ -1301,20 +1301,20 @@ export default function PatientSummary() {
                             <CardDescription>Recent imaging studies and findings</CardDescription>
                           </div>
                         </div>
-                        <Badge variant="outline">{imaging.length} imaging records</Badge>
+                        <Badge variant="outline">{imagingInfo.length} imaging records</Badge>
                       </div>
                     </CardHeader>
                     <CardContent>
                       {soapLoading ? (
                         <div className="text-center py-8 text-slate-500">Loading imaging records...</div>
-                      ) : imaging.length === 0 ? (
+                      ) : imagingInfo.length === 0 ? (
                         <div className="text-center py-8 text-slate-500">
                           <Image className="h-12 w-12 mx-auto mb-2 opacity-50" />
                           No imaging studies documented
                         </div>
                       ) : (
                         <div className="space-y-3">
-                          {imaging.slice(0, 4).map((img) => (
+                          {imagingInfo.slice(0, 4).map((img) => (
                             <div key={img.id} className="p-3 bg-white dark:bg-slate-800 rounded-lg border border-purple-100 dark:border-purple-800">
                               <div className="flex items-start justify-between">
                                 <div className="flex items-start space-x-3">
@@ -1333,13 +1333,13 @@ export default function PatientSummary() {
                               </div>
                             </div>
                           ))}
-                          {imaging.length > 4 && (
+                          {imagingInfo.length > 4 && (
                             <Button
                               variant="outline"
                               className="w-full mt-2"
                               onClick={() => setActiveTab('forms')}
                             >
-                              View all {imaging.length} imaging records
+                              View all {imagingInfo.length} imaging records
                               <ArrowRight className="h-4 w-4 ml-2" />
                             </Button>
                           )}
