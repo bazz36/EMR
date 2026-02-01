@@ -654,72 +654,74 @@ export default function PatientSummary() {
 
             {/* Tabbed Navigation */}
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-4 lg:grid-cols-13 mb-6">
-                <TabsTrigger value="summary" className="text-xs md:text-sm bg-gradient-to-r from-indigo-100 to-violet-100 dark:from-indigo-900/40 dark:to-violet-900/40 font-semibold">
-                  <ClipboardList className="h-4 w-4 mr-1" />
-                  Summary
-                </TabsTrigger>
-                <TabsTrigger value="case-info" className="text-xs md:text-sm bg-indigo-50 dark:bg-indigo-900/30">
-                  <Briefcase className="h-4 w-4 mr-1" />
-                  Case Info
-                </TabsTrigger>
-                <TabsTrigger value="clinical-summary" className="text-xs md:text-sm bg-violet-50 dark:bg-violet-900/30">
-                  <Activity className="h-4 w-4 mr-1" />
-                  Clinical
-                </TabsTrigger>
-                <TabsTrigger value="general" className="text-xs md:text-sm">
-                  <User className="h-4 w-4 mr-1" />
-                  General
-                </TabsTrigger>
-                <TabsTrigger value="insurance" className="text-xs md:text-sm">
-                  <Shield className="h-4 w-4 mr-1" />
-                  Insurance
-                </TabsTrigger>
-                <TabsTrigger value="alerts" className="text-xs md:text-sm">
-                  <AlertTriangle className="h-4 w-4 mr-1" />
-                  Alerts
-                </TabsTrigger>
-                <TabsTrigger value="forms" className="text-xs md:text-sm">
-                  <FileSpreadsheet className="h-4 w-4 mr-1" />
-                  Forms
-                </TabsTrigger>
-                <TabsTrigger value="mtus-auth" className="text-xs md:text-sm">
-                  <ClipboardList className="h-4 w-4 mr-1" />
-                  MTUS Auth
-                </TabsTrigger>
-                <TabsTrigger value="impairment" className="text-xs md:text-sm">
-                  <Activity className="h-4 w-4 mr-1" />
-                  Impairment Rating
-                </TabsTrigger>
-                <TabsTrigger value="patient-history" className="text-xs md:text-sm bg-green-50 dark:bg-green-900/30">
-                  <ClipboardList className="h-4 w-4 mr-1" />
-                  History Intake
-                </TabsTrigger>
-                <TabsTrigger value="visits" className="text-xs md:text-sm">
-                  <Calendar className="h-4 w-4 mr-1" />
-                  Visits
-                </TabsTrigger>
-                <TabsTrigger value="appointments" className="text-xs md:text-sm">
-                  <CalendarCheck className="h-4 w-4 mr-1" />
-                  Appointments
-                </TabsTrigger>
-                <TabsTrigger value="diagnoses" className="text-xs md:text-sm">
-                  <FileText className="h-4 w-4 mr-1" />
-                  Diagnoses
-                </TabsTrigger>
-                <TabsTrigger value="vitals" className="text-xs md:text-sm">
-                  <Stethoscope className="h-4 w-4 mr-1" />
-                  Vitals
-                </TabsTrigger>
-                <TabsTrigger value="referrals" className="text-xs md:text-sm">
-                  <Mail className="h-4 w-4 mr-1" />
-                  Referrals
-                </TabsTrigger>
-                <TabsTrigger value="eprescribe" className="text-xs md:text-sm">
-                  <Pill className="h-4 w-4 mr-1" />
-                  E-Prescribe
-                </TabsTrigger>
-              </TabsList>
+              <div className="overflow-x-auto pb-2 mb-4">
+                <TabsList className="inline-flex h-auto p-1 gap-1 min-w-max bg-slate-100 dark:bg-slate-800 rounded-lg">
+                  <TabsTrigger value="summary" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <ClipboardList className="h-4 w-4 mr-1" />
+                    Summary
+                  </TabsTrigger>
+                  <TabsTrigger value="case-info" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <Briefcase className="h-4 w-4 mr-1" />
+                    Case Info
+                  </TabsTrigger>
+                  <TabsTrigger value="clinical-summary" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <Activity className="h-4 w-4 mr-1" />
+                    Clinical
+                  </TabsTrigger>
+                  <TabsTrigger value="general" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <User className="h-4 w-4 mr-1" />
+                    General
+                  </TabsTrigger>
+                  <TabsTrigger value="insurance" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <Shield className="h-4 w-4 mr-1" />
+                    Insurance
+                  </TabsTrigger>
+                  <TabsTrigger value="alerts" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <AlertTriangle className="h-4 w-4 mr-1" />
+                    Alerts
+                  </TabsTrigger>
+                  <TabsTrigger value="forms" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <FileSpreadsheet className="h-4 w-4 mr-1" />
+                    Forms
+                  </TabsTrigger>
+                  <TabsTrigger value="mtus-auth" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <ClipboardList className="h-4 w-4 mr-1" />
+                    MTUS Auth
+                  </TabsTrigger>
+                  <TabsTrigger value="impairment" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <Activity className="h-4 w-4 mr-1" />
+                    Impairment
+                  </TabsTrigger>
+                  <TabsTrigger value="patient-history" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <ClipboardList className="h-4 w-4 mr-1" />
+                    History
+                  </TabsTrigger>
+                  <TabsTrigger value="visits" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <Calendar className="h-4 w-4 mr-1" />
+                    Visits
+                  </TabsTrigger>
+                  <TabsTrigger value="appointments" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <CalendarCheck className="h-4 w-4 mr-1" />
+                    Appointments
+                  </TabsTrigger>
+                  <TabsTrigger value="diagnoses" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <FileText className="h-4 w-4 mr-1" />
+                    Diagnoses
+                  </TabsTrigger>
+                  <TabsTrigger value="vitals" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <Stethoscope className="h-4 w-4 mr-1" />
+                    Vitals
+                  </TabsTrigger>
+                  <TabsTrigger value="referrals" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <Mail className="h-4 w-4 mr-1" />
+                    Referrals
+                  </TabsTrigger>
+                  <TabsTrigger value="eprescribe" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <Pill className="h-4 w-4 mr-1" />
+                    E-Prescribe
+                  </TabsTrigger>
+                </TabsList>
+              </div>
 
               {/* Summary Tab - Last Visit & Pre-visit Summary */}
               <TabsContent value="summary">
