@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, Eye, FileText, Share2, UserCheck, Calendar, Activity } from "lucide-react";
+import { Users, Eye, FileText, Share2, UserCheck, Calendar, Activity, ArrowLeft } from "lucide-react";
 import { type SharedPatientAccess, type Patient } from "@shared/schema";
 import { useLocation } from "wouter";
 
@@ -118,11 +118,22 @@ export default function SharedPatientsPage() {
       <main className="flex-1 overflow-y-auto">
         <div className="container mx-auto px-6 py-8">
           <div className="mb-8">
-            <h1 className="text-4xl font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-3">
-              <Share2 className="h-10 w-10 text-indigo-600" />
-              Shared Patients
-            </h1>
-            <p className="text-lg text-slate-600 dark:text-slate-400">
+            <div className="flex items-center gap-4 mb-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => navigate("/dashboard")}
+                className="hover:bg-indigo-100 dark:hover:bg-slate-800"
+                data-testid="button-back"
+              >
+                <ArrowLeft className="h-5 w-5 text-indigo-600" />
+              </Button>
+              <h1 className="text-4xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
+                <Share2 className="h-10 w-10 text-indigo-600" />
+                Shared Patients
+              </h1>
+            </div>
+            <p className="text-lg text-slate-600 dark:text-slate-400 ml-14">
               View and collaborate on patient cases shared with you by other providers
             </p>
           </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { ArrowLeft } from "lucide-react";
 
 const clinicSettingsFormSchema = z.object({
   clinicName: z.string().min(1, "Clinic name is required"),
@@ -41,6 +43,7 @@ type ClinicSettingsForm = z.infer<typeof clinicSettingsFormSchema>;
 
 export default function ClinicSettings() {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
   const { data: clinicSettings, isLoading } = useQuery<ClinicSettings>({
     queryKey: ["/api/clinic-settings"],
@@ -138,9 +141,20 @@ export default function ClinicSettings() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <header className="backdrop-blur-xl dark:bg-slate-900/80 shadow-sm border-b border-slate-200/50 dark:border-slate-700/50 px-6 py-4">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900">Clinic Settings</h2>
-              <p className="text-slate-600">Configure your clinic and provider information</p>
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setLocation("/dashboard")}
+                className="hover:bg-indigo-100 dark:hover:bg-slate-800"
+                data-testid="button-back"
+              >
+                <ArrowLeft className="h-5 w-5 text-indigo-600" />
+              </Button>
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900">Clinic Settings</h2>
+                <p className="text-slate-600">Configure your clinic and provider information</p>
+              </div>
             </div>
           </div>
         </header>

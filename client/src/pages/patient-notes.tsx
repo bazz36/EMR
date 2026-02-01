@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { usePatient } from "@/contexts/PatientContext";
-import { Calendar, Clock, Phone, User, CheckCircle2, XCircle, AlertCircle, ChevronLeft, ChevronRight, Plus, PhoneCall } from "lucide-react";
+import { Calendar, Clock, Phone, User, CheckCircle2, XCircle, AlertCircle, ChevronLeft, ChevronRight, Plus, PhoneCall, ArrowLeft } from "lucide-react";
 import { format, startOfWeek, addDays, isSameDay, parseISO, addWeeks, subWeeks } from "date-fns";
 import Sidebar from "@/components/sidebar";
 
@@ -225,14 +225,25 @@ export default function PatientNotes() {
         <div className="max-w-[1800px] mx-auto p-6 space-y-6">
           {/* Header */}
           <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-3">
-                <Calendar className="h-8 w-8 text-indigo-600" />
-                Scheduling
-              </h1>
-              <p className="text-slate-600 dark:text-slate-400 mt-1">
-                Manage appointments and view Sofia AI scheduling activity
-              </p>
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setLocation("/dashboard")}
+                className="hover:bg-indigo-100 dark:hover:bg-slate-800"
+                data-testid="button-back"
+              >
+                <ArrowLeft className="h-5 w-5 text-indigo-600" />
+              </Button>
+              <div>
+                <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-3">
+                  <Calendar className="h-8 w-8 text-indigo-600" />
+                  Scheduling
+                </h1>
+                <p className="text-slate-600 dark:text-slate-400 mt-1">
+                  Manage appointments and view Sofia AI scheduling activity
+                </p>
+              </div>
             </div>
             
             <Dialog open={isNewAppointmentOpen} onOpenChange={setIsNewAppointmentOpen}>

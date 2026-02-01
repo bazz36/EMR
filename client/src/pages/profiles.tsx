@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth, type UserProfile } from "@/lib/auth";
 import Sidebar from "@/components/sidebar";
 import { insertUserProfileSchema } from "@shared/schema";
-import { Plus, Edit, Trash2, User, Building, Shield } from "lucide-react";
+import { Plus, Edit, Trash2, User, Building, Shield, ArrowLeft } from "lucide-react";
 
 interface ProfileFormData {
   profileName: string;
@@ -31,6 +32,7 @@ export default function Profiles() {
   const { user, refreshUserData } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
 
   const { data: profiles = [], isLoading } = useQuery({
     queryKey: ['/api/profiles'],
@@ -196,9 +198,20 @@ export default function Profiles() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <header className="bg-white shadow-sm border-b border-slate-200 px-6 py-4">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900">Doctor Profiles</h2>
-              <p className="text-slate-600">Manage multiple doctor profiles for your account</p>
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setLocation("/dashboard")}
+                className="hover:bg-indigo-100"
+                data-testid="button-back"
+              >
+                <ArrowLeft className="h-5 w-5 text-indigo-600" />
+              </Button>
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900">Doctor Profiles</h2>
+                <p className="text-slate-600">Manage multiple doctor profiles for your account</p>
+              </div>
             </div>
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
               <DialogTrigger asChild>

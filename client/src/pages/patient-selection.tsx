@@ -13,7 +13,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { usePatient } from "@/contexts/PatientContext";
-import { Search, UserPlus, User, Calendar, Phone, Stethoscope, Users, Briefcase } from "lucide-react";
+import { Search, UserPlus, User, Calendar, Phone, Stethoscope, Users, Briefcase, ArrowLeft } from "lucide-react";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 import type { Patient } from "@shared/schema";
@@ -168,6 +168,15 @@ export default function PatientSelection() {
           <div className="max-w-7xl mx-auto">
             <AnimatedWrapper variant="slideDown">
               <div className="flex items-center gap-5">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setLocation("/dashboard")}
+                  className="hover:bg-indigo-100 dark:hover:bg-slate-800"
+                  data-testid="button-back"
+                >
+                  <ArrowLeft className="h-6 w-6 text-indigo-600" />
+                </Button>
                 <div className="p-4 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl shadow-xl">
                   <Stethoscope className="h-10 w-10 text-white" />
                 </div>

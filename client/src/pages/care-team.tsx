@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,13 +14,14 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { UserPlus, Users, Mail, Shield, Trash2, Check, X, Clock } from "lucide-react";
+import { UserPlus, Users, Mail, Shield, Trash2, Check, X, Clock, ArrowLeft } from "lucide-react";
 import { type CareTeamMember, type CareTeamInvitation } from "@shared/schema";
 
 export default function CareTeamPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [inviteForm, setInviteForm] = useState({
     inviteeEmail: "",
@@ -181,10 +183,21 @@ export default function CareTeamPage() {
       <main className="flex-1 overflow-y-auto">
         <div className="container mx-auto px-6 py-8">
           <div className="mb-8">
-            <h1 className="text-4xl font-bold text-slate-900 dark:text-white mb-2">
-              Collaborative Care Network
-            </h1>
-            <p className="text-lg text-slate-600 dark:text-slate-400">
+            <div className="flex items-center gap-4 mb-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setLocation("/dashboard")}
+                className="hover:bg-indigo-100 dark:hover:bg-slate-800"
+                data-testid="button-back"
+              >
+                <ArrowLeft className="h-5 w-5 text-indigo-600" />
+              </Button>
+              <h1 className="text-4xl font-bold text-slate-900 dark:text-white">
+                Collaborative Care Network
+              </h1>
+            </div>
+            <p className="text-lg text-slate-600 dark:text-slate-400 ml-14">
               Build your multi-provider care team and collaborate on patient cases
             </p>
           </div>

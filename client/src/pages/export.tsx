@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { type Patient, type TranscriptionSession } from "@shared/schema";
 import { format, subDays, subWeeks, subMonths } from "date-fns";
+import { ArrowLeft } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import jsPDF from 'jspdf';
 import { apiRequest } from "@/lib/queryClient";
@@ -24,6 +26,7 @@ interface SessionWithPatient extends TranscriptionSession {
 }
 
 export default function Export() {
+  const [, setLocation] = useLocation();
   const [dateRange, setDateRange] = useState<{ from: Date; to: Date }>({
     from: subWeeks(new Date(), 1),
     to: new Date()
@@ -752,9 +755,20 @@ export default function Export() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <header className="backdrop-blur-xl bg-white/70 dark:bg-slate-900/80 shadow-sm border-b border-slate-200/50 dark:border-slate-700/50 px-6 py-4">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900">Export Data</h2>
-              <p className="text-slate-600">Export transcription sessions and reports</p>
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setLocation("/dashboard")}
+                className="hover:bg-indigo-100 dark:hover:bg-slate-800"
+                data-testid="button-back"
+              >
+                <ArrowLeft className="h-5 w-5 text-indigo-600" />
+              </Button>
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900">Export Data</h2>
+                <p className="text-slate-600">Export transcription sessions and reports</p>
+              </div>
             </div>
             <Button onClick={handleExport} disabled={filteredSessions.length === 0}>
               <i className="fas fa-download mr-2"></i>

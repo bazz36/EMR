@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +14,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertTemplateSchema, type ProcedureTemplate } from "@shared/schema";
 import { z } from "zod";
+import { ArrowLeft } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 
 const templateFormSchema = insertTemplateSchema;
@@ -22,6 +24,7 @@ export default function Templates() {
   const [selectedTemplate, setSelectedTemplate] = useState<ProcedureTemplate | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
 
   const { data: templates = [], isLoading } = useQuery<ProcedureTemplate[]>({
     queryKey: ["/api/templates"]
@@ -97,9 +100,20 @@ export default function Templates() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <header className="backdrop-blur-xl bg-white/70 dark:bg-slate-900/80 shadow-sm border-b border-slate-200/50 dark:border-slate-700/50 px-6 py-4">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900">Procedure Templates</h2>
-              <p className="text-slate-600">Manage and customize surgical procedure templates</p>
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setLocation("/dashboard")}
+                className="hover:bg-indigo-100 dark:hover:bg-slate-800"
+                data-testid="button-back"
+              >
+                <ArrowLeft className="h-5 w-5 text-indigo-600" />
+              </Button>
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900">Procedure Templates</h2>
+                <p className="text-slate-600">Manage and customize surgical procedure templates</p>
+              </div>
             </div>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>

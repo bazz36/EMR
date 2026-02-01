@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,12 +11,13 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/hooks/useAuth";
-import { Copy, Check } from "lucide-react";
+import { Copy, Check, ArrowLeft } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 
 export default function Settings() {
   const { theme, setTheme } = useTheme();
   const { user } = useAuth();
+  const [, setLocation] = useLocation();
   const [copiedUserId, setCopiedUserId] = useState(false);
   const [settings, setSettings] = useState({
     // Audio Settings
@@ -204,9 +206,20 @@ export default function Settings() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <header className="backdrop-blur-xl dark:bg-slate-900/80 shadow-sm border-b border-slate-200/50 dark:border-slate-700/50 px-6 py-4">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Settings</h2>
-              <p className="text-slate-600 dark:text-slate-400">Configure your transcription preferences</p>
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setLocation("/dashboard")}
+                className="hover:bg-indigo-100 dark:hover:bg-slate-800"
+                data-testid="button-back"
+              >
+                <ArrowLeft className="h-5 w-5 text-indigo-600" />
+              </Button>
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Settings</h2>
+                <p className="text-slate-600 dark:text-slate-400">Configure your transcription preferences</p>
+              </div>
             </div>
             <div className="flex space-x-2">
               <Button variant="outline" onClick={handleResetSettings}>

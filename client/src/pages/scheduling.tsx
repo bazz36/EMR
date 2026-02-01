@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Clock, Phone, Settings, Plus, Edit, Trash2, CheckCircle, X } from "lucide-react";
+import { Calendar, Clock, Phone, Settings, Plus, Edit, Trash2, CheckCircle, X, ArrowLeft } from "lucide-react";
 import { format, addDays, startOfWeek, endOfWeek, isSameDay, parseISO } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -21,6 +22,7 @@ const DAYS_OF_WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "F
 export default function SchedulingPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [isNewAppointmentOpen, setIsNewAppointmentOpen] = useState(false);
   const [isAvailabilityOpen, setIsAvailabilityOpen] = useState(false);
@@ -85,11 +87,22 @@ export default function SchedulingPage() {
       <div className="container mx-auto p-6 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-4xl font-bold text-black bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
-              AI Scheduling System
-            </h1>
-            <p className="text-slate-600 mt-2">Manage appointments with Sofia, your AI scheduling assistant</p>
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setLocation("/dashboard")}
+              className="hover:bg-indigo-100"
+              data-testid="button-back"
+            >
+              <ArrowLeft className="h-5 w-5 text-indigo-600" />
+            </Button>
+            <div>
+              <h1 className="text-4xl font-bold text-black bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+                AI Scheduling System
+              </h1>
+              <p className="text-slate-600 mt-2">Manage appointments with Sofia, your AI scheduling assistant</p>
+            </div>
           </div>
           <Dialog open={isNewAppointmentOpen} onOpenChange={setIsNewAppointmentOpen}>
             <DialogTrigger asChild>

@@ -27,6 +27,7 @@ import {
   Building2,
   Calendar,
   ArrowRight,
+  ArrowLeft,
   Calculator,
   RefreshCw,
   BarChart3,
@@ -431,14 +432,25 @@ export default function BillingDashboard() {
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-                <DollarSign className="h-8 w-8 text-indigo-600" />
-                Billing Agent
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400 mt-1">
-                Automate workers' comp billing, track payments, and manage appeals
-              </p>
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setLocation("/dashboard")}
+                className="hover:bg-indigo-100 dark:hover:bg-slate-800"
+                data-testid="button-back"
+              >
+                <ArrowLeft className="h-5 w-5 text-indigo-600" />
+              </Button>
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
+                  <DollarSign className="h-8 w-8 text-indigo-600" />
+                  Billing Agent
+                </h1>
+                <p className="text-gray-600 dark:text-gray-400 mt-1">
+                  Automate workers' comp billing, track payments, and manage appeals
+                </p>
+              </div>
             </div>
             <div className="flex gap-3">
               <Button variant="outline" onClick={() => {

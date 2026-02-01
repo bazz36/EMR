@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useLocation } from 'wouter';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -31,7 +32,8 @@ import {
   Award,
   AlertCircle,
   RefreshCw,
-  Calendar
+  Calendar,
+  ArrowLeft
 } from 'lucide-react';
 
 interface ProviderPerformanceMetrics {
@@ -146,6 +148,7 @@ const MetricCard = ({
 };
 
 export default function AnalyticsDashboard() {
+  const [, setLocation] = useLocation();
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
 
   const getTimeRangeParams = () => {
@@ -231,9 +234,20 @@ export default function AnalyticsDashboard() {
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-4xl font-bold text-black">Analytics Dashboard</h1>
-            <p className="text-gray-600 mt-2">Comprehensive practice insights and performance metrics</p>
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setLocation("/dashboard")}
+              className="hover:bg-indigo-100"
+              data-testid="button-back"
+            >
+              <ArrowLeft className="h-5 w-5 text-indigo-600" />
+            </Button>
+            <div>
+              <h1 className="text-4xl font-bold text-black">Analytics Dashboard</h1>
+              <p className="text-gray-600 mt-2">Comprehensive practice insights and performance metrics</p>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             {/* Time Range Selector */}

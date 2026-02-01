@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useLocation } from 'wouter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +17,8 @@ import {
   Eye,
   Calendar,
   User,
-  Building
+  Building,
+  ArrowLeft
 } from 'lucide-react';
 
 interface ContractTemplate {
@@ -42,6 +44,7 @@ interface ContractAcceptance {
 export default function ContractManagement() {
   const [selectedContract, setSelectedContract] = useState<ContractTemplate | null>(null);
   const { user } = useAuth();
+  const [, setLocation] = useLocation();
 
   // Fetch user's contract acceptances
   const { data: acceptances, isLoading: acceptancesLoading } = useQuery({
@@ -123,13 +126,24 @@ export default function ContractManagement() {
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100">
-              Contract Management
-            </h1>
-            <p className="text-slate-600 dark:text-slate-400 mt-1">
-              View and manage your legal agreements with OrthoPal AI Pro
-            </p>
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setLocation("/dashboard")}
+              className="hover:bg-indigo-100 dark:hover:bg-slate-800"
+              data-testid="button-back"
+            >
+              <ArrowLeft className="h-5 w-5 text-indigo-600" />
+            </Button>
+            <div>
+              <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100">
+                Contract Management
+              </h1>
+              <p className="text-slate-600 dark:text-slate-400 mt-1">
+                View and manage your legal agreements with OrthoPal AI Pro
+              </p>
+            </div>
           </div>
           <div className="text-right text-sm text-slate-600 dark:text-slate-400">
             <div className="flex items-center space-x-2">

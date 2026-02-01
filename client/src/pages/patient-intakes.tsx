@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -10,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Phone, User, Calendar, FileText, Link2, Trash2, Eye, Clock, CheckCircle, AlertCircle } from "lucide-react";
+import { Phone, User, Calendar, FileText, Link2, Trash2, Eye, Clock, CheckCircle, AlertCircle, ArrowLeft } from "lucide-react";
 import { format } from "date-fns";
 
 interface PatientHistoryIntake {
@@ -47,6 +48,7 @@ export default function PatientIntakesPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const [selectedIntake, setSelectedIntake] = useState<PatientHistoryIntake | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
@@ -229,9 +231,20 @@ export default function PatientIntakesPage() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <header className="backdrop-blur-xl bg-white/80 dark:bg-slate-900/80 shadow-sm border-b border-slate-200/50 dark:border-slate-700/50 px-6 py-4">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Patient History Intakes</h2>
-              <p className="text-slate-600 dark:text-slate-400">Review and manage patient history data from voice agent calls</p>
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setLocation("/dashboard")}
+                className="hover:bg-indigo-100 dark:hover:bg-slate-800"
+                data-testid="button-back"
+              >
+                <ArrowLeft className="h-5 w-5 text-indigo-600" />
+              </Button>
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Patient History Intakes</h2>
+                <p className="text-slate-600 dark:text-slate-400">Review and manage patient history data from voice agent calls</p>
+              </div>
             </div>
             {pendingIntakes.length > 0 && (
               <Badge variant="default" className="bg-indigo-600">
