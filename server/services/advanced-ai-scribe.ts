@@ -40,6 +40,7 @@ export interface AdvancedScribeRequest {
   symptoms?: string[];
   isWorkComp?: boolean;
   isAmbientMode?: boolean;
+  visitType?: string;
 }
 
 export interface AdvancedScribeResponse {
@@ -93,7 +94,7 @@ export class AdvancedAIScribe {
       }
 
       // Step 3: Generate Advanced SOAP Note with clinic settings and personalized writing style
-      const soapResult = await contextAwareEngine.generateOrthopedicStructuredNote(contextualTranscription, clinicSettings, userId);
+      const soapResult = await contextAwareEngine.generateOrthopedicStructuredNote(contextualTranscription, clinicSettings, userId, undefined, request.visitType);
       console.log('SOAP generation result - Length:', soapResult.soapNote?.length || 0, 'characters');
 
       // Step 4: Ortho-Specific Enhancements

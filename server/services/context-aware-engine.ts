@@ -502,7 +502,7 @@ ${correctedTranscript}`
     return expansions;
   }
 
-  async generateOrthopedicStructuredNote(contextualData: ContextualTranscription, clinicSettings?: any, userId?: string, profileId?: string): Promise<{
+  async generateOrthopedicStructuredNote(contextualData: ContextualTranscription, clinicSettings?: any, userId?: string, profileId?: string, visitType?: string): Promise<{
     soapNote: string;
     clinicalAnalysis: string;
     pertinentNegatives: string[];
@@ -563,6 +563,68 @@ ${clinicSettings.providerNPI ? `- NPI: ${clinicSettings.providerNPI}` : ''}
 ${clinicSettings.providerLicense ? `- License: ${clinicSettings.providerLicense}` : ''}
 
 **IMPORTANT:** Include the clinic name and provider information in the header/footer area of the SOAP note for professional documentation.
+` : ''}
+
+${visitType === 'PI' || visitType === 'Personal Injury' || visitType === 'personal_injury' ? `
+**PERSONAL INJURY (PI) CASE - SPECIAL DOCUMENTATION REQUIREMENTS:**
+
+THIS IS A PERSONAL INJURY CASE. The note MUST include a comprehensive CAUSATION section establishing the direct relationship between the accident/trauma and the patient's current condition.
+
+FOR PI CASES, USE THIS ENHANCED FORMAT:
+
+###### Personal Injury Orthopedic Evaluation
+
+**Date of Service:** [Today's date]
+**Date of Injury:** [From patient history - when accident occurred]
+
+###### Chief Complaint
+[Detailed description of symptoms and functional limitations following the injury]
+
+###### History of Injury (as related by patient)
+[Comprehensive narrative of HOW the accident/trauma occurred - be specific about mechanism of injury, immediate symptoms, ambulance involvement, events immediately after]
+
+###### History of Present Illness
+[Previous evaluations, treatments attempted, current symptom status, functional limitations]
+
+###### Allergies
+[Drug allergies or "NO KNOWN DRUG ALLERGIES"]
+
+###### Past Surgical History
+[Prior surgeries or "NO PAST SURGICAL HISTORY"]
+
+###### Past Medical History
+[Medical conditions or "NO PAST MEDICAL HISTORY"]
+
+###### Physical Examination
+[Detailed exam findings with specific measurements, ROM, provocative tests]
+
+###### Diagnostic Studies
+[MRI, X-ray, CT findings with dates and interpretations]
+
+###### Diagnosis
+[Diagnoses with ICD-10 codes]
+
+###### Discussion
+[Clinical analysis connecting findings to the traumatic event]
+
+###### CAUSATION
+**THIS SECTION IS CRITICAL FOR PI CASES - MUST BE INCLUDED**
+
+The CAUSATION section must establish:
+1. Pre-accident baseline (patient had no prior symptoms or functional limitations in affected areas)
+2. Mechanism of injury and how it caused or exacerbated the condition
+3. Timing relationship between accident and symptom onset (acute onset following trauma)
+4. Why the current condition is NOT natural progression but trauma-related
+5. Direct causal relationship statement
+
+Example causation language:
+"The patient's current [condition], while displaying some pre-existing degenerative changes, is substantially exacerbated by the [accident type] of [date]. Imaging confirms [specific findings] — findings that are consistent with post-traumatic injury rather than natural progression alone. Prior to the accident, the patient had no reported symptoms or functional limitations. The acute symptom onset following the traumatic exposure strongly suggests an accident-related etiology. In my medical opinion, there is a clear and direct causal relationship between the patient's traumatic exposure and their current orthopedic impairments, necessitating [treatment recommendations]."
+
+###### Plan
+[Treatment recommendations with medical necessity justification]
+
+###### Disclosure Notice
+This report has been prepared solely for the purpose of documenting the patient encounter, facilitating appropriate treatment planning, and is not to be construed as a legal document.
 ` : ''}
 
 CRITICAL MEDICAL TERMINOLOGY ACCURACY:
@@ -974,6 +1036,68 @@ ${clinicSettings.providerNPI ? `- NPI: ${clinicSettings.providerNPI}` : ''}
 ${clinicSettings.providerLicense ? `- License: ${clinicSettings.providerLicense}` : ''}
 
 **IMPORTANT:** Include the clinic name and provider information in the header/footer area of the SOAP note for professional documentation.
+` : ''}
+
+${visitType === 'PI' || visitType === 'Personal Injury' || visitType === 'personal_injury' ? `
+**PERSONAL INJURY (PI) CASE - SPECIAL DOCUMENTATION REQUIREMENTS:**
+
+THIS IS A PERSONAL INJURY CASE. The note MUST include a comprehensive CAUSATION section establishing the direct relationship between the accident/trauma and the patient's current condition.
+
+FOR PI CASES, USE THIS ENHANCED FORMAT:
+
+###### Personal Injury Orthopedic Evaluation
+
+**Date of Service:** [Today's date]
+**Date of Injury:** [From patient history - when accident occurred]
+
+###### Chief Complaint
+[Detailed description of symptoms and functional limitations following the injury]
+
+###### History of Injury (as related by patient)
+[Comprehensive narrative of HOW the accident/trauma occurred - be specific about mechanism of injury, immediate symptoms, ambulance involvement, events immediately after]
+
+###### History of Present Illness
+[Previous evaluations, treatments attempted, current symptom status, functional limitations]
+
+###### Allergies
+[Drug allergies or "NO KNOWN DRUG ALLERGIES"]
+
+###### Past Surgical History
+[Prior surgeries or "NO PAST SURGICAL HISTORY"]
+
+###### Past Medical History
+[Medical conditions or "NO PAST MEDICAL HISTORY"]
+
+###### Physical Examination
+[Detailed exam findings with specific measurements, ROM, provocative tests]
+
+###### Diagnostic Studies
+[MRI, X-ray, CT findings with dates and interpretations]
+
+###### Diagnosis
+[Diagnoses with ICD-10 codes]
+
+###### Discussion
+[Clinical analysis connecting findings to the traumatic event]
+
+###### CAUSATION
+**THIS SECTION IS CRITICAL FOR PI CASES - MUST BE INCLUDED**
+
+The CAUSATION section must establish:
+1. Pre-accident baseline (patient had no prior symptoms or functional limitations in affected areas)
+2. Mechanism of injury and how it caused or exacerbated the condition
+3. Timing relationship between accident and symptom onset (acute onset following trauma)
+4. Why the current condition is NOT natural progression but trauma-related
+5. Direct causal relationship statement
+
+Example causation language:
+"The patient's current [condition], while displaying some pre-existing degenerative changes, is substantially exacerbated by the [accident type] of [date]. Imaging confirms [specific findings] — findings that are consistent with post-traumatic injury rather than natural progression alone. Prior to the accident, the patient had no reported symptoms or functional limitations. The acute symptom onset following the traumatic exposure strongly suggests an accident-related etiology. In my medical opinion, there is a clear and direct causal relationship between the patient's traumatic exposure and their current orthopedic impairments, necessitating [treatment recommendations]."
+
+###### Plan
+[Treatment recommendations with medical necessity justification]
+
+###### Disclosure Notice
+This report has been prepared solely for the purpose of documenting the patient encounter, facilitating appropriate treatment planning, and is not to be construed as a legal document.
 ` : ''}
 
 CRITICAL MEDICAL TERMINOLOGY ACCURACY:

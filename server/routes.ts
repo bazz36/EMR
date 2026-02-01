@@ -4158,7 +4158,8 @@ ${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified med
         injuryMechanism: req.body.injuryMechanism,
         symptoms: req.body.symptoms,
         isWorkComp: req.body.isWorkComp,
-        isAmbientMode: req.body.isAmbientMode
+        isAmbientMode: req.body.isAmbientMode,
+        visitType: req.body.visitType
       };
 
       const result = await advancedAIScribe.processAdvancedTranscription(request, req.user.id.toString());
