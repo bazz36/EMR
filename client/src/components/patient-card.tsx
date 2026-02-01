@@ -424,7 +424,6 @@ export default function PatientCard({ patient, session, onPatientChange, current
                     <Button 
                       type="submit" 
                       disabled={createPatientMutation.isPending}
-                      onClick={() => console.log('Create button clicked')}
                     >
                       {createPatientMutation.isPending ? "Creating..." : "Create Patient"}
                     </Button>

@@ -69,6 +69,7 @@ export class VoiceAgent {
       let patientName = "";
       let chiefComplaint = "";
       let appointmentBooked = false;
+      let callTranscript: string[] = [];
 
       const url = "wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview-2024-10-01";
       openAiWs = new WebSocket(url, {
@@ -125,6 +126,7 @@ export class VoiceAgent {
           if (response.type === "conversation.item.input_audio_transcription.completed") {
             const userMessage = response.transcript;
             console.log(`🗣️  [User said]: ${userMessage}`);
+            callTranscript.push(`Patient: ${userMessage}`);
             
             // Extract patient info from conversation
             if (userMessage.toLowerCase().includes("my name is")) {
@@ -144,6 +146,7 @@ export class VoiceAgent {
           // Log AI responses
           if (response.type === "response.audio_transcript.done") {
             console.log(`🤖 [Sofia said]: ${response.transcript}`);
+            callTranscript.push(`Sofia: ${response.transcript}`);
           }
 
           // Detect function calls for appointment booking
@@ -236,7 +239,8 @@ export class VoiceAgent {
                 patientName,
                 chiefComplaint,
                 durationSeconds,
-                appointmentBooked
+                appointmentBooked,
+                callTranscript.join("\n")
               ).catch(err => console.error("Failed to log call:", err));
               
               // Clean up
@@ -276,31 +280,34 @@ export class VoiceAgent {
     patientName: string,
     chiefComplaint: string,
     durationSeconds: number,
-    appointmentBooked: boolean
+    appointmentBooked: boolean,
+    transcript: string
   ) {
     try {
-      // For now, log to system user (id: 1) - in production, this would map to the practice
-      const userId = 1;
+      // For now, log to system user - in production, this would map to the practice
+      const userId = "system";
       
       await storage.createVoiceCallLog({
         userId,
         callSid,
-        phoneNumber: callerPhoneNumber,
-        patientName: patientName || "Unknown",
-        chiefComplaint: chiefComplaint || "Not captured",
+        callerNumber: callerPhoneNumber || "Unknown",
+        callStatus: "completed",
         callDuration: durationSeconds,
-        appointmentBooked,
+        appointmentScheduled: appointmentBooked,
         aiConfidence: appointmentBooked ? 0.85 : 0.5,
-        escalatedToHuman: false,
-        callTranscript: "Full transcript logging coming soon",
-        callRecordingUrl: null
+        escalatedToStaff: false,
+        callTranscript: transcript || "No transcript available",
+        callSummary: `Patient: ${patientName || "Unknown"}, Chief Complaint: ${chiefComplaint || "Not captured"}`,
+        metadata: {
+          patientName: patientName || "Unknown",
+          chiefComplaint: chiefComplaint || "Not captured"
+        }
       });
 
       // Audit log
-      await auditLogger.log({
-        userId,
+      await auditLogger.logAction({
         action: "CREATE",
-        resourceType: "voice_call",
+        resourceType: "system",
         resourceId: callSid,
         ipAddress: "system",
         userAgent: "VoiceAgent",
@@ -308,7 +315,8 @@ export class VoiceAgent {
           patientName,
           chiefComplaint,
           durationSeconds,
-          appointmentBooked
+          appointmentBooked,
+          source: "voice_call"
         }
       });
 

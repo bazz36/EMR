@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { type Patient, type TranscriptionSession } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
 import { FileText, Brain, Download, CheckCircle } from "lucide-react";
+import { useLocation } from "wouter";
 
 interface RecentNotesProps {
   currentPatient: Patient | null;
@@ -24,6 +25,7 @@ export default function RecentNotes({ currentPatient }: RecentNotesProps) {
   const [showDetailModal, setShowDetailModal] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
 
   const { data: recentSessions = [], isLoading } = useQuery<SessionWithPatient[]>({
     queryKey: ["/api/sessions/recent"],
@@ -151,7 +153,7 @@ export default function RecentNotes({ currentPatient }: RecentNotesProps) {
             variant="ghost" 
             size="sm" 
             className="text-blue-600 hover:text-blue-700 animate-button"
-            onClick={() => {/* TODO: Navigate to Patient Notes page */}}
+            onClick={() => setLocation("/patient-notes")}
             data-testid="view-all-recent-notes"
           >
             View All

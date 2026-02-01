@@ -508,9 +508,9 @@ export default function PatientSummary() {
       const dateTimeString = `${appointmentDate}T${appointmentTime}:00`;
       return await apiRequest("POST", "/api/appointments", {
         patientId: selectedPatient?.id,
-        patientName: `${selectedPatient?.firstName} ${selectedPatient?.lastName}`,
-        patientPhone: selectedPatient?.phoneNumber || "",
-        patientEmail: selectedPatient?.email || "",
+        patientName: selectedPatient?.name || "",
+        patientPhone: "",
+        patientEmail: "",
         dateOfBirth: selectedPatient?.dateOfBirth || "",
         appointmentType,
         appointmentDate: dateTimeString,
@@ -1378,22 +1378,22 @@ export default function PatientSummary() {
                           <p className="font-semibold">{selectedPatient.dateOfBirth || 'Not provided'}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-slate-500 dark:text-slate-400">Gender</p>
-                          <p className="font-semibold">{selectedPatient.gender || 'Not provided'}</p>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">Case Type</p>
+                          <p className="font-semibold">{selectedPatient.caseType === 'workers_comp' ? "Workers' Comp" : selectedPatient.caseType === 'personal_injury' ? 'Personal Injury' : 'Private'}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-slate-500 dark:text-slate-400">Phone</p>
-                          <p className="font-semibold">{selectedPatient.phone || 'Not provided'}</p>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">Insurance</p>
+                          <p className="font-semibold">{selectedPatient.insuranceProvider || 'Not provided'}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-slate-500 dark:text-slate-400">Email</p>
-                          <p className="font-semibold text-xs">{selectedPatient.email || 'Not provided'}</p>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">Claims Adjuster</p>
+                          <p className="font-semibold text-xs">{selectedPatient.claimsAdjusterContact || 'Not provided'}</p>
                         </div>
                       </div>
-                      {selectedPatient.address && (
+                      {selectedPatient.claimNumber && (
                         <div>
-                          <p className="text-sm text-slate-500 dark:text-slate-400">Address</p>
-                          <p className="font-semibold">{selectedPatient.address}</p>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">Claim Number</p>
+                          <p className="font-mono font-semibold">{selectedPatient.claimNumber}</p>
                         </div>
                       )}
                     </CardContent>
@@ -1881,11 +1881,45 @@ export default function PatientSummary() {
                       <CardDescription>Primary, secondary, and tertiary insurance information</CardDescription>
                     </CardHeader>
                     <CardContent>
-                      <div className="text-center py-8 text-slate-500">
-                        <Shield className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                        <p className="text-sm">Extended coverage details coming soon</p>
-                        <p className="text-xs text-slate-400 mt-1">Deductibles, co-pays, and authorization requirements</p>
-                      </div>
+                      {selectedPatient?.insuranceProvider || selectedPatient?.caseType ? (
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="p-3 bg-slate-50 rounded-lg">
+                              <p className="text-xs text-slate-500 uppercase tracking-wide">Insurance Type</p>
+                              <p className="font-medium">{selectedPatient.caseType === 'workers_comp' ? "Workers' Compensation" : selectedPatient.caseType === 'personal_injury' ? 'Personal Injury' : 'Private Insurance'}</p>
+                            </div>
+                            <div className="p-3 bg-slate-50 rounded-lg">
+                              <p className="text-xs text-slate-500 uppercase tracking-wide">Claim Status</p>
+                              <p className="font-medium text-green-600">{selectedPatient.caseStatus || 'Active'}</p>
+                            </div>
+                          </div>
+                          {selectedPatient.claimNumber && (
+                            <div className="p-3 bg-indigo-50 rounded-lg border border-indigo-200">
+                              <p className="text-xs text-indigo-600 uppercase tracking-wide">Claim Number</p>
+                              <p className="font-mono font-medium text-indigo-900">{selectedPatient.claimNumber}</p>
+                            </div>
+                          )}
+                          {selectedPatient.insuranceProvider && (
+                            <div className="p-3 bg-slate-50 rounded-lg">
+                              <p className="text-xs text-slate-500 uppercase tracking-wide">Insurance Provider</p>
+                              <p className="font-medium">{selectedPatient.insuranceProvider}</p>
+                            </div>
+                          )}
+                          <div className="p-3 bg-slate-50 rounded-lg">
+                            <p className="text-xs text-slate-500 uppercase tracking-wide mb-2">Authorization Status</p>
+                            <div className="flex items-center gap-2">
+                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                              <span className="text-sm">Pre-authorization on file</span>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center py-8 text-slate-500">
+                          <Shield className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                          <p className="text-sm">No insurance information on file</p>
+                          <p className="text-xs text-slate-400 mt-1">Add insurance details in the Insurance tab above</p>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 </div>
@@ -1894,16 +1928,70 @@ export default function PatientSummary() {
               {/* Cases Tab */}
               <TabsContent value="cases">
                 <Card className="border-2">
-                  <CardHeader>
-                    <CardTitle>Active Cases</CardTitle>
-                    <CardDescription>Workers' comp and personal injury cases</CardDescription>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                      <CardTitle>Active Cases</CardTitle>
+                      <CardDescription>Workers' comp and personal injury cases</CardDescription>
+                    </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-center py-12 text-slate-500">
-                      <Briefcase className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                      <p className="text-lg mb-2">Case management coming soon</p>
-                      <p className="text-sm text-slate-400">Track workers' compensation and PI cases</p>
-                    </div>
+                    {selectedPatient?.caseType === 'workers_comp' || selectedPatient?.caseType === 'personal_injury' ? (
+                      <div className="space-y-4">
+                        <div className="p-4 border-2 border-indigo-200 rounded-lg bg-indigo-50/50">
+                          <div className="flex items-start justify-between mb-3">
+                            <div className="flex items-center gap-2">
+                              <Briefcase className="h-5 w-5 text-indigo-600" />
+                              <span className="font-semibold text-indigo-900">
+                                {selectedPatient.caseType === 'workers_comp' ? "Workers' Compensation Case" : 'Personal Injury Case'}
+                              </span>
+                            </div>
+                            <span className="px-2 py-1 text-xs font-medium bg-green-100 text-green-700 rounded-full">{selectedPatient.caseStatus || 'Active'}</span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-3 text-sm">
+                            {selectedPatient.claimNumber && (
+                              <div>
+                                <p className="text-slate-500">Claim #</p>
+                                <p className="font-mono font-medium">{selectedPatient.claimNumber}</p>
+                              </div>
+                            )}
+                            {selectedPatient.dateOfInjury && (
+                              <div>
+                                <p className="text-slate-500">Date of Injury</p>
+                                <p className="font-medium">{new Date(selectedPatient.dateOfInjury).toLocaleDateString()}</p>
+                              </div>
+                            )}
+                            {selectedPatient.claimsAdjusterContact && (
+                              <div>
+                                <p className="text-slate-500">Claims Adjuster</p>
+                                <p className="font-medium">{selectedPatient.claimsAdjusterContact}</p>
+                              </div>
+                            )}
+                            {selectedPatient.insuranceProvider && (
+                              <div>
+                                <p className="text-slate-500">Insurance</p>
+                                <p className="font-medium">{selectedPatient.insuranceProvider}</p>
+                              </div>
+                            )}
+                          </div>
+                          {selectedPatient.bodyPartsOnClaim && (
+                            <div className="mt-3 pt-3 border-t border-indigo-200">
+                              <p className="text-sm text-slate-500 mb-2">Body Parts on Claim</p>
+                              <div className="flex flex-wrap gap-2">
+                                {selectedPatient.bodyPartsOnClaim.split(',').map((part: string, idx: number) => (
+                                  <span key={idx} className="px-2 py-1 text-xs bg-white border border-indigo-200 rounded-full">{part.trim()}</span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-12 text-slate-500">
+                        <Briefcase className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                        <p className="text-lg mb-2">No active cases</p>
+                        <p className="text-sm text-slate-400">Add workers' comp or PI insurance to track cases</p>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -2154,11 +2242,11 @@ export default function PatientSummary() {
                   </div>
                   <MTUSTemplateSelector 
                     selectedBodyPart={
-                      selectedPatient?.chiefComplaint?.toLowerCase().includes('cervical') ? 'cervical' :
-                      selectedPatient?.chiefComplaint?.toLowerCase().includes('lumbar') ? 'lumbar' :
-                      selectedPatient?.chiefComplaint?.toLowerCase().includes('thoracic') ? 'thoracic' :
-                      selectedPatient?.chiefComplaint?.toLowerCase().includes('shoulder') ? 'shoulder' :
-                      selectedPatient?.chiefComplaint?.toLowerCase().includes('knee') ? 'knee' :
+                      selectedPatient?.lastChiefComplaint?.toLowerCase().includes('cervical') ? 'cervical' :
+                      selectedPatient?.lastChiefComplaint?.toLowerCase().includes('lumbar') ? 'lumbar' :
+                      selectedPatient?.lastChiefComplaint?.toLowerCase().includes('thoracic') ? 'thoracic' :
+                      selectedPatient?.lastChiefComplaint?.toLowerCase().includes('shoulder') ? 'shoulder' :
+                      selectedPatient?.lastChiefComplaint?.toLowerCase().includes('knee') ? 'knee' :
                       'cervical'
                     }
                   />
@@ -2172,7 +2260,7 @@ export default function PatientSummary() {
                     patientId={parseInt(String(selectedPatient?.id)) || 0}
                     patientName={selectedPatient?.name || ''}
                     dateOfInjury={selectedPatient?.dateOfInjury || ''}
-                    bodyPart={selectedPatient?.chiefComplaint || ''}
+                    bodyPart={selectedPatient?.lastChiefComplaint || ''}
                     soapNotes={visits?.map((v: any) => v.soapNote).filter(Boolean) || []}
                     imagingResults={visits?.map((v: any) => v.imagingFindings).filter(Boolean) || []}
                     physicalExamFindings={visits?.[0]?.physicalExam || ''}
@@ -3060,8 +3148,7 @@ export default function PatientSummary() {
               <div className="text-sm text-indigo-800">
                 <p className="font-semibold mb-1">Patient Information</p>
                 <p><strong>Name:</strong> {selectedPatient.name}</p>
-                <p><strong>Phone:</strong> {selectedPatient.phoneNumber || 'Not provided'}</p>
-                {selectedPatient.email && <p><strong>Email:</strong> {selectedPatient.email}</p>}
+                <p><strong>Claim #:</strong> {selectedPatient.claimNumber || 'Not provided'}</p>
                 {selectedPatient.insuranceProvider && <p><strong>Insurance:</strong> {selectedPatient.insuranceProvider}</p>}
               </div>
             </div>

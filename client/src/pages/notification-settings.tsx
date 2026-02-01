@@ -31,13 +31,7 @@ export default function NotificationSettings() {
 
   const updateMutation = useMutation({
     mutationFn: async (updates: Partial<NotificationPreferences>) => {
-      return apiRequest("/api/notification-preferences", {
-        method: "PATCH",
-        body: JSON.stringify(updates),
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      return apiRequest("PATCH", "/api/notification-preferences", updates);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notification-preferences"] });
@@ -295,14 +289,13 @@ export default function NotificationSettings() {
                       Email notifications
                     </Label>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                      Receive notifications via email (coming soon)
+                      Receive important notifications via email
                     </p>
                   </div>
                   <Switch
                     id="email-notifications"
                     checked={localPrefs.emailNotifications ?? false}
                     onCheckedChange={(checked) => updatePreference("emailNotifications", checked)}
-                    disabled
                     data-testid="switch-email-notifications"
                   />
                 </div>
