@@ -1,5 +1,8 @@
 // MTUS Guideline Scribe Templates for Workers' Compensation Documentation
 // Based on California Division of Workers' Compensation Medical Treatment Utilization Schedule
+// Enhanced with ACOEM Guidelines (2018-2025) recommendation levels
+
+import { ACOEMRecommendationLevel } from "./mtus-guidelines-database";
 
 export interface MTUSScribeTemplate {
   category: string;
@@ -12,6 +15,9 @@ export interface MTUSScribeTemplate {
   mtusReference: string;
   indication: string;
   rationale?: string;
+  acoemLevel?: ACOEMRecommendationLevel;
+  acoemCitation?: string;
+  guidelineYear?: number;
 }
 
 export interface PhysicalExamTemplate {
@@ -20,8 +26,36 @@ export interface PhysicalExamTemplate {
   template: string;
 }
 
-// CERVICAL SPINE TEMPLATES
+// CERVICAL SPINE TEMPLATES - Enhanced with ACOEM 2018 Evidence Levels
 export const CERVICAL_TEMPLATES: MTUSScribeTemplate[] = [
+  {
+    category: "Cervical",
+    bodyPart: "Cervical Spine",
+    treatmentType: "Physical Therapy",
+    cptCodes: ["97110", "97140", "97530"],
+    frequency: "2-3 times per week",
+    duration: "6 weeks",
+    authorizationText: "I am requesting authorization for physical therapy to the cervical spine (97110, 97140, 97530), 2-3 times per week for 6 weeks. Per ACOEM Cervical and Thoracic Spine Disorders Guideline (2018), physical therapy including strengthening and stabilization exercises is STRONGLY RECOMMENDED (Level A) for the treatment of acute, subacute, or chronic cervicothoracic pain. Evidence: High-quality evidence supports active therapy as first-line treatment. Patient has documented functional deficits and rehabilitation potential.",
+    mtusReference: "ACOEM Cervical and Thoracic Spine Disorders Guideline, October 2018 - Physical Therapy Section",
+    indication: "Acute, subacute, or chronic cervicothoracic pain",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM C/T Spine Guidelines 2018 - Strengthening and Stabilization Exercises",
+    guidelineYear: 2018
+  },
+  {
+    category: "Cervical",
+    bodyPart: "Cervical Spine",
+    treatmentType: "Manipulation/Chiropractic",
+    cptCodes: ["98940", "98941"],
+    frequency: "2 times per week",
+    duration: "3 weeks",
+    authorizationText: "I am requesting authorization for spinal manipulation to the cervical spine (98940, 98941), 2 times per week for 3 weeks. Per ACOEM Cervical and Thoracic Spine Disorders Guideline (2018), manipulation is STRONGLY RECOMMENDED (Level A) for acute and subacute neck pain without radiculopathy. Therapeutic care: Trial of 6 visits over 2 weeks, with evidence of objective functional improvement, up to 18 visits over 6-8 weeks per MTUS guidelines.",
+    mtusReference: "ACOEM C/T Spine Guidelines 2018 - Manual Therapy Section; MTUS 8 C.C.R. §§9792.20",
+    indication: "Acute or subacute mechanical cervical spine pain without radiculopathy",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM C/T Spine Guidelines 2018 - Manipulation for Acute/Subacute Neck Pain",
+    guidelineYear: 2018
+  },
   {
     category: "Cervical",
     bodyPart: "Cervical Spine",
@@ -29,31 +63,12 @@ export const CERVICAL_TEMPLATES: MTUSScribeTemplate[] = [
     cptCodes: ["97810", "97811"],
     frequency: "2 times per week",
     duration: "3 weeks",
-    authorizationText: "I am requesting authorization for acupuncture to the cervical spine (97810,97811) 2 times per week for 3 weeks. As per MTUS guidelines, the following is recommended under Acupuncture for Chronic Cervicothoracic Pain. Recommendation: Acupuncture is recommended for select use in chronic cervicothoracic pain with or without radicular symptoms as an adjunct to facilitate more effective treatments. Indications: As an adjunct treatment option for chronic cervicothoracic pain as a limited trial to assess efficacy. Evidence: There is moderate-quality evidence that acupuncture provides short-term relief of cervicothoracic pain.",
-    mtusReference: "Chronic Pain Medical Treatment Guidelines - Acupuncture for Chronic Cervicothoracic Pain",
-    indication: "Chronic cervicothoracic pain with or without radicular symptoms"
-  },
-  {
-    category: "Cervical",
-    bodyPart: "Cervical Spine",
-    treatmentType: "Chiropractic Treatment",
-    cptCodes: ["98940"],
-    frequency: "2 times per week",
-    duration: "3 weeks",
-    authorizationText: "I am requesting authorization for chiropractic manipulation to the cervical spine (98940), 2 times per week for 3 weeks with isometric exercises and adjustments as needed. As per MTUS Guidelines, the following is stated under Manual Therapy and Manipulation: \"Recommendations: Therapeutic care – Trial of 6 visits over 2 weeks, with evidence of objective functional improvement, a total of up to 18 visits over 6-8 weeks. (Chronic Pain Medical Treatment Guidelines 8 C.C.R. §§9792.20 et seq.)\"",
-    mtusReference: "Chronic Pain Medical Treatment Guidelines 8 C.C.R. §§9792.20 - Manual Therapy and Manipulation",
-    indication: "Mechanical cervical spine pain requiring manual therapy"
-  },
-  {
-    category: "Cervical",
-    bodyPart: "Cervical Spine",
-    treatmentType: "Physiotherapy",
-    cptCodes: ["97110"],
-    frequency: "2 times per week",
-    duration: "3 weeks",
-    authorizationText: "I am requesting authorization for physiotherapy to the cervical spine (97110), 2 times per week for 3 weeks in the form of isometric exercises. As per MTUS guidelines, the following is recommended under Strengthening and Stabilization Exercises for Acute, Subacute, or Chronic Cervicothoracic Pain. Recommendation: Strengthening, endurance, and aerobic exercises are moderately recommended for the treatment of acute, subacute, or chronic cervicothoracic pain. Indications: Acute, subacute, or chronic cervicothoracic pain patients who have not responded adequately to initial treatment.",
-    mtusReference: "MTUS - Strengthening and Stabilization Exercises for Cervicothoracic Pain",
-    indication: "Acute, subacute, or chronic cervicothoracic pain"
+    authorizationText: "I am requesting authorization for acupuncture to the cervical spine (97810, 97811), 2 times per week for 3 weeks. Per ACOEM Cervical and Thoracic Spine Disorders Guideline (2018), acupuncture is RECOMMENDED (Level C) for chronic cervicothoracic pain as an adjunct to facilitate more effective treatments. Indication: Chronic cervicothoracic pain patient who has had prior conservative treatment including physical therapy and medications.",
+    mtusReference: "ACOEM C/T Spine Guidelines 2018 - Acupuncture Section; MTUS Chronic Pain Guidelines",
+    indication: "Chronic cervicothoracic pain with or without radicular symptoms",
+    acoemLevel: "C",
+    acoemCitation: "ACOEM C/T Spine Guidelines 2018 - Acupuncture for Chronic Pain",
+    guidelineYear: 2018
   },
   {
     category: "Cervical",
@@ -513,6 +528,252 @@ export const KNEE_TEMPLATES: MTUSScribeTemplate[] = [
   }
 ];
 
+// ANKLE/FOOT TEMPLATES - Based on ACOEM 2018 Ankle and Foot Disorders Guidelines
+export const ANKLE_FOOT_TEMPLATES: MTUSScribeTemplate[] = [
+  {
+    category: "Lower Extremity",
+    bodyPart: "Ankle/Foot",
+    treatmentType: "Physical Therapy",
+    cptCodes: ["97110", "97140", "97530"],
+    frequency: "2-3 times per week",
+    duration: "6 weeks",
+    authorizationText: "I am requesting authorization for physical therapy to the ankle/foot (97110, 97140, 97530), 2-3 times per week for 6 weeks. Per ACOEM Ankle and Foot Disorders Guideline (2018), physical therapy is MODERATELY RECOMMENDED (Level B) for Achilles tendinopathy and plantar fasciitis. Evidence supports progressive exercise therapy for functional improvement.",
+    mtusReference: "ACOEM Ankle and Foot Disorders Guideline, July 2018 - Physical Therapy Section",
+    indication: "Achilles tendinopathy, plantar fasciitis, or ankle dysfunction",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Ankle/Foot Guidelines 2018 - Physical Therapy for Tendinopathy",
+    guidelineYear: 2018
+  },
+  {
+    category: "Lower Extremity",
+    bodyPart: "Ankle/Foot",
+    treatmentType: "Eccentric Exercise Program",
+    cptCodes: ["97110", "97530"],
+    frequency: "daily home program with PT supervision weekly",
+    duration: "12 weeks",
+    authorizationText: "I am requesting authorization for supervised eccentric exercise program for Achilles tendinopathy (97110, 97530), with weekly PT supervision for 12 weeks. Per ACOEM Ankle and Foot Disorders Guideline (2018), eccentric exercises are STRONGLY RECOMMENDED (Level A) for Achilles tendinopathy. Evidence: High-quality studies demonstrate eccentric loading as the most effective conservative treatment for Achilles tendinopathy.",
+    mtusReference: "ACOEM Ankle/Foot Guidelines 2018 - Achilles Tendinopathy Section",
+    indication: "Achilles tendinopathy requiring structured eccentric loading",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Ankle/Foot Guidelines 2018 - Eccentric Exercises for Achilles Tendinopathy",
+    guidelineYear: 2018
+  },
+  {
+    category: "Lower Extremity",
+    bodyPart: "Ankle/Foot",
+    treatmentType: "Night Splints",
+    cptCodes: ["L4396", "L4397"],
+    frequency: "nightly use",
+    duration: "6-8 weeks trial",
+    authorizationText: "I am requesting authorization for night splints for plantar fasciitis (L4396/L4397). Per ACOEM Ankle and Foot Disorders Guideline (2018), night splints are MODERATELY RECOMMENDED (Level B) for plantar fasciitis when initial conservative measures are insufficient. Maintains ankle in dorsiflexed position to prevent fascia contracture.",
+    mtusReference: "ACOEM Ankle/Foot Guidelines 2018 - Plantar Heel Pain Section",
+    indication: "Plantar fasciitis with morning stiffness and first-step pain",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Ankle/Foot Guidelines 2018 - Night Splints for Plantar Fasciitis",
+    guidelineYear: 2018
+  },
+  {
+    category: "Lower Extremity",
+    bodyPart: "Ankle/Foot",
+    treatmentType: "Custom Orthotics",
+    cptCodes: ["L3000", "L3020", "L3030"],
+    frequency: "one-time fitting",
+    duration: "N/A",
+    authorizationText: "I am requesting authorization for custom foot orthotics (L3000). Per ACOEM Ankle and Foot Disorders Guideline (2018), orthotics are MODERATELY RECOMMENDED (Level B) for plantar fasciitis and foot biomechanical disorders. Custom orthotics provide arch support and distribute plantar pressures.",
+    mtusReference: "ACOEM Ankle/Foot Guidelines 2018 - Plantar Heel Pain Section",
+    indication: "Plantar fasciitis or biomechanical foot disorders",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Ankle/Foot Guidelines 2018 - Orthotics for Plantar Fasciitis",
+    guidelineYear: 2018
+  },
+  {
+    category: "Lower Extremity",
+    bodyPart: "Ankle/Foot",
+    treatmentType: "Corticosteroid Injection",
+    cptCodes: ["20550", "20605"],
+    frequency: "as indicated",
+    duration: "up to 3 per year",
+    authorizationText: "I am requesting authorization for corticosteroid injection to the plantar fascia (20550/20605). Per ACOEM Ankle and Foot Disorders Guideline (2018), corticosteroid injections are RECOMMENDED (Level C) for select cases of plantar fasciitis unresponsive to 6+ weeks of conservative care. Patient has failed physical therapy, stretching, orthotics, and NSAIDs.",
+    mtusReference: "ACOEM Ankle/Foot Guidelines 2018 - Plantar Fasciitis Injection Section",
+    indication: "Plantar fasciitis refractory to conservative treatment",
+    acoemLevel: "C",
+    acoemCitation: "ACOEM Ankle/Foot Guidelines 2018 - Injection for Plantar Fasciitis",
+    guidelineYear: 2018
+  },
+  {
+    category: "Lower Extremity",
+    bodyPart: "Ankle/Foot",
+    treatmentType: "X-ray",
+    cptCodes: ["73600", "73610", "73620", "73630"],
+    frequency: "one-time",
+    duration: "N/A",
+    authorizationText: "I am requesting authorization for X-ray of the ankle/foot (73600/73610). Per ACOEM Ankle and Foot Disorders Guideline (2018), radiographs are STRONGLY RECOMMENDED (Level A) per Ottawa Ankle Rules for acute ankle trauma evaluation. Patient meets Ottawa criteria for radiographic evaluation.",
+    mtusReference: "ACOEM Ankle/Foot Guidelines 2018 - Initial Assessment Section",
+    indication: "Acute ankle/foot trauma meeting Ottawa Ankle Rules criteria",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Ankle/Foot Guidelines 2018 - Ottawa Ankle Rules",
+    guidelineYear: 2018
+  },
+  {
+    category: "Lower Extremity",
+    bodyPart: "Ankle/Foot",
+    treatmentType: "MRI",
+    cptCodes: ["73721", "73718"],
+    frequency: "one-time",
+    duration: "N/A",
+    authorizationText: "I am requesting authorization for MRI of the ankle/foot (73721). Per ACOEM Ankle and Foot Disorders Guideline (2018), MRI is RECOMMENDED (Level C) when clinical diagnosis is uncertain or surgical planning is needed. Conservative care has been attempted for 6+ weeks without adequate response.",
+    mtusReference: "ACOEM Ankle/Foot Guidelines 2018 - Diagnostic Imaging Section",
+    indication: "Suspected soft tissue pathology or surgical planning",
+    acoemLevel: "C",
+    acoemCitation: "ACOEM Ankle/Foot Guidelines 2018 - MRI Imaging",
+    guidelineYear: 2018
+  },
+  {
+    category: "Lower Extremity",
+    bodyPart: "Ankle/Foot",
+    treatmentType: "Achilles Tendon Repair",
+    cptCodes: ["27650", "27654"],
+    frequency: "one-time",
+    duration: "N/A",
+    authorizationText: "I am requesting authorization for surgical repair of acute Achilles tendon rupture (27650). Per ACOEM Ankle and Foot Disorders Guideline (2018), surgical repair is MODERATELY RECOMMENDED (Level B) for acute Achilles tendon rupture in active patients. Patient is an active individual with complete rupture confirmed by examination and imaging.",
+    mtusReference: "ACOEM Ankle/Foot Guidelines 2018 - Achilles Tendon Rupture Section",
+    indication: "Acute Achilles tendon rupture in active patient",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Ankle/Foot Guidelines 2018 - Surgical Repair of Achilles Rupture",
+    guidelineYear: 2018
+  }
+];
+
+// ELBOW TEMPLATES - Based on ACOEM 2025 Elbow Disorders Guidelines
+export const ELBOW_TEMPLATES: MTUSScribeTemplate[] = [
+  {
+    category: "Upper Extremity",
+    bodyPart: "Elbow",
+    treatmentType: "Physical Therapy",
+    cptCodes: ["97110", "97140", "97530"],
+    frequency: "2-3 times per week",
+    duration: "6-8 weeks",
+    authorizationText: "I am requesting authorization for physical therapy to the elbow (97110, 97140, 97530), 2-3 times per week for 6-8 weeks. Per ACOEM Elbow Disorders Guideline (2025), physical therapy with progressive resistance exercises is STRONGLY RECOMMENDED (Level A) for lateral epicondylalgia. Evidence: High-quality studies support structured exercise therapy as first-line treatment.",
+    mtusReference: "ACOEM Elbow Disorders Guideline, July 2025 - Physical Therapy Section",
+    indication: "Lateral or medial epicondylalgia",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Elbow Disorders 2025 - Physical Therapy for Epicondylalgia",
+    guidelineYear: 2025
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Elbow",
+    treatmentType: "Eccentric Exercise Program",
+    cptCodes: ["97110", "97530"],
+    frequency: "daily home program with PT supervision",
+    duration: "8-12 weeks",
+    authorizationText: "I am requesting authorization for supervised eccentric exercise program for epicondylalgia (97110, 97530). Per ACOEM Elbow Disorders Guideline (2025), eccentric exercises are STRONGLY RECOMMENDED (Level A) for lateral and medial epicondylalgia. Tyler Twist and similar protocols have strong evidence for tendon rehabilitation.",
+    mtusReference: "ACOEM Elbow Disorders 2025 - Lateral and Medial Epicondylalgia Section",
+    indication: "Lateral or medial epicondylalgia requiring eccentric loading",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Elbow Disorders 2025 - Eccentric Exercises for Epicondylalgia",
+    guidelineYear: 2025
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Elbow",
+    treatmentType: "Topical NSAIDs",
+    cptCodes: ["N/A - Prescription"],
+    frequency: "2-4 times daily",
+    duration: "4-6 weeks",
+    authorizationText: "I am prescribing topical NSAIDs (diclofenac gel) for epicondylalgia. Per ACOEM Elbow Disorders Guideline (2025), topical NSAIDs are STRONGLY RECOMMENDED (Level A) for epicondylalgia. Evidence: High-quality studies show efficacy with minimal systemic side effects compared to oral NSAIDs.",
+    mtusReference: "ACOEM Elbow Disorders 2025 - Medication Section",
+    indication: "Lateral or medial epicondylalgia",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Elbow Disorders 2025 - Topical NSAIDs for Epicondylalgia",
+    guidelineYear: 2025
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Elbow",
+    treatmentType: "Counterforce Brace",
+    cptCodes: ["L3900", "L3905"],
+    frequency: "use during aggravating activities",
+    duration: "as needed",
+    authorizationText: "I am requesting authorization for a counterforce elbow brace (L3900). Per ACOEM Elbow Disorders Guideline (2025), counterforce bracing is RECOMMENDED (Level C) for symptomatic relief of epicondylalgia during activity. Brace reduces strain on the common extensor/flexor origin.",
+    mtusReference: "ACOEM Elbow Disorders 2025 - Bracing Section",
+    indication: "Lateral or medial epicondylalgia",
+    acoemLevel: "C",
+    acoemCitation: "ACOEM Elbow Disorders 2025 - Counterforce Bracing",
+    guidelineYear: 2025
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Elbow",
+    treatmentType: "EMG/NCV Study",
+    cptCodes: ["95860", "95861", "95885", "95886"],
+    frequency: "one-time",
+    duration: "N/A",
+    authorizationText: "I am requesting authorization for EMG/NCV study of the upper extremity (95860, 95861). Per ACOEM Elbow Disorders Guideline (2025), electrodiagnostic studies are MODERATELY RECOMMENDED (Level B) for suspected ulnar neuropathy at the elbow when clinical examination is inconclusive. Patient has symptoms consistent with ulnar nerve entrapment.",
+    mtusReference: "ACOEM Elbow Disorders 2025 - Ulnar Nerve Entrapment Section",
+    indication: "Suspected ulnar neuropathy at the elbow",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Elbow Disorders 2025 - EMG for Ulnar Neuropathy",
+    guidelineYear: 2025
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Elbow",
+    treatmentType: "Ulnar Nerve Decompression",
+    cptCodes: ["64718", "64719"],
+    frequency: "one-time",
+    duration: "N/A",
+    authorizationText: "I am requesting authorization for ulnar nerve decompression at the elbow (64718). Per ACOEM Elbow Disorders Guideline (2025), surgical decompression is MODERATELY RECOMMENDED (Level B) for ulnar nerve entrapment with failed conservative treatment. Patient has completed 3+ months of conservative care including splinting, activity modification, and therapy without adequate improvement. EMG confirms ulnar neuropathy.",
+    mtusReference: "ACOEM Elbow Disorders 2025 - Ulnar Nerve Entrapment Surgical Section",
+    indication: "Ulnar nerve entrapment with failed conservative treatment",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Elbow Disorders 2025 - Ulnar Nerve Decompression Surgery",
+    guidelineYear: 2025
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Elbow",
+    treatmentType: "Olecranon Bursa Aspiration",
+    cptCodes: ["20605", "20600"],
+    frequency: "as indicated",
+    duration: "N/A",
+    authorizationText: "I am requesting authorization for olecranon bursa aspiration (20605). Per ACOEM Elbow Disorders Guideline (2025), aspiration is MODERATELY RECOMMENDED (Level B) for symptomatic olecranon bursitis to rule out septic bursitis and provide symptomatic relief. Fluid will be sent for analysis to exclude infection.",
+    mtusReference: "ACOEM Elbow Disorders 2025 - Olecranon Bursitis Section",
+    indication: "Symptomatic olecranon bursitis",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Elbow Disorders 2025 - Olecranon Bursitis Aspiration",
+    guidelineYear: 2025
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Elbow",
+    treatmentType: "Corticosteroid Injection - NOT RECOMMENDED",
+    cptCodes: ["20550", "20605"],
+    frequency: "NOT RECOMMENDED",
+    duration: "N/A",
+    authorizationText: "IMPORTANT: Per ACOEM Elbow Disorders Guideline (2025), corticosteroid injections are MODERATELY NOT RECOMMENDED (Level Not-B) for lateral epicondylalgia. Evidence: While providing short-term pain relief, corticosteroid injections are associated with WORSE long-term outcomes compared to placebo or physical therapy. Alternative treatments should be pursued.",
+    mtusReference: "ACOEM Elbow Disorders 2025 - Injection Therapy Section - NOT RECOMMENDED",
+    indication: "NOT RECOMMENDED for epicondylalgia - use alternative treatments",
+    acoemLevel: "Not-B",
+    acoemCitation: "ACOEM Elbow Disorders 2025 - Corticosteroid Injections NOT RECOMMENDED",
+    guidelineYear: 2025
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Elbow",
+    treatmentType: "PRP Injection",
+    cptCodes: ["0232T"],
+    frequency: "INSUFFICIENT EVIDENCE",
+    duration: "N/A",
+    authorizationText: "NOTE: Per ACOEM Elbow Disorders Guideline (2025), PRP (Platelet-Rich Plasma) injections have INSUFFICIENT EVIDENCE - NO RECOMMENDATION (Level I-NR) for epicondylalgia. There is inadequate quality evidence to recommend for or against PRP at this time. Consider evidence-based alternatives first.",
+    mtusReference: "ACOEM Elbow Disorders 2025 - Injection Therapy Section",
+    indication: "Insufficient evidence to recommend - consider alternatives",
+    acoemLevel: "I-NR",
+    acoemCitation: "ACOEM Elbow Disorders 2025 - PRP Insufficient Evidence",
+    guidelineYear: 2025
+  }
+];
+
 // PHYSICAL EXAMINATION TEMPLATES
 export const PHYSICAL_EXAM_TEMPLATES: PhysicalExamTemplate[] = [
   {
@@ -566,7 +827,9 @@ export const ALL_MTUS_TEMPLATES: MTUSScribeTemplate[] = [
   ...THORACIC_TEMPLATES,
   ...LUMBAR_TEMPLATES,
   ...SHOULDER_TEMPLATES,
-  ...KNEE_TEMPLATES
+  ...KNEE_TEMPLATES,
+  ...ANKLE_FOOT_TEMPLATES,
+  ...ELBOW_TEMPLATES
 ];
 
 // Helper function to get templates by body part
@@ -607,6 +870,23 @@ export function getPhysicalExamTemplate(bodyPart: string): PhysicalExamTemplate 
   );
 }
 
+// Helper function to get templates by ACOEM recommendation level
+export function getTemplatesByACOEMLevel(level: string): MTUSScribeTemplate[] {
+  return ALL_MTUS_TEMPLATES.filter(t => t.acoemLevel === level);
+}
+
+// Helper function to get strongly recommended templates (Level A)
+export function getStronglyRecommendedTemplates(): MTUSScribeTemplate[] {
+  return ALL_MTUS_TEMPLATES.filter(t => t.acoemLevel === "A");
+}
+
+// Helper function to get NOT recommended templates
+export function getNotRecommendedTemplates(): MTUSScribeTemplate[] {
+  return ALL_MTUS_TEMPLATES.filter(t => 
+    t.acoemLevel && (t.acoemLevel.startsWith("Not-") || t.acoemLevel === "I-Not")
+  );
+}
+
 // Export service object
 export const mtusScribeTemplatesService = {
   getAllTemplates: () => ALL_MTUS_TEMPLATES,
@@ -619,5 +899,10 @@ export const mtusScribeTemplatesService = {
   getThoracicTemplates: () => THORACIC_TEMPLATES,
   getLumbarTemplates: () => LUMBAR_TEMPLATES,
   getShoulderTemplates: () => SHOULDER_TEMPLATES,
-  getKneeTemplates: () => KNEE_TEMPLATES
+  getKneeTemplates: () => KNEE_TEMPLATES,
+  getAnkleFootTemplates: () => ANKLE_FOOT_TEMPLATES,
+  getElbowTemplates: () => ELBOW_TEMPLATES,
+  getTemplatesByACOEMLevel,
+  getStronglyRecommendedTemplates,
+  getNotRecommendedTemplates
 };

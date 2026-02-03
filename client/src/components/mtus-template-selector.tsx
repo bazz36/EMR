@@ -22,6 +22,9 @@ interface MTUSTemplate {
   authorizationText: string;
   mtusReference: string;
   indication: string;
+  acoemLevel?: string;
+  acoemCitation?: string;
+  guidelineYear?: number;
 }
 
 interface MTUSTemplateSelectorProps {
@@ -35,7 +38,21 @@ const BODY_PARTS = [
   { value: "lumbar", label: "Lumbar Spine" },
   { value: "shoulder", label: "Shoulder" },
   { value: "knee", label: "Knee" },
+  { value: "ankle", label: "Ankle/Foot" },
+  { value: "elbow", label: "Elbow" },
 ];
+
+const ACOEM_LEVEL_COLORS: Record<string, { bg: string; text: string; label: string }> = {
+  "A": { bg: "bg-green-100 dark:bg-green-900/30", text: "text-green-700 dark:text-green-300", label: "Strongly Recommended" },
+  "B": { bg: "bg-blue-100 dark:bg-blue-900/30", text: "text-blue-700 dark:text-blue-300", label: "Moderately Recommended" },
+  "C": { bg: "bg-yellow-100 dark:bg-yellow-900/30", text: "text-yellow-700 dark:text-yellow-300", label: "Recommended" },
+  "I-R": { bg: "bg-gray-100 dark:bg-gray-900/30", text: "text-gray-700 dark:text-gray-300", label: "Consensus Recommended" },
+  "I-NR": { bg: "bg-gray-100 dark:bg-gray-900/30", text: "text-gray-500 dark:text-gray-400", label: "Insufficient Evidence" },
+  "I-Not": { bg: "bg-orange-100 dark:bg-orange-900/30", text: "text-orange-700 dark:text-orange-300", label: "Not Recommended (Consensus)" },
+  "Not-C": { bg: "bg-orange-100 dark:bg-orange-900/30", text: "text-orange-700 dark:text-orange-300", label: "Not Recommended" },
+  "Not-B": { bg: "bg-red-100 dark:bg-red-900/30", text: "text-red-700 dark:text-red-300", label: "Moderately Not Recommended" },
+  "Not-A": { bg: "bg-red-100 dark:bg-red-900/30", text: "text-red-800 dark:text-red-300", label: "Strongly Not Recommended" },
+};
 
 export default function MTUSTemplateSelector({ onInsertTemplate, selectedBodyPart }: MTUSTemplateSelectorProps) {
   const [bodyPart, setBodyPart] = useState(selectedBodyPart || "cervical");
@@ -158,7 +175,7 @@ export default function MTUSTemplateSelector({ onInsertTemplate, selectedBodyPar
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
+                        <div className="flex items-center gap-2 mb-2 flex-wrap">
                           <Stethoscope className="h-4 w-4 text-indigo-600" />
                           <span className="font-semibold text-slate-800 dark:text-slate-200">
                             {template.treatmentType}
@@ -166,6 +183,19 @@ export default function MTUSTemplateSelector({ onInsertTemplate, selectedBodyPar
                           <Badge variant="outline" className="text-xs bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300">
                             {template.bodyPart}
                           </Badge>
+                          {template.acoemLevel && ACOEM_LEVEL_COLORS[template.acoemLevel] && (
+                            <Badge 
+                              className={`text-xs font-bold ${ACOEM_LEVEL_COLORS[template.acoemLevel].bg} ${ACOEM_LEVEL_COLORS[template.acoemLevel].text} border-0`}
+                              title={ACOEM_LEVEL_COLORS[template.acoemLevel].label}
+                            >
+                              ACOEM {template.acoemLevel}
+                            </Badge>
+                          )}
+                          {template.guidelineYear && (
+                            <Badge variant="outline" className="text-xs text-slate-500">
+                              {template.guidelineYear}
+                            </Badge>
+                          )}
                         </div>
                         <div className="flex flex-wrap gap-1 mb-2">
                           {template.cptCodes.map((code) => (
@@ -180,6 +210,11 @@ export default function MTUSTemplateSelector({ onInsertTemplate, selectedBodyPar
                         <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
                           {template.indication}
                         </p>
+                        {template.acoemLevel && ACOEM_LEVEL_COLORS[template.acoemLevel] && (
+                          <p className={`text-xs mt-1 font-medium ${ACOEM_LEVEL_COLORS[template.acoemLevel].text}`}>
+                            {ACOEM_LEVEL_COLORS[template.acoemLevel].label}
+                          </p>
+                        )}
                         <p className="text-xs text-indigo-600 dark:text-indigo-400 mt-1 font-medium">
                           Ref: {template.mtusReference}
                         </p>

@@ -1,10 +1,31 @@
 // Medical Treatment Utilization Schedule (MTUS) Guidelines Database
 // Based on official California Department of Industrial Relations MTUS
+// Enhanced with ACOEM Guidelines (2018-2025) evidence levels and recommendations
+
+export type ACOEMRecommendationLevel = 
+  | "A" // Strongly Recommended - High quality evidence
+  | "B" // Moderately Recommended - Moderate quality evidence
+  | "C" // Recommended - Low quality evidence but consensus support
+  | "I-R" // Insufficient - Recommended (Consensus-based)
+  | "I-NR" // Insufficient - No Recommendation
+  | "I-Not" // Insufficient - Not Recommended
+  | "Not-C" // Not Recommended - Low quality evidence
+  | "Not-B" // Moderately Not Recommended
+  | "Not-A"; // Strongly Not Recommended
+
+export interface ACOEMEvidence {
+  level: ACOEMRecommendationLevel;
+  description: string;
+  citation: string;
+  guidelineYear: number;
+  bodyPart?: string;
+}
 
 export interface MTUSGuideline {
   procedure: string;
   category: string;
   evidenceLevel: string;
+  acoemEvidence?: ACOEMEvidence;
   utilization: {
     frequency: string;
     duration: string;
@@ -18,6 +39,362 @@ export interface MTUSGuideline {
   returnToWorkGuidelines: string;
   costEffectiveness: string;
   qualityMetrics: string[];
+}
+
+// ACOEM Body-Part Specific Guidelines from 2018-2025 PDFs
+export const ACOEM_BODY_PART_GUIDELINES: Record<string, Record<string, ACOEMEvidence>> = {
+  "ankle_foot": {
+    "physical_therapy": {
+      level: "B",
+      description: "Moderately Recommended for Achilles tendinopathy and plantar fasciitis",
+      citation: "ACOEM Ankle and Foot Disorders Guideline, Effective July 16, 2018",
+      guidelineYear: 2018,
+      bodyPart: "Ankle/Foot"
+    },
+    "eccentric_exercises": {
+      level: "A",
+      description: "Strongly Recommended for Achilles tendinopathy - Eccentric exercises for 12 weeks",
+      citation: "ACOEM Ankle/Foot Guidelines - Achilles Tendinopathy Section",
+      guidelineYear: 2018,
+      bodyPart: "Ankle/Foot"
+    },
+    "nsaids": {
+      level: "A",
+      description: "Strongly Recommended for acute ankle sprains and acute pain management",
+      citation: "ACOEM Ankle/Foot Guidelines - Initial Care Section",
+      guidelineYear: 2018,
+      bodyPart: "Ankle/Foot"
+    },
+    "night_splints": {
+      level: "B",
+      description: "Moderately Recommended for plantar fasciitis when conservative measures insufficient",
+      citation: "ACOEM Ankle/Foot Guidelines - Plantar Heel Pain Section",
+      guidelineYear: 2018,
+      bodyPart: "Ankle/Foot"
+    },
+    "orthotics": {
+      level: "B",
+      description: "Moderately Recommended for plantar fasciitis and foot biomechanical disorders",
+      citation: "ACOEM Ankle/Foot Guidelines - Plantar Heel Pain Section",
+      guidelineYear: 2018,
+      bodyPart: "Ankle/Foot"
+    },
+    "corticosteroid_injection": {
+      level: "C",
+      description: "Recommended for select cases of plantar fasciitis unresponsive to conservative care",
+      citation: "ACOEM Ankle/Foot Guidelines - Plantar Fasciitis Injection Therapy",
+      guidelineYear: 2018,
+      bodyPart: "Ankle/Foot"
+    },
+    "surgical_repair_achilles": {
+      level: "B",
+      description: "Moderately Recommended for acute Achilles tendon rupture in active patients",
+      citation: "ACOEM Ankle/Foot Guidelines - Achilles Tendon Rupture Section",
+      guidelineYear: 2018,
+      bodyPart: "Ankle/Foot"
+    },
+    "mri": {
+      level: "C",
+      description: "Recommended when clinical diagnosis uncertain or surgical planning needed",
+      citation: "ACOEM Ankle/Foot Guidelines - Diagnostic Imaging Section",
+      guidelineYear: 2018,
+      bodyPart: "Ankle/Foot"
+    },
+    "xray": {
+      level: "A",
+      description: "Strongly Recommended per Ottawa Ankle Rules for acute trauma evaluation",
+      citation: "ACOEM Ankle/Foot Guidelines - Initial Assessment",
+      guidelineYear: 2018,
+      bodyPart: "Ankle/Foot"
+    }
+  },
+  "elbow": {
+    "physical_therapy": {
+      level: "A",
+      description: "Strongly Recommended for lateral epicondylalgia - progressive resistance exercises",
+      citation: "ACOEM Elbow Disorders Guideline, Effective July 14, 2025",
+      guidelineYear: 2025,
+      bodyPart: "Elbow"
+    },
+    "eccentric_exercises": {
+      level: "A",
+      description: "Strongly Recommended for lateral and medial epicondylalgia",
+      citation: "ACOEM Elbow Disorders - Lateral and Medial Epicondylalgia Section",
+      guidelineYear: 2025,
+      bodyPart: "Elbow"
+    },
+    "nsaids_topical": {
+      level: "A",
+      description: "Strongly Recommended - Topical NSAIDs for epicondylalgia",
+      citation: "ACOEM Elbow Disorders - Medication Section",
+      guidelineYear: 2025,
+      bodyPart: "Elbow"
+    },
+    "nsaids_oral": {
+      level: "B",
+      description: "Moderately Recommended for acute elbow pain and inflammation",
+      citation: "ACOEM Elbow Disorders - Initial Care",
+      guidelineYear: 2025,
+      bodyPart: "Elbow"
+    },
+    "counterforce_brace": {
+      level: "C",
+      description: "Recommended for symptomatic relief of epicondylalgia during activity",
+      citation: "ACOEM Elbow Disorders - Bracing Section",
+      guidelineYear: 2025,
+      bodyPart: "Elbow"
+    },
+    "corticosteroid_injection": {
+      level: "Not-B",
+      description: "Moderately Not Recommended for lateral epicondylalgia - short-term benefit only with worse long-term outcomes",
+      citation: "ACOEM Elbow Disorders - Injection Therapy Section",
+      guidelineYear: 2025,
+      bodyPart: "Elbow"
+    },
+    "prp_injection": {
+      level: "I-NR",
+      description: "Insufficient Evidence - No Recommendation for PRP in epicondylalgia",
+      citation: "ACOEM Elbow Disorders - Injection Therapy Section",
+      guidelineYear: 2025,
+      bodyPart: "Elbow"
+    },
+    "ulnar_nerve_decompression": {
+      level: "B",
+      description: "Moderately Recommended for ulnar nerve entrapment with failed conservative treatment",
+      citation: "ACOEM Elbow Disorders - Ulnar Nerve Entrapment Section",
+      guidelineYear: 2025,
+      bodyPart: "Elbow"
+    },
+    "emg_ncv": {
+      level: "B",
+      description: "Moderately Recommended for suspected ulnar neuropathy when clinical exam inconclusive",
+      citation: "ACOEM Elbow Disorders - Diagnostic Studies Section",
+      guidelineYear: 2025,
+      bodyPart: "Elbow"
+    },
+    "olecranon_bursitis_aspiration": {
+      level: "B",
+      description: "Moderately Recommended for symptomatic olecranon bursitis, rule out septic",
+      citation: "ACOEM Elbow Disorders - Olecranon Bursitis Section",
+      guidelineYear: 2025,
+      bodyPart: "Elbow"
+    }
+  },
+  "cervical_thoracic": {
+    "physical_therapy": {
+      level: "A",
+      description: "Strongly Recommended - Strengthening and stabilization exercises for acute, subacute, or chronic cervicothoracic pain",
+      citation: "ACOEM Cervical and Thoracic Spine Disorders Guideline, Effective October 17, 2018",
+      guidelineYear: 2018,
+      bodyPart: "Cervical/Thoracic Spine"
+    },
+    "manipulation": {
+      level: "A",
+      description: "Strongly Recommended for acute and subacute neck pain without radiculopathy",
+      citation: "ACOEM C/T Spine Guidelines - Manual Therapy Section",
+      guidelineYear: 2018,
+      bodyPart: "Cervical/Thoracic Spine"
+    },
+    "nsaids": {
+      level: "A",
+      description: "Strongly Recommended for acute and subacute cervicothoracic pain",
+      citation: "ACOEM C/T Spine Guidelines - Medications Section",
+      guidelineYear: 2018,
+      bodyPart: "Cervical/Thoracic Spine"
+    },
+    "muscle_relaxants": {
+      level: "B",
+      description: "Moderately Recommended for short-term use in acute cervical pain with muscle spasm",
+      citation: "ACOEM C/T Spine Guidelines - Medications Section",
+      guidelineYear: 2018,
+      bodyPart: "Cervical/Thoracic Spine"
+    },
+    "acupuncture": {
+      level: "C",
+      description: "Recommended for chronic cervicothoracic pain as adjunct therapy",
+      citation: "ACOEM C/T Spine Guidelines - Acupuncture Section",
+      guidelineYear: 2018,
+      bodyPart: "Cervical/Thoracic Spine"
+    },
+    "cervical_epidural_steroid_injection": {
+      level: "C",
+      description: "Recommended for cervical radicular pain with documented nerve root compression",
+      citation: "ACOEM C/T Spine Guidelines - Injection Therapy Section",
+      guidelineYear: 2018,
+      bodyPart: "Cervical/Thoracic Spine"
+    },
+    "mri": {
+      level: "B",
+      description: "Moderately Recommended when neurological deficits present or surgery considered",
+      citation: "ACOEM C/T Spine Guidelines - Diagnostic Imaging",
+      guidelineYear: 2018,
+      bodyPart: "Cervical/Thoracic Spine"
+    },
+    "xray": {
+      level: "B",
+      description: "Moderately Recommended for acute pain with red flags or chronic cervicothoracic pain",
+      citation: "ACOEM C/T Spine Guidelines - Roentgenograms Section",
+      guidelineYear: 2018,
+      bodyPart: "Cervical/Thoracic Spine"
+    },
+    "emg": {
+      level: "B",
+      description: "Moderately Recommended when MRI equivocal and upper extremity symptoms suggest radiculopathy",
+      citation: "ACOEM C/T Spine Guidelines - Electromyography Section",
+      guidelineYear: 2018,
+      bodyPart: "Cervical/Thoracic Spine"
+    },
+    "cervical_collar": {
+      level: "Not-B",
+      description: "Moderately Not Recommended for routine use in acute neck pain",
+      citation: "ACOEM C/T Spine Guidelines - Collars Section",
+      guidelineYear: 2018,
+      bodyPart: "Cervical/Thoracic Spine"
+    },
+    "anterior_cervical_discectomy": {
+      level: "B",
+      description: "Moderately Recommended for cervical radiculopathy with failed conservative treatment 6-12 weeks",
+      citation: "ACOEM C/T Spine Guidelines - Surgical Intervention Section",
+      guidelineYear: 2018,
+      bodyPart: "Cervical/Thoracic Spine"
+    }
+  },
+  "lumbar": {
+    "physical_therapy": {
+      level: "A",
+      description: "Strongly Recommended for subacute and chronic low back pain",
+      citation: "ACOEM Low Back Disorders Guideline",
+      guidelineYear: 2019,
+      bodyPart: "Lumbar Spine"
+    },
+    "nsaids": {
+      level: "A",
+      description: "Strongly Recommended as first-line medication for acute low back pain",
+      citation: "ACOEM Low Back Disorders Guideline - Medications",
+      guidelineYear: 2019,
+      bodyPart: "Lumbar Spine"
+    },
+    "manipulation": {
+      level: "A",
+      description: "Strongly Recommended for acute and subacute low back pain",
+      citation: "ACOEM Low Back Disorders Guideline - Manual Therapy",
+      guidelineYear: 2019,
+      bodyPart: "Lumbar Spine"
+    },
+    "lumbar_epidural_injection": {
+      level: "B",
+      description: "Moderately Recommended for radicular pain with documented disc herniation",
+      citation: "ACOEM Low Back Disorders Guideline - Injection Therapy",
+      guidelineYear: 2019,
+      bodyPart: "Lumbar Spine"
+    }
+  },
+  "shoulder": {
+    "physical_therapy": {
+      level: "A",
+      description: "Strongly Recommended for rotator cuff tendinopathy and impingement",
+      citation: "ACOEM Shoulder Disorders Guideline",
+      guidelineYear: 2016,
+      bodyPart: "Shoulder"
+    },
+    "corticosteroid_injection": {
+      level: "B",
+      description: "Moderately Recommended for subacromial impingement/bursitis",
+      citation: "ACOEM Shoulder Disorders Guideline - Injection Therapy",
+      guidelineYear: 2016,
+      bodyPart: "Shoulder"
+    },
+    "rotator_cuff_repair": {
+      level: "B",
+      description: "Moderately Recommended for full-thickness tears with functional impairment",
+      citation: "ACOEM Shoulder Disorders Guideline - Surgical Section",
+      guidelineYear: 2016,
+      bodyPart: "Shoulder"
+    }
+  },
+  "knee": {
+    "physical_therapy": {
+      level: "A",
+      description: "Strongly Recommended for knee osteoarthritis and post-operative rehabilitation",
+      citation: "ACOEM Knee Disorders Guideline",
+      guidelineYear: 2016,
+      bodyPart: "Knee"
+    },
+    "nsaids": {
+      level: "A",
+      description: "Strongly Recommended for acute knee pain and osteoarthritis",
+      citation: "ACOEM Knee Disorders Guideline - Medications",
+      guidelineYear: 2016,
+      bodyPart: "Knee"
+    },
+    "hyaluronic_acid_injection": {
+      level: "Not-B",
+      description: "Moderately Not Recommended for knee osteoarthritis",
+      citation: "ACOEM Knee Disorders Guideline - Injection Therapy",
+      guidelineYear: 2016,
+      bodyPart: "Knee"
+    },
+    "arthroscopic_debridement": {
+      level: "Not-A",
+      description: "Strongly Not Recommended for knee osteoarthritis without mechanical symptoms",
+      citation: "ACOEM Knee Disorders Guideline - Surgical Section",
+      guidelineYear: 2016,
+      bodyPart: "Knee"
+    },
+    "meniscectomy": {
+      level: "B",
+      description: "Moderately Recommended for mechanical symptoms with confirmed meniscal tear",
+      citation: "ACOEM Knee Disorders Guideline - Surgical Section",
+      guidelineYear: 2016,
+      bodyPart: "Knee"
+    }
+  },
+  "hand_wrist": {
+    "splinting": {
+      level: "A",
+      description: "Strongly Recommended for carpal tunnel syndrome initial treatment",
+      citation: "ACOEM Hand, Wrist, and Forearm Disorders Guideline",
+      guidelineYear: 2018,
+      bodyPart: "Hand/Wrist"
+    },
+    "carpal_tunnel_release": {
+      level: "A",
+      description: "Strongly Recommended for moderate-severe CTS with failed conservative treatment",
+      citation: "ACOEM Hand/Wrist Guideline - Carpal Tunnel Section",
+      guidelineYear: 2018,
+      bodyPart: "Hand/Wrist"
+    },
+    "corticosteroid_injection_cts": {
+      level: "B",
+      description: "Moderately Recommended for mild-moderate CTS as bridge to surgery or trial",
+      citation: "ACOEM Hand/Wrist Guideline - Carpal Tunnel Section",
+      guidelineYear: 2018,
+      bodyPart: "Hand/Wrist"
+    },
+    "emg_ncv": {
+      level: "A",
+      description: "Strongly Recommended for CTS diagnosis confirmation prior to surgery",
+      citation: "ACOEM Hand/Wrist Guideline - Diagnostic Studies",
+      guidelineYear: 2018,
+      bodyPart: "Hand/Wrist"
+    }
+  }
+};
+
+// Helper to get ACOEM recommendation level description
+export function getACOEMLevelDescription(level: ACOEMRecommendationLevel): string {
+  const descriptions: Record<ACOEMRecommendationLevel, string> = {
+    "A": "Strongly Recommended - High-quality evidence supports this intervention",
+    "B": "Moderately Recommended - Moderate-quality evidence supports this intervention",
+    "C": "Recommended - Lower-quality evidence but consensus supports this intervention",
+    "I-R": "Insufficient Evidence - Recommended based on expert consensus",
+    "I-NR": "Insufficient Evidence - No recommendation can be made",
+    "I-Not": "Insufficient Evidence - Not recommended based on expert consensus",
+    "Not-C": "Not Recommended - Lower-quality evidence does not support this intervention",
+    "Not-B": "Moderately Not Recommended - Moderate-quality evidence does not support this intervention",
+    "Not-A": "Strongly Not Recommended - High-quality evidence does not support this intervention"
+  };
+  return descriptions[level];
 }
 
 export const MTUS_GUIDELINES_DATABASE: Record<string, MTUSGuideline> = {
