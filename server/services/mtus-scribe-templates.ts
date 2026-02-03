@@ -274,8 +274,22 @@ export const THORACIC_TEMPLATES: MTUSScribeTemplate[] = [
   }
 ];
 
-// LUMBAR SPINE TEMPLATES
+// LUMBAR SPINE TEMPLATES - Enhanced with ACOEM 2019 Low Back Disorders Guidelines
 export const LUMBAR_TEMPLATES: MTUSScribeTemplate[] = [
+  {
+    category: "Lumbar",
+    bodyPart: "Lumbar Spine",
+    treatmentType: "Physical Therapy",
+    cptCodes: ["97110", "97140", "97530"],
+    frequency: "2-3 times per week",
+    duration: "6 weeks",
+    authorizationText: "I am requesting authorization for physical therapy to the lumbar spine (97110, 97140, 97530), 2-3 times per week for 6 weeks. Per ACOEM Low Back Disorders Guideline (2019), physical therapy is STRONGLY RECOMMENDED (Level A) for subacute and chronic low back pain. Evidence: High-quality evidence supports active exercise therapy including strengthening, flexibility, and aerobic conditioning for functional improvement and pain reduction.",
+    mtusReference: "ACOEM Low Back Disorders Guideline 2019 - Physical Therapy Section",
+    indication: "Subacute or chronic low back pain",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Low Back Disorders 2019 - Exercise Therapy",
+    guidelineYear: 2019
+  },
   {
     category: "Lumbar",
     bodyPart: "Lumbar Spine",
@@ -285,7 +299,38 @@ export const LUMBAR_TEMPLATES: MTUSScribeTemplate[] = [
     duration: "3 weeks",
     authorizationText: "I am requesting authorization for acupuncture to the lumbar spine (97810,97811) 2 times per week for 3 weeks. As per MTUS guidelines, the following is recommended under Acupuncture for Treatment of Chronic Moderate to Severe Low Back Pain. Recommendation: Acupuncture is recommended for select use in the treatment of chronic moderate to severe low back pain as an adjunct to more efficacious treatments. Indications: Chronic LBP patients should have had NSAIDs and/or acetaminophen, an active exercise program, and patient education.",
     mtusReference: "MTUS - Acupuncture for Chronic Low Back Pain",
-    indication: "Chronic moderate to severe low back pain"
+    indication: "Chronic moderate to severe low back pain",
+    acoemLevel: "C",
+    acoemCitation: "ACOEM Low Back Disorders 2019 - Acupuncture as Adjunct",
+    guidelineYear: 2019
+  },
+  {
+    category: "Lumbar",
+    bodyPart: "Lumbar Spine",
+    treatmentType: "Chiropractic/Manipulation",
+    cptCodes: ["98940", "98941"],
+    frequency: "2 times per week",
+    duration: "3 weeks",
+    authorizationText: "I am requesting authorization for spinal manipulation to the lumbar spine (98940, 98941), 2 times per week for 3 weeks. Per ACOEM Low Back Disorders Guideline (2019), manipulation is STRONGLY RECOMMENDED (Level A) for acute and subacute low back pain. Therapeutic care: Trial of 6 visits over 2 weeks, with evidence of objective functional improvement, up to 18 visits over 6-8 weeks per MTUS guidelines.",
+    mtusReference: "ACOEM Low Back Disorders 2019 - Manual Therapy Section",
+    indication: "Acute or subacute low back pain",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Low Back Disorders 2019 - Manipulation",
+    guidelineYear: 2019
+  },
+  {
+    category: "Lumbar",
+    bodyPart: "Lumbar Spine",
+    treatmentType: "NSAIDs",
+    cptCodes: ["N/A"],
+    frequency: "as directed",
+    duration: "2-4 weeks",
+    authorizationText: "Per ACOEM Low Back Disorders Guideline (2019), NSAIDs are STRONGLY RECOMMENDED (Level A) as first-line medication for acute low back pain. Evidence: High-quality studies demonstrate efficacy for short-term pain relief. Use lowest effective dose for shortest duration. Consider GI prophylaxis for at-risk patients.",
+    mtusReference: "ACOEM Low Back Disorders 2019 - Medications Section",
+    indication: "Acute low back pain requiring pharmacologic management",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Low Back Disorders 2019 - NSAID Therapy",
+    guidelineYear: 2019
   },
   {
     category: "Lumbar",
@@ -421,18 +466,35 @@ export const LUMBAR_TEMPLATES: MTUSScribeTemplate[] = [
   }
 ];
 
-// SHOULDER TEMPLATES
+// SHOULDER TEMPLATES - Enhanced with ACOEM 2016 Shoulder Disorders Guidelines
 export const SHOULDER_TEMPLATES: MTUSScribeTemplate[] = [
   {
     category: "Upper Extremity",
     bodyPart: "Shoulder",
     treatmentType: "Physical Therapy",
-    cptCodes: ["97110", "97140"],
+    cptCodes: ["97110", "97140", "97530"],
     frequency: "2-3 times per week",
     duration: "6 weeks",
-    authorizationText: "I am requesting authorization for physical therapy to the shoulder (97110, 97140), 2-3 times per week for 6 weeks. As per MTUS guidelines, physical therapy is recommended for shoulder disorders including rotator cuff pathology, impingement syndrome, and adhesive capsulitis.",
-    mtusReference: "MTUS - Physical Therapy for Shoulder Disorders",
-    indication: "Shoulder dysfunction requiring therapeutic intervention"
+    authorizationText: "I am requesting authorization for physical therapy to the shoulder (97110, 97140, 97530), 2-3 times per week for 6 weeks. Per ACOEM Shoulder Disorders Guideline (2016), physical therapy is STRONGLY RECOMMENDED (Level A) for rotator cuff tendinopathy and impingement. Evidence: High-quality studies demonstrate supervised exercise therapy improves function and reduces pain in shoulder disorders.",
+    mtusReference: "ACOEM Shoulder Disorders Guideline 2016 - Physical Therapy Section",
+    indication: "Rotator cuff tendinopathy, impingement syndrome, or adhesive capsulitis",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Shoulder Disorders 2016 - Exercise Therapy",
+    guidelineYear: 2016
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Shoulder",
+    treatmentType: "Subacromial Corticosteroid Injection",
+    cptCodes: ["20610"],
+    frequency: "as indicated",
+    duration: "up to 3 per year",
+    authorizationText: "I am requesting authorization for a subacromial corticosteroid injection (CPT 20610). Per ACOEM Shoulder Disorders Guideline (2016), corticosteroid injections are MODERATELY RECOMMENDED (Level B) for subacromial impingement/bursitis. Evidence: Moderate-quality studies show short-term pain relief. Should be used as adjunct to physical therapy.",
+    mtusReference: "ACOEM Shoulder Disorders 2016 - Injection Therapy Section",
+    indication: "Subacromial impingement or bursitis",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Shoulder Disorders 2016 - Corticosteroid Injection",
+    guidelineYear: 2016
   },
   {
     category: "Upper Extremity",
@@ -441,20 +503,26 @@ export const SHOULDER_TEMPLATES: MTUSScribeTemplate[] = [
     cptCodes: ["73221", "73222", "73223"],
     frequency: "one-time",
     duration: "N/A",
-    authorizationText: "I am requesting authorization for an MRI of the shoulder (73221). As per MTUS guidelines, MRI is recommended for suspected rotator cuff tear, labral pathology, or when conservative treatment has failed after 6 weeks.",
-    mtusReference: "MTUS - MRI for Shoulder Disorders",
-    indication: "Suspected rotator cuff or labral pathology"
+    authorizationText: "I am requesting authorization for an MRI of the shoulder (73221). Per ACOEM Shoulder Disorders Guideline (2016), MRI is MODERATELY RECOMMENDED (Level B) for suspected rotator cuff tear, labral pathology, or when conservative treatment has failed after 6 weeks. Provides detailed soft tissue assessment for surgical planning.",
+    mtusReference: "ACOEM Shoulder Disorders 2016 - Diagnostic Imaging Section",
+    indication: "Suspected rotator cuff tear or labral pathology",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Shoulder Disorders 2016 - MRI Imaging",
+    guidelineYear: 2016
   },
   {
     category: "Upper Extremity",
     bodyPart: "Shoulder",
-    treatmentType: "Subacromial Injection",
-    cptCodes: ["20610"],
-    frequency: "as indicated",
-    duration: "up to 3 per year",
-    authorizationText: "I am requesting authorization for a subacromial corticosteroid injection (CPT 20610). As per MTUS guidelines, corticosteroid injections are recommended for shoulder impingement syndrome and rotator cuff tendinopathy as an adjunct to physical therapy.",
-    mtusReference: "MTUS - Corticosteroid Injections for Shoulder",
-    indication: "Shoulder impingement or rotator cuff tendinopathy"
+    treatmentType: "Rotator Cuff Repair",
+    cptCodes: ["23412", "23410", "29827"],
+    frequency: "one-time",
+    duration: "N/A",
+    authorizationText: "I am requesting authorization for rotator cuff repair surgery. Per ACOEM Shoulder Disorders Guideline (2016), rotator cuff repair is MODERATELY RECOMMENDED (Level B) for full-thickness tears with functional impairment who have failed 6-12 weeks of conservative treatment including physical therapy.",
+    mtusReference: "ACOEM Shoulder Disorders 2016 - Surgical Section",
+    indication: "Full-thickness rotator cuff tear with functional impairment",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Shoulder Disorders 2016 - Rotator Cuff Repair",
+    guidelineYear: 2016
   },
   {
     category: "Upper Extremity",
@@ -469,18 +537,35 @@ export const SHOULDER_TEMPLATES: MTUSScribeTemplate[] = [
   }
 ];
 
-// KNEE TEMPLATES
+// KNEE TEMPLATES - Enhanced with ACOEM 2016 Knee Disorders Guidelines
 export const KNEE_TEMPLATES: MTUSScribeTemplate[] = [
   {
     category: "Lower Extremity",
     bodyPart: "Knee",
     treatmentType: "Physical Therapy",
-    cptCodes: ["97110", "97140"],
+    cptCodes: ["97110", "97140", "97530"],
     frequency: "2-3 times per week",
     duration: "6 weeks",
-    authorizationText: "I am requesting authorization for physical therapy to the knee (97110, 97140), 2-3 times per week for 6 weeks. As per MTUS guidelines, physical therapy is recommended for knee disorders including osteoarthritis, meniscal injuries, and post-surgical rehabilitation.",
-    mtusReference: "MTUS - Physical Therapy for Knee Disorders",
-    indication: "Knee dysfunction requiring therapeutic intervention"
+    authorizationText: "I am requesting authorization for physical therapy to the knee (97110, 97140, 97530), 2-3 times per week for 6 weeks. Per ACOEM Knee Disorders Guideline (2016), physical therapy is STRONGLY RECOMMENDED (Level A) for knee osteoarthritis and post-operative rehabilitation. Evidence: High-quality studies demonstrate exercise therapy improves function, reduces pain, and delays need for surgical intervention.",
+    mtusReference: "ACOEM Knee Disorders Guideline 2016 - Physical Therapy Section",
+    indication: "Knee osteoarthritis, meniscal injuries, or post-surgical rehabilitation",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Knee Disorders 2016 - Exercise Therapy",
+    guidelineYear: 2016
+  },
+  {
+    category: "Lower Extremity",
+    bodyPart: "Knee",
+    treatmentType: "NSAIDs",
+    cptCodes: ["N/A"],
+    frequency: "as directed",
+    duration: "2-4 weeks",
+    authorizationText: "Per ACOEM Knee Disorders Guideline (2016), NSAIDs are STRONGLY RECOMMENDED (Level A) for acute knee pain and osteoarthritis. Evidence: High-quality studies demonstrate efficacy for short-term pain relief. Use lowest effective dose for shortest duration.",
+    mtusReference: "ACOEM Knee Disorders 2016 - Medications Section",
+    indication: "Acute knee pain or osteoarthritis",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Knee Disorders 2016 - NSAID Therapy",
+    guidelineYear: 2016
   },
   {
     category: "Lower Extremity",
@@ -489,42 +574,68 @@ export const KNEE_TEMPLATES: MTUSScribeTemplate[] = [
     cptCodes: ["73721", "73722", "73723"],
     frequency: "one-time",
     duration: "N/A",
-    authorizationText: "I am requesting authorization for an MRI of the knee (73721). As per MTUS guidelines, MRI is recommended for suspected internal derangement, meniscal tear, or ligamentous injury when clinical examination is inconclusive.",
-    mtusReference: "MTUS - MRI for Knee Disorders",
-    indication: "Suspected meniscal or ligamentous pathology"
+    authorizationText: "I am requesting authorization for an MRI of the knee (73721). Per ACOEM Knee Disorders Guideline (2016), MRI is MODERATELY RECOMMENDED (Level B) for suspected internal derangement, meniscal tear, or ligamentous injury when clinical examination is inconclusive or surgical planning is needed.",
+    mtusReference: "ACOEM Knee Disorders 2016 - Diagnostic Imaging Section",
+    indication: "Suspected meniscal or ligamentous pathology",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Knee Disorders 2016 - MRI Imaging",
+    guidelineYear: 2016
   },
   {
     category: "Lower Extremity",
     bodyPart: "Knee",
-    treatmentType: "Intra-articular Injection",
+    treatmentType: "Intra-articular Corticosteroid Injection",
     cptCodes: ["20610"],
     frequency: "as indicated",
     duration: "up to 3 per year",
-    authorizationText: "I am requesting authorization for an intra-articular knee injection (CPT 20610). As per MTUS guidelines, corticosteroid injections may be considered for knee osteoarthritis or inflammatory conditions.",
-    mtusReference: "MTUS - Intra-articular Injections for Knee",
-    indication: "Knee osteoarthritis or inflammatory condition"
+    authorizationText: "I am requesting authorization for an intra-articular knee corticosteroid injection (CPT 20610). Per ACOEM Knee Disorders Guideline (2016), intra-articular corticosteroid injections are MODERATELY RECOMMENDED (Level B) for knee osteoarthritis flares or inflammatory conditions.",
+    mtusReference: "ACOEM Knee Disorders 2016 - Injection Therapy Section",
+    indication: "Knee osteoarthritis or inflammatory condition",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Knee Disorders 2016 - Corticosteroid Injection",
+    guidelineYear: 2016
   },
   {
     category: "Lower Extremity",
     bodyPart: "Knee",
-    treatmentType: "Viscosupplementation",
+    treatmentType: "Hyaluronic Acid Injection (Viscosupplementation)",
     cptCodes: ["20610", "J7322"],
     frequency: "series of 3-5",
     duration: "weekly",
-    authorizationText: "I am requesting authorization for viscosupplementation (hyaluronic acid) injections to the knee. As per MTUS guidelines, viscosupplementation may be considered for patients with knee osteoarthritis who have failed conservative treatment including physical therapy and oral medications.",
-    mtusReference: "MTUS - Viscosupplementation for Knee OA",
-    indication: "Knee osteoarthritis unresponsive to conservative treatment"
+    authorizationText: "CAUTION: Per ACOEM Knee Disorders Guideline (2016), hyaluronic acid/viscosupplementation injections are MODERATELY NOT RECOMMENDED (Level Not-B) for knee osteoarthritis. Evidence: Moderate-quality studies show minimal clinically meaningful benefit over placebo with higher cost. Consider alternative treatments first.",
+    mtusReference: "ACOEM Knee Disorders 2016 - Injection Therapy Section",
+    indication: "Knee osteoarthritis - USE WITH CAUTION per ACOEM guidelines",
+    acoemLevel: "Not-B",
+    acoemCitation: "ACOEM Knee Disorders 2016 - Viscosupplementation NOT Recommended",
+    guidelineYear: 2016
   },
   {
     category: "Lower Extremity",
     bodyPart: "Knee",
-    treatmentType: "Arthroscopy",
+    treatmentType: "Arthroscopic Debridement for OA",
+    cptCodes: ["29877", "29879"],
+    frequency: "one-time",
+    duration: "N/A",
+    authorizationText: "CAUTION: Per ACOEM Knee Disorders Guideline (2016), arthroscopic debridement/lavage is STRONGLY NOT RECOMMENDED (Level Not-A) for knee osteoarthritis WITHOUT mechanical symptoms. Evidence: High-quality RCTs show no benefit over sham surgery for degenerative knee conditions. This procedure should NOT be performed for osteoarthritis alone.",
+    mtusReference: "ACOEM Knee Disorders 2016 - Surgical Section",
+    indication: "STRONGLY NOT RECOMMENDED for OA without mechanical symptoms",
+    acoemLevel: "Not-A",
+    acoemCitation: "ACOEM Knee Disorders 2016 - Arthroscopic Debridement NOT Recommended for OA",
+    guidelineYear: 2016
+  },
+  {
+    category: "Lower Extremity",
+    bodyPart: "Knee",
+    treatmentType: "Arthroscopic Meniscectomy",
     cptCodes: ["29881", "29880", "29882"],
     frequency: "one-time",
     duration: "N/A",
-    authorizationText: "I am requesting authorization for knee arthroscopy. As per MTUS guidelines, arthroscopic surgery is recommended for mechanical symptoms such as locking or catching, confirmed meniscal tears, or loose bodies when conservative treatment has failed.",
-    mtusReference: "MTUS - Knee Arthroscopy",
-    indication: "Mechanical knee symptoms with failed conservative care"
+    authorizationText: "I am requesting authorization for arthroscopic meniscectomy. Per ACOEM Knee Disorders Guideline (2016), meniscectomy is MODERATELY RECOMMENDED (Level B) for mechanical symptoms (locking, catching) with confirmed meniscal tear on MRI who have failed 6+ weeks of conservative treatment.",
+    mtusReference: "ACOEM Knee Disorders 2016 - Surgical Section",
+    indication: "Mechanical knee symptoms with confirmed meniscal tear",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Knee Disorders 2016 - Meniscectomy",
+    guidelineYear: 2016
   }
 ];
 
@@ -774,6 +885,122 @@ export const ELBOW_TEMPLATES: MTUSScribeTemplate[] = [
   }
 ];
 
+// HAND/WRIST TEMPLATES - Based on ACOEM 2018 Hand, Wrist, and Forearm Disorders Guidelines
+export const HAND_WRIST_TEMPLATES: MTUSScribeTemplate[] = [
+  {
+    category: "Upper Extremity",
+    bodyPart: "Hand/Wrist",
+    treatmentType: "Wrist Splinting",
+    cptCodes: ["L3908", "L3916"],
+    frequency: "nightly and as needed",
+    duration: "6-8 weeks",
+    authorizationText: "I am requesting authorization for wrist splint (L3908) for carpal tunnel syndrome. Per ACOEM Hand, Wrist, and Forearm Disorders Guideline (2018), wrist splinting is STRONGLY RECOMMENDED (Level A) as initial treatment for carpal tunnel syndrome. Neutral position splinting, particularly nocturnal use, reduces pressure on the median nerve.",
+    mtusReference: "ACOEM Hand/Wrist Guideline 2018 - Carpal Tunnel Section",
+    indication: "Carpal tunnel syndrome initial treatment",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Hand/Wrist 2018 - Splinting for CTS",
+    guidelineYear: 2018
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Hand/Wrist",
+    treatmentType: "EMG/NCV Study",
+    cptCodes: ["95860", "95861", "95885", "95886"],
+    frequency: "one-time",
+    duration: "N/A",
+    authorizationText: "I am requesting authorization for EMG/NCV study of the upper extremity (95860, 95861, 95885). Per ACOEM Hand, Wrist, and Forearm Disorders Guideline (2018), electrodiagnostic studies are STRONGLY RECOMMENDED (Level A) for carpal tunnel syndrome diagnosis confirmation prior to surgery. Patient has clinical symptoms consistent with CTS and is being evaluated for potential surgical intervention.",
+    mtusReference: "ACOEM Hand/Wrist Guideline 2018 - Diagnostic Studies Section",
+    indication: "Carpal tunnel syndrome - pre-surgical evaluation",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Hand/Wrist 2018 - EMG/NCV for CTS Diagnosis",
+    guidelineYear: 2018
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Hand/Wrist",
+    treatmentType: "Carpal Tunnel Corticosteroid Injection",
+    cptCodes: ["20526"],
+    frequency: "1-2 injections",
+    duration: "4-6 weeks apart if repeated",
+    authorizationText: "I am requesting authorization for carpal tunnel corticosteroid injection (20526). Per ACOEM Hand, Wrist, and Forearm Disorders Guideline (2018), corticosteroid injection is MODERATELY RECOMMENDED (Level B) for mild-moderate carpal tunnel syndrome as a bridge to surgery or as a therapeutic trial. Patient has failed splinting and activity modification.",
+    mtusReference: "ACOEM Hand/Wrist Guideline 2018 - Carpal Tunnel Injection Section",
+    indication: "Mild-moderate carpal tunnel syndrome",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Hand/Wrist 2018 - CTS Injection Therapy",
+    guidelineYear: 2018
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Hand/Wrist",
+    treatmentType: "Carpal Tunnel Release Surgery",
+    cptCodes: ["64721"],
+    frequency: "one-time",
+    duration: "N/A",
+    authorizationText: "I am requesting authorization for carpal tunnel release surgery (64721). Per ACOEM Hand, Wrist, and Forearm Disorders Guideline (2018), carpal tunnel release is STRONGLY RECOMMENDED (Level A) for moderate-severe carpal tunnel syndrome with failed conservative treatment. Patient has completed 6+ weeks of splinting, activity modification, and/or injection therapy without adequate improvement. EMG/NCV confirms median neuropathy at the wrist.",
+    mtusReference: "ACOEM Hand/Wrist Guideline 2018 - Carpal Tunnel Surgery Section",
+    indication: "Moderate-severe carpal tunnel syndrome with failed conservative care",
+    acoemLevel: "A",
+    acoemCitation: "ACOEM Hand/Wrist 2018 - Carpal Tunnel Release",
+    guidelineYear: 2018
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Hand/Wrist",
+    treatmentType: "Physical/Occupational Therapy",
+    cptCodes: ["97110", "97140", "97530"],
+    frequency: "2-3 times per week",
+    duration: "4-6 weeks",
+    authorizationText: "I am requesting authorization for hand therapy (97110, 97140, 97530), 2-3 times per week for 4-6 weeks. Per ACOEM Hand, Wrist, and Forearm Disorders Guideline (2018), hand therapy is MODERATELY RECOMMENDED (Level B) for tendon disorders, post-surgical rehabilitation, and hand/wrist dysfunction. Includes tendon gliding, strengthening, and desensitization as indicated.",
+    mtusReference: "ACOEM Hand/Wrist Guideline 2018 - Therapy Section",
+    indication: "Hand/wrist dysfunction, tendon disorders, or post-surgical rehabilitation",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Hand/Wrist 2018 - Hand Therapy",
+    guidelineYear: 2018
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Hand/Wrist",
+    treatmentType: "Trigger Finger Injection",
+    cptCodes: ["20550"],
+    frequency: "1-2 injections",
+    duration: "as indicated",
+    authorizationText: "I am requesting authorization for trigger finger corticosteroid injection (20550). Per ACOEM Hand, Wrist, and Forearm Disorders Guideline (2018), corticosteroid injection is MODERATELY RECOMMENDED (Level B) for trigger finger as first-line treatment. Up to 2 injections may be attempted before considering surgical release.",
+    mtusReference: "ACOEM Hand/Wrist Guideline 2018 - Trigger Finger Section",
+    indication: "Trigger finger (stenosing tenosynovitis)",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Hand/Wrist 2018 - Trigger Finger Injection",
+    guidelineYear: 2018
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Hand/Wrist",
+    treatmentType: "De Quervain's Tenosynovitis Injection",
+    cptCodes: ["20550"],
+    frequency: "1-2 injections",
+    duration: "as indicated",
+    authorizationText: "I am requesting authorization for corticosteroid injection for de Quervain's tenosynovitis (20550). Per ACOEM Hand, Wrist, and Forearm Disorders Guideline (2018), corticosteroid injection is MODERATELY RECOMMENDED (Level B) for de Quervain's tenosynovitis after failed splinting.",
+    mtusReference: "ACOEM Hand/Wrist Guideline 2018 - de Quervain's Section",
+    indication: "De Quervain's tenosynovitis",
+    acoemLevel: "B",
+    acoemCitation: "ACOEM Hand/Wrist 2018 - de Quervain's Injection",
+    guidelineYear: 2018
+  },
+  {
+    category: "Upper Extremity",
+    bodyPart: "Hand/Wrist",
+    treatmentType: "Wrist MRI",
+    cptCodes: ["73221", "73222", "73223"],
+    frequency: "one-time",
+    duration: "N/A",
+    authorizationText: "I am requesting authorization for MRI of the wrist (73221). Per ACOEM Hand, Wrist, and Forearm Disorders Guideline (2018), MRI is RECOMMENDED (Level C) when clinical diagnosis is uncertain or for surgical planning in TFCC injuries, scapholunate ligament tears, or occult fractures.",
+    mtusReference: "ACOEM Hand/Wrist Guideline 2018 - Diagnostic Imaging Section",
+    indication: "Suspected TFCC injury, ligament tear, or occult fracture",
+    acoemLevel: "C",
+    acoemCitation: "ACOEM Hand/Wrist 2018 - Wrist MRI",
+    guidelineYear: 2018
+  }
+];
+
 // PHYSICAL EXAMINATION TEMPLATES
 export const PHYSICAL_EXAM_TEMPLATES: PhysicalExamTemplate[] = [
   {
@@ -829,7 +1056,8 @@ export const ALL_MTUS_TEMPLATES: MTUSScribeTemplate[] = [
   ...SHOULDER_TEMPLATES,
   ...KNEE_TEMPLATES,
   ...ANKLE_FOOT_TEMPLATES,
-  ...ELBOW_TEMPLATES
+  ...ELBOW_TEMPLATES,
+  ...HAND_WRIST_TEMPLATES
 ];
 
 // Helper function to get templates by body part
@@ -902,6 +1130,7 @@ export const mtusScribeTemplatesService = {
   getKneeTemplates: () => KNEE_TEMPLATES,
   getAnkleFootTemplates: () => ANKLE_FOOT_TEMPLATES,
   getElbowTemplates: () => ELBOW_TEMPLATES,
+  getHandWristTemplates: () => HAND_WRIST_TEMPLATES,
   getTemplatesByACOEMLevel,
   getStronglyRecommendedTemplates,
   getNotRecommendedTemplates

@@ -40,6 +40,7 @@ const BODY_PARTS = [
   { value: "knee", label: "Knee" },
   { value: "ankle", label: "Ankle/Foot" },
   { value: "elbow", label: "Elbow" },
+  { value: "hand", label: "Hand/Wrist" },
 ];
 
 const ACOEM_LEVEL_COLORS: Record<string, { bg: string; text: string; label: string }> = {
