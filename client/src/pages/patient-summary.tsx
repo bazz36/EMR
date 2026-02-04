@@ -198,7 +198,7 @@ export default function PatientSummary() {
 
   // Fetch transcription for selected visit
   const { data: selectedTranscription, isLoading: transcriptionLoading } = useQuery<any>({
-    queryKey: ["/api/transcriptions", selectedVisitId],
+    queryKey: [`/api/transcriptions/${selectedVisitId}`],
     enabled: !!selectedVisitId,
   });
 
