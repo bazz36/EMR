@@ -2237,6 +2237,105 @@ export const patientReferrals = pgTable("patient_referrals", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// DICOM Studies Table - medical imaging from patient CDs
+export const dicomStudies = pgTable("dicom_studies", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  patientId: text("patient_id").notNull(),
+  studyInstanceUID: text("study_instance_uid"),
+  studyDate: text("study_date"),
+  studyDescription: text("study_description"),
+  modality: text("modality").notNull(), // CT, MR, XR, US, etc.
+  bodyPart: text("body_part"), // Knee, Shoulder, Spine, etc.
+  laterality: text("laterality"), // Left, Right, Bilateral
+  institutionName: text("institution_name"),
+  referringPhysician: text("referring_physician"),
+  numberOfSeries: integer("number_of_series").default(0),
+  numberOfImages: integer("number_of_images").default(0),
+  patientName: text("patient_name"),
+  patientBirthDate: text("patient_birth_date"),
+  accessionNumber: text("accession_number"),
+  notes: text("notes"),
+  status: text("status").default("uploaded").notNull(), // uploaded, reviewed, archived
+  uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewedBy: text("reviewed_by"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// DICOM Series Table - series within a study
+export const dicomSeries = pgTable("dicom_series", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  studyId: text("study_id").notNull(),
+  seriesInstanceUID: text("series_instance_uid"),
+  seriesNumber: integer("series_number"),
+  seriesDescription: text("series_description"),
+  modality: text("modality"),
+  bodyPartExamined: text("body_part_examined"),
+  numberOfImages: integer("number_of_images").default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// DICOM Images Table - individual images stored as base64 or file references
+export const dicomImages = pgTable("dicom_images", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  studyId: text("study_id").notNull(),
+  seriesId: text("series_id"),
+  sopInstanceUID: text("sop_instance_uid"),
+  instanceNumber: integer("instance_number"),
+  imageData: text("image_data").notNull(), // Base64 encoded DICOM file
+  fileName: text("file_name"),
+  fileSize: integer("file_size"),
+  rows: integer("rows"),
+  columns: integer("columns"),
+  windowCenter: real("window_center"),
+  windowWidth: real("window_width"),
+  rescaleIntercept: real("rescale_intercept"),
+  rescaleSlope: real("rescale_slope"),
+  photometricInterpretation: text("photometric_interpretation"),
+  bitsAllocated: integer("bits_allocated"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Zod schemas for DICOM
+export const dicomStudySchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  patientId: z.string(),
+  studyInstanceUID: z.string().optional(),
+  studyDate: z.string().optional(),
+  studyDescription: z.string().optional(),
+  modality: z.string(),
+  bodyPart: z.string().optional(),
+  laterality: z.string().optional(),
+  institutionName: z.string().optional(),
+  referringPhysician: z.string().optional(),
+  numberOfSeries: z.number().default(0),
+  numberOfImages: z.number().default(0),
+  patientName: z.string().optional(),
+  patientBirthDate: z.string().optional(),
+  accessionNumber: z.string().optional(),
+  notes: z.string().optional(),
+  status: z.enum(["uploaded", "reviewed", "archived"]).default("uploaded"),
+  uploadedAt: z.date(),
+  reviewedAt: z.date().optional(),
+  reviewedBy: z.string().optional(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export const insertDicomStudySchema = createInsertSchema(dicomStudies).omit({ id: true, createdAt: true, updatedAt: true, uploadedAt: true });
+export const insertDicomSeriesSchema = createInsertSchema(dicomSeries).omit({ id: true, createdAt: true });
+export const insertDicomImageSchema = createInsertSchema(dicomImages).omit({ id: true, createdAt: true });
+
+export type DicomStudy = typeof dicomStudies.$inferSelect;
+export type InsertDicomStudy = z.infer<typeof insertDicomStudySchema>;
+export type DicomSeriesRecord = typeof dicomSeries.$inferSelect;
+export type InsertDicomSeries = z.infer<typeof insertDicomSeriesSchema>;
+export type DicomImage = typeof dicomImages.$inferSelect;
+export type InsertDicomImage = z.infer<typeof insertDicomImageSchema>;
+
 // Zod schemas for patient alerts, vitals, and referrals
 export const patientAlertSchema = z.object({
   id: z.string(),
