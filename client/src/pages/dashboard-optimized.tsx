@@ -81,6 +81,8 @@ export default function Dashboard() {
   // Generated note preview state
   const [showNotePreview, setShowNotePreview] = useState(false);
   const [generatedNote, setGeneratedNote] = useState<{
+    id?: string;
+    soapNoteId?: string;
     chiefComplaint?: string;
     subjective?: string;
     objective?: string;
@@ -364,7 +366,9 @@ export default function Dashboard() {
         if (planMatch) parsedNote.plan = planMatch[1].trim();
       }
       
-      // Store the generated note and show preview modal
+      // Store the generated note with ID and show preview modal
+      parsedNote.id = currentSession?.id;
+      parsedNote.soapNoteId = data.soapNoteId || data.id;
       setGeneratedNote(parsedNote);
       setShowNotePreview(true);
       
@@ -964,9 +968,10 @@ export default function Dashboard() {
                     if (selectedPatient) {
                       setGlobalPatient(selectedPatient);
                     }
+                    const noteId = generatedNote?.soapNoteId || generatedNote?.id;
                     setShowNotePreview(false);
                     setGeneratedNote(null);
-                    setLocation("/patient-summary");
+                    setLocation(noteId ? `/patient-summary?noteId=${noteId}` : "/patient-summary");
                   }}
                 >
                   View in Patient Chart

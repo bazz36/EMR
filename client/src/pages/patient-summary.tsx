@@ -85,13 +85,28 @@ interface ImagingInfo {
 }
 
 export default function PatientSummary() {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const { selectedPatient } = usePatient();
   const [activeTab, setActiveTab] = useState("summary");
   const [visitTypeFilter, setVisitTypeFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
   const [showNoteDialog, setShowNoteDialog] = useState(false);
+  const [noteIdFromUrl, setNoteIdFromUrl] = useState<string | null>(null);
+  
+  // Read noteId from URL on mount and auto-open that note
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const noteId = urlParams.get('noteId');
+    if (noteId) {
+      setNoteIdFromUrl(noteId);
+      setSelectedVisitId(noteId);
+      setShowNoteDialog(true);
+      setActiveTab("notes");
+      // Clear the URL param after reading
+      window.history.replaceState({}, '', '/patient-summary');
+    }
+  }, []);
   const [newComment, setNewComment] = useState("");
   const [medicalRecordText, setMedicalRecordText] = useState("");
   const [providerName, setProviderName] = useState("");
