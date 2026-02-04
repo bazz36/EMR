@@ -22,6 +22,8 @@ import LabResultsDisplay from "@/components/lab-results-display";
 import MTUSTemplateSelector from "@/components/mtus-template-selector";
 import { ImpairmentRatingCalculator } from "@/components/impairment-rating-calculator";
 import { PatientHistoryViewer } from "@/components/patient-history-viewer";
+import DicomViewer from "@/components/dicom-viewer";
+import DicomUploader from "@/components/dicom-uploader";
 
 // Document type categories for medical records
 const DOCUMENT_TYPE_SECTIONS = [
@@ -169,6 +171,11 @@ export default function PatientSummary() {
   const [wsDuration, setWsDuration] = useState("");
   const [wsPhysician, setWsPhysician] = useState("");
 
+  // DICOM Imaging state
+  const [showDicomUploader, setShowDicomUploader] = useState(false);
+  const [selectedDicomStudy, setSelectedDicomStudy] = useState<string | null>(null);
+  const [showDicomViewer, setShowDicomViewer] = useState(false);
+
   // Pre-visit Summary edit state
   const [showPrevisitEditDialog, setShowPrevisitEditDialog] = useState(false);
   const [previsitSocial, setPrevisitSocial] = useState("");
@@ -248,6 +255,18 @@ export default function PatientSummary() {
   const { data: patientAlerts = [], isLoading: alertsLoading } = useQuery<any[]>({
     queryKey: ["/api/patients", selectedPatient?.id, "alerts"],
     enabled: !!selectedPatient,
+  });
+
+  // Fetch DICOM imaging studies for patient
+  const { data: dicomStudies = [], isLoading: dicomLoading, refetch: refetchDicomStudies } = useQuery<any[]>({
+    queryKey: [`/api/patients/${selectedPatient?.id}/dicom-studies`],
+    enabled: !!selectedPatient?.id,
+  });
+
+  // Fetch selected DICOM study with images
+  const { data: selectedDicomData, isLoading: dicomImagesLoading } = useQuery<any>({
+    queryKey: [`/api/dicom-studies/${selectedDicomStudy}`],
+    enabled: !!selectedDicomStudy,
   });
 
   // Fetch patient vitals
@@ -734,6 +753,10 @@ export default function PatientSummary() {
                   <TabsTrigger value="eprescribe" className="text-xs px-3 py-2 whitespace-nowrap">
                     <Pill className="h-4 w-4 mr-1" />
                     E-Prescribe
+                  </TabsTrigger>
+                  <TabsTrigger value="imaging" className="text-xs px-3 py-2 whitespace-nowrap">
+                    <Image className="h-4 w-4 mr-1" />
+                    Imaging
                   </TabsTrigger>
                 </TabsList>
               </div>
@@ -2882,6 +2905,146 @@ export default function PatientSummary() {
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              {/* Imaging Tab - DICOM Viewer */}
+              <TabsContent value="imaging">
+                <Card className="border-2 border-purple-200">
+                  <CardHeader className="flex flex-row items-center justify-between bg-gradient-to-r from-purple-50 to-indigo-50">
+                    <div>
+                      <CardTitle className="flex items-center gap-2 text-purple-700">
+                        <Image className="h-5 w-5" />
+                        Medical Imaging
+                      </CardTitle>
+                      <CardDescription>DICOM images, X-rays, MRIs, and CT scans</CardDescription>
+                    </div>
+                    <Button 
+                      onClick={() => setShowDicomUploader(true)} 
+                      className="bg-purple-600 hover:bg-purple-700"
+                    >
+                      <Upload className="h-4 w-4 mr-2" />
+                      Upload from CD
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="pt-4">
+                    {showDicomUploader ? (
+                      <DicomUploader
+                        patientId={selectedPatient.id}
+                        patientName={selectedPatient.name}
+                        onUploadComplete={() => {
+                          setShowDicomUploader(false);
+                          refetchDicomStudies();
+                        }}
+                        onCancel={() => setShowDicomUploader(false)}
+                      />
+                    ) : showDicomViewer && selectedDicomData ? (
+                      <DicomViewer
+                        images={selectedDicomData.images || []}
+                        studyDescription={selectedDicomData.study?.studyDescription}
+                        modality={selectedDicomData.study?.modality}
+                        bodyPart={selectedDicomData.study?.bodyPart}
+                        onClose={() => {
+                          setShowDicomViewer(false);
+                          setSelectedDicomStudy(null);
+                        }}
+                      />
+                    ) : dicomLoading ? (
+                      <div className="flex justify-center py-8">
+                        <div className="w-8 h-8 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
+                      </div>
+                    ) : dicomStudies.length === 0 ? (
+                      <div className="text-center py-12 text-slate-500">
+                        <Image className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                        <p className="text-lg mb-2">No imaging studies</p>
+                        <p className="text-sm text-slate-400 mb-4">Upload DICOM files from a patient CD to view medical images</p>
+                        <Button 
+                          variant="outline" 
+                          onClick={() => setShowDicomUploader(true)}
+                          className="border-purple-300 text-purple-700 hover:bg-purple-50"
+                        >
+                          <Upload className="h-4 w-4 mr-2" />
+                          Upload Images
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {dicomStudies.map((study: any) => (
+                          <div 
+                            key={study.id} 
+                            className="p-4 bg-white dark:bg-slate-800 rounded-lg border-2 border-slate-200 hover:border-purple-300 transition-colors cursor-pointer"
+                            onClick={() => {
+                              setSelectedDicomStudy(study.id);
+                              setShowDicomViewer(true);
+                            }}
+                          >
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-start gap-4">
+                                <div className="p-3 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-lg">
+                                  <Image className="h-6 w-6 text-white" />
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                      {study.studyDescription || `${study.modality} Study`}
+                                    </span>
+                                    <Badge className="bg-purple-100 text-purple-700 border-purple-300">
+                                      {study.modality}
+                                    </Badge>
+                                    {study.bodyPart && (
+                                      <Badge variant="outline" className="text-indigo-600 border-indigo-300">
+                                        {study.bodyPart}
+                                      </Badge>
+                                    )}
+                                    {study.laterality && study.laterality !== 'N/A' && (
+                                      <Badge variant="outline" className="text-slate-600 border-slate-300">
+                                        {study.laterality}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  <div className="text-sm text-slate-600 dark:text-slate-400 space-y-1">
+                                    <p>
+                                      <strong>Study Date:</strong> {study.studyDate ? format(new Date(study.studyDate), "MMM d, yyyy") : 'Unknown'}
+                                      {study.numberOfImages > 0 && <span className="ml-3"><strong>Images:</strong> {study.numberOfImages}</span>}
+                                    </p>
+                                    {study.institutionName && (
+                                      <p><strong>Institution:</strong> {study.institutionName}</p>
+                                    )}
+                                    {study.referringPhysician && (
+                                      <p><strong>Referring Physician:</strong> {study.referringPhysician}</p>
+                                    )}
+                                  </div>
+                                  {study.notes && (
+                                    <p className="mt-2 text-sm text-slate-500 italic">{study.notes}</p>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Badge 
+                                  variant="outline" 
+                                  className={
+                                    study.status === 'reviewed' 
+                                      ? 'bg-green-100 text-green-700 border-green-300' 
+                                      : 'bg-amber-100 text-amber-700 border-amber-300'
+                                  }
+                                >
+                                  {study.status === 'reviewed' ? 'Reviewed' : 'Pending Review'}
+                                </Badge>
+                                <Button 
+                                  variant="outline" 
+                                  size="sm"
+                                  className="border-purple-300 text-purple-700 hover:bg-purple-50"
+                                >
+                                  <Image className="h-4 w-4 mr-1" />
+                                  View
+                                </Button>
+                              </div>
+                            </div>
                           </div>
                         ))}
                       </div>
