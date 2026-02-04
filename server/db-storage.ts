@@ -135,6 +135,15 @@ import {
   type InsertPatientVital,
   type PatientReferral,
   type InsertPatientReferral,
+  dicomStudies,
+  dicomSeries,
+  dicomImages,
+  type DicomStudy,
+  type InsertDicomStudy,
+  type DicomSeriesRecord,
+  type InsertDicomSeries,
+  type DicomImage,
+  type InsertDicomImage,
 } from "@shared/schema";
 import { IStorage } from "./firebase-storage";
 
@@ -2426,6 +2435,97 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(rfaForms)
       .where(eq(rfaForms.patientId, patientId))
       .orderBy(desc(rfaForms.createdAt));
+  }
+
+  // DICOM Studies
+  async createDicomStudy(study: InsertDicomStudy): Promise<DicomStudy> {
+    const [result] = await db.insert(dicomStudies).values(study).returning();
+    return result;
+  }
+
+  async getDicomStudy(id: string): Promise<DicomStudy | undefined> {
+    const [study] = await db.select().from(dicomStudies).where(eq(dicomStudies.id, id));
+    return study;
+  }
+
+  async getPatientDicomStudies(patientId: string): Promise<DicomStudy[]> {
+    return db.select().from(dicomStudies)
+      .where(eq(dicomStudies.patientId, patientId))
+      .orderBy(desc(dicomStudies.uploadedAt));
+  }
+
+  async getUserDicomStudies(userId: string): Promise<DicomStudy[]> {
+    return db.select().from(dicomStudies)
+      .where(eq(dicomStudies.userId, userId))
+      .orderBy(desc(dicomStudies.uploadedAt));
+  }
+
+  async updateDicomStudy(id: string, updates: Partial<DicomStudy>): Promise<DicomStudy | undefined> {
+    const [result] = await db.update(dicomStudies)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(dicomStudies.id, id))
+      .returning();
+    return result;
+  }
+
+  async deleteDicomStudy(id: string): Promise<boolean> {
+    await db.delete(dicomImages).where(eq(dicomImages.studyId, id));
+    await db.delete(dicomSeries).where(eq(dicomSeries.studyId, id));
+    await db.delete(dicomStudies).where(eq(dicomStudies.id, id));
+    return true;
+  }
+
+  // DICOM Series
+  async createDicomSeries(series: InsertDicomSeries): Promise<DicomSeriesRecord> {
+    const [result] = await db.insert(dicomSeries).values(series).returning();
+    return result;
+  }
+
+  async getDicomSeriesForStudy(studyId: string): Promise<DicomSeriesRecord[]> {
+    return db.select().from(dicomSeries)
+      .where(eq(dicomSeries.studyId, studyId))
+      .orderBy(dicomSeries.seriesNumber);
+  }
+
+  async deleteDicomSeries(id: string): Promise<boolean> {
+    await db.delete(dicomImages).where(eq(dicomImages.seriesId, id));
+    await db.delete(dicomSeries).where(eq(dicomSeries.id, id));
+    return true;
+  }
+
+  // DICOM Images
+  async createDicomImage(image: InsertDicomImage): Promise<DicomImage> {
+    const [result] = await db.insert(dicomImages).values(image).returning();
+    return result;
+  }
+
+  async getDicomImage(id: string): Promise<DicomImage | undefined> {
+    const [image] = await db.select().from(dicomImages).where(eq(dicomImages.id, id));
+    return image;
+  }
+
+  async getDicomImagesForStudy(studyId: string): Promise<DicomImage[]> {
+    return db.select().from(dicomImages)
+      .where(eq(dicomImages.studyId, studyId))
+      .orderBy(dicomImages.instanceNumber);
+  }
+
+  async getDicomImagesForSeries(seriesId: string): Promise<DicomImage[]> {
+    return db.select().from(dicomImages)
+      .where(eq(dicomImages.seriesId, seriesId))
+      .orderBy(dicomImages.instanceNumber);
+  }
+
+  async deleteDicomImage(id: string): Promise<boolean> {
+    await db.delete(dicomImages).where(eq(dicomImages.id, id));
+    return true;
+  }
+
+  async getDicomStudyWithImages(studyId: string): Promise<{ study: DicomStudy; images: DicomImage[] } | undefined> {
+    const study = await this.getDicomStudy(studyId);
+    if (!study) return undefined;
+    const images = await this.getDicomImagesForStudy(studyId);
+    return { study, images };
   }
 }
 
