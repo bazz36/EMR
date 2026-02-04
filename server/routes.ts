@@ -6600,10 +6600,19 @@ Details of pilot participation, including performance metrics and feedback, are 
       const duration = validatedData.duration || 30;
       const requestedEndTime = new Date(requestedDate.getTime() + duration * 60000);
 
-      // CONFLICT DETECTION: Check for overlapping appointments
+      // Get user's profile settings for max bookings per slot (default: 1 = no double booking)
+      const userProfiles = await storage.getUserProfiles(userId.toString());
+      const userProfile = userProfiles.find(p => p.isDefault) || userProfiles[0];
+      const profileSettings = (userProfile?.settings as any) || {};
+      // Validate and constrain maxBookingsPerSlot to 1-3 range
+      let maxBookingsPerSlot = parseInt(profileSettings.maxBookingsPerSlot) || 1;
+      if (isNaN(maxBookingsPerSlot) || maxBookingsPerSlot < 1) maxBookingsPerSlot = 1;
+      if (maxBookingsPerSlot > 3) maxBookingsPerSlot = 3;
+
+      // CONFLICT DETECTION: Count overlapping appointments
       // Check ALL non-cancelled appointments (including scheduled, confirmed, completed)
       const existingAppointments = await storage.getAppointmentsByUser(userId.toString());
-      const hasConflict = existingAppointments.some(apt => {
+      const overlappingCount = existingAppointments.filter(apt => {
         // Only skip cancelled and no_show appointments
         if (apt.status === 'cancelled' || apt.status === 'no_show') {
           return false;
@@ -6618,12 +6627,16 @@ Details of pilot participation, including performance metrics and feedback, are 
           (requestedEndTime > aptStart && requestedEndTime <= aptEnd) || // Ends during existing appointment
           (requestedDate < aptStart && requestedEndTime > aptEnd) // Completely overlaps existing appointment
         );
-      });
+      }).length;
 
-      if (hasConflict) {
+      // Only block if we've reached the maximum allowed bookings for this slot
+      if (overlappingCount >= maxBookingsPerSlot) {
+        const bookingType = maxBookingsPerSlot === 1 ? 'single' : maxBookingsPerSlot === 2 ? 'double' : 'triple';
         return res.status(409).json({ 
-          error: "Schedule conflict detected. Another appointment exists at this time.",
-          code: "APPOINTMENT_CONFLICT"
+          error: `Schedule limit reached. You allow ${bookingType} booking (max ${maxBookingsPerSlot}) and ${overlappingCount} appointment(s) already exist at this time.`,
+          code: "APPOINTMENT_CONFLICT",
+          currentBookings: overlappingCount,
+          maxAllowed: maxBookingsPerSlot
         });
       }
 

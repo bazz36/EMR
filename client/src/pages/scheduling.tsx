@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
@@ -528,6 +528,8 @@ export default function SchedulingPage() {
                   </div>
                 </CardContent>
               </Card>
+
+              <BookingSettingsCard />
             </div>
           </TabsContent>
         </Tabs>
@@ -1151,5 +1153,111 @@ function BlockoutForm({ onClose }: { onClose: () => void }) {
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+// Booking Settings Card Component
+function BookingSettingsCard() {
+  const { toast } = useToast();
+  const [maxBookings, setMaxBookings] = useState<string>("1");
+  const [initialized, setInitialized] = useState(false);
+
+  // Fetch current profile settings
+  const { data: profiles = [], isLoading: profilesLoading } = useQuery<any[]>({
+    queryKey: ["/api/profiles"],
+  });
+
+  // Get current setting from profile
+  const currentProfile = profiles.find((p: any) => p.isDefault) || profiles[0];
+  const currentMaxBookings = (currentProfile?.settings as any)?.maxBookingsPerSlot || 1;
+
+  // Update setting mutation
+  const updateSettingMutation = useMutation({
+    mutationFn: async (value: number) => {
+      if (!currentProfile?.id) {
+        throw new Error("No profile found");
+      }
+      const currentSettings = (currentProfile.settings as any) || {};
+      return await apiRequest('PUT', `/api/profiles/${currentProfile.id}`, {
+        settings: { ...currentSettings, maxBookingsPerSlot: value }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/profiles"] });
+      toast({ title: "Booking setting updated successfully" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to update setting", variant: "destructive" });
+    },
+  });
+
+  // Initialize local state when profile loads (using useEffect)
+  useEffect(() => {
+    if (currentProfile && !initialized) {
+      setMaxBookings(currentMaxBookings.toString());
+      setInitialized(true);
+    }
+  }, [currentProfile, currentMaxBookings, initialized]);
+
+  const handleChange = (value: string) => {
+    setMaxBookings(value);
+    updateSettingMutation.mutate(parseInt(value));
+  };
+
+  if (profilesLoading) {
+    return (
+      <Card className="border-2">
+        <CardHeader>
+          <CardTitle>Booking Settings</CardTitle>
+          <CardDescription>Configure time slot capacity</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8">
+            <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="border-2">
+      <CardHeader>
+        <CardTitle>Booking Settings</CardTitle>
+        <CardDescription>Configure time slot capacity</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          <div className="p-4 bg-violet-50 border-2 border-violet-200 rounded-lg">
+            <div className="flex items-center space-x-3 mb-3">
+              <Calendar className="h-5 w-5 text-violet-600" />
+              <p className="font-semibold text-black">Time Slot Booking Limit</p>
+            </div>
+            <p className="text-sm text-slate-600 mb-4">
+              Allow multiple patients to be scheduled in the same time slot. Useful for high-volume practices.
+            </p>
+            <Select value={maxBookings} onValueChange={handleChange}>
+              <SelectTrigger className="w-full" data-testid="select-max-bookings">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1">Single Booking (1 patient per slot)</SelectItem>
+                <SelectItem value="2">Double Booking (2 patients per slot)</SelectItem>
+                <SelectItem value="3">Triple Booking (3 patients per slot)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="text-xs text-slate-500 bg-slate-50 p-3 rounded-lg">
+            <p className="font-medium mb-1">Current Setting:</p>
+            <p>
+              {currentMaxBookings === 1 && "Each time slot allows 1 appointment (no overlapping)"}
+              {currentMaxBookings === 2 && "Each time slot allows up to 2 overlapping appointments"}
+              {currentMaxBookings === 3 && "Each time slot allows up to 3 overlapping appointments"}
+            </p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
