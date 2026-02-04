@@ -273,6 +273,11 @@ export default function SimplifiedTranscription({
   };
 
   const handleGenerateSOAP = () => {
+    // Stop recording if active, then generate the note
+    if (isRecording) {
+      stopListening();
+      setIsRecording(false);
+    }
     generateSOAPMutation.mutate();
   };
 
@@ -369,16 +374,6 @@ export default function SimplifiedTranscription({
                     Pause Recording
                   </Button>
                 )}
-                <Button
-                  onClick={handleStopRecording}
-                  size="lg"
-                  variant="destructive"
-                  className="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 px-8 py-4 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
-                  data-testid="button-stop-recording"
-                >
-                  <MicOff className="h-5 w-5 mr-3" />
-                  Stop Recording
-                </Button>
               </>
             )}
           </div>
