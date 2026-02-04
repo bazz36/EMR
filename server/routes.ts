@@ -968,6 +968,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     async (req: AuthenticatedRequest, res) => {
       try {
         const patientId = req.params.id;
+        console.log("[PATCH /api/patients/:id] Request body:", JSON.stringify(req.body, null, 2));
         
         // Get existing patient
         const existingPatient = await storage.getPatient(patientId);
@@ -990,8 +991,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             updates[field] = req.body[field];
           }
         }
+        console.log("[PATCH /api/patients/:id] Updates to apply:", JSON.stringify(updates, null, 2));
 
         const updatedPatient = await storage.updatePatient(patientId, updates);
+        console.log("[PATCH /api/patients/:id] Update result:", updatedPatient ? "success" : "failed");
 
         await auditLogger.logPhiAccess({
           userId: req.user.id,

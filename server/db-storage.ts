@@ -331,11 +331,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updatePatient(id: number | string, updates: Partial<Patient>): Promise<Patient | undefined> {
+    console.log("[DB] updatePatient called with id:", id, "updates:", JSON.stringify(updates, null, 2));
     const [updated] = await db
       .update(patients)
       .set({ ...updates, updatedAt: new Date() })
       .where(eq(patients.id, id.toString()))
       .returning();
+    console.log("[DB] updatePatient result:", updated ? "Patient updated successfully" : "No patient found", updated?.adjusterNumber, updated?.claimsAdjusterContact);
     return updated || undefined;
   }
 
