@@ -67,14 +67,21 @@ export default function RecentNotes({ currentPatient }: RecentNotesProps) {
     mutationFn: async (session: SessionWithPatient) => {
       // First, get the transcription content for this session
       const transcriptionResponse = await apiRequest("GET", `/api/transcriptions/${session.id}`);
+      
+      if (!transcriptionResponse.ok) {
+        throw new Error("No transcription found for this session. Please record and save a transcription first.");
+      }
+      
       const transcriptionData = await transcriptionResponse.json();
       
-      if (!transcriptionData || !transcriptionData.content) {
-        throw new Error("No transcription content found for this session");
+      if (!transcriptionData || (!transcriptionData.content && !transcriptionData.rawTranscript)) {
+        throw new Error("No transcription content found. Please record and save a transcription first.");
       }
+      
+      const transcriptContent = transcriptionData.content || transcriptionData.rawTranscript;
 
       const response = await apiRequest("POST", "/api/transcriptions/advanced", {
-        rawTranscript: transcriptionData.content,
+        rawTranscript: transcriptContent,
         sessionId: session.id.toString(),
         patientId: session.patient?.id || "unknown",
         procedureType: session.procedure || "General Consultation",

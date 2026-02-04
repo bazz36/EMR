@@ -2181,6 +2181,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Transcription routes
+  app.get("/api/transcriptions/:sessionId", authenticateToken, async (req, res) => {
+    try {
+      const { sessionId } = req.params;
+      const transcription = await storage.getTranscriptionBySession(sessionId);
+      
+      if (!transcription) {
+        return res.status(404).json({ message: "No transcription found for this session", content: null });
+      }
+      
+      res.json(transcription);
+    } catch (error) {
+      console.error("Error fetching transcription:", error);
+      res.status(500).json({ message: "Failed to fetch transcription" });
+    }
+  });
+
   app.post("/api/transcriptions", authenticateToken, requireSubscription, async (req, res) => {
     try {
       console.log('=== TRANSCRIPTION SAVE REQUEST ===');
