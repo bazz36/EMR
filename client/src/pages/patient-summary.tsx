@@ -188,6 +188,22 @@ export default function PatientSummary() {
   const [editReferralSpecialty, setEditReferralSpecialty] = useState("");
   const [editReferralReason, setEditReferralReason] = useState("");
 
+  // Case Info Edit state
+  const [showPatientIdentityDialog, setShowPatientIdentityDialog] = useState(false);
+  const [showAdjusterInfoDialog, setShowAdjusterInfoDialog] = useState(false);
+  const [showCaseStatusDialog, setShowCaseStatusDialog] = useState(false);
+  const [showBodyPartsDialog, setShowBodyPartsDialog] = useState(false);
+  const [editPatientName, setEditPatientName] = useState("");
+  const [editClaimNumber, setEditClaimNumber] = useState("");
+  const [editDateOfInjury, setEditDateOfInjury] = useState("");
+  const [editAdjusterNumber, setEditAdjusterNumber] = useState("");
+  const [editAdjusterContact, setEditAdjusterContact] = useState("");
+  const [editUrNumber, setEditUrNumber] = useState("");
+  const [editMpnName, setEditMpnName] = useState("");
+  const [editCaseType, setEditCaseType] = useState("");
+  const [editCaseStatus, setEditCaseStatus] = useState("");
+  const [editBodyParts, setEditBodyParts] = useState("");
+
   // Pre-visit Summary edit state
   const [showPrevisitEditDialog, setShowPrevisitEditDialog] = useState(false);
   const [previsitSocial, setPrevisitSocial] = useState("");
@@ -387,6 +403,50 @@ export default function PatientSummary() {
       setEditReferralSpecialist("");
       setEditReferralSpecialty("");
       setEditReferralReason("");
+    }
+  });
+
+  // Update patient identity mutation
+  const updatePatientIdentityMutation = useMutation({
+    mutationFn: async (data: { name?: string; claimNumber?: string; dateOfInjury?: string }) => {
+      return await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
+      setShowPatientIdentityDialog(false);
+    }
+  });
+
+  // Update adjuster info mutation
+  const updateAdjusterInfoMutation = useMutation({
+    mutationFn: async (data: { adjusterNumber?: string; claimsAdjusterContact?: string; urNumber?: string; mpnName?: string }) => {
+      return await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
+      setShowAdjusterInfoDialog(false);
+    }
+  });
+
+  // Update case status mutation
+  const updateCaseStatusMutation = useMutation({
+    mutationFn: async (data: { caseType?: string; caseStatus?: string }) => {
+      return await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
+      setShowCaseStatusDialog(false);
+    }
+  });
+
+  // Update body parts mutation
+  const updateBodyPartsMutation = useMutation({
+    mutationFn: async (data: { bodyPartsOnClaim: string }) => {
+      return await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
+      setShowBodyPartsDialog(false);
     }
   });
 
@@ -1186,14 +1246,29 @@ export default function PatientSummary() {
                   {/* Patient Identity Card */}
                   <Card className="border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 to-white dark:from-indigo-900/20 dark:to-slate-800">
                     <CardHeader>
-                      <div className="flex items-center space-x-3">
-                        <div className="p-2 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg">
-                          <User className="h-5 w-5 text-white" />
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="p-2 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg">
+                            <User className="h-5 w-5 text-white" />
+                          </div>
+                          <div>
+                            <CardTitle>Patient Identity</CardTitle>
+                            <CardDescription>Basic identification information</CardDescription>
+                          </div>
                         </div>
-                        <div>
-                          <CardTitle>Patient Identity</CardTitle>
-                          <CardDescription>Basic identification information</CardDescription>
-                        </div>
+                        <Button 
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setEditPatientName(selectedPatient.name || '');
+                            setEditClaimNumber(selectedPatient.claimNumber || '');
+                            setEditDateOfInjury(selectedPatient.dateOfInjury || '');
+                            setShowPatientIdentityDialog(true);
+                          }}
+                          className="h-8 w-8 p-0 text-indigo-600 hover:bg-indigo-100"
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </Button>
                       </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -1221,14 +1296,30 @@ export default function PatientSummary() {
                   {/* Adjuster Information Card */}
                   <Card className="border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-white dark:from-blue-900/20 dark:to-slate-800">
                     <CardHeader>
-                      <div className="flex items-center space-x-3">
-                        <div className="p-2 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg">
-                          <Building2 className="h-5 w-5 text-white" />
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="p-2 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg">
+                            <Building2 className="h-5 w-5 text-white" />
+                          </div>
+                          <div>
+                            <CardTitle>Adjuster Information</CardTitle>
+                            <CardDescription>Claims adjuster contact details</CardDescription>
+                          </div>
                         </div>
-                        <div>
-                          <CardTitle>Adjuster Information</CardTitle>
-                          <CardDescription>Claims adjuster contact details</CardDescription>
-                        </div>
+                        <Button 
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setEditAdjusterNumber(selectedPatient.adjusterNumber || '');
+                            setEditAdjusterContact(selectedPatient.claimsAdjusterContact || '');
+                            setEditUrNumber(selectedPatient.urNumber || '');
+                            setEditMpnName(selectedPatient.mpnName || '');
+                            setShowAdjusterInfoDialog(true);
+                          }}
+                          className="h-8 w-8 p-0 text-blue-600 hover:bg-blue-100"
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </Button>
                       </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -1256,14 +1347,28 @@ export default function PatientSummary() {
                   {/* Case Status Card */}
                   <Card className="border-2 border-purple-200 bg-gradient-to-br from-purple-50 to-white dark:from-purple-900/20 dark:to-slate-800">
                     <CardHeader>
-                      <div className="flex items-center space-x-3">
-                        <div className="p-2 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg">
-                          <Briefcase className="h-5 w-5 text-white" />
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="p-2 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg">
+                            <Briefcase className="h-5 w-5 text-white" />
+                          </div>
+                          <div>
+                            <CardTitle>Case Status</CardTitle>
+                            <CardDescription>Current status and settlement information</CardDescription>
+                          </div>
                         </div>
-                        <div>
-                          <CardTitle>Case Status</CardTitle>
-                          <CardDescription>Current status and settlement information</CardDescription>
-                        </div>
+                        <Button 
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setEditCaseType(selectedPatient.caseType || 'private_insurance');
+                            setEditCaseStatus(selectedPatient.caseStatus || 'pending');
+                            setShowCaseStatusDialog(true);
+                          }}
+                          className="h-8 w-8 p-0 text-purple-600 hover:bg-purple-100"
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </Button>
                       </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -1313,14 +1418,27 @@ export default function PatientSummary() {
                   {/* Body Parts Card */}
                   <Card className="border-2 border-rose-200 bg-gradient-to-br from-rose-50 to-white dark:from-rose-900/20 dark:to-slate-800">
                     <CardHeader>
-                      <div className="flex items-center space-x-3">
-                        <div className="p-2 bg-gradient-to-br from-rose-500 to-rose-600 rounded-lg">
-                          <Activity className="h-5 w-5 text-white" />
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="p-2 bg-gradient-to-br from-rose-500 to-rose-600 rounded-lg">
+                            <Activity className="h-5 w-5 text-white" />
+                          </div>
+                          <div>
+                            <CardTitle>Body Parts on Claim</CardTitle>
+                            <CardDescription>Anatomical regions covered by this case</CardDescription>
+                          </div>
                         </div>
-                        <div>
-                          <CardTitle>Body Parts on Claim</CardTitle>
-                          <CardDescription>Anatomical regions covered by this case</CardDescription>
-                        </div>
+                        <Button 
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setEditBodyParts(selectedPatient.bodyPartsOnClaim || '');
+                            setShowBodyPartsDialog(true);
+                          }}
+                          className="h-8 w-8 p-0 text-rose-600 hover:bg-rose-100"
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </Button>
                       </div>
                     </CardHeader>
                     <CardContent>
@@ -4292,6 +4410,224 @@ export default function PatientSummary() {
                 className="bg-teal-600 hover:bg-teal-700"
               >
                 {addReferralMutation.isPending ? "Adding..." : "Add Referral"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Patient Identity Dialog */}
+      <Dialog open={showPatientIdentityDialog} onOpenChange={setShowPatientIdentityDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Patient Identity</DialogTitle>
+            <DialogDescription>Update patient identification information</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Full Name</Label>
+              <Input
+                value={editPatientName}
+                onChange={(e) => setEditPatientName(e.target.value)}
+                placeholder="Patient name"
+              />
+            </div>
+            <div>
+              <Label>Claim Number</Label>
+              <Input
+                value={editClaimNumber}
+                onChange={(e) => setEditClaimNumber(e.target.value)}
+                placeholder="e.g., WC-2024-123456"
+              />
+            </div>
+            <div>
+              <Label>Date of Injury</Label>
+              <Input
+                type="date"
+                value={editDateOfInjury}
+                onChange={(e) => setEditDateOfInjury(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowPatientIdentityDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => updatePatientIdentityMutation.mutate({
+                  name: editPatientName,
+                  claimNumber: editClaimNumber,
+                  dateOfInjury: editDateOfInjury
+                })}
+                disabled={updatePatientIdentityMutation.isPending}
+                className="bg-indigo-600 hover:bg-indigo-700"
+              >
+                {updatePatientIdentityMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Adjuster Information Dialog */}
+      <Dialog open={showAdjusterInfoDialog} onOpenChange={setShowAdjusterInfoDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Adjuster Information</DialogTitle>
+            <DialogDescription>Update claims adjuster contact details</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Adjuster Number</Label>
+              <Input
+                value={editAdjusterNumber}
+                onChange={(e) => setEditAdjusterNumber(e.target.value)}
+                placeholder="Adjuster ID or number"
+              />
+            </div>
+            <div>
+              <Label>Adjuster Contact</Label>
+              <Input
+                value={editAdjusterContact}
+                onChange={(e) => setEditAdjusterContact(e.target.value)}
+                placeholder="Name, phone, or email"
+              />
+            </div>
+            <div>
+              <Label>UR Number</Label>
+              <Input
+                value={editUrNumber}
+                onChange={(e) => setEditUrNumber(e.target.value)}
+                placeholder="Utilization Review number"
+              />
+            </div>
+            <div>
+              <Label>MPN Name</Label>
+              <Input
+                value={editMpnName}
+                onChange={(e) => setEditMpnName(e.target.value)}
+                placeholder="Medical Provider Network name"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowAdjusterInfoDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => updateAdjusterInfoMutation.mutate({
+                  adjusterNumber: editAdjusterNumber,
+                  claimsAdjusterContact: editAdjusterContact,
+                  urNumber: editUrNumber,
+                  mpnName: editMpnName
+                })}
+                disabled={updateAdjusterInfoMutation.isPending}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {updateAdjusterInfoMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Case Status Dialog */}
+      <Dialog open={showCaseStatusDialog} onOpenChange={setShowCaseStatusDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Case Status</DialogTitle>
+            <DialogDescription>Update case type and status</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Case Type</Label>
+              <Select value={editCaseType} onValueChange={setEditCaseType}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select case type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="workers_comp">Workers' Compensation</SelectItem>
+                  <SelectItem value="personal_injury">Personal Injury</SelectItem>
+                  <SelectItem value="private_insurance">Private Insurance</SelectItem>
+                  <SelectItem value="medicare">Medicare</SelectItem>
+                  <SelectItem value="medicaid">Medicaid</SelectItem>
+                  <SelectItem value="self_pay">Self Pay</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Case Status</Label>
+              <Select value={editCaseStatus} onValueChange={setEditCaseStatus}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="accepted">Accepted</SelectItem>
+                  <SelectItem value="denied">Denied</SelectItem>
+                  <SelectItem value="settled">Settled</SelectItem>
+                  <SelectItem value="closed">Closed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowCaseStatusDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => updateCaseStatusMutation.mutate({
+                  caseType: editCaseType,
+                  caseStatus: editCaseStatus
+                })}
+                disabled={updateCaseStatusMutation.isPending}
+                className="bg-purple-600 hover:bg-purple-700"
+              >
+                {updateCaseStatusMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Body Parts Dialog */}
+      <Dialog open={showBodyPartsDialog} onOpenChange={setShowBodyPartsDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit Body Parts on Claim</DialogTitle>
+            <DialogDescription>Update anatomical regions covered by this case</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Body Parts (comma-separated)</Label>
+              <Textarea
+                value={editBodyParts}
+                onChange={(e) => setEditBodyParts(e.target.value)}
+                placeholder="e.g., Right Knee, Left Shoulder, Lumbar Spine"
+                rows={3}
+              />
+              <p className="text-xs text-slate-500 mt-1">
+                Common body parts: Cervical Spine, Thoracic Spine, Lumbar Spine, Right/Left Shoulder, Right/Left Knee, Right/Left Hip, Right/Left Ankle, Right/Left Wrist, Right/Left Elbow
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 pb-2">
+              {['Cervical Spine', 'Lumbar Spine', 'Right Shoulder', 'Left Shoulder', 'Right Knee', 'Left Knee', 'Right Hip', 'Left Hip'].map((part) => (
+                <Badge 
+                  key={part}
+                  variant="outline" 
+                  className="cursor-pointer hover:bg-rose-100 border-rose-300 text-rose-700"
+                  onClick={() => {
+                    const current = editBodyParts ? editBodyParts.split(',').map(p => p.trim()) : [];
+                    if (!current.includes(part)) {
+                      setEditBodyParts(current.length > 0 ? `${editBodyParts}, ${part}` : part);
+                    }
+                  }}
+                >
+                  + {part}
+                </Badge>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowBodyPartsDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => updateBodyPartsMutation.mutate({
+                  bodyPartsOnClaim: editBodyParts
+                })}
+                disabled={updateBodyPartsMutation.isPending}
+                className="bg-rose-600 hover:bg-rose-700"
+              >
+                {updateBodyPartsMutation.isPending ? "Saving..." : "Save Changes"}
               </Button>
             </div>
           </div>
