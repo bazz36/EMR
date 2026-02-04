@@ -274,6 +274,8 @@ export default function SimplifiedTranscription({
 
   const handleGenerateSOAP = () => {
     // Stop recording if active, then generate the note
+    // Don't trigger auto-save since we're generating a note instead
+    shouldAutoSaveRef.current = false;
     if (isRecording) {
       stopListening();
       setIsRecording(false);
