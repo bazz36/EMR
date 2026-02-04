@@ -176,6 +176,18 @@ export default function PatientSummary() {
   const [selectedDicomStudy, setSelectedDicomStudy] = useState<string | null>(null);
   const [showDicomViewer, setShowDicomViewer] = useState(false);
 
+  // Patient History Edit state
+  const [showAllergyEditDialog, setShowAllergyEditDialog] = useState(false);
+  const [showMedicationEditDialog, setShowMedicationEditDialog] = useState(false);
+  const [showPmhEditDialog, setShowPmhEditDialog] = useState(false);
+  const [showReferralEditDialog, setShowReferralEditDialog] = useState(false);
+  const [editAllergies, setEditAllergies] = useState("");
+  const [editMedications, setEditMedications] = useState("");
+  const [editPmh, setEditPmh] = useState("");
+  const [editReferralSpecialist, setEditReferralSpecialist] = useState("");
+  const [editReferralSpecialty, setEditReferralSpecialty] = useState("");
+  const [editReferralReason, setEditReferralReason] = useState("");
+
   // Pre-visit Summary edit state
   const [showPrevisitEditDialog, setShowPrevisitEditDialog] = useState(false);
   const [previsitSocial, setPrevisitSocial] = useState("");
@@ -303,6 +315,78 @@ export default function PatientSummary() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "alerts"] });
+    }
+  });
+
+  // Add allergy mutation (for quick add from patient history)
+  const addAllergyMutation = useMutation({
+    mutationFn: async (allergyName: string) => {
+      return await apiRequest("POST", `/api/patients/${selectedPatient?.id}/alerts`, {
+        alertType: 'allergy',
+        title: allergyName,
+        description: `Allergy: ${allergyName}`,
+        severity: 'medium',
+        allergen: allergyName,
+        reaction: 'Unknown'
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "alerts"] });
+      setShowAllergyEditDialog(false);
+      setEditAllergies("");
+    }
+  });
+
+  // Update patient past medical history mutation
+  const updatePmhMutation = useMutation({
+    mutationFn: async (pmh: string) => {
+      return await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, {
+        pastMedicalSummary: pmh
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
+      setShowPmhEditDialog(false);
+      setEditPmh("");
+    }
+  });
+
+  // Add medication mutation (for quick add from patient history)
+  const addMedicationMutation = useMutation({
+    mutationFn: async (data: { medication: string; dosage: string }) => {
+      return await apiRequest("POST", `/api/patients/${selectedPatient?.id}/prescriptions`, {
+        medicationName: data.medication,
+        dosage: data.dosage,
+        frequency: 'As directed',
+        status: 'active',
+        prescribingPhysician: 'Current Provider',
+        prescribedDate: new Date().toISOString()
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "prescriptions"] });
+      setShowMedicationEditDialog(false);
+      setEditMedications("");
+    }
+  });
+
+  // Add referral mutation (for quick add from patient history)
+  const addReferralMutation = useMutation({
+    mutationFn: async (data: { specialist: string; specialty: string; reason: string }) => {
+      return await apiRequest("POST", `/api/patients/${selectedPatient?.id}/referrals`, {
+        specialistName: data.specialist,
+        specialty: data.specialty,
+        reason: data.reason,
+        status: 'pending',
+        referralDate: new Date().toISOString()
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "referrals"] });
+      setShowReferralEditDialog(false);
+      setEditReferralSpecialist("");
+      setEditReferralSpecialty("");
+      setEditReferralReason("");
     }
   });
 
@@ -900,28 +984,69 @@ export default function PatientSummary() {
                     <CardContent>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg border border-red-200 dark:border-red-800">
-                          <h4 className="text-sm font-semibold text-red-700 dark:text-red-300 mb-2 flex items-center">
-                            <AlertTriangle className="h-4 w-4 mr-2" />
-                            Allergies:
-                          </h4>
+                          <div className="flex items-center justify-between mb-2">
+                            <h4 className="text-sm font-semibold text-red-700 dark:text-red-300 flex items-center">
+                              <AlertTriangle className="h-4 w-4 mr-2" />
+                              Allergies:
+                            </h4>
+                            <Button 
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setEditAllergies(patientAlerts?.filter((a: any) => a.alertType === 'allergy').map((a: any) => a.title).join(', ') || '');
+                                setShowAllergyEditDialog(true);
+                              }}
+                              className="h-6 w-6 p-0 text-red-600 hover:bg-red-100"
+                            >
+                              <Edit2 className="h-3 w-3" />
+                            </Button>
+                          </div>
                           <p className="text-sm text-slate-600 dark:text-slate-400">
                             {patientAlerts?.filter((a: any) => a.alertType === 'allergy').map((a: any) => a.title).join(', ') || 'None'}
                           </p>
                         </div>
                         <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
-                          <h4 className="text-sm font-semibold text-blue-700 dark:text-blue-300 mb-2 flex items-center">
-                            <Pill className="h-4 w-4 mr-2" />
-                            Medications:
-                          </h4>
+                          <div className="flex items-center justify-between mb-2">
+                            <h4 className="text-sm font-semibold text-blue-700 dark:text-blue-300 flex items-center">
+                              <Pill className="h-4 w-4 mr-2" />
+                              Medications:
+                            </h4>
+                            <Button 
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setEditMedications(prescriptions?.map((p: any) => `${p.medicationName || p.medication} ${p.dosage}`).join(', ') || '');
+                                setShowMedicationEditDialog(true);
+                              }}
+                              className="h-6 w-6 p-0 text-blue-600 hover:bg-blue-100"
+                            >
+                              <Edit2 className="h-3 w-3" />
+                            </Button>
+                          </div>
                           <p className="text-sm text-slate-600 dark:text-slate-400">
-                            {prescriptions?.map((p: any) => `${p.medication} ${p.dosage}`).join(', ') || 'None currently'}
+                            {prescriptions?.map((p: any) => `${p.medicationName || p.medication} ${p.dosage}`).join(', ') || 'None currently'}
                           </p>
                         </div>
                         <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg border border-amber-200 dark:border-amber-800">
-                          <h4 className="text-sm font-semibold text-amber-700 dark:text-amber-300 mb-2 flex items-center">
-                            <Activity className="h-4 w-4 mr-2" />
-                            Past Medical History:
-                          </h4>
+                          <div className="flex items-center justify-between mb-2">
+                            <h4 className="text-sm font-semibold text-amber-700 dark:text-amber-300 flex items-center">
+                              <Activity className="h-4 w-4 mr-2" />
+                              Past Medical History:
+                            </h4>
+                            <Button 
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setEditPmh(selectedPatient?.pastMedicalSummary || 
+                                  soapNotes.find((n: any) => n.pastMedicalHistory)?.pastMedicalHistory ||
+                                  diagnoses?.map((d: any) => d.primaryDiagnosis).join(', ') || '');
+                                setShowPmhEditDialog(true);
+                              }}
+                              className="h-6 w-6 p-0 text-amber-600 hover:bg-amber-100"
+                            >
+                              <Edit2 className="h-3 w-3" />
+                            </Button>
+                          </div>
                           <p className="text-sm text-slate-600 dark:text-slate-400">
                             {selectedPatient?.pastMedicalSummary || 
                              soapNotes.find((n: any) => n.pastMedicalHistory)?.pastMedicalHistory ||
@@ -953,10 +1078,25 @@ export default function PatientSummary() {
                           </p>
                         </div>
                         <div className="bg-teal-50 dark:bg-teal-900/20 p-4 rounded-lg border border-teal-200 dark:border-teal-800 md:col-span-2">
-                          <h4 className="text-sm font-semibold text-teal-700 dark:text-teal-300 mb-2 flex items-center">
-                            <Mail className="h-4 w-4 mr-2" />
-                            Referrals:
-                          </h4>
+                          <div className="flex items-center justify-between mb-2">
+                            <h4 className="text-sm font-semibold text-teal-700 dark:text-teal-300 flex items-center">
+                              <Mail className="h-4 w-4 mr-2" />
+                              Referrals:
+                            </h4>
+                            <Button 
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setEditReferralSpecialist('');
+                                setEditReferralSpecialty('');
+                                setEditReferralReason('');
+                                setShowReferralEditDialog(true);
+                              }}
+                              className="h-6 w-6 p-0 text-teal-600 hover:bg-teal-100"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </Button>
+                          </div>
                           <p className="text-sm text-slate-600 dark:text-slate-400">
                             {patientReferrals?.map((r: any) => `${r.specialistName} (${r.specialty})`).join(', ') || 'None'}
                           </p>
@@ -3995,6 +4135,163 @@ export default function PatientSummary() {
                 className="bg-indigo-600 hover:bg-indigo-700"
               >
                 {updatePrevisitSummaryMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Allergy Dialog */}
+      <Dialog open={showAllergyEditDialog} onOpenChange={setShowAllergyEditDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Allergy</DialogTitle>
+            <DialogDescription>Add a new allergy to the patient record</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Allergy Name</Label>
+              <Input
+                value={editAllergies}
+                onChange={(e) => setEditAllergies(e.target.value)}
+                placeholder="e.g., Penicillin, Sulfa, Latex..."
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowAllergyEditDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => addAllergyMutation.mutate(editAllergies)}
+                disabled={!editAllergies.trim() || addAllergyMutation.isPending}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                {addAllergyMutation.isPending ? "Adding..." : "Add Allergy"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Medication Dialog */}
+      <Dialog open={showMedicationEditDialog} onOpenChange={setShowMedicationEditDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Medication</DialogTitle>
+            <DialogDescription>Add a medication to the patient's current list</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Medication Name</Label>
+              <Input
+                value={editMedications}
+                onChange={(e) => setEditMedications(e.target.value)}
+                placeholder="e.g., Ibuprofen 800mg"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowMedicationEditDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => {
+                  const parts = editMedications.split(' ');
+                  const medication = parts.slice(0, -1).join(' ') || editMedications;
+                  const dosage = parts.length > 1 ? parts[parts.length - 1] : 'As directed';
+                  addMedicationMutation.mutate({ medication, dosage });
+                }}
+                disabled={!editMedications.trim() || addMedicationMutation.isPending}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {addMedicationMutation.isPending ? "Adding..." : "Add Medication"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Past Medical History Dialog */}
+      <Dialog open={showPmhEditDialog} onOpenChange={setShowPmhEditDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit Past Medical History</DialogTitle>
+            <DialogDescription>Update the patient's past medical history summary</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Past Medical History</Label>
+              <Textarea
+                value={editPmh}
+                onChange={(e) => setEditPmh(e.target.value)}
+                placeholder="Enter past medical history, surgeries, conditions..."
+                rows={5}
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowPmhEditDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => updatePmhMutation.mutate(editPmh)}
+                disabled={updatePmhMutation.isPending}
+                className="bg-amber-600 hover:bg-amber-700"
+              >
+                {updatePmhMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Referral Dialog */}
+      <Dialog open={showReferralEditDialog} onOpenChange={setShowReferralEditDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Referral</DialogTitle>
+            <DialogDescription>Add a new specialist referral</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Specialist Name</Label>
+              <Input
+                value={editReferralSpecialist}
+                onChange={(e) => setEditReferralSpecialist(e.target.value)}
+                placeholder="e.g., Dr. John Smith"
+              />
+            </div>
+            <div>
+              <Label>Specialty</Label>
+              <Select value={editReferralSpecialty} onValueChange={setEditReferralSpecialty}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select specialty" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Orthopedic Surgery">Orthopedic Surgery</SelectItem>
+                  <SelectItem value="Physical Therapy">Physical Therapy</SelectItem>
+                  <SelectItem value="Pain Management">Pain Management</SelectItem>
+                  <SelectItem value="Neurology">Neurology</SelectItem>
+                  <SelectItem value="Rheumatology">Rheumatology</SelectItem>
+                  <SelectItem value="Sports Medicine">Sports Medicine</SelectItem>
+                  <SelectItem value="Radiology">Radiology</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Reason for Referral</Label>
+              <Textarea
+                value={editReferralReason}
+                onChange={(e) => setEditReferralReason(e.target.value)}
+                placeholder="Enter reason for referral..."
+                rows={3}
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowReferralEditDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => addReferralMutation.mutate({
+                  specialist: editReferralSpecialist,
+                  specialty: editReferralSpecialty,
+                  reason: editReferralReason
+                })}
+                disabled={!editReferralSpecialist || !editReferralSpecialty || addReferralMutation.isPending}
+                className="bg-teal-600 hover:bg-teal-700"
+              >
+                {addReferralMutation.isPending ? "Adding..." : "Add Referral"}
               </Button>
             </div>
           </div>
