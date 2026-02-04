@@ -966,7 +966,7 @@ export default function Dashboard() {
                     }
                     setShowNotePreview(false);
                     setGeneratedNote(null);
-                    setLocation("/patients");
+                    setLocation("/patient-summary");
                   }}
                 >
                   View in Patient Chart
