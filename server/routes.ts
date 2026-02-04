@@ -961,6 +961,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
+  // Update patient information
+  app.patch("/api/patients/:id", authenticateToken, requireSubscription,
+    authenticateToken,
+    rbac.requirePermission(Permission.CREATE_PATIENTS),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const patientId = req.params.id;
+        
+        // Get existing patient
+        const existingPatient = await storage.getPatient(patientId);
+        if (!existingPatient) {
+          return res.status(404).json({ message: "Patient not found" });
+        }
+
+        // Update allowed fields
+        const allowedFields = [
+          'name', 'claimNumber', 'dateOfInjury', 'adjusterNumber', 
+          'claimsAdjusterContact', 'urNumber', 'mpnName', 'caseType', 
+          'caseStatus', 'bodyPartsOnClaim', 'pastMedicalSummary',
+          'insuranceProvider', 'attorneyName', 'attorneyContact',
+          'employerName', 'employerContact', 'settlementAmount', 'settlementDate'
+        ];
+        
+        const updates: Record<string, any> = {};
+        for (const field of allowedFields) {
+          if (req.body[field] !== undefined) {
+            updates[field] = req.body[field];
+          }
+        }
+
+        const updatedPatient = await storage.updatePatient(patientId, updates);
+
+        await auditLogger.logPhiAccess({
+          userId: req.user.id,
+          patientId: patientId,
+          action: 'UPDATE',
+          ipAddress: req.ipAddress,
+          userAgent: req.headers['user-agent'],
+          details: { fields_updated: Object.keys(updates) }
+        });
+
+        res.json(updatedPatient);
+      } catch (error) {
+        console.error("Update patient error:", error);
+        res.status(500).json({ message: "Failed to update patient" });
+      }
+    }
+  );
+
   // Get patient sessions (visit history)
   app.get("/api/patients/:id/sessions", authenticateToken, requireSubscription,
     rbac.requirePermission(Permission.READ_OWN_PATIENTS),
