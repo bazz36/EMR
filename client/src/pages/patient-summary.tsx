@@ -930,10 +930,24 @@ export default function PatientSummary() {
                           </p>
                         </div>
                         <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg border border-purple-200 dark:border-purple-800">
-                          <h4 className="text-sm font-semibold text-purple-700 dark:text-purple-300 mb-2 flex items-center">
-                            <ImageIcon className="h-4 w-4 mr-2" />
-                            Imaging:
-                          </h4>
+                          <div className="flex items-center justify-between mb-2">
+                            <h4 className="text-sm font-semibold text-purple-700 dark:text-purple-300 flex items-center">
+                              <ImageIcon className="h-4 w-4 mr-2" />
+                              Imaging:
+                            </h4>
+                            <Button 
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setActiveTab('imaging');
+                                setShowDicomUploader(true);
+                              }}
+                              className="h-7 text-xs border-purple-300 text-purple-700 hover:bg-purple-100"
+                            >
+                              <Upload className="h-3 w-3 mr-1" />
+                              Upload
+                            </Button>
+                          </div>
                           <p className="text-sm text-slate-600 dark:text-slate-400">
                             {imagingInfo.length > 0 ? imagingInfo.map((i: any) => i.findings?.substring(0, 100)).join('; ') : 'No imaging on file'}
                           </p>
