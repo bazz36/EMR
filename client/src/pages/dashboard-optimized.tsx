@@ -294,6 +294,13 @@ export default function Dashboard() {
   // Generate SOAP note mutation
   const generateSOAPMutation = useMutation({
     mutationFn: async () => {
+      // Stop recording if active, then generate the note
+      if (isRecording) {
+        shouldAutoSaveRef.current = false;
+        stopListening();
+        setIsRecording(false);
+      }
+      
       if (!currentSession || !transcriptionContent.trim()) {
         throw new Error("No transcription content available");
       }
@@ -746,15 +753,6 @@ export default function Dashboard() {
                       {wordCount}
                     </div>
                   </div>
-                  <Button
-                    variant="destructive"
-                    onClick={handleStopRecording}
-                    className="px-6"
-                    data-testid="stop-recording-button"
-                  >
-                    <Square className="h-4 w-4 mr-2" />
-                    Stop Recording
-                  </Button>
                 </div>
               </div>
             )}
