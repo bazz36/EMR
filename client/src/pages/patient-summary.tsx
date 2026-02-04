@@ -1346,7 +1346,20 @@ export default function PatientSummary() {
                             <CardDescription>Recent imaging studies and findings</CardDescription>
                           </div>
                         </div>
-                        <Badge variant="outline">{imagingInfo.length} imaging records</Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline">{imagingInfo.length} imaging records</Badge>
+                          <Button 
+                            size="sm"
+                            onClick={() => {
+                              setActiveTab('imaging');
+                              setShowDicomUploader(true);
+                            }}
+                            className="bg-purple-600 hover:bg-purple-700"
+                          >
+                            <Upload className="h-4 w-4 mr-1" />
+                            Upload DICOM
+                          </Button>
+                        </div>
                       </div>
                     </CardHeader>
                     <CardContent>
