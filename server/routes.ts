@@ -10420,6 +10420,261 @@ Format your response as JSON with these fields:
     }
   });
 
+  // ==========================================
+  // DICOM Medical Imaging Routes
+  // ==========================================
+
+  // Get all DICOM studies for a patient
+  app.get("/api/patients/:patientId/dicom-studies", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const patient = await storage.getPatient(patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      if (patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const studies = await storage.getPatientDicomStudies(patientId);
+      res.json(studies);
+    } catch (error) {
+      console.error("Error fetching DICOM studies:", error);
+      res.status(500).json({ error: "Failed to fetch DICOM studies" });
+    }
+  });
+
+  // Upload DICOM files - creates study and stores images
+  app.post("/api/patients/:patientId/dicom-studies", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const patient = await storage.getPatient(patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      if (patient.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const { 
+        studyDescription, 
+        modality, 
+        bodyPart, 
+        laterality, 
+        studyDate,
+        institutionName,
+        referringPhysician,
+        notes,
+        images // Array of { fileName, imageData (base64), metadata }
+      } = req.body;
+
+      if (!modality) {
+        return res.status(400).json({ error: "Modality is required" });
+      }
+
+      if (!images || !Array.isArray(images) || images.length === 0) {
+        return res.status(400).json({ error: "At least one image is required" });
+      }
+
+      // Create the study
+      const study = await storage.createDicomStudy({
+        userId: userId.toString(),
+        patientId,
+        studyDescription: studyDescription || `${modality} - ${bodyPart || 'Unknown'}`,
+        modality,
+        bodyPart,
+        laterality,
+        studyDate: studyDate || new Date().toISOString().split('T')[0],
+        institutionName,
+        referringPhysician,
+        numberOfImages: images.length,
+        patientName: patient.name,
+        notes,
+        status: 'uploaded',
+      });
+
+      // Create images for the study
+      let instanceNumber = 1;
+      for (const img of images) {
+        await storage.createDicomImage({
+          studyId: study.id,
+          imageData: img.imageData,
+          fileName: img.fileName,
+          fileSize: img.imageData?.length || 0,
+          instanceNumber: instanceNumber++,
+          rows: img.metadata?.rows,
+          columns: img.metadata?.columns,
+          windowCenter: img.metadata?.windowCenter,
+          windowWidth: img.metadata?.windowWidth,
+          bitsAllocated: img.metadata?.bitsAllocated,
+          photometricInterpretation: img.metadata?.photometricInterpretation,
+        });
+      }
+
+      // Update the study with the actual image count
+      await storage.updateDicomStudy(study.id, { numberOfImages: instanceNumber - 1 });
+
+      console.log(`DICOM study created: ${study.id} with ${instanceNumber - 1} images for patient ${patientId}`);
+      res.json(study);
+    } catch (error) {
+      console.error("Error creating DICOM study:", error);
+      res.status(500).json({ error: "Failed to create DICOM study" });
+    }
+  });
+
+  // Get a specific DICOM study with all its images
+  app.get("/api/dicom-studies/:studyId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { studyId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const result = await storage.getDicomStudyWithImages(studyId);
+      if (!result) {
+        return res.status(404).json({ error: "DICOM study not found" });
+      }
+
+      if (result.study.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error fetching DICOM study:", error);
+      res.status(500).json({ error: "Failed to fetch DICOM study" });
+    }
+  });
+
+  // Get just the study metadata (without images for listing)
+  app.get("/api/dicom-studies/:studyId/metadata", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { studyId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const study = await storage.getDicomStudy(studyId);
+      if (!study) {
+        return res.status(404).json({ error: "DICOM study not found" });
+      }
+
+      if (study.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      res.json(study);
+    } catch (error) {
+      console.error("Error fetching DICOM study metadata:", error);
+      res.status(500).json({ error: "Failed to fetch DICOM study metadata" });
+    }
+  });
+
+  // Update a DICOM study (e.g., mark as reviewed, add notes)
+  app.patch("/api/dicom-studies/:studyId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { studyId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const study = await storage.getDicomStudy(studyId);
+      if (!study) {
+        return res.status(404).json({ error: "DICOM study not found" });
+      }
+
+      if (study.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const updates = req.body;
+      if (updates.status === 'reviewed') {
+        updates.reviewedAt = new Date();
+        updates.reviewedBy = userId.toString();
+      }
+
+      const updated = await storage.updateDicomStudy(studyId, updates);
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating DICOM study:", error);
+      res.status(500).json({ error: "Failed to update DICOM study" });
+    }
+  });
+
+  // Delete a DICOM study and all its images
+  app.delete("/api/dicom-studies/:studyId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { studyId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const study = await storage.getDicomStudy(studyId);
+      if (!study) {
+        return res.status(404).json({ error: "DICOM study not found" });
+      }
+
+      if (study.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      await storage.deleteDicomStudy(studyId);
+      console.log(`DICOM study deleted: ${studyId}`);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting DICOM study:", error);
+      res.status(500).json({ error: "Failed to delete DICOM study" });
+    }
+  });
+
+  // Get a single DICOM image by ID
+  app.get("/api/dicom-images/:imageId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { imageId } = req.params;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const image = await storage.getDicomImage(imageId);
+      if (!image) {
+        return res.status(404).json({ error: "DICOM image not found" });
+      }
+
+      // Verify user owns the study
+      const study = await storage.getDicomStudy(image.studyId);
+      if (!study || study.userId !== userId.toString()) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      res.json(image);
+    } catch (error) {
+      console.error("Error fetching DICOM image:", error);
+      res.status(500).json({ error: "Failed to fetch DICOM image" });
+    }
+  });
+
   // Mount additional route modules
   app.use("/api/contracts", contractsRouter);
   
