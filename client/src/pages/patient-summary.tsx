@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { usePatient } from "@/contexts/PatientContext";
-import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles, FileX, Clock, ImageIcon, FolderOpen, Plus } from "lucide-react";
+import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles, FileX, Clock, ImageIcon, FolderOpen, Plus, Edit2 } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
