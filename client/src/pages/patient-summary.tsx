@@ -314,15 +314,23 @@ export default function PatientSummary() {
   // Create alert mutation
   const createAlertMutation = useMutation({
     mutationFn: async (data: any) => {
-      return await apiRequest("POST", `/api/patients/${selectedPatient?.id}/alerts`, data);
+      console.log("[Alert] Creating:", data);
+      const result = await apiRequest("POST", `/api/patients/${selectedPatient?.id}/alerts`, data);
+      console.log("[Alert] Result:", result);
+      return result;
     },
     onSuccess: () => {
+      toast({ title: "Alert added successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "alerts"] });
       setShowAlertDialog(false);
       setAlertTitle("");
       setAlertDescription("");
       setAlertAllergen("");
       setAlertReaction("");
+    },
+    onError: (error: any) => {
+      console.error("[Alert] Error:", error);
+      toast({ title: "Failed to add alert", description: error?.message || "Unknown error", variant: "destructive" });
     }
   });
 
@@ -332,7 +340,11 @@ export default function PatientSummary() {
       return await apiRequest("DELETE", `/api/alerts/${alertId}`);
     },
     onSuccess: () => {
+      toast({ title: "Alert deleted" });
       queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "alerts"] });
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to delete alert", variant: "destructive" });
     }
   });
 
