@@ -672,12 +672,14 @@ export default function PatientSummary() {
       supportsToCareSummary?: string;
     }) => {
       console.log("[PrevisitSummary] Saving:", data);
-      const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
-      console.log("[PrevisitSummary] Result:", result);
-      return result;
+      await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({ title: "Pre-visit summary updated successfully" });
+      if (selectedPatient) {
+        setSelectedPatient({ ...selectedPatient, ...data });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id] });
       setShowPrevisitEditDialog(false);
