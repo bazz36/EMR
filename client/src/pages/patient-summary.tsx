@@ -614,12 +614,20 @@ export default function PatientSummary() {
       careParticipationSummary?: string;
       supportsToCareSummary?: string;
     }) => {
-      return await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      console.log("[PrevisitSummary] Saving:", data);
+      const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      console.log("[PrevisitSummary] Result:", result);
+      return result;
     },
     onSuccess: () => {
+      toast({ title: "Pre-visit summary updated successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id] });
       setShowPrevisitEditDialog(false);
+    },
+    onError: (error: any) => {
+      console.error("[PrevisitSummary] Error:", error);
+      toast({ title: "Failed to update pre-visit summary", description: error?.message || "Unknown error", variant: "destructive" });
     }
   });
 
@@ -1070,7 +1078,15 @@ export default function PatientSummary() {
                         <Button 
                           variant="outline" 
                           size="sm"
-                          onClick={() => setShowPrevisitEditDialog(true)}
+                          onClick={() => {
+                            setPrevisitSocial(selectedPatient?.socialSummary || '');
+                            setPrevisitSurgical(selectedPatient?.surgicalSummary || '');
+                            setPrevisitPast(selectedPatient?.pastMedicalSummary || '');
+                            setPrevisitHabits(selectedPatient?.habitsSummary || '');
+                            setPrevisitCareParticipation(selectedPatient?.careParticipationSummary || '');
+                            setPrevisitSupports(selectedPatient?.supportsToCareSummary || '');
+                            setShowPrevisitEditDialog(true);
+                          }}
                           className="border-indigo-300 text-indigo-600 hover:bg-indigo-50"
                         >
                           Edit
@@ -2723,6 +2739,21 @@ export default function PatientSummary() {
                   patientGender="male"
                   onHistoryGenerated={(history) => {
                     console.log("Generated history:", history.substring(0, 100));
+                  }}
+                  onSaveToPatient={(historyData) => {
+                    if (!historyData) {
+                      toast({ title: "No history data to save", variant: "destructive" });
+                      return;
+                    }
+                    console.log("[PatientHistory] Saving history data to patient:", historyData);
+                    updatePrevisitSummaryMutation.mutate({
+                      socialSummary: historyData.socialHistory || '',
+                      surgicalSummary: historyData.surgicalHistory || '',
+                      pastMedicalSummary: historyData.pastMedicalHistory || '',
+                      habitsSummary: historyData.habits || '',
+                      careParticipationSummary: historyData.careParticipation || '',
+                      supportsToCareSummary: historyData.supportsNeeded || '',
+                    });
                   }}
                 />
               </TabsContent>

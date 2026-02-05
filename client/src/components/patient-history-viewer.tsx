@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { FileText, RefreshCw, Copy, Download, Phone, Clock, User, Clipboard } from "lucide-react";
+import { FileText, RefreshCw, Copy, Download, Phone, Clock, User, Clipboard, Save } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -26,13 +26,15 @@ interface PatientHistoryViewerProps {
   patientName?: string;
   patientGender?: "male" | "female";
   onHistoryGenerated?: (history: string) => void;
+  onSaveToPatient?: (historyData: any) => void;
 }
 
 export function PatientHistoryViewer({ 
   patientId, 
   patientName = "",
   patientGender = "male",
-  onHistoryGenerated 
+  onHistoryGenerated,
+  onSaveToPatient
 }: PatientHistoryViewerProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -368,6 +370,16 @@ export function PatientHistoryViewer({
                   <Download className="h-4 w-4 mr-1" />
                   Download
                 </Button>
+                {onSaveToPatient && patientId && (
+                  <Button 
+                    size="sm" 
+                    className="bg-green-600 hover:bg-green-700"
+                    onClick={() => onSaveToPatient(historyData)}
+                  >
+                    <Save className="h-4 w-4 mr-1" />
+                    Save to Patient
+                  </Button>
+                )}
               </div>
             </div>
             <CardDescription>
