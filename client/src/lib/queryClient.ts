@@ -50,7 +50,11 @@ export const getQueryFn: <T>(options: {
       headers["Authorization"] = `Bearer ${token}`;
     }
 
-    const res = await fetch(queryKey[0] as string, {
+    // Build URL from query key parts - join array elements into a path
+    // e.g., ["/api/patients", "123", "prescriptions"] -> "/api/patients/123/prescriptions"
+    const url = queryKey.filter(k => k != null).join('/').replace(/\/+/g, '/');
+
+    const res = await fetch(url, {
       headers,
       credentials: "include",
     });
