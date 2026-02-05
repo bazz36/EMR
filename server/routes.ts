@@ -7300,6 +7300,49 @@ Details of pilot participation, including performance metrics and feedback, are 
     }
   });
 
+  // Seed default appointment types for orthopedic practice
+  app.post("/api/appointment-types/seed", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      // Check if user already has appointment types
+      const existing = await storage.getAppointmentTypesByUser(userId.toString());
+      if (existing.length > 0) {
+        return res.json({ message: "Appointment types already exist", count: existing.length });
+      }
+
+      const defaultTypes = [
+        { name: 'new_patient', displayName: 'New Patient Evaluation', description: 'Initial evaluation for new patients', duration: 45, color: '#4F46E5', requiresReview: false, allowAIScheduling: true, isDefault: true },
+        { name: 'follow_up', displayName: 'Follow-Up Visit', description: 'Routine follow-up appointment', duration: 15, color: '#8B5CF6', requiresReview: false, allowAIScheduling: true, isDefault: false },
+        { name: 'post_op', displayName: 'Post-Op Check', description: 'Post-operative follow-up', duration: 20, color: '#84CC16', requiresReview: false, allowAIScheduling: true, isDefault: false },
+        { name: 'injection', displayName: 'Injection Procedure', description: 'Cortisone or other injections', duration: 30, color: '#F59E0B', requiresReview: true, allowAIScheduling: true, isDefault: false },
+        { name: 'qme', displayName: 'QME Evaluation', description: 'Qualified Medical Examination', duration: 120, color: '#EF4444', requiresReview: true, allowAIScheduling: false, isDefault: false },
+        { name: 'ime', displayName: 'IME / AME', description: 'Independent or Agreed Medical Examination', duration: 90, color: '#DC2626', requiresReview: true, allowAIScheduling: false, isDefault: false },
+        { name: 'ptp', displayName: 'PTP Review', description: 'Primary Treating Physician review', duration: 30, color: '#10B981', requiresReview: false, allowAIScheduling: true, isDefault: false },
+        { name: 'work_status', displayName: 'Work Status Report', description: 'Work status evaluation and report', duration: 20, color: '#6366F1', requiresReview: false, allowAIScheduling: true, isDefault: false },
+      ];
+
+      let created = 0;
+      for (const typeData of defaultTypes) {
+        await storage.createAppointmentType({
+          ...typeData,
+          userId: userId.toString(),
+          profileId: null,
+          isActive: true,
+        });
+        created++;
+      }
+
+      res.json({ message: "Default appointment types created successfully", count: created });
+    } catch (error) {
+      console.error("Error seeding appointment types:", error);
+      res.status(500).json({ error: "Failed to seed appointment types" });
+    }
+  });
+
   // Get note export templates
   app.get("/api/note-export-templates", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {

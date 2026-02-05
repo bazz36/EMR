@@ -439,52 +439,7 @@ export default function SchedulingPage() {
           {/* Settings */}
           <TabsContent value="settings">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="border-2">
-                <CardHeader>
-                  <CardTitle>Appointment Types</CardTitle>
-                  <CardDescription>Configure different types of appointments</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {typesLoading ? (
-                    <div className="text-center py-8">
-                      <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {appointmentTypes.map((type) => (
-                        <div 
-                          key={type.id}
-                          className="p-3 border-2 border-slate-200 rounded-lg flex items-center justify-between"
-                          data-testid={`appointment-type-${type.id}`}
-                        >
-                          <div className="flex items-center space-x-3">
-                            <div 
-                              className="w-4 h-4 rounded-full"
-                              style={{ backgroundColor: type.color }}
-                            />
-                            <div>
-                              <p className="font-semibold text-black">{type.displayName}</p>
-                              <p className="text-sm text-slate-600">{type.duration} minutes</p>
-                            </div>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            {type.allowAIScheduling && (
-                              <Badge variant="outline" className="bg-violet-50 text-violet-700 border-violet-300">
-                                AI Enabled
-                              </Badge>
-                            )}
-                            {type.requiresReview && (
-                              <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300">
-                                Review Required
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+              <AppointmentTypesCard appointmentTypes={appointmentTypes} typesLoading={typesLoading} />
 
               <Card className="border-2">
                 <CardHeader>
@@ -1259,5 +1214,247 @@ function BookingSettingsCard() {
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+// Appointment Types Card Component
+function AppointmentTypesCard({ appointmentTypes, typesLoading }: { appointmentTypes: AppointmentType[], typesLoading: boolean }) {
+  const { toast } = useToast();
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  const seedMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('POST', '/api/appointment-types/seed', {});
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointment-types"] });
+      toast({ title: data.message || "Appointment types seeded successfully" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to seed appointment types", variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest('DELETE', `/api/appointment-types/${id}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointment-types"] });
+      toast({ title: "Appointment type deleted" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete appointment type", variant: "destructive" });
+    },
+  });
+
+  return (
+    <Card className="border-2">
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Appointment Types</CardTitle>
+            <CardDescription>Configure different types of appointments</CardDescription>
+          </div>
+          <div className="flex items-center space-x-2">
+            {appointmentTypes.length === 0 && (
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => seedMutation.mutate()}
+                disabled={seedMutation.isPending}
+              >
+                {seedMutation.isPending ? "Loading..." : "Load Defaults"}
+              </Button>
+            )}
+            <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" className="bg-indigo-500 hover:bg-indigo-600">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Type
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create Appointment Type</DialogTitle>
+                  <DialogDescription>Add a new type of appointment</DialogDescription>
+                </DialogHeader>
+                <AppointmentTypeForm onClose={() => setIsCreateOpen(false)} />
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {typesLoading ? (
+          <div className="text-center py-8">
+            <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
+          </div>
+        ) : appointmentTypes.length === 0 ? (
+          <div className="text-center py-8 text-slate-500">
+            <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <p className="mb-2">No appointment types configured</p>
+            <p className="text-sm">Click "Load Defaults" to add standard orthopedic appointment types</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {appointmentTypes.map((type) => (
+              <div 
+                key={type.id}
+                className="p-3 border-2 border-slate-200 rounded-lg flex items-center justify-between"
+                data-testid={`appointment-type-${type.id}`}
+              >
+                <div className="flex items-center space-x-3">
+                  <div 
+                    className="w-4 h-4 rounded-full"
+                    style={{ backgroundColor: type.color }}
+                  />
+                  <div>
+                    <p className="font-semibold text-black">{type.displayName}</p>
+                    <p className="text-sm text-slate-600">{type.duration} minutes</p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-2">
+                  {type.allowAIScheduling && (
+                    <Badge variant="outline" className="bg-violet-50 text-violet-700 border-violet-300">
+                      AI Enabled
+                    </Badge>
+                  )}
+                  {type.requiresReview && (
+                    <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300">
+                      Review Required
+                    </Badge>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => deleteMutation.mutate(type.id)}
+                    disabled={deleteMutation.isPending}
+                  >
+                    <Trash2 className="h-4 w-4 text-red-500" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// Appointment Type Form
+function AppointmentTypeForm({ onClose }: { onClose: () => void }) {
+  const { toast } = useToast();
+  const [formData, setFormData] = useState({
+    name: '',
+    displayName: '',
+    description: '',
+    duration: '30',
+    color: '#4F46E5',
+    requiresReview: false,
+    allowAIScheduling: true,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('POST', '/api/appointment-types', {
+        ...formData,
+        duration: parseInt(formData.duration),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointment-types"] });
+      toast({ title: "Appointment type created successfully" });
+      onClose();
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to create appointment type", variant: "destructive" });
+    },
+  });
+
+  return (
+    <form 
+      onSubmit={(e) => {
+        e.preventDefault();
+        createMutation.mutate();
+      }}
+      className="space-y-4"
+    >
+      <div>
+        <Label>Name (internal ID)</Label>
+        <Input
+          required
+          value={formData.name}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value.toLowerCase().replace(/\s+/g, '_') })}
+          placeholder="e.g., follow_up"
+        />
+      </div>
+      <div>
+        <Label>Display Name *</Label>
+        <Input
+          required
+          value={formData.displayName}
+          onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
+          placeholder="e.g., Follow-Up Visit"
+        />
+      </div>
+      <div>
+        <Label>Description</Label>
+        <Textarea
+          value={formData.description}
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          placeholder="Brief description of appointment type"
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <Label>Duration (minutes)</Label>
+          <Input
+            required
+            type="number"
+            min="5"
+            step="5"
+            value={formData.duration}
+            onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label>Color</Label>
+          <Input
+            type="color"
+            value={formData.color}
+            onChange={(e) => setFormData({ ...formData, color: e.target.value })}
+            className="h-10"
+          />
+        </div>
+      </div>
+      <div className="flex items-center space-x-4">
+        <label className="flex items-center space-x-2">
+          <input
+            type="checkbox"
+            checked={formData.allowAIScheduling}
+            onChange={(e) => setFormData({ ...formData, allowAIScheduling: e.target.checked })}
+            className="rounded border-slate-300"
+          />
+          <span className="text-sm">Allow AI Scheduling</span>
+        </label>
+        <label className="flex items-center space-x-2">
+          <input
+            type="checkbox"
+            checked={formData.requiresReview}
+            onChange={(e) => setFormData({ ...formData, requiresReview: e.target.checked })}
+            className="rounded border-slate-300"
+          />
+          <span className="text-sm">Requires Staff Review</span>
+        </label>
+      </div>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={createMutation.isPending} className="bg-indigo-500 hover:bg-indigo-600">
+          {createMutation.isPending ? "Creating..." : "Create Type"}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }
