@@ -441,10 +441,13 @@ export default function PatientSummary() {
       console.log("[PatientIdentity] Saving:", data);
       const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
       console.log("[PatientIdentity] Result:", result);
-      return result;
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({ title: "Patient info updated successfully" });
+      if (selectedPatient) {
+        setSelectedPatient({ ...selectedPatient, ...data });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       setShowPatientIdentityDialog(false);
     },
@@ -460,10 +463,13 @@ export default function PatientSummary() {
       console.log("[AdjusterInfo] Saving:", data);
       const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
       console.log("[AdjusterInfo] Result:", result);
-      return result;
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({ title: "Adjuster info updated successfully" });
+      if (selectedPatient) {
+        setSelectedPatient({ ...selectedPatient, ...data });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       setShowAdjusterInfoDialog(false);
     },
@@ -479,10 +485,13 @@ export default function PatientSummary() {
       console.log("[CaseStatus] Saving:", data);
       const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
       console.log("[CaseStatus] Result:", result);
-      return result;
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({ title: "Case status updated successfully" });
+      if (selectedPatient) {
+        setSelectedPatient({ ...selectedPatient, ...data });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       setShowCaseStatusDialog(false);
     },
@@ -498,10 +507,13 @@ export default function PatientSummary() {
       console.log("[BodyParts] Saving:", data);
       const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
       console.log("[BodyParts] Result:", result);
-      return result;
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({ title: "Body parts updated successfully" });
+      if (selectedPatient) {
+        setSelectedPatient({ ...selectedPatient, ...data });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       setShowBodyPartsDialog(false);
     },
