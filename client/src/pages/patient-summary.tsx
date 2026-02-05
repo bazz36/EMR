@@ -1368,7 +1368,14 @@ export default function PatientSummary() {
                         {visits && visits.length > 0 ? (
                           <div className="space-y-4">
                             {visits.slice(0, 10).map((visit: any, index: number) => (
-                              <div key={visit.id} className="border border-slate-200 dark:border-slate-700 rounded-lg p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                              <div 
+                                key={visit.id} 
+                                className="border border-slate-200 dark:border-slate-700 rounded-lg p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:border-violet-300 transition-colors cursor-pointer"
+                                onClick={() => {
+                                  setSelectedVisitId(visit.id);
+                                  setShowNoteDialog(true);
+                                }}
+                              >
                                 <div className="flex items-center justify-between mb-3">
                                   <div className="flex items-center gap-2">
                                     <Badge variant="outline" className="bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300">
@@ -1378,16 +1385,7 @@ export default function PatientSummary() {
                                       <Badge variant="default" className="bg-green-500">Finalized</Badge>
                                     )}
                                   </div>
-                                  <Button 
-                                    variant="ghost" 
-                                    size="sm"
-                                    onClick={() => {
-                                      setSelectedVisitId(visit.id);
-                                      setShowNoteDialog(true);
-                                    }}
-                                  >
-                                    <ArrowRight className="h-4 w-4" />
-                                  </Button>
+                                  <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-violet-500" />
                                 </div>
                                 <div className="space-y-2">
                                   <div>
@@ -1785,7 +1783,14 @@ export default function PatientSummary() {
                       ) : (
                         <div className="space-y-3">
                           {sessions.slice(0, 5).map((session) => (
-                            <div key={session.id} className="flex items-center justify-between p-3 bg-white dark:bg-slate-800 rounded-lg border border-teal-100 dark:border-teal-800">
+                            <div 
+                              key={session.id} 
+                              className="flex items-center justify-between p-3 bg-white dark:bg-slate-800 rounded-lg border border-teal-100 dark:border-teal-800 hover:border-teal-300 hover:shadow-md transition-all cursor-pointer"
+                              onClick={() => {
+                                setSelectedVisitId(session.id);
+                                setShowNoteDialog(true);
+                              }}
+                            >
                               <div className="flex items-center space-x-3">
                                 <div className="p-2 bg-teal-100 dark:bg-teal-900/50 rounded-lg">
                                   <Calendar className="h-4 w-4 text-teal-600 dark:text-teal-400" />
@@ -1799,9 +1804,12 @@ export default function PatientSummary() {
                                   </p>
                                 </div>
                               </div>
-                              <Badge variant="outline" className="text-xs">
-                                {VISIT_TYPES.find(t => t.value === session.visitType)?.label || session.visitType || 'General'}
-                              </Badge>
+                              <div className="flex items-center gap-2">
+                                <Badge variant="outline" className="text-xs">
+                                  {VISIT_TYPES.find(t => t.value === session.visitType)?.label || session.visitType || 'General'}
+                                </Badge>
+                                <ArrowRight className="h-4 w-4 text-teal-400" />
+                              </div>
                             </div>
                           ))}
                           {sessions.length > 5 && (
@@ -3006,6 +3014,10 @@ export default function PatientSummary() {
                           key={visit.id} 
                           className="p-4 border-2 border-slate-200 rounded-lg hover:border-indigo-400 hover:shadow-md transition-all duration-200 cursor-pointer group"
                           data-testid={`visit-card-${visit.id}`}
+                          onClick={() => {
+                            setSelectedVisitId(visit.id);
+                            setShowNoteDialog(true);
+                          }}
                         >
                           <div className="flex justify-between items-start mb-3">
                             <div className="flex-1">
@@ -3038,7 +3050,8 @@ export default function PatientSummary() {
                           )}
                           <div className="flex gap-2 pt-2 border-t border-slate-200">
                             <Button
-                              onClick={() => {
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 setSelectedVisitId(visit.id);
                                 setShowNoteDialog(true);
                               }}
@@ -3050,7 +3063,10 @@ export default function PatientSummary() {
                               View Full Note
                             </Button>
                             <Button
-                              onClick={() => setLocation('/transcription')}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setLocation('/transcription');
+                              }}
                               size="sm"
                               variant="outline"
                               className="border-violet-300 text-violet-700 hover:bg-violet-50"
