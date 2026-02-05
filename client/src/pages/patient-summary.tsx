@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { usePatient } from "@/contexts/PatientContext";
-import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles, FileX, Clock, ImageIcon, FolderOpen, Plus, Edit2 } from "lucide-react";
+import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles, FileX, Clock, ImageIcon, FolderOpen, Plus, Edit2, X } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
@@ -385,14 +385,55 @@ export default function PatientSummary() {
   // Update patient past medical history mutation
   const updatePmhMutation = useMutation({
     mutationFn: async (pmh: string) => {
-      return await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, {
+      await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, {
         pastMedicalSummary: pmh
       });
+      return pmh;
     },
-    onSuccess: () => {
+    onSuccess: (pmh) => {
+      toast({ title: "Past medical history updated" });
+      if (selectedPatient) {
+        setSelectedPatient({ ...selectedPatient, pastMedicalSummary: pmh });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       setShowPmhEditDialog(false);
       setEditPmh("");
+    }
+  });
+
+  // Delete allergy mutation
+  const deleteAllergyMutation = useMutation({
+    mutationFn: async (alertId: string) => {
+      await apiRequest("DELETE", `/api/alerts/${alertId}`);
+      return alertId;
+    },
+    onSuccess: () => {
+      toast({ title: "Allergy removed" });
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "alerts"] });
+    }
+  });
+
+  // Delete medication mutation
+  const deleteMedicationMutation = useMutation({
+    mutationFn: async (prescriptionId: string) => {
+      await apiRequest("DELETE", `/api/prescriptions/${prescriptionId}`);
+      return prescriptionId;
+    },
+    onSuccess: () => {
+      toast({ title: "Medication removed" });
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "prescriptions"] });
+    }
+  });
+
+  // Delete referral mutation
+  const deleteReferralMutation = useMutation({
+    mutationFn: async (referralId: string) => {
+      await apiRequest("DELETE", `/api/referrals/${referralId}`);
+      return referralId;
+    },
+    onSuccess: () => {
+      toast({ title: "Referral removed" });
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "referrals"] });
     }
   });
 
@@ -614,16 +655,6 @@ export default function PatientSummary() {
   const updateReferralMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: any }) => {
       return await apiRequest("PATCH", `/api/referrals/${id}`, updates);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "referrals"] });
-    }
-  });
-
-  // Delete referral mutation
-  const deleteReferralMutation = useMutation({
-    mutationFn: async (referralId: string) => {
-      return await apiRequest("DELETE", `/api/referrals/${referralId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "referrals"] });
@@ -4504,66 +4535,120 @@ export default function PatientSummary() {
         </DialogContent>
       </Dialog>
 
-      {/* Add Allergy Dialog */}
+      {/* Manage Allergies Dialog */}
       <Dialog open={showAllergyEditDialog} onOpenChange={setShowAllergyEditDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Add Allergy</DialogTitle>
-            <DialogDescription>Add a new allergy to the patient record</DialogDescription>
+            <DialogTitle>Manage Allergies</DialogTitle>
+            <DialogDescription>Add or remove patient allergies</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 mt-4">
+            {/* Existing allergies */}
+            {patientAlerts?.filter((a: any) => a.alertType === 'allergy').length > 0 && (
+              <div>
+                <Label className="text-sm text-slate-500 mb-2 block">Current Allergies</Label>
+                <div className="space-y-2">
+                  {patientAlerts?.filter((a: any) => a.alertType === 'allergy').map((allergy: any) => (
+                    <div key={allergy.id} className="flex items-center justify-between p-2 bg-red-50 border border-red-200 rounded-lg">
+                      <span className="text-sm font-medium text-red-800">{allergy.title}</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0 text-red-600 hover:bg-red-100"
+                        onClick={() => deleteAllergyMutation.mutate(allergy.id)}
+                        disabled={deleteAllergyMutation.isPending}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {/* Add new allergy */}
             <div>
-              <Label>Allergy Name</Label>
-              <Input
-                value={editAllergies}
-                onChange={(e) => setEditAllergies(e.target.value)}
-                placeholder="e.g., Penicillin, Sulfa, Latex..."
-              />
+              <Label>Add New Allergy</Label>
+              <div className="flex gap-2 mt-1">
+                <Input
+                  value={editAllergies}
+                  onChange={(e) => setEditAllergies(e.target.value)}
+                  placeholder="e.g., Penicillin, Sulfa, Latex..."
+                  className="flex-1"
+                />
+                <Button
+                  onClick={() => addAllergyMutation.mutate(editAllergies)}
+                  disabled={!editAllergies.trim() || addAllergyMutation.isPending}
+                  className="bg-red-600 hover:bg-red-700"
+                >
+                  {addAllergyMutation.isPending ? "..." : "Add"}
+                </Button>
+              </div>
             </div>
-            <div className="flex justify-end gap-2 pt-4">
-              <Button variant="outline" onClick={() => setShowAllergyEditDialog(false)}>Cancel</Button>
-              <Button
-                onClick={() => addAllergyMutation.mutate(editAllergies)}
-                disabled={!editAllergies.trim() || addAllergyMutation.isPending}
-                className="bg-red-600 hover:bg-red-700"
-              >
-                {addAllergyMutation.isPending ? "Adding..." : "Add Allergy"}
-              </Button>
+            <div className="flex justify-end pt-4">
+              <Button variant="outline" onClick={() => setShowAllergyEditDialog(false)}>Done</Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Add Medication Dialog */}
+      {/* Manage Medications Dialog */}
       <Dialog open={showMedicationEditDialog} onOpenChange={setShowMedicationEditDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Add Medication</DialogTitle>
-            <DialogDescription>Add a medication to the patient's current list</DialogDescription>
+            <DialogTitle>Manage Medications</DialogTitle>
+            <DialogDescription>Add or remove patient medications</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 mt-4">
+            {/* Existing medications */}
+            {prescriptions?.length > 0 && (
+              <div>
+                <Label className="text-sm text-slate-500 mb-2 block">Current Medications</Label>
+                <div className="space-y-2">
+                  {prescriptions?.map((med: any) => (
+                    <div key={med.id} className="flex items-center justify-between p-2 bg-blue-50 border border-blue-200 rounded-lg">
+                      <span className="text-sm font-medium text-blue-800">
+                        {med.medicationName || med.medication} {med.dosage}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0 text-blue-600 hover:bg-blue-100"
+                        onClick={() => deleteMedicationMutation.mutate(med.id)}
+                        disabled={deleteMedicationMutation.isPending}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {/* Add new medication */}
             <div>
-              <Label>Medication Name</Label>
-              <Input
-                value={editMedications}
-                onChange={(e) => setEditMedications(e.target.value)}
-                placeholder="e.g., Ibuprofen 800mg"
-              />
+              <Label>Add New Medication</Label>
+              <div className="flex gap-2 mt-1">
+                <Input
+                  value={editMedications}
+                  onChange={(e) => setEditMedications(e.target.value)}
+                  placeholder="e.g., Ibuprofen 800mg"
+                  className="flex-1"
+                />
+                <Button
+                  onClick={() => {
+                    const parts = editMedications.split(' ');
+                    const medication = parts.slice(0, -1).join(' ') || editMedications;
+                    const dosage = parts.length > 1 ? parts[parts.length - 1] : 'As directed';
+                    addMedicationMutation.mutate({ medication, dosage });
+                  }}
+                  disabled={!editMedications.trim() || addMedicationMutation.isPending}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  {addMedicationMutation.isPending ? "..." : "Add"}
+                </Button>
+              </div>
             </div>
-            <div className="flex justify-end gap-2 pt-4">
-              <Button variant="outline" onClick={() => setShowMedicationEditDialog(false)}>Cancel</Button>
-              <Button
-                onClick={() => {
-                  const parts = editMedications.split(' ');
-                  const medication = parts.slice(0, -1).join(' ') || editMedications;
-                  const dosage = parts.length > 1 ? parts[parts.length - 1] : 'As directed';
-                  addMedicationMutation.mutate({ medication, dosage });
-                }}
-                disabled={!editMedications.trim() || addMedicationMutation.isPending}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                {addMedicationMutation.isPending ? "Adding..." : "Add Medication"}
-              </Button>
+            <div className="flex justify-end pt-4">
+              <Button variant="outline" onClick={() => setShowMedicationEditDialog(false)}>Done</Button>
             </div>
           </div>
         </DialogContent>
