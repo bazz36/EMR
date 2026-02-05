@@ -222,6 +222,9 @@ export default function PatientSummary() {
   const [previsitCareParticipation, setPrevisitCareParticipation] = useState("");
   const [previsitSupports, setPrevisitSupports] = useState("");
 
+  // Header display state
+  const [showHeader, setShowHeader] = useState(true);
+
   useEffect(() => {
     if (!selectedPatient) {
       setLocation("/");
@@ -256,6 +259,11 @@ export default function PatientSummary() {
   const { data: treatmentRecommendation, isLoading: recommendationLoading } = useQuery<any>({
     queryKey: ["/api/treatment-recommendations/soap-note", sessionSoapNote?.id],
     enabled: !!sessionSoapNote?.id && selectedPatient?.caseType === "workers_comp",
+  });
+
+  // Fetch clinic settings for header display
+  const { data: clinicSettings } = useQuery<any>({
+    queryKey: ["/api/clinic-settings"],
   });
 
   // Fetch patient comments
@@ -878,6 +886,46 @@ export default function PatientSummary() {
       <Sidebar />
       
       <div className="flex-1 flex flex-col overflow-hidden md:ml-0">
+        {/* Provider/Clinic Header - Shown when header toggle is on */}
+        {showHeader && (
+          clinicSettings ? (
+            <div className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-4 md:px-8 py-4 print:block">
+              <div className="max-w-7xl mx-auto">
+                <div className="flex items-center justify-between">
+                  <div className="flex-1">
+                    <h2 className="text-xl md:text-2xl font-bold">{clinicSettings.providerName || 'Provider Name Not Set'}</h2>
+                    {clinicSettings.providerTitle && (
+                      <p className="text-indigo-100">{clinicSettings.providerTitle}{clinicSettings.providerSpecialty ? ` - ${clinicSettings.providerSpecialty}` : ''}</p>
+                    )}
+                  </div>
+                  <div className="text-right text-sm">
+                    <p className="font-semibold">{clinicSettings.clinicName || 'Clinic Name Not Set'}</p>
+                    <p className="text-indigo-100">{clinicSettings.address}</p>
+                    <p className="text-indigo-100">{clinicSettings.city}, {clinicSettings.state} {clinicSettings.zipCode}</p>
+                    <p className="text-indigo-100">{clinicSettings.phone}{clinicSettings.fax ? ` | Fax: ${clinicSettings.fax}` : ''}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-amber-50 border-b border-amber-200 px-4 md:px-8 py-3">
+              <div className="max-w-7xl mx-auto flex items-center justify-between">
+                <p className="text-amber-800 text-sm">
+                  <strong>Header not configured.</strong> Set up your clinic settings to display provider name and practice location.
+                </p>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setLocation("/clinic-settings")}
+                  className="border-amber-300 text-amber-700 hover:bg-amber-100"
+                >
+                  Configure Settings
+                </Button>
+              </div>
+            </div>
+          )
+        )}
+
         {/* Header */}
         <header className="backdrop-blur-xl bg-white/80 dark:bg-slate-900/80 shadow-lg border-b border-slate-200/60 dark:border-slate-700/60 px-4 md:px-8 py-6 pt-20 md:pt-6">
           <div className="max-w-7xl mx-auto">
@@ -897,14 +945,26 @@ export default function PatientSummary() {
                     )}
                   </div>
                 </div>
-                <Button
-                  onClick={() => setShowAppointmentDialog(true)}
-                  className="bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-600 hover:to-violet-600 text-white shadow-lg"
-                  data-testid="button-add-appointment"
-                >
-                  <CalendarCheck className="h-4 w-4 mr-2" />
-                  Add Appointment
-                </Button>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowHeader(!showHeader)}
+                    className={showHeader ? "border-indigo-300 text-indigo-600" : ""}
+                    data-testid="button-toggle-header"
+                  >
+                    <FileText className="h-4 w-4 mr-1" />
+                    {showHeader ? "Hide Header" : "Show Header"}
+                  </Button>
+                  <Button
+                    onClick={() => setShowAppointmentDialog(true)}
+                    className="bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-600 hover:to-violet-600 text-white shadow-lg"
+                    data-testid="button-add-appointment"
+                  >
+                    <CalendarCheck className="h-4 w-4 mr-2" />
+                    Add Appointment
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
