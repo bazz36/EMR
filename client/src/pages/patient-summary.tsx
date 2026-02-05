@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -89,6 +90,7 @@ interface ImagingInfo {
 export default function PatientSummary() {
   const [location, setLocation] = useLocation();
   const { selectedPatient } = usePatient();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("summary");
   const [visitTypeFilter, setVisitTypeFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -409,44 +411,76 @@ export default function PatientSummary() {
   // Update patient identity mutation
   const updatePatientIdentityMutation = useMutation({
     mutationFn: async (data: { name?: string; claimNumber?: string; dateOfInjury?: string }) => {
-      return await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      console.log("[PatientIdentity] Saving:", data);
+      const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      console.log("[PatientIdentity] Result:", result);
+      return result;
     },
     onSuccess: () => {
+      toast({ title: "Patient info updated successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       setShowPatientIdentityDialog(false);
+    },
+    onError: (error: any) => {
+      console.error("[PatientIdentity] Error:", error);
+      toast({ title: "Failed to update patient info", description: error?.message || "Unknown error", variant: "destructive" });
     }
   });
 
   // Update adjuster info mutation
   const updateAdjusterInfoMutation = useMutation({
     mutationFn: async (data: { adjusterNumber?: string; claimsAdjusterContact?: string; urNumber?: string; mpnName?: string }) => {
-      return await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      console.log("[AdjusterInfo] Saving:", data);
+      const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      console.log("[AdjusterInfo] Result:", result);
+      return result;
     },
     onSuccess: () => {
+      toast({ title: "Adjuster info updated successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       setShowAdjusterInfoDialog(false);
+    },
+    onError: (error: any) => {
+      console.error("[AdjusterInfo] Error:", error);
+      toast({ title: "Failed to update adjuster info", description: error?.message || "Unknown error", variant: "destructive" });
     }
   });
 
   // Update case status mutation
   const updateCaseStatusMutation = useMutation({
     mutationFn: async (data: { caseType?: string; caseStatus?: string }) => {
-      return await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      console.log("[CaseStatus] Saving:", data);
+      const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      console.log("[CaseStatus] Result:", result);
+      return result;
     },
     onSuccess: () => {
+      toast({ title: "Case status updated successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       setShowCaseStatusDialog(false);
+    },
+    onError: (error: any) => {
+      console.error("[CaseStatus] Error:", error);
+      toast({ title: "Failed to update case status", description: error?.message || "Unknown error", variant: "destructive" });
     }
   });
 
   // Update body parts mutation
   const updateBodyPartsMutation = useMutation({
     mutationFn: async (data: { bodyPartsOnClaim: string }) => {
-      return await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      console.log("[BodyParts] Saving:", data);
+      const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      console.log("[BodyParts] Result:", result);
+      return result;
     },
     onSuccess: () => {
+      toast({ title: "Body parts updated successfully" });
       queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       setShowBodyPartsDialog(false);
+    },
+    onError: (error: any) => {
+      console.error("[BodyParts] Error:", error);
+      toast({ title: "Failed to update body parts", description: error?.message || "Unknown error", variant: "destructive" });
     }
   });
 
