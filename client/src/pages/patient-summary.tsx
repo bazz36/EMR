@@ -195,6 +195,8 @@ export default function PatientSummary() {
   const [showAdjusterInfoDialog, setShowAdjusterInfoDialog] = useState(false);
   const [showCaseStatusDialog, setShowCaseStatusDialog] = useState(false);
   const [showBodyPartsDialog, setShowBodyPartsDialog] = useState(false);
+  const [showChiefComplaintDialog, setShowChiefComplaintDialog] = useState(false);
+  const [showSurgeryStatusDialog, setShowSurgeryStatusDialog] = useState(false);
   const [editPatientName, setEditPatientName] = useState("");
   const [editClaimNumber, setEditClaimNumber] = useState("");
   const [editDateOfInjury, setEditDateOfInjury] = useState("");
@@ -205,6 +207,11 @@ export default function PatientSummary() {
   const [editCaseType, setEditCaseType] = useState("");
   const [editCaseStatus, setEditCaseStatus] = useState("");
   const [editBodyParts, setEditBodyParts] = useState("");
+  const [editChiefComplaint, setEditChiefComplaint] = useState("");
+  const [editSurgeryNeeded, setEditSurgeryNeeded] = useState("");
+  const [editSurgeryStatus, setEditSurgeryStatus] = useState("");
+  const [editSurgeryDenialReason, setEditSurgeryDenialReason] = useState("");
+  const [editSurgeryApprovalDate, setEditSurgeryApprovalDate] = useState("");
 
   // Pre-visit Summary edit state
   const [showPrevisitEditDialog, setShowPrevisitEditDialog] = useState(false);
@@ -493,6 +500,44 @@ export default function PatientSummary() {
     onError: (error: any) => {
       console.error("[BodyParts] Error:", error);
       toast({ title: "Failed to update body parts", description: error?.message || "Unknown error", variant: "destructive" });
+    }
+  });
+
+  // Update chief complaint mutation
+  const updateChiefComplaintMutation = useMutation({
+    mutationFn: async (data: { lastChiefComplaint: string }) => {
+      console.log("[ChiefComplaint] Saving:", data);
+      const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      console.log("[ChiefComplaint] Result:", result);
+      return result;
+    },
+    onSuccess: () => {
+      toast({ title: "Chief complaint updated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
+      setShowChiefComplaintDialog(false);
+    },
+    onError: (error: any) => {
+      console.error("[ChiefComplaint] Error:", error);
+      toast({ title: "Failed to update chief complaint", description: error?.message || "Unknown error", variant: "destructive" });
+    }
+  });
+
+  // Update surgery status mutation
+  const updateSurgeryStatusMutation = useMutation({
+    mutationFn: async (data: { surgeryNeeded?: string; surgeryStatus?: string; surgeryDenialReason?: string; surgeryApprovalDate?: string }) => {
+      console.log("[SurgeryStatus] Saving:", data);
+      const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      console.log("[SurgeryStatus] Result:", result);
+      return result;
+    },
+    onSuccess: () => {
+      toast({ title: "Surgery status updated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
+      setShowSurgeryStatusDialog(false);
+    },
+    onError: (error: any) => {
+      console.error("[SurgeryStatus] Error:", error);
+      toast({ title: "Failed to update surgery status", description: error?.message || "Unknown error", variant: "destructive" });
     }
   });
 
@@ -1510,14 +1555,27 @@ export default function PatientSummary() {
                   {/* Chief Complaint Card */}
                   <Card className="border-2 border-violet-200 bg-gradient-to-br from-violet-50 to-white dark:from-violet-900/20 dark:to-slate-800">
                     <CardHeader>
-                      <div className="flex items-center space-x-3">
-                        <div className="p-2 bg-gradient-to-br from-violet-500 to-violet-600 rounded-lg">
-                          <AlertTriangle className="h-5 w-5 text-white" />
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="p-2 bg-gradient-to-br from-violet-500 to-violet-600 rounded-lg">
+                            <AlertTriangle className="h-5 w-5 text-white" />
+                          </div>
+                          <div>
+                            <CardTitle>Chief Complaint</CardTitle>
+                            <CardDescription>Primary reason for visits</CardDescription>
+                          </div>
                         </div>
-                        <div>
-                          <CardTitle>Chief Complaint</CardTitle>
-                          <CardDescription>Primary reason for visits</CardDescription>
-                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 text-violet-600 hover:bg-violet-100"
+                          onClick={() => {
+                            setEditChiefComplaint(selectedPatient.lastChiefComplaint || '');
+                            setShowChiefComplaintDialog(true);
+                          }}
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </Button>
                       </div>
                     </CardHeader>
                     <CardContent>
@@ -1535,14 +1593,30 @@ export default function PatientSummary() {
                   {/* Surgery Status Card */}
                   <Card className="border-2 border-orange-200 bg-gradient-to-br from-orange-50 to-white dark:from-orange-900/20 dark:to-slate-800">
                     <CardHeader>
-                      <div className="flex items-center space-x-3">
-                        <div className="p-2 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg">
-                          <Stethoscope className="h-5 w-5 text-white" />
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="p-2 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg">
+                            <Stethoscope className="h-5 w-5 text-white" />
+                          </div>
+                          <div>
+                            <CardTitle>Surgery Status</CardTitle>
+                            <CardDescription>Surgical recommendation and authorization</CardDescription>
+                          </div>
                         </div>
-                        <div>
-                          <CardTitle>Surgery Status</CardTitle>
-                          <CardDescription>Surgical recommendation and authorization</CardDescription>
-                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 text-orange-600 hover:bg-orange-100"
+                          onClick={() => {
+                            setEditSurgeryNeeded(selectedPatient.surgeryNeeded || 'unknown');
+                            setEditSurgeryStatus(selectedPatient.surgeryStatus || '');
+                            setEditSurgeryDenialReason(selectedPatient.surgeryDenialReason || '');
+                            setEditSurgeryApprovalDate(selectedPatient.surgeryApprovalDate || '');
+                            setShowSurgeryStatusDialog(true);
+                          }}
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </Button>
                       </div>
                     </CardHeader>
                     <CardContent className="space-y-3">
@@ -4674,6 +4748,130 @@ export default function PatientSummary() {
                 className="bg-rose-600 hover:bg-rose-700"
               >
                 {updateBodyPartsMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Chief Complaint Dialog */}
+      <Dialog open={showChiefComplaintDialog} onOpenChange={setShowChiefComplaintDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Chief Complaint</DialogTitle>
+            <DialogDescription>Update the primary reason for patient visits</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Chief Complaint</Label>
+              <Textarea
+                value={editChiefComplaint}
+                onChange={(e) => setEditChiefComplaint(e.target.value)}
+                placeholder="e.g., Low back pain, Right knee pain, Neck pain radiating to arm"
+                rows={3}
+              />
+            </div>
+            <div className="flex flex-wrap gap-2 pb-2">
+              {['Low Back Pain', 'Neck Pain', 'Right Knee Pain', 'Left Knee Pain', 'Right Shoulder Pain', 'Left Shoulder Pain', 'Right Hip Pain', 'Left Hip Pain'].map((complaint) => (
+                <Badge 
+                  key={complaint}
+                  variant="outline" 
+                  className="cursor-pointer hover:bg-violet-100 border-violet-300 text-violet-700"
+                  onClick={() => setEditChiefComplaint(complaint)}
+                >
+                  {complaint}
+                </Badge>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowChiefComplaintDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => updateChiefComplaintMutation.mutate({
+                  lastChiefComplaint: editChiefComplaint
+                })}
+                disabled={updateChiefComplaintMutation.isPending}
+                className="bg-violet-600 hover:bg-violet-700"
+              >
+                {updateChiefComplaintMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Surgery Status Dialog */}
+      <Dialog open={showSurgeryStatusDialog} onOpenChange={setShowSurgeryStatusDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Surgery Status</DialogTitle>
+            <DialogDescription>Update surgical recommendation and authorization status</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Surgery Needed?</Label>
+              <Select value={editSurgeryNeeded} onValueChange={setEditSurgeryNeeded}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="unknown">Unknown</SelectItem>
+                  <SelectItem value="no">No</SelectItem>
+                  <SelectItem value="yes">Yes</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {editSurgeryNeeded === 'yes' && (
+              <>
+                <div>
+                  <Label>Authorization Status</Label>
+                  <Select value={editSurgeryStatus} onValueChange={setEditSurgeryStatus}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="not_requested">Not Requested</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="approved">Approved</SelectItem>
+                      <SelectItem value="denied">Denied</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {editSurgeryStatus === 'denied' && (
+                  <div>
+                    <Label>Denial Reason</Label>
+                    <Textarea
+                      value={editSurgeryDenialReason}
+                      onChange={(e) => setEditSurgeryDenialReason(e.target.value)}
+                      placeholder="Reason for denial"
+                      rows={2}
+                    />
+                  </div>
+                )}
+                {editSurgeryStatus === 'approved' && (
+                  <div>
+                    <Label>Approval Date</Label>
+                    <Input
+                      type="date"
+                      value={editSurgeryApprovalDate}
+                      onChange={(e) => setEditSurgeryApprovalDate(e.target.value)}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+            <div className="flex justify-end gap-2 pt-4">
+              <Button variant="outline" onClick={() => setShowSurgeryStatusDialog(false)}>Cancel</Button>
+              <Button
+                onClick={() => updateSurgeryStatusMutation.mutate({
+                  surgeryNeeded: editSurgeryNeeded,
+                  surgeryStatus: editSurgeryStatus,
+                  surgeryDenialReason: editSurgeryDenialReason,
+                  surgeryApprovalDate: editSurgeryApprovalDate
+                })}
+                disabled={updateSurgeryStatusMutation.isPending}
+                className="bg-orange-600 hover:bg-orange-700"
+              >
+                {updateSurgeryStatusMutation.isPending ? "Saving..." : "Save Changes"}
               </Button>
             </div>
           </div>

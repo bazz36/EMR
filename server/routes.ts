@@ -982,7 +982,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           'claimsAdjusterContact', 'urNumber', 'mpnName', 'caseType', 
           'caseStatus', 'bodyPartsOnClaim', 'pastMedicalSummary',
           'insuranceProvider', 'attorneyName', 'attorneyContact',
-          'employerName', 'employerContact', 'settlementAmount', 'settlementDate'
+          'employerName', 'employerContact', 'settlementAmount', 'settlementDate',
+          'lastChiefComplaint', 'surgeryNeeded', 'surgeryStatus', 
+          'surgeryDenialReason', 'surgeryApprovalDate'
         ];
         
         const updates: Record<string, any> = {};
