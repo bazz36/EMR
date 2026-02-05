@@ -89,7 +89,7 @@ interface ImagingInfo {
 
 export default function PatientSummary() {
   const [location, setLocation] = useLocation();
-  const { selectedPatient } = usePatient();
+  const { selectedPatient, setSelectedPatient } = usePatient();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("summary");
   const [visitTypeFilter, setVisitTypeFilter] = useState<string>("all");
@@ -517,10 +517,13 @@ export default function PatientSummary() {
       console.log("[ChiefComplaint] Saving:", data);
       const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
       console.log("[ChiefComplaint] Result:", result);
-      return result;
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({ title: "Chief complaint updated successfully" });
+      if (selectedPatient) {
+        setSelectedPatient({ ...selectedPatient, ...data });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       setShowChiefComplaintDialog(false);
     },
@@ -536,10 +539,13 @@ export default function PatientSummary() {
       console.log("[SurgeryStatus] Saving:", data);
       const result = await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
       console.log("[SurgeryStatus] Result:", result);
-      return result;
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({ title: "Surgery status updated successfully" });
+      if (selectedPatient) {
+        setSelectedPatient({ ...selectedPatient, ...data });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
       setShowSurgeryStatusDialog(false);
     },
