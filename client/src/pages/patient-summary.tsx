@@ -222,6 +222,12 @@ export default function PatientSummary() {
   const [previsitCareParticipation, setPrevisitCareParticipation] = useState("");
   const [previsitSupports, setPrevisitSupports] = useState("");
 
+  // Insurance edit state
+  const [showInsuranceEditDialog, setShowInsuranceEditDialog] = useState(false);
+  const [editInsuranceProvider, setEditInsuranceProvider] = useState("");
+  const [editInsurancePolicyNumber, setEditInsurancePolicyNumber] = useState("");
+  const [editInsuranceGroupNumber, setEditInsuranceGroupNumber] = useState("");
+
   // Header display state
   const [showHeader, setShowHeader] = useState(true);
 
@@ -687,6 +693,32 @@ export default function PatientSummary() {
     onError: (error: any) => {
       console.error("[PrevisitSummary] Error:", error);
       toast({ title: "Failed to update pre-visit summary", description: error?.message || "Unknown error", variant: "destructive" });
+    }
+  });
+
+  // Update insurance mutation
+  const updateInsuranceMutation = useMutation({
+    mutationFn: async (data: {
+      insuranceProvider?: string;
+      insurancePolicyNumber?: string;
+      insuranceGroupNumber?: string;
+      claimNumber?: string;
+      caseStatus?: string;
+    }) => {
+      await apiRequest("PATCH", `/api/patients/${selectedPatient?.id}`, data);
+      return data;
+    },
+    onSuccess: (data) => {
+      toast({ title: "Insurance information updated successfully" });
+      if (selectedPatient) {
+        setSelectedPatient({ ...selectedPatient, ...data });
+      }
+      queryClient.invalidateQueries({ queryKey: ["/api/patients"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id] });
+      setShowInsuranceEditDialog(false);
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to update insurance", description: error?.message || "Unknown error", variant: "destructive" });
     }
   });
 
@@ -2339,16 +2371,32 @@ export default function PatientSummary() {
                             <CardDescription>Provider network participation</CardDescription>
                           </div>
                         </div>
-                        {selectedPatient.insuranceProvider ? (
-                          <Badge className="bg-green-500 hover:bg-green-600 text-white text-sm px-4 py-2">
-                            <CheckCircle className="h-4 w-4 mr-2" />
-                            Accepted
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="text-sm px-4 py-2">
-                            Not Specified
-                          </Badge>
-                        )}
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setEditInsuranceProvider(selectedPatient.insuranceProvider || "");
+                              setEditInsurancePolicyNumber(selectedPatient.insurancePolicyNumber || "");
+                              setEditInsuranceGroupNumber(selectedPatient.insuranceGroupNumber || "");
+                              setEditClaimNumber(selectedPatient.claimNumber || "");
+                              setEditCaseStatus(selectedPatient.caseStatus || "");
+                              setShowInsuranceEditDialog(true);
+                            }}
+                          >
+                            Edit
+                          </Button>
+                          {selectedPatient.insuranceProvider ? (
+                            <Badge className="bg-green-500 hover:bg-green-600 text-white text-sm px-4 py-2">
+                              <CheckCircle className="h-4 w-4 mr-2" />
+                              Accepted
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-sm px-4 py-2">
+                              Not Specified
+                            </Badge>
+                          )}
+                        </div>
                       </div>
                     </CardHeader>
                     <CardContent>
@@ -4531,6 +4579,93 @@ export default function PatientSummary() {
                 className="bg-indigo-600 hover:bg-indigo-700"
               >
                 {updatePrevisitSummaryMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Insurance Edit Dialog */}
+      <Dialog open={showInsuranceEditDialog} onOpenChange={setShowInsuranceEditDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Shield className="h-5 w-5 text-indigo-600" />
+              Edit Insurance Information
+            </DialogTitle>
+            <DialogDescription>
+              Update the patient's insurance and coverage details
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div className="space-y-2">
+              <Label htmlFor="ins-provider">Insurance Provider</Label>
+              <Input
+                id="ins-provider"
+                placeholder="e.g., Blue Cross, Aetna, Workers' Comp..."
+                value={editInsuranceProvider}
+                onChange={(e) => setEditInsuranceProvider(e.target.value)}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="ins-policy">Policy Number</Label>
+                <Input
+                  id="ins-policy"
+                  placeholder="Policy #"
+                  value={editInsurancePolicyNumber}
+                  onChange={(e) => setEditInsurancePolicyNumber(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ins-group">Group Number</Label>
+                <Input
+                  id="ins-group"
+                  placeholder="Group #"
+                  value={editInsuranceGroupNumber}
+                  onChange={(e) => setEditInsuranceGroupNumber(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="ins-claim">Claim Number</Label>
+                <Input
+                  id="ins-claim"
+                  placeholder="Claim #"
+                  value={editClaimNumber}
+                  onChange={(e) => setEditClaimNumber(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ins-status">Claim Status</Label>
+                <Input
+                  id="ins-status"
+                  placeholder="e.g., Active, Pending, Approved..."
+                  value={editCaseStatus}
+                  onChange={(e) => setEditCaseStatus(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowInsuranceEditDialog(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => updateInsuranceMutation.mutate({
+                  insuranceProvider: editInsuranceProvider,
+                  insurancePolicyNumber: editInsurancePolicyNumber,
+                  insuranceGroupNumber: editInsuranceGroupNumber,
+                  claimNumber: editClaimNumber,
+                  caseStatus: editCaseStatus,
+                })}
+                disabled={updateInsuranceMutation.isPending}
+                className="bg-indigo-600 hover:bg-indigo-700"
+              >
+                {updateInsuranceMutation.isPending ? "Saving..." : "Save Changes"}
               </Button>
             </div>
           </div>
