@@ -41,7 +41,9 @@ import {
   AlertCircle,
   Paperclip,
   Target,
-  Percent
+  Percent,
+  Eye,
+  Trash2
 } from "lucide-react";
 import type { BillingBill, BillingAppeal, BillingPayer, BillingTask, Patient } from "@shared/schema";
 
@@ -111,6 +113,16 @@ export default function BillingDashboard() {
   const [aiInsights, setAiInsights] = useState<any>(null);
   // Batch submission state
   const [selectedBillIds, setSelectedBillIds] = useState<string[]>([]);
+  // Create New Bill state
+  const [showCreateBillDialog, setShowCreateBillDialog] = useState(false);
+  const [selectedPatientForBill, setSelectedPatientForBill] = useState("");
+  const [selectedSoapNoteForBill, setSelectedSoapNoteForBill] = useState("");
+  const [billCptCodes, setBillCptCodes] = useState<{code: string; description: string; units: number; chargeAmount: number; allowedAmount: number}[]>([]);
+  const [billIcdCodes, setBillIcdCodes] = useState<string[]>([]);
+  const [billDateOfService, setBillDateOfService] = useState("");
+  // Bill Detail state
+  const [showBillDetailDialog, setShowBillDetailDialog] = useState(false);
+  const [selectedBillDetail, setSelectedBillDetail] = useState<any>(null);
 
   // Fetch billing stats
   const { data: stats, isLoading: statsLoading } = useQuery<BillingStats>({
@@ -140,6 +152,37 @@ export default function BillingDashboard() {
   // Fetch patients for bill creation
   const { data: patients = [] } = useQuery<Patient[]>({
     queryKey: ['/api/patients'],
+  });
+
+  // Fetch documents attached to selected bill
+  const { data: billDocuments = [], isLoading: billDocsLoading } = useQuery<any[]>({
+    queryKey: ['/api/billing/bills', selectedBillDetail?.id, 'documents'],
+    enabled: !!selectedBillDetail?.id,
+  });
+
+  // Fetch patient records for attachment (SOAP notes, RFAs, medical records)
+  const billPatientId = selectedBillDetail?.patientId;
+  const { data: billPatientSoapNotes = [] } = useQuery<any[]>({
+    queryKey: ['/api/patients', billPatientId, 'soap-notes'],
+    enabled: !!billPatientId && showBillDetailDialog,
+  });
+  const { data: billPatientRfas = [] } = useQuery<any[]>({
+    queryKey: ['/api/patients', billPatientId, 'rfa-forms'],
+    enabled: !!billPatientId && showBillDetailDialog,
+  });
+  const { data: billPatientMedRecords = [] } = useQuery<any[]>({
+    queryKey: ['/api/patients', billPatientId, 'medical-records'],
+    enabled: !!billPatientId && showBillDetailDialog,
+  });
+  const { data: billPatientImaging = [] } = useQuery<any[]>({
+    queryKey: ['/api/patients', billPatientId, 'dicom-studies'],
+    enabled: !!billPatientId && showBillDetailDialog,
+  });
+
+  // Fetch SOAP notes for selected patient
+  const { data: patientSoapNotes = [] } = useQuery<any[]>({
+    queryKey: ['/api/patients', selectedPatientForBill, 'soap-notes'],
+    enabled: !!selectedPatientForBill,
   });
 
   // Create payer mutation
@@ -362,6 +405,84 @@ export default function BillingDashboard() {
         description: error.message,
         variant: "destructive",
       });
+    },
+  });
+
+  // Create bill from SOAP note mutation
+  const createBillFromSoapMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest('POST', `/api/billing/bills/from-soap-note/${selectedSoapNoteForBill}`, {});
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/bills'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/stats'] });
+      setShowCreateBillDialog(false);
+      setSelectedPatientForBill("");
+      setSelectedSoapNoteForBill("");
+      setBillCptCodes([]);
+      setBillIcdCodes([]);
+      setBillDateOfService("");
+      toast({ title: "Bill Created", description: "Bill created from SOAP note successfully" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to Create Bill", description: error.message, variant: "destructive" });
+    },
+  });
+
+  // Create manual bill mutation
+  const createManualBillMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest('POST', '/api/billing/bills', {
+        patientId: selectedPatientForBill,
+        dateOfService: billDateOfService || new Date().toISOString().split('T')[0],
+        cptCodes: billCptCodes,
+        icdCodes: billIcdCodes,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/bills'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/stats'] });
+      setShowCreateBillDialog(false);
+      setSelectedPatientForBill("");
+      setSelectedSoapNoteForBill("");
+      setBillCptCodes([]);
+      setBillIcdCodes([]);
+      setBillDateOfService("");
+      toast({ title: "Bill Created", description: "Manual bill created successfully" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to Create Bill", description: error.message, variant: "destructive" });
+    },
+  });
+
+  // Attach document to bill mutation
+  const attachDocumentMutation = useMutation({
+    mutationFn: async (data: { billId: string; documentType: string; documentName: string; fileName: string; description?: string }) => {
+      const res = await apiRequest('POST', '/api/billing/documents', data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/bills', selectedBillDetail?.id, 'documents'] });
+      toast({ title: "Document Attached", description: "Medical record attached to bill" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to Attach", description: error.message, variant: "destructive" });
+    },
+  });
+
+  // Remove document from bill mutation
+  const removeDocumentMutation = useMutation({
+    mutationFn: async (documentId: string) => {
+      await apiRequest('DELETE', `/api/billing/documents/${documentId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/billing/bills', selectedBillDetail?.id, 'documents'] });
+      toast({ title: "Document Removed" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to Remove", description: error.message, variant: "destructive" });
     },
   });
 
@@ -857,6 +978,10 @@ export default function BillingDashboard() {
                           Clear Selection
                         </Button>
                       )}
+                      <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={() => setShowCreateBillDialog(true)}>
+                        <Plus className="h-4 w-4 mr-2" />
+                        Create New Bill
+                      </Button>
                     </div>
                   </div>
                 </CardHeader>
@@ -935,6 +1060,9 @@ export default function BillingDashboard() {
                               <td className="py-3 px-4 text-right text-amber-600">{formatCurrency(bill.balanceDue || 0)}</td>
                               <td className="py-3 px-4 text-right">
                                 <div className="flex justify-end gap-2">
+                                  <Button size="sm" variant="outline" onClick={() => { setSelectedBillDetail(bill); setShowBillDetailDialog(true); }}>
+                                    <Eye className="h-3 w-3 mr-1" /> View
+                                  </Button>
                                   {(bill.status === 'draft' || bill.status === 'pending') && (
                                     <Button 
                                       size="sm" 
@@ -952,7 +1080,6 @@ export default function BillingDashboard() {
                                       Appeal
                                     </Button>
                                   )}
-                                  {/* Second Review button for underpaid bills */}
                                   {(bill.status === 'paid' || bill.status === 'partial') && 
                                    (bill.totalCharged || 0) > (bill.totalPaid || 0) && (
                                     <Button 
@@ -2066,6 +2193,506 @@ export default function BillingDashboard() {
                     >
                       {createSecondReviewMutation.isPending ? 'Creating...' : 'Create Second Review'}
                     </Button>
+                  </div>
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
+
+          {/* Create New Bill Dialog */}
+          <Dialog open={showCreateBillDialog} onOpenChange={setShowCreateBillDialog}>
+            <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Plus className="h-5 w-5 text-indigo-600" />
+                  Create New Bill
+                </DialogTitle>
+                <DialogDescription>
+                  Create a bill from a SOAP note or manually enter billing codes
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-6">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Patient</Label>
+                    <Select value={selectedPatientForBill} onValueChange={(val) => {
+                      setSelectedPatientForBill(val);
+                      setSelectedSoapNoteForBill("");
+                      setBillCptCodes([]);
+                      setBillIcdCodes([]);
+                    }}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select patient" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {patients.map((p: any) => (
+                          <SelectItem key={p.id} value={p.id}>{p.name} (MRN: {p.mrn})</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Date of Service</Label>
+                    <Input type="date" value={billDateOfService} onChange={(e) => setBillDateOfService(e.target.value)} />
+                  </div>
+                </div>
+
+                {selectedPatientForBill && (
+                  <div className="space-y-2">
+                    <Label>SOAP Note (optional - auto-populates codes)</Label>
+                    <Select value={selectedSoapNoteForBill} onValueChange={(val) => {
+                      setSelectedSoapNoteForBill(val);
+                      const note = patientSoapNotes.find((n: any) => n.id === val);
+                      if (note) {
+                        const cptArr = (note.cptCodes || []).map((code: string) => ({
+                          code,
+                          description: '',
+                          units: 1,
+                          chargeAmount: 0,
+                          allowedAmount: 0,
+                        }));
+                        setBillCptCodes(cptArr.length > 0 ? cptArr : [{ code: '', description: '', units: 1, chargeAmount: 0, allowedAmount: 0 }]);
+                        const icdArr = note.primaryDiagnosis
+                          ? [note.primaryDiagnosis, ...(note.secondaryDiagnoses || [])]
+                          : (note.secondaryDiagnoses || []);
+                        setBillIcdCodes(icdArr);
+                        if (note.createdAt) {
+                          setBillDateOfService(new Date(note.createdAt).toISOString().split('T')[0]);
+                        }
+                      }
+                    }}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select SOAP note" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {patientSoapNotes.map((note: any) => (
+                          <SelectItem key={note.id} value={note.id}>
+                            {note.title || `Note ${formatDate(note.createdAt)}`} - {note.status}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-base font-semibold">CPT Codes</Label>
+                    <Button size="sm" variant="outline" onClick={() => setBillCptCodes([...billCptCodes, { code: '', description: '', units: 1, chargeAmount: 0, allowedAmount: 0 }])}>
+                      <Plus className="h-3 w-3 mr-1" /> Add CPT
+                    </Button>
+                  </div>
+                  {billCptCodes.map((cpt, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-2 items-end">
+                      <div className="col-span-2">
+                        <Label className="text-xs">Code</Label>
+                        <Input value={cpt.code} onChange={(e) => {
+                          const updated = [...billCptCodes];
+                          updated[idx] = { ...updated[idx], code: e.target.value };
+                          setBillCptCodes(updated);
+                        }} placeholder="99213" />
+                      </div>
+                      <div className="col-span-4">
+                        <Label className="text-xs">Description</Label>
+                        <Input value={cpt.description} onChange={(e) => {
+                          const updated = [...billCptCodes];
+                          updated[idx] = { ...updated[idx], description: e.target.value };
+                          setBillCptCodes(updated);
+                        }} placeholder="Office visit" />
+                      </div>
+                      <div className="col-span-1">
+                        <Label className="text-xs">Units</Label>
+                        <Input type="number" min={1} value={cpt.units} onChange={(e) => {
+                          const updated = [...billCptCodes];
+                          updated[idx] = { ...updated[idx], units: parseInt(e.target.value) || 1 };
+                          setBillCptCodes(updated);
+                        }} />
+                      </div>
+                      <div className="col-span-2">
+                        <Label className="text-xs">Charge ($)</Label>
+                        <Input type="number" min={0} step="0.01" value={cpt.chargeAmount} onChange={(e) => {
+                          const updated = [...billCptCodes];
+                          updated[idx] = { ...updated[idx], chargeAmount: parseFloat(e.target.value) || 0 };
+                          setBillCptCodes(updated);
+                        }} />
+                      </div>
+                      <div className="col-span-2">
+                        <Label className="text-xs">Allowed ($)</Label>
+                        <Input type="number" min={0} step="0.01" value={cpt.allowedAmount} onChange={(e) => {
+                          const updated = [...billCptCodes];
+                          updated[idx] = { ...updated[idx], allowedAmount: parseFloat(e.target.value) || 0 };
+                          setBillCptCodes(updated);
+                        }} />
+                      </div>
+                      <div className="col-span-1">
+                        <Button size="sm" variant="ghost" className="text-red-500" onClick={() => {
+                          setBillCptCodes(billCptCodes.filter((_, i) => i !== idx));
+                        }}>
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  {billCptCodes.length > 0 && (
+                    <div className="text-right text-sm font-medium">
+                      Total Charged: {formatCurrency(billCptCodes.reduce((sum, c) => sum + (c.chargeAmount * c.units), 0))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-base font-semibold">ICD-10 Codes</Label>
+                    <Button size="sm" variant="outline" onClick={() => setBillIcdCodes([...billIcdCodes, ''])}>
+                      <Plus className="h-3 w-3 mr-1" /> Add ICD
+                    </Button>
+                  </div>
+                  {billIcdCodes.map((icd, idx) => (
+                    <div key={idx} className="flex gap-2 items-center">
+                      <Input value={icd} onChange={(e) => {
+                        const updated = [...billIcdCodes];
+                        updated[idx] = e.target.value;
+                        setBillIcdCodes(updated);
+                      }} placeholder="M54.5" className="flex-1" />
+                      <Button size="sm" variant="ghost" className="text-red-500" onClick={() => {
+                        setBillIcdCodes(billIcdCodes.filter((_, i) => i !== idx));
+                      }}>
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex justify-end gap-3 pt-4 border-t">
+                  <Button variant="outline" onClick={() => {
+                    setShowCreateBillDialog(false);
+                    setSelectedPatientForBill("");
+                    setSelectedSoapNoteForBill("");
+                    setBillCptCodes([]);
+                    setBillIcdCodes([]);
+                    setBillDateOfService("");
+                  }}>
+                    Cancel
+                  </Button>
+                  {selectedSoapNoteForBill && (
+                    <Button
+                      onClick={() => createBillFromSoapMutation.mutate()}
+                      disabled={createBillFromSoapMutation.isPending}
+                      className="bg-green-600 hover:bg-green-700"
+                    >
+                      <FileText className="h-4 w-4 mr-2" />
+                      {createBillFromSoapMutation.isPending ? 'Creating...' : 'Create from SOAP Note'}
+                    </Button>
+                  )}
+                  <Button
+                    onClick={() => createManualBillMutation.mutate()}
+                    disabled={!selectedPatientForBill || billCptCodes.length === 0 || createManualBillMutation.isPending}
+                    className="bg-indigo-600 hover:bg-indigo-700"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    {createManualBillMutation.isPending ? 'Creating...' : 'Create Manual Bill'}
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          {/* Bill Detail Dialog */}
+          <Dialog open={showBillDetailDialog} onOpenChange={setShowBillDetailDialog}>
+            <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Eye className="h-5 w-5 text-indigo-600" />
+                  Bill Details
+                </DialogTitle>
+                <DialogDescription>
+                  {selectedBillDetail?.billNumber || 'Bill details'}
+                </DialogDescription>
+              </DialogHeader>
+              {selectedBillDetail && (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label className="text-xs text-gray-500">Bill Number</Label>
+                      <p className="font-semibold">{selectedBillDetail.billNumber}</p>
+                    </div>
+                    <div>
+                      <Label className="text-xs text-gray-500">Status</Label>
+                      <div>{getStatusBadge(selectedBillDetail.status)}</div>
+                    </div>
+                    <div>
+                      <Label className="text-xs text-gray-500">Date of Service</Label>
+                      <p>{formatDate(selectedBillDetail.dateOfService)}</p>
+                    </div>
+                    <div>
+                      <Label className="text-xs text-gray-500">Patient</Label>
+                      <p>{patients.find((p: any) => p.id === selectedBillDetail.patientId)?.name || 'Unknown'}</p>
+                    </div>
+                  </div>
+
+                  {selectedBillDetail.cptCodes && (selectedBillDetail.cptCodes as any[]).length > 0 && (
+                    <div>
+                      <Label className="text-base font-semibold mb-2 block">CPT Codes</Label>
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b">
+                            <th className="text-left py-2 px-2">Code</th>
+                            <th className="text-left py-2 px-2">Description</th>
+                            <th className="text-right py-2 px-2">Units</th>
+                            <th className="text-right py-2 px-2">Charge</th>
+                            <th className="text-right py-2 px-2">Allowed</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(selectedBillDetail.cptCodes as any[]).map((cpt: any, idx: number) => (
+                            <tr key={idx} className="border-b">
+                              <td className="py-2 px-2 font-mono">{typeof cpt === 'string' ? cpt : cpt.code}</td>
+                              <td className="py-2 px-2">{typeof cpt === 'string' ? '' : (cpt.description || '-')}</td>
+                              <td className="py-2 px-2 text-right">{typeof cpt === 'string' ? 1 : (cpt.units || 1)}</td>
+                              <td className="py-2 px-2 text-right">{typeof cpt === 'string' ? '-' : formatCurrency(cpt.chargeAmount || 0)}</td>
+                              <td className="py-2 px-2 text-right">{typeof cpt === 'string' ? '-' : formatCurrency(cpt.allowedAmount || 0)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {selectedBillDetail.icdCodes && (selectedBillDetail.icdCodes as any[]).length > 0 && (
+                    <div>
+                      <Label className="text-base font-semibold mb-2 block">ICD-10 Codes</Label>
+                      <div className="flex flex-wrap gap-2">
+                        {(selectedBillDetail.icdCodes as any[]).map((icd: string, idx: number) => (
+                          <Badge key={idx} variant="outline" className="font-mono">{icd}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <Card>
+                    <CardContent className="pt-4">
+                      <div className="grid grid-cols-4 gap-4 text-center">
+                        <div>
+                          <p className="text-xs text-gray-500">Charged</p>
+                          <p className="text-lg font-bold">{formatCurrency(selectedBillDetail.totalCharged || 0)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500">Allowed</p>
+                          <p className="text-lg font-bold">{formatCurrency(selectedBillDetail.totalAllowed || 0)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500">Paid</p>
+                          <p className="text-lg font-bold text-green-600">{formatCurrency(selectedBillDetail.totalPaid || 0)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500">Balance</p>
+                          <p className="text-lg font-bold text-amber-600">{formatCurrency(selectedBillDetail.balanceDue || 0)}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Attached Medical Records */}
+                  <div>
+                    <Label className="text-base font-semibold mb-3 block flex items-center gap-2">
+                      <Paperclip className="h-4 w-4 text-indigo-600" />
+                      Attached Medical Records
+                    </Label>
+                    {billDocsLoading ? (
+                      <p className="text-sm text-gray-500">Loading documents...</p>
+                    ) : billDocuments.length === 0 ? (
+                      <p className="text-sm text-gray-400 italic">No documents attached yet. Attach records below to support this claim.</p>
+                    ) : (
+                      <div className="space-y-2 mb-3">
+                        {billDocuments.map((doc: any) => (
+                          <div key={doc.id} className="flex items-center justify-between p-2 bg-indigo-50 border border-indigo-200 rounded-lg">
+                            <div className="flex items-center gap-2">
+                              <FileText className="h-4 w-4 text-indigo-600" />
+                              <div>
+                                <p className="text-sm font-medium">{doc.documentName}</p>
+                                <p className="text-xs text-gray-500">{doc.documentType?.replace(/_/g, ' ')} {doc.description ? `- ${doc.description}` : ''}</p>
+                              </div>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 w-7 p-0 text-red-500 hover:bg-red-50"
+                              onClick={() => removeDocumentMutation.mutate(doc.id)}
+                              disabled={removeDocumentMutation.isPending}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Available Records to Attach */}
+                    <div className="border rounded-lg p-3 bg-gray-50 space-y-3">
+                      <p className="text-sm font-medium text-gray-700">Attach Patient Records:</p>
+                      
+                      {/* SOAP Notes */}
+                      {billPatientSoapNotes.length > 0 && (
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">SOAP Notes</p>
+                          <div className="space-y-1">
+                            {billPatientSoapNotes.map((note: any) => (
+                              <div key={note.id} className="flex items-center justify-between p-2 bg-white rounded border">
+                                <div className="flex items-center gap-2">
+                                  <FileText className="h-3 w-3 text-blue-500" />
+                                  <span className="text-sm">{note.title || `SOAP Note - ${formatDate(note.createdAt)}`}</span>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 text-xs"
+                                  disabled={attachDocumentMutation.isPending || billDocuments.some((d: any) => d.fileName === `soap_note_${note.id}.pdf`)}
+                                  onClick={() => attachDocumentMutation.mutate({
+                                    billId: selectedBillDetail.id,
+                                    documentType: 'medical_record',
+                                    documentName: note.title || `SOAP Note - ${formatDate(note.createdAt)}`,
+                                    fileName: `soap_note_${note.id}.pdf`,
+                                    description: `SOAP Note ID: ${note.id}`,
+                                  })}
+                                >
+                                  {billDocuments.some((d: any) => d.fileName === `soap_note_${note.id}.pdf`) ? 'Attached' : 'Attach'}
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* RFA Forms */}
+                      {billPatientRfas.length > 0 && (
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">RFA / Authorization Forms</p>
+                          <div className="space-y-1">
+                            {billPatientRfas.map((rfa: any) => (
+                              <div key={rfa.id} className="flex items-center justify-between p-2 bg-white rounded border">
+                                <div className="flex items-center gap-2">
+                                  <FileCheck className="h-3 w-3 text-green-500" />
+                                  <span className="text-sm">{rfa.formType || 'RFA'} - {formatDate(rfa.createdAt)}</span>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 text-xs"
+                                  disabled={attachDocumentMutation.isPending || billDocuments.some((d: any) => d.fileName === `rfa_${rfa.id}.pdf`)}
+                                  onClick={() => attachDocumentMutation.mutate({
+                                    billId: selectedBillDetail.id,
+                                    documentType: 'authorization',
+                                    documentName: `${rfa.formType || 'RFA'} - ${formatDate(rfa.createdAt)}`,
+                                    fileName: `rfa_${rfa.id}.pdf`,
+                                    description: `RFA ID: ${rfa.id}`,
+                                  })}
+                                >
+                                  {billDocuments.some((d: any) => d.fileName === `rfa_${rfa.id}.pdf`) ? 'Attached' : 'Attach'}
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Medical Records */}
+                      {billPatientMedRecords.length > 0 && (
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">Uploaded Medical Records</p>
+                          <div className="space-y-1">
+                            {billPatientMedRecords.map((rec: any) => (
+                              <div key={rec.id} className="flex items-center justify-between p-2 bg-white rounded border">
+                                <div className="flex items-center gap-2">
+                                  <Upload className="h-3 w-3 text-purple-500" />
+                                  <span className="text-sm">{rec.fileName || rec.title || 'Medical Record'}</span>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 text-xs"
+                                  disabled={attachDocumentMutation.isPending || billDocuments.some((d: any) => d.fileName === (rec.fileName || `record_${rec.id}.pdf`))}
+                                  onClick={() => attachDocumentMutation.mutate({
+                                    billId: selectedBillDetail.id,
+                                    documentType: 'medical_record',
+                                    documentName: rec.fileName || rec.title || 'Medical Record',
+                                    fileName: rec.fileName || `record_${rec.id}.pdf`,
+                                    description: `Record ID: ${rec.id}`,
+                                  })}
+                                >
+                                  {billDocuments.some((d: any) => d.fileName === (rec.fileName || `record_${rec.id}.pdf`)) ? 'Attached' : 'Attach'}
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Imaging Studies */}
+                      {billPatientImaging.length > 0 && (
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1 uppercase tracking-wide">Imaging Studies</p>
+                          <div className="space-y-1">
+                            {billPatientImaging.map((study: any) => (
+                              <div key={study.id} className="flex items-center justify-between p-2 bg-white rounded border">
+                                <div className="flex items-center gap-2">
+                                  <Target className="h-3 w-3 text-teal-500" />
+                                  <span className="text-sm">{study.description || study.modality || 'Imaging Study'} - {formatDate(study.studyDate || study.createdAt)}</span>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 text-xs"
+                                  disabled={attachDocumentMutation.isPending || billDocuments.some((d: any) => d.fileName === `imaging_${study.id}.dcm`)}
+                                  onClick={() => attachDocumentMutation.mutate({
+                                    billId: selectedBillDetail.id,
+                                    documentType: 'imaging',
+                                    documentName: `${study.description || study.modality || 'Imaging'} - ${formatDate(study.studyDate || study.createdAt)}`,
+                                    fileName: `imaging_${study.id}.dcm`,
+                                    description: `Study ID: ${study.id}`,
+                                  })}
+                                >
+                                  {billDocuments.some((d: any) => d.fileName === `imaging_${study.id}.dcm`) ? 'Attached' : 'Attach'}
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {billPatientSoapNotes.length === 0 && billPatientRfas.length === 0 && billPatientMedRecords.length === 0 && billPatientImaging.length === 0 && (
+                        <p className="text-sm text-gray-400 italic text-center py-2">No patient records available to attach</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-4 border-t">
+                    <Button variant="outline" onClick={() => setShowBillDetailDialog(false)}>
+                      Close
+                    </Button>
+                    {(selectedBillDetail.status === 'draft' || selectedBillDetail.status === 'pending') && (
+                      <Button
+                        className="bg-indigo-600 hover:bg-indigo-700"
+                        onClick={() => {
+                          submitElectronicallyMutation.mutate(selectedBillDetail.id);
+                          setShowBillDetailDialog(false);
+                        }}
+                      >
+                        <Send className="h-4 w-4 mr-2" />
+                        e-Submit
+                      </Button>
+                    )}
+                    {(selectedBillDetail.status === 'submitted' || selectedBillDetail.status === 'partial') && (
+                      <Button
+                        className="bg-green-600 hover:bg-green-700"
+                        onClick={() => {
+                          updateBillMutation.mutate({ id: selectedBillDetail.id, updates: { status: 'paid', totalPaid: selectedBillDetail.totalCharged, balanceDue: 0 } });
+                          setShowBillDetailDialog(false);
+                        }}
+                      >
+                        <CheckCircle className="h-4 w-4 mr-2" />
+                        Mark as Paid
+                      </Button>
+                    )}
                   </div>
                 </div>
               )}
