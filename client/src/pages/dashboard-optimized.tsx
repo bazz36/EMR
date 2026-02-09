@@ -31,7 +31,9 @@ import {
   CheckCircle,
   AlertCircle,
   Users,
-  ClipboardList
+  ClipboardList,
+  BookOpen,
+  Loader2
 } from "lucide-react";
 
 // Visit types with icons and colors
@@ -484,6 +486,29 @@ export default function Dashboard() {
     }
   });
 
+  const summarizeNotesMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedPatient) throw new Error("No patient selected");
+      const response = await apiRequest("POST", `/api/patients/${selectedPatient.id}/summarize-notes`);
+      return response.json();
+    },
+    onSuccess: (data: { summary: string; noteCount: number; patientName: string }) => {
+      const separator = transcriptionContent.trim() ? '\n\n---\n\n' : '';
+      setTranscriptionContent(data.summary + separator + transcriptionContent);
+      toast({
+        title: "Previous Notes Summarized",
+        description: `Summary of ${data.noteCount} previous visit(s) added to your note.`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Summarization Failed",
+        description: error.message || "Could not summarize previous notes. The patient may not have any prior visits.",
+        variant: "destructive"
+      });
+    }
+  });
+
   // Complete session and prepare for next patient
   const handleCompleteSession = () => {
     setCurrentSession(null);
@@ -854,6 +879,19 @@ export default function Dashboard() {
                         </div>
                         
                         <div className="flex space-x-2">
+                          <Button
+                            variant="outline"
+                            onClick={() => summarizeNotesMutation.mutate()}
+                            disabled={summarizeNotesMutation.isPending}
+                            className="border-violet-300 text-violet-700 hover:bg-violet-50 dark:border-violet-600 dark:text-violet-300 dark:hover:bg-violet-900/40"
+                          >
+                            {summarizeNotesMutation.isPending ? (
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            ) : (
+                              <BookOpen className="h-4 w-4 mr-2" />
+                            )}
+                            {summarizeNotesMutation.isPending ? "Summarizing..." : "Summarize Previous Notes"}
+                          </Button>
                           <Button
                             variant="outline"
                             onClick={() => saveTranscriptionMutation.mutate()}

@@ -4477,6 +4477,88 @@ ${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified med
     }
   });
 
+  app.post("/api/patients/:patientId/summarize-notes", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+
+      const { patientId } = req.params;
+      const patient = await storage.getPatient(patientId);
+      if (!patient) return res.status(404).json({ message: "Patient not found" });
+      if (patient.userId !== userId) return res.status(403).json({ message: "Access denied" });
+
+      const soapNotes = await storage.getSoapNotesByPatient(patientId);
+      if (!soapNotes || soapNotes.length === 0) {
+        return res.status(400).json({ message: "No previous notes found for this patient" });
+      }
+
+      const sortedNotes = soapNotes
+        .filter((n: any) => n.structuredNote || n.originalTranscript)
+        .sort((a: any, b: any) => {
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateA - dateB;
+        });
+
+      if (sortedNotes.length === 0) {
+        return res.status(400).json({ message: "No notes with content found for this patient" });
+      }
+
+      const notesText = sortedNotes.map((note: any, index: number) => {
+        const date = note.createdAt ? new Date(note.createdAt).toLocaleDateString() : `Visit ${index + 1}`;
+        const content = note.structuredNote || note.originalTranscript || '';
+        const diagnosis = note.primaryDiagnosis || '';
+        return `--- Visit ${index + 1} (${date}) ---\n${diagnosis ? `Diagnosis: ${diagnosis}\n` : ''}${content.substring(0, 3000)}`;
+      }).join('\n\n');
+
+      const OpenAI = (await import("openai")).default;
+      const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `You are a medical documentation assistant for an orthopedic practice. Summarize the patient's entire clinical story from their previous visit notes into a concise narrative summary.
+
+Format your summary as:
+
+**Patient Summary (${sortedNotes.length} Previous Visits)**
+
+**Chief Complaint & History:** [Summarize the original presenting complaint, mechanism of injury, and how symptoms evolved across visits]
+
+**Diagnosis:** [List confirmed diagnoses with ICD codes if available]
+
+**Treatment Course:** [Summarize treatments provided, medications prescribed, injections given, therapies ordered, and any surgical interventions]
+
+**Current Status:** [Based on the most recent note, summarize the patient's current condition, functional status, and any ongoing symptoms]
+
+**Ongoing Plan:** [Summarize any pending treatments, follow-up plans, referrals, or work status from the most recent note]
+
+Keep the summary clinical, concise, and factual. Use standard medical terminology. This will be prepended to a new clinic note to give the provider a complete patient story at a glance.`
+          },
+          {
+            role: "user",
+            content: `Summarize the following ${sortedNotes.length} clinical notes for patient ${patient.name}:\n\n${notesText}`
+          }
+        ],
+        temperature: 0.3,
+        max_tokens: 1500,
+      });
+
+      const summary = completion.choices[0]?.message?.content || '';
+      
+      res.json({ 
+        summary, 
+        noteCount: sortedNotes.length,
+        patientName: patient.name 
+      });
+    } catch (error: any) {
+      console.error('Note summarization error:', error);
+      res.status(500).json({ message: "Failed to summarize notes" });
+    }
+  });
+
   app.post("/api/scribe/question", authenticateToken, async (req, res) => {
     try {
       const { advancedAIScribe } = await import("./services/advanced-ai-scribe");
