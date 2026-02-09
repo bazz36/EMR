@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar } from "@/components/ui/calendar";
@@ -13,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { type Patient, type TranscriptionSession } from "@shared/schema";
 import { format, subDays, subWeeks, subMonths } from "date-fns";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download, ClipboardList, FileText, Printer } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import jsPDF from 'jspdf';
 import { apiRequest } from "@/lib/queryClient";
@@ -37,6 +39,30 @@ export default function Export() {
   const [includeEnhanced, setIncludeEnhanced] = useState(true);
   const [groupByPatient, setGroupByPatient] = useState(true);
   const { toast } = useToast();
+
+  // Work Status Form state
+  const [wsSelectedPatient, setWsSelectedPatient] = useState<string>("");
+  const [wsFormDate, setWsFormDate] = useState(new Date().toISOString().split('T')[0]);
+  const [wsStatus, setWsStatus] = useState("modified_duty");
+  const [wsRestrictions, setWsRestrictions] = useState("");
+  const [wsReturnDate, setWsReturnDate] = useState("");
+  const [wsDuration, setWsDuration] = useState("");
+  const [wsPhysician, setWsPhysician] = useState("");
+  const [wsClinicName, setWsClinicName] = useState("");
+  const [wsClinicAddress, setWsClinicAddress] = useState("");
+  const [wsClinicPhone, setWsClinicPhone] = useState("");
+  const [wsClinicFax, setWsClinicFax] = useState("");
+  const [wsNpi, setWsNpi] = useState("");
+  const [wsLicenseNo, setWsLicenseNo] = useState("");
+  const [wsDiagnosis, setWsDiagnosis] = useState("");
+  const [wsIcdCodes, setWsIcdCodes] = useState("");
+  const [wsTreatmentPlan, setWsTreatmentPlan] = useState("");
+  const [wsLiftingLimit, setWsLiftingLimit] = useState("");
+  const [wsStandingLimit, setWsStandingLimit] = useState("");
+  const [wsSittingLimit, setWsSittingLimit] = useState("");
+  const [wsWalkingLimit, setWsWalkingLimit] = useState("");
+  const [wsAdditionalNotes, setWsAdditionalNotes] = useState("");
+  const [wsNextAppt, setWsNextAppt] = useState("");
 
   const { data: sessions = [] } = useQuery<SessionWithPatient[]>({
     queryKey: ["/api/sessions/recent"],
@@ -111,6 +137,356 @@ export default function Export() {
       return response.json();
     }
   });
+
+  // Auto-fill physician info from clinic settings
+  useEffect(() => {
+    if (clinicSettings) {
+      if (!wsPhysician) setWsPhysician(clinicSettings.providerName || '');
+      if (!wsClinicName) setWsClinicName(clinicSettings.clinicName || '');
+      if (!wsClinicPhone) setWsClinicPhone(clinicSettings.phone || '');
+      if (!wsClinicFax) setWsClinicFax(clinicSettings.fax || '');
+      if (!wsNpi) setWsNpi(clinicSettings.providerNPI || '');
+      if (!wsClinicAddress) {
+        const addr = [clinicSettings.address, clinicSettings.city, clinicSettings.state, clinicSettings.zipCode].filter(Boolean).join(', ');
+        setWsClinicAddress(addr);
+      }
+    }
+  }, [clinicSettings]);
+
+  // Auto-fill patient data when selected
+  useEffect(() => {
+    if (wsSelectedPatient) {
+      const patient = patients.find(p => String(p.id) === wsSelectedPatient);
+      if (patient) {
+        setWsDiagnosis((patient as any).diagnosis || '');
+      }
+    }
+  }, [wsSelectedPatient, patients]);
+
+  const selectedWsPatientData = patients.find(p => String(p.id) === wsSelectedPatient);
+
+  const generateWorkStatusPDF = () => {
+    if (!selectedWsPatientData) {
+      toast({ title: "No Patient Selected", description: "Please select a patient first.", variant: "destructive" });
+      return;
+    }
+
+    const pdf = new jsPDF();
+    const pageWidth = pdf.internal.pageSize.width;
+    const margin = 20;
+    const maxLineWidth = pageWidth - (margin * 2);
+    let y = margin;
+
+    const addLine = (text: string, fontSize = 10, style: 'normal' | 'bold' | 'italic' = 'normal', align: 'left' | 'center' = 'left') => {
+      pdf.setFontSize(fontSize);
+      pdf.setFont("helvetica", style);
+      if (align === 'center') {
+        pdf.text(text, pageWidth / 2, y, { align: 'center' });
+      } else {
+        pdf.text(text, margin, y);
+      }
+      y += fontSize * 0.5 + 2;
+    };
+
+    const addField = (label: string, value: string, x?: number) => {
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "bold");
+      pdf.text(`${label}: `, x || margin, y);
+      const labelWidth = pdf.getTextWidth(`${label}: `);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(value || 'N/A', (x || margin) + labelWidth, y);
+    };
+
+    const drawLine = () => {
+      pdf.setDrawColor(100, 100, 100);
+      pdf.line(margin, y, pageWidth - margin, y);
+      y += 5;
+    };
+
+    const checkPageBreak = (needed = 40) => {
+      if (y > pdf.internal.pageSize.height - needed) {
+        pdf.addPage();
+        y = margin;
+      }
+    };
+
+    // Clinic Letterhead
+    if (wsClinicName) {
+      pdf.setFontSize(16);
+      pdf.setFont("helvetica", "bold");
+      pdf.text(wsClinicName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
+      y += 7;
+      if (wsClinicAddress) {
+        pdf.setFontSize(9);
+        pdf.setFont("helvetica", "normal");
+        pdf.text(wsClinicAddress, pageWidth / 2, y, { align: 'center' });
+        y += 5;
+      }
+      const contactLine = [wsClinicPhone ? `Phone: ${wsClinicPhone}` : '', wsClinicFax ? `Fax: ${wsClinicFax}` : ''].filter(Boolean).join('  |  ');
+      if (contactLine) {
+        pdf.setFontSize(9);
+        pdf.text(contactLine, pageWidth / 2, y, { align: 'center' });
+        y += 5;
+      }
+      y += 3;
+    }
+
+    drawLine();
+
+    // Title
+    pdf.setFontSize(14);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("WORK STATUS REPORT / RETURN TO WORK FORM", pageWidth / 2, y, { align: 'center' });
+    y += 8;
+    pdf.setFontSize(10);
+    pdf.setFont("helvetica", "normal");
+    pdf.text("(California Workers' Compensation)", pageWidth / 2, y, { align: 'center' });
+    y += 10;
+
+    drawLine();
+
+    // Section 1: Patient Information
+    pdf.setFontSize(12);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("SECTION 1: PATIENT / EMPLOYEE INFORMATION", margin, y);
+    y += 10;
+
+    addField("Patient Name", selectedWsPatientData.name || '');
+    y += 7;
+
+    addField("Date of Birth", selectedWsPatientData.dateOfBirth || '');
+    addField("MRN", selectedWsPatientData.mrn || '', pageWidth / 2);
+    y += 7;
+
+    addField("Date of Injury", (selectedWsPatientData as any).dateOfInjury || '');
+    addField("Claim Number", (selectedWsPatientData as any).claimNumber || '', pageWidth / 2);
+    y += 7;
+
+    addField("Employer", (selectedWsPatientData as any).employer || '');
+    addField("Occupation", (selectedWsPatientData as any).occupation || '', pageWidth / 2);
+    y += 10;
+
+    drawLine();
+
+    // Section 2: Work Status
+    checkPageBreak();
+    pdf.setFontSize(12);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("SECTION 2: WORK STATUS DETERMINATION", margin, y);
+    y += 10;
+
+    addField("Date of Evaluation", wsFormDate ? format(new Date(wsFormDate), 'MM/dd/yyyy') : format(new Date(), 'MM/dd/yyyy'));
+    y += 8;
+
+    const statusLabels: Record<string, string> = {
+      'full_duty': 'FULL DUTY - No Restrictions',
+      'modified_duty': 'MODIFIED DUTY - With Restrictions',
+      'off_work': 'OFF WORK - Temporary Total Disability (TTD)',
+      'permanent_restrictions': 'PERMANENT RESTRICTIONS - Permanent & Stationary',
+    };
+
+    pdf.setFontSize(11);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Work Status:", margin, y);
+    y += 7;
+
+    Object.entries(statusLabels).forEach(([key, label]) => {
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "normal");
+      const isSelected = wsStatus === key;
+      const checkbox = isSelected ? '[X]' : '[ ]';
+      pdf.text(`  ${checkbox}  ${label}`, margin + 5, y);
+      y += 6;
+    });
+
+    y += 5;
+
+    if (wsDuration) {
+      addField("Duration of Current Status", wsDuration);
+      y += 7;
+    }
+
+    if (wsReturnDate) {
+      addField("Anticipated Return to Work Date", format(new Date(wsReturnDate), 'MM/dd/yyyy'));
+      y += 7;
+    }
+
+    y += 3;
+    drawLine();
+
+    // Section 3: Work Restrictions
+    checkPageBreak();
+    pdf.setFontSize(12);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("SECTION 3: WORK RESTRICTIONS / FUNCTIONAL LIMITATIONS", margin, y);
+    y += 10;
+
+    if (wsRestrictions) {
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "bold");
+      pdf.text("General Restrictions:", margin, y);
+      y += 7;
+      pdf.setFont("helvetica", "normal");
+      const restrictionLines = pdf.splitTextToSize(wsRestrictions, maxLineWidth - 10);
+      restrictionLines.forEach((line: string) => {
+        checkPageBreak(15);
+        pdf.text(line, margin + 5, y);
+        y += 5;
+      });
+      y += 5;
+    }
+
+    // Specific Limitations Table
+    const limits = [
+      { label: "Lifting", value: wsLiftingLimit },
+      { label: "Standing", value: wsStandingLimit },
+      { label: "Sitting", value: wsSittingLimit },
+      { label: "Walking", value: wsWalkingLimit },
+    ].filter(l => l.value);
+
+    if (limits.length > 0) {
+      checkPageBreak(30);
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "bold");
+      pdf.text("Specific Functional Limitations:", margin, y);
+      y += 8;
+
+      // Table header
+      pdf.setFillColor(240, 240, 240);
+      pdf.rect(margin, y - 4, maxLineWidth, 8, 'F');
+      pdf.setFont("helvetica", "bold");
+      pdf.text("Activity", margin + 5, y);
+      pdf.text("Limitation / Restriction", margin + 60, y);
+      y += 8;
+
+      pdf.setFont("helvetica", "normal");
+      limits.forEach(limit => {
+        checkPageBreak(12);
+        pdf.text(limit.label, margin + 5, y);
+        pdf.text(limit.value, margin + 60, y);
+        y += 7;
+      });
+      y += 3;
+    }
+
+    drawLine();
+
+    // Section 4: Diagnosis & Treatment
+    checkPageBreak(50);
+    pdf.setFontSize(12);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("SECTION 4: DIAGNOSIS & TREATMENT PLAN", margin, y);
+    y += 10;
+
+    if (wsDiagnosis) {
+      addField("Primary Diagnosis", '');
+      y += 6;
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "normal");
+      const diagLines = pdf.splitTextToSize(wsDiagnosis, maxLineWidth - 10);
+      diagLines.forEach((line: string) => {
+        checkPageBreak(15);
+        pdf.text(line, margin + 5, y);
+        y += 5;
+      });
+      y += 3;
+    }
+
+    if (wsIcdCodes) {
+      addField("ICD-10 Codes", wsIcdCodes);
+      y += 7;
+    }
+
+    if (wsTreatmentPlan) {
+      addField("Treatment Plan", '');
+      y += 6;
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "normal");
+      const treatLines = pdf.splitTextToSize(wsTreatmentPlan, maxLineWidth - 10);
+      treatLines.forEach((line: string) => {
+        checkPageBreak(15);
+        pdf.text(line, margin + 5, y);
+        y += 5;
+      });
+      y += 3;
+    }
+
+    if (wsNextAppt) {
+      y += 3;
+      addField("Next Appointment", format(new Date(wsNextAppt), 'MM/dd/yyyy'));
+      y += 7;
+    }
+
+    if (wsAdditionalNotes) {
+      y += 3;
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "bold");
+      pdf.text("Additional Notes:", margin, y);
+      y += 6;
+      pdf.setFont("helvetica", "normal");
+      const noteLines = pdf.splitTextToSize(wsAdditionalNotes, maxLineWidth - 10);
+      noteLines.forEach((line: string) => {
+        checkPageBreak(15);
+        pdf.text(line, margin + 5, y);
+        y += 5;
+      });
+    }
+
+    y += 5;
+    drawLine();
+
+    // Section 5: Physician Signature
+    checkPageBreak(60);
+    pdf.setFontSize(12);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("SECTION 5: PHYSICIAN CERTIFICATION", margin, y);
+    y += 10;
+
+    pdf.setFontSize(9);
+    pdf.setFont("helvetica", "italic");
+    const certText = "I certify that I have personally examined the above-named patient and that the work status, restrictions, and treatment plan documented above are medically necessary and appropriate based on my clinical evaluation.";
+    const certLines = pdf.splitTextToSize(certText, maxLineWidth);
+    certLines.forEach((line: string) => {
+      pdf.text(line, margin, y);
+      y += 4;
+    });
+    y += 8;
+
+    // Signature lines
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(10);
+    pdf.line(margin, y, margin + 80, y);
+    pdf.text("Physician Signature", margin, y + 5);
+    pdf.line(pageWidth - margin - 40, y, pageWidth - margin, y);
+    pdf.text("Date", pageWidth - margin - 40, y + 5);
+    y += 15;
+
+    addField("Physician Name", wsPhysician);
+    y += 7;
+    if (wsNpi) {
+      addField("NPI Number", wsNpi);
+      addField("License No.", wsLicenseNo || '', pageWidth / 2);
+      y += 7;
+    }
+
+    y += 10;
+
+    // Footer
+    pdf.setFontSize(8);
+    pdf.setFont("helvetica", "italic");
+    pdf.setTextColor(128, 128, 128);
+    pdf.text(`Generated by OrthoPal AI Pro  |  ${format(new Date(), 'MM/dd/yyyy h:mm a')}`, pageWidth / 2, pdf.internal.pageSize.height - 10, { align: 'center' });
+    pdf.setTextColor(0, 0, 0);
+
+    // Download
+    const patientName = selectedWsPatientData.name?.replace(/\s+/g, '_') || 'Patient';
+    pdf.save(`Work_Status_${patientName}_${wsFormDate || format(new Date(), 'yyyy-MM-dd')}.pdf`);
+
+    toast({
+      title: "Work Status PDF Generated",
+      description: `Downloaded Work Status Report for ${selectedWsPatientData.name}`,
+    });
+  };
 
   const filteredSessions = sessions.filter(session => {
     const sessionDate = new Date(session.createdAt);
@@ -779,8 +1155,9 @@ export default function Export() {
 
         <div className="flex-1 p-6 overflow-auto">
           <Tabs defaultValue="export" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="export">Data Export</TabsTrigger>
+              <TabsTrigger value="work-status">Work Status Form</TabsTrigger>
               <TabsTrigger value="rfa">RFA Generation</TabsTrigger>
             </TabsList>
 
@@ -1055,6 +1432,269 @@ export default function Export() {
                   </Button>
                 </CardContent>
               </Card>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="work-status" className="space-y-0">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-6">
+                  <Card>
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <CardTitle className="flex items-center gap-2">
+                            <ClipboardList className="h-5 w-5 text-green-600" />
+                            Work Status Report / Return to Work Form
+                          </CardTitle>
+                          <CardDescription className="mt-1">
+                            California Workers' Compensation - Generate filled PDF work status document
+                          </CardDescription>
+                        </div>
+                        <Button onClick={generateWorkStatusPDF} className="bg-green-600 hover:bg-green-700">
+                          <Download className="h-4 w-4 mr-2" />
+                          Generate PDF
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      {/* Patient Selection */}
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-semibold border-b pb-2">Patient / Employee Information</h3>
+                        <div>
+                          <Label>Select Patient</Label>
+                          <Select value={wsSelectedPatient} onValueChange={setWsSelectedPatient}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a patient..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {patients.map(patient => (
+                                <SelectItem key={patient.id} value={String(patient.id)}>
+                                  {patient.name} ({patient.mrn})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        {selectedWsPatientData && (
+                          <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-lg border space-y-2">
+                            <div className="grid grid-cols-2 gap-3 text-sm">
+                              <div><strong>Name:</strong> {selectedWsPatientData.name}</div>
+                              <div><strong>DOB:</strong> {selectedWsPatientData.dateOfBirth || 'N/A'}</div>
+                              <div><strong>MRN:</strong> {selectedWsPatientData.mrn || 'N/A'}</div>
+                              <div><strong>Claim #:</strong> {(selectedWsPatientData as any).claimNumber || 'N/A'}</div>
+                              <div><strong>Employer:</strong> {(selectedWsPatientData as any).employer || 'N/A'}</div>
+                              <div><strong>Occupation:</strong> {(selectedWsPatientData as any).occupation || 'N/A'}</div>
+                              <div><strong>Date of Injury:</strong> {(selectedWsPatientData as any).dateOfInjury || 'N/A'}</div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Work Status Section */}
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-semibold border-b pb-2">Work Status Determination</h3>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <Label>Date of Evaluation</Label>
+                            <Input type="date" value={wsFormDate} onChange={(e) => setWsFormDate(e.target.value)} />
+                          </div>
+                          <div>
+                            <Label>Work Status</Label>
+                            <Select value={wsStatus} onValueChange={setWsStatus}>
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="full_duty">Full Duty - No Restrictions</SelectItem>
+                                <SelectItem value="modified_duty">Modified Duty - With Restrictions</SelectItem>
+                                <SelectItem value="off_work">Off Work - Temporary Total Disability</SelectItem>
+                                <SelectItem value="permanent_restrictions">Permanent Restrictions - P&S</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div>
+                            <Label>Duration of Status</Label>
+                            <Input value={wsDuration} onChange={(e) => setWsDuration(e.target.value)} placeholder="e.g., 4 weeks, 30 days" />
+                          </div>
+                          <div>
+                            <Label>Return to Work Date</Label>
+                            <Input type="date" value={wsReturnDate} onChange={(e) => setWsReturnDate(e.target.value)} />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Work Restrictions */}
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-semibold border-b pb-2">Work Restrictions / Functional Limitations</h3>
+                        <div>
+                          <Label>General Restrictions</Label>
+                          <Textarea
+                            value={wsRestrictions}
+                            onChange={(e) => setWsRestrictions(e.target.value)}
+                            placeholder="e.g., No lifting over 10 lbs, no repetitive bending, sit-stand option required, no overhead reaching..."
+                            rows={3}
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <Label>Lifting Limit</Label>
+                            <Input value={wsLiftingLimit} onChange={(e) => setWsLiftingLimit(e.target.value)} placeholder="e.g., Max 10 lbs" />
+                          </div>
+                          <div>
+                            <Label>Standing Limit</Label>
+                            <Input value={wsStandingLimit} onChange={(e) => setWsStandingLimit(e.target.value)} placeholder="e.g., Max 30 min at a time" />
+                          </div>
+                          <div>
+                            <Label>Sitting Limit</Label>
+                            <Input value={wsSittingLimit} onChange={(e) => setWsSittingLimit(e.target.value)} placeholder="e.g., Max 2 hours total" />
+                          </div>
+                          <div>
+                            <Label>Walking Limit</Label>
+                            <Input value={wsWalkingLimit} onChange={(e) => setWsWalkingLimit(e.target.value)} placeholder="e.g., Max 15 min at a time" />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Diagnosis & Treatment */}
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-semibold border-b pb-2">Diagnosis & Treatment Plan</h3>
+                        <div className="grid grid-cols-1 gap-4">
+                          <div>
+                            <Label>Primary Diagnosis</Label>
+                            <Textarea
+                              value={wsDiagnosis}
+                              onChange={(e) => setWsDiagnosis(e.target.value)}
+                              placeholder="e.g., Right shoulder rotator cuff tear, Lumbar disc herniation L4-L5..."
+                              rows={2}
+                            />
+                          </div>
+                          <div>
+                            <Label>ICD-10 Codes</Label>
+                            <Input value={wsIcdCodes} onChange={(e) => setWsIcdCodes(e.target.value)} placeholder="e.g., M75.121, M51.16" />
+                          </div>
+                          <div>
+                            <Label>Treatment Plan</Label>
+                            <Textarea
+                              value={wsTreatmentPlan}
+                              onChange={(e) => setWsTreatmentPlan(e.target.value)}
+                              placeholder="e.g., Physical therapy 3x/week for 6 weeks, anti-inflammatory medication, follow-up MRI in 4 weeks..."
+                              rows={3}
+                            />
+                          </div>
+                          <div>
+                            <Label>Next Appointment</Label>
+                            <Input type="date" value={wsNextAppt} onChange={(e) => setWsNextAppt(e.target.value)} />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Additional Notes */}
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-semibold border-b pb-2">Additional Notes</h3>
+                        <Textarea
+                          value={wsAdditionalNotes}
+                          onChange={(e) => setWsAdditionalNotes(e.target.value)}
+                          placeholder="Any additional clinical notes, recommendations, or instructions..."
+                          rows={3}
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Sidebar - Physician Info & Preview */}
+                <div className="space-y-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-base">Physician Information</CardTitle>
+                      <CardDescription>Auto-filled from clinic settings</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div>
+                        <Label className="text-xs">Physician Name</Label>
+                        <Input value={wsPhysician} onChange={(e) => setWsPhysician(e.target.value)} placeholder="Dr. Name" />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Clinic Name</Label>
+                        <Input value={wsClinicName} onChange={(e) => setWsClinicName(e.target.value)} placeholder="Clinic name" />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Address</Label>
+                        <Input value={wsClinicAddress} onChange={(e) => setWsClinicAddress(e.target.value)} placeholder="Full address" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <Label className="text-xs">Phone</Label>
+                          <Input value={wsClinicPhone} onChange={(e) => setWsClinicPhone(e.target.value)} placeholder="Phone" />
+                        </div>
+                        <div>
+                          <Label className="text-xs">Fax</Label>
+                          <Input value={wsClinicFax} onChange={(e) => setWsClinicFax(e.target.value)} placeholder="Fax" />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <Label className="text-xs">NPI Number</Label>
+                          <Input value={wsNpi} onChange={(e) => setWsNpi(e.target.value)} placeholder="NPI" />
+                        </div>
+                        <div>
+                          <Label className="text-xs">License No.</Label>
+                          <Input value={wsLicenseNo} onChange={(e) => setWsLicenseNo(e.target.value)} placeholder="License #" />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-base">Form Preview</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Patient:</span>
+                          <span className="font-medium">{selectedWsPatientData?.name || 'Not selected'}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Status:</span>
+                          <Badge variant="outline" className={
+                            wsStatus === 'full_duty' ? 'bg-green-100 text-green-700 border-green-300' :
+                            wsStatus === 'modified_duty' ? 'bg-yellow-100 text-yellow-700 border-yellow-300' :
+                            wsStatus === 'off_work' ? 'bg-red-100 text-red-700 border-red-300' :
+                            'bg-slate-100 text-slate-700 border-slate-300'
+                          }>
+                            {wsStatus.replace(/_/g, ' ')}
+                          </Badge>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Date:</span>
+                          <span className="font-medium">{wsFormDate || 'Today'}</span>
+                        </div>
+                        {wsDuration && (
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Duration:</span>
+                            <span className="font-medium">{wsDuration}</span>
+                          </div>
+                        )}
+                        {wsReturnDate && (
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Return Date:</span>
+                            <span className="font-medium">{wsReturnDate}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Physician:</span>
+                          <span className="font-medium">{wsPhysician || 'Not set'}</span>
+                        </div>
+                      </div>
+                      <Button onClick={generateWorkStatusPDF} className="w-full mt-4 bg-green-600 hover:bg-green-700" disabled={!wsSelectedPatient}>
+                        <Printer className="h-4 w-4 mr-2" />
+                        Generate & Download PDF
+                      </Button>
+                    </CardContent>
+                  </Card>
                 </div>
               </div>
             </TabsContent>

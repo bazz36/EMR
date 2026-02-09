@@ -25,6 +25,7 @@ import { ImpairmentRatingCalculator } from "@/components/impairment-rating-calcu
 import { PatientHistoryViewer } from "@/components/patient-history-viewer";
 import DicomViewer from "@/components/dicom-viewer";
 import DicomUploader from "@/components/dicom-uploader";
+import jsPDF from 'jspdf';
 
 // Document type categories for medical records
 const DOCUMENT_TYPE_SECTIONS = [
@@ -785,6 +786,176 @@ export default function PatientSummary() {
       queryClient.invalidateQueries({ queryKey: ["/api/patients", selectedPatient?.id, "work-status-forms"] });
     }
   });
+
+  const downloadWorkStatusPDF = (form: any) => {
+    const pdf = new jsPDF();
+    const pageWidth = pdf.internal.pageSize.width;
+    const margin = 20;
+    const maxLineWidth = pageWidth - (margin * 2);
+    let y = margin;
+
+    const statusLabels: Record<string, string> = {
+      'full_duty': 'FULL DUTY - No Restrictions',
+      'modified_duty': 'MODIFIED DUTY - With Restrictions',
+      'off_work': 'OFF WORK - Temporary Total Disability (TTD)',
+      'permanent_restrictions': 'PERMANENT RESTRICTIONS - Permanent & Stationary',
+    };
+
+    // Title
+    pdf.setFontSize(14);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("WORK STATUS REPORT / RETURN TO WORK FORM", pageWidth / 2, y, { align: 'center' });
+    y += 8;
+    pdf.setFontSize(10);
+    pdf.setFont("helvetica", "normal");
+    pdf.text("(California Workers' Compensation)", pageWidth / 2, y, { align: 'center' });
+    y += 10;
+
+    pdf.setDrawColor(100, 100, 100);
+    pdf.line(margin, y, pageWidth - margin, y);
+    y += 8;
+
+    // Patient Info
+    pdf.setFontSize(12);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("PATIENT INFORMATION", margin, y);
+    y += 8;
+
+    pdf.setFontSize(10);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Patient Name: ", margin, y);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(selectedPatient?.name || 'N/A', margin + pdf.getTextWidth("Patient Name: "), y);
+    y += 7;
+
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Date of Birth: ", margin, y);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(selectedPatient?.dateOfBirth || 'N/A', margin + pdf.getTextWidth("Date of Birth: "), y);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("MRN: ", pageWidth / 2, y);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(selectedPatient?.mrn || 'N/A', pageWidth / 2 + pdf.getTextWidth("MRN: "), y);
+    y += 7;
+
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Date of Injury: ", margin, y);
+    pdf.setFont("helvetica", "normal");
+    pdf.text((selectedPatient as any)?.dateOfInjury || 'N/A', margin + pdf.getTextWidth("Date of Injury: "), y);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Claim #: ", pageWidth / 2, y);
+    pdf.setFont("helvetica", "normal");
+    pdf.text((selectedPatient as any)?.claimNumber || 'N/A', pageWidth / 2 + pdf.getTextWidth("Claim #: "), y);
+    y += 7;
+
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Employer: ", margin, y);
+    pdf.setFont("helvetica", "normal");
+    pdf.text((selectedPatient as any)?.employer || 'N/A', margin + pdf.getTextWidth("Employer: "), y);
+    y += 10;
+
+    pdf.line(margin, y, pageWidth - margin, y);
+    y += 8;
+
+    // Work Status
+    pdf.setFontSize(12);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("WORK STATUS DETERMINATION", margin, y);
+    y += 8;
+
+    pdf.setFontSize(10);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Date of Evaluation: ", margin, y);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(form.formDate ? format(new Date(form.formDate), 'MM/dd/yyyy') : 'N/A', margin + pdf.getTextWidth("Date of Evaluation: "), y);
+    y += 10;
+
+    Object.entries(statusLabels).forEach(([key, label]) => {
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "normal");
+      const checkbox = form.workStatus === key ? '[X]' : '[ ]';
+      pdf.text(`  ${checkbox}  ${label}`, margin + 5, y);
+      y += 6;
+    });
+    y += 5;
+
+    if (form.duration) {
+      pdf.setFont("helvetica", "bold");
+      pdf.text("Duration: ", margin, y);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(form.duration, margin + pdf.getTextWidth("Duration: "), y);
+      y += 7;
+    }
+
+    if (form.returnToWorkDate) {
+      pdf.setFont("helvetica", "bold");
+      pdf.text("Return to Work Date: ", margin, y);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(format(new Date(form.returnToWorkDate), 'MM/dd/yyyy'), margin + pdf.getTextWidth("Return to Work Date: "), y);
+      y += 7;
+    }
+
+    y += 3;
+    pdf.line(margin, y, pageWidth - margin, y);
+    y += 8;
+
+    // Restrictions
+    if (form.restrictions) {
+      pdf.setFontSize(12);
+      pdf.setFont("helvetica", "bold");
+      pdf.text("WORK RESTRICTIONS", margin, y);
+      y += 8;
+
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "normal");
+      const lines = pdf.splitTextToSize(form.restrictions, maxLineWidth - 10);
+      lines.forEach((line: string) => {
+        pdf.text(line, margin + 5, y);
+        y += 5;
+      });
+      y += 5;
+      pdf.line(margin, y, pageWidth - margin, y);
+      y += 8;
+    }
+
+    // Physician
+    pdf.setFontSize(12);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("PHYSICIAN CERTIFICATION", margin, y);
+    y += 10;
+
+    pdf.setFontSize(9);
+    pdf.setFont("helvetica", "italic");
+    const certText = "I certify that I have personally examined the above-named patient and that the work status and restrictions documented above are medically necessary.";
+    const certLines = pdf.splitTextToSize(certText, maxLineWidth);
+    certLines.forEach((line: string) => {
+      pdf.text(line, margin, y);
+      y += 4;
+    });
+    y += 10;
+
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(10);
+    pdf.line(margin, y, margin + 80, y);
+    pdf.text("Physician Signature", margin, y + 5);
+    pdf.line(pageWidth - margin - 40, y, pageWidth - margin, y);
+    pdf.text("Date", pageWidth - margin - 40, y + 5);
+    y += 15;
+
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Physician Name: ", margin, y);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(form.physicianName || 'N/A', margin + pdf.getTextWidth("Physician Name: "), y);
+
+    // Footer
+    pdf.setFontSize(8);
+    pdf.setFont("helvetica", "italic");
+    pdf.setTextColor(128, 128, 128);
+    pdf.text(`Generated by OrthoPal AI Pro  |  ${format(new Date(), 'MM/dd/yyyy h:mm a')}`, pageWidth / 2, pdf.internal.pageSize.height - 10, { align: 'center' });
+
+    const patientName = selectedPatient?.name?.replace(/\s+/g, '_') || 'Patient';
+    pdf.save(`Work_Status_${patientName}_${form.formDate || format(new Date(), 'yyyy-MM-dd')}.pdf`);
+  };
 
   // Fetch RFA forms
   const { data: rfaForms = [], isLoading: rfaFormsLoading } = useQuery<any[]>({
@@ -2839,14 +3010,25 @@ export default function PatientSummary() {
                                   Issued by {form.physicianName || "Physician"}
                                 </p>
                               </div>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => deleteWorkStatusMutation.mutate(form.id)}
-                                className="text-slate-400 hover:text-red-600"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
+                              <div className="flex gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => downloadWorkStatusPDF(form)}
+                                  className="text-slate-400 hover:text-green-600"
+                                  title="Download PDF"
+                                >
+                                  <FileText className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => deleteWorkStatusMutation.mutate(form.id)}
+                                  className="text-slate-400 hover:text-red-600"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </div>
                           ))}
                         </div>
