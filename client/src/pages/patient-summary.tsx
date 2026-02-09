@@ -790,9 +790,26 @@ export default function PatientSummary() {
   const downloadWorkStatusPDF = (form: any) => {
     const pdf = new jsPDF();
     const pageWidth = pdf.internal.pageSize.width;
+    const pageHeight = pdf.internal.pageSize.height;
     const margin = 20;
     const maxLineWidth = pageWidth - (margin * 2);
     let y = margin;
+
+    const checkPageBreak = (needed = 40) => {
+      if (y > pageHeight - needed) {
+        pdf.addPage();
+        y = margin;
+      }
+    };
+
+    const addField = (label: string, value: string, x?: number) => {
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "bold");
+      pdf.text(`${label}: `, x || margin, y);
+      const labelWidth = pdf.getTextWidth(`${label}: `);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(value || 'N/A', (x || margin) + labelWidth, y);
+    };
 
     const statusLabels: Record<string, string> = {
       'full_duty': 'FULL DUTY - No Restrictions',
@@ -800,6 +817,39 @@ export default function PatientSummary() {
       'off_work': 'OFF WORK - Temporary Total Disability (TTD)',
       'permanent_restrictions': 'PERMANENT RESTRICTIONS - Permanent & Stationary',
     };
+
+    const linkedSoapNote = form.soapNoteId ? soapNotes.find((n: any) => n.id === form.soapNoteId) : null;
+    const latestSoapNote = linkedSoapNote || (soapNotes.length > 0 ? soapNotes[0] : null);
+
+    const diagnosis = latestSoapNote?.primaryDiagnosis || latestSoapNote?.assessment || (selectedPatient as any)?.bodyPartsOnClaim || '';
+    const icdCodes = latestSoapNote?.icdCodes ? (Array.isArray(latestSoapNote.icdCodes) ? latestSoapNote.icdCodes.join(', ') : latestSoapNote.icdCodes) : '';
+    const treatmentPlan = latestSoapNote?.plan || '';
+
+    // Clinic Letterhead
+    if (clinicSettings?.clinicName) {
+      pdf.setFontSize(16);
+      pdf.setFont("helvetica", "bold");
+      pdf.text(clinicSettings.clinicName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
+      y += 7;
+      const addr = [clinicSettings.address, clinicSettings.city, clinicSettings.state, clinicSettings.zipCode].filter(Boolean).join(', ');
+      if (addr) {
+        pdf.setFontSize(9);
+        pdf.setFont("helvetica", "normal");
+        pdf.text(addr, pageWidth / 2, y, { align: 'center' });
+        y += 5;
+      }
+      const contactLine = [clinicSettings.phone ? `Phone: ${clinicSettings.phone}` : '', clinicSettings.fax ? `Fax: ${clinicSettings.fax}` : ''].filter(Boolean).join('  |  ');
+      if (contactLine) {
+        pdf.setFontSize(9);
+        pdf.text(contactLine, pageWidth / 2, y, { align: 'center' });
+        y += 5;
+      }
+      y += 3;
+    }
+
+    pdf.setDrawColor(100, 100, 100);
+    pdf.line(margin, y, pageWidth - margin, y);
+    y += 5;
 
     // Title
     pdf.setFontSize(14);
@@ -811,64 +861,53 @@ export default function PatientSummary() {
     pdf.text("(California Workers' Compensation)", pageWidth / 2, y, { align: 'center' });
     y += 10;
 
-    pdf.setDrawColor(100, 100, 100);
     pdf.line(margin, y, pageWidth - margin, y);
     y += 8;
 
     // Patient Info
     pdf.setFontSize(12);
     pdf.setFont("helvetica", "bold");
-    pdf.text("PATIENT INFORMATION", margin, y);
-    y += 8;
-
-    pdf.setFontSize(10);
-    pdf.setFont("helvetica", "bold");
-    pdf.text("Patient Name: ", margin, y);
-    pdf.setFont("helvetica", "normal");
-    pdf.text(selectedPatient?.name || 'N/A', margin + pdf.getTextWidth("Patient Name: "), y);
-    y += 7;
-
-    pdf.setFont("helvetica", "bold");
-    pdf.text("Date of Birth: ", margin, y);
-    pdf.setFont("helvetica", "normal");
-    pdf.text(selectedPatient?.dateOfBirth || 'N/A', margin + pdf.getTextWidth("Date of Birth: "), y);
-    pdf.setFont("helvetica", "bold");
-    pdf.text("MRN: ", pageWidth / 2, y);
-    pdf.setFont("helvetica", "normal");
-    pdf.text(selectedPatient?.mrn || 'N/A', pageWidth / 2 + pdf.getTextWidth("MRN: "), y);
-    y += 7;
-
-    pdf.setFont("helvetica", "bold");
-    pdf.text("Date of Injury: ", margin, y);
-    pdf.setFont("helvetica", "normal");
-    pdf.text((selectedPatient as any)?.dateOfInjury || 'N/A', margin + pdf.getTextWidth("Date of Injury: "), y);
-    pdf.setFont("helvetica", "bold");
-    pdf.text("Claim #: ", pageWidth / 2, y);
-    pdf.setFont("helvetica", "normal");
-    pdf.text((selectedPatient as any)?.claimNumber || 'N/A', pageWidth / 2 + pdf.getTextWidth("Claim #: "), y);
-    y += 7;
-
-    pdf.setFont("helvetica", "bold");
-    pdf.text("Employer: ", margin, y);
-    pdf.setFont("helvetica", "normal");
-    pdf.text((selectedPatient as any)?.employer || 'N/A', margin + pdf.getTextWidth("Employer: "), y);
+    pdf.text("SECTION 1: PATIENT / EMPLOYEE INFORMATION", margin, y);
     y += 10;
 
+    addField("Patient Name", selectedPatient?.name || '');
+    y += 7;
+
+    addField("Date of Birth", selectedPatient?.dateOfBirth || '');
+    addField("MRN", selectedPatient?.mrn || '', pageWidth / 2);
+    y += 7;
+
+    addField("Date of Injury", (selectedPatient as any)?.dateOfInjury || '');
+    addField("Claim #", (selectedPatient as any)?.claimNumber || '', pageWidth / 2);
+    y += 7;
+
+    addField("Employer", (selectedPatient as any)?.employer || '');
+    addField("Insurance", (selectedPatient as any)?.insuranceProvider || '', pageWidth / 2);
+    y += 7;
+
+    if ((selectedPatient as any)?.bodyPartsOnClaim) {
+      addField("Body Parts on Claim", (selectedPatient as any).bodyPartsOnClaim);
+      y += 7;
+    }
+
+    y += 3;
     pdf.line(margin, y, pageWidth - margin, y);
     y += 8;
 
     // Work Status
+    checkPageBreak();
     pdf.setFontSize(12);
     pdf.setFont("helvetica", "bold");
-    pdf.text("WORK STATUS DETERMINATION", margin, y);
+    pdf.text("SECTION 2: WORK STATUS DETERMINATION", margin, y);
+    y += 10;
+
+    addField("Date of Evaluation", form.formDate ? format(new Date(form.formDate), 'MM/dd/yyyy') : 'N/A');
     y += 8;
 
-    pdf.setFontSize(10);
+    pdf.setFontSize(11);
     pdf.setFont("helvetica", "bold");
-    pdf.text("Date of Evaluation: ", margin, y);
-    pdf.setFont("helvetica", "normal");
-    pdf.text(form.formDate ? format(new Date(form.formDate), 'MM/dd/yyyy') : 'N/A', margin + pdf.getTextWidth("Date of Evaluation: "), y);
-    y += 10;
+    pdf.text("Work Status:", margin, y);
+    y += 7;
 
     Object.entries(statusLabels).forEach(([key, label]) => {
       pdf.setFontSize(10);
@@ -880,18 +919,12 @@ export default function PatientSummary() {
     y += 5;
 
     if (form.duration) {
-      pdf.setFont("helvetica", "bold");
-      pdf.text("Duration: ", margin, y);
-      pdf.setFont("helvetica", "normal");
-      pdf.text(form.duration, margin + pdf.getTextWidth("Duration: "), y);
+      addField("Duration of Current Status", form.duration);
       y += 7;
     }
 
     if (form.returnToWorkDate) {
-      pdf.setFont("helvetica", "bold");
-      pdf.text("Return to Work Date: ", margin, y);
-      pdf.setFont("helvetica", "normal");
-      pdf.text(format(new Date(form.returnToWorkDate), 'MM/dd/yyyy'), margin + pdf.getTextWidth("Return to Work Date: "), y);
+      addField("Anticipated Return to Work Date", format(new Date(form.returnToWorkDate), 'MM/dd/yyyy'));
       y += 7;
     }
 
@@ -900,39 +933,110 @@ export default function PatientSummary() {
     y += 8;
 
     // Restrictions
-    if (form.restrictions) {
-      pdf.setFontSize(12);
-      pdf.setFont("helvetica", "bold");
-      pdf.text("WORK RESTRICTIONS", margin, y);
-      y += 8;
+    checkPageBreak();
+    pdf.setFontSize(12);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("SECTION 3: WORK RESTRICTIONS / FUNCTIONAL LIMITATIONS", margin, y);
+    y += 10;
 
+    if (form.restrictions) {
       pdf.setFontSize(10);
+      pdf.setFont("helvetica", "bold");
+      pdf.text("General Restrictions:", margin, y);
+      y += 7;
       pdf.setFont("helvetica", "normal");
-      const lines = pdf.splitTextToSize(form.restrictions, maxLineWidth - 10);
-      lines.forEach((line: string) => {
+      const restrictionLines = pdf.splitTextToSize(form.restrictions, maxLineWidth - 10);
+      restrictionLines.forEach((line: string) => {
+        checkPageBreak(15);
         pdf.text(line, margin + 5, y);
         y += 5;
       });
       y += 5;
-      pdf.line(margin, y, pageWidth - margin, y);
-      y += 8;
+    } else {
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "normal");
+      pdf.text("No specific restrictions documented.", margin + 5, y);
+      y += 7;
     }
 
-    // Physician
+    pdf.line(margin, y, pageWidth - margin, y);
+    y += 8;
+
+    // Diagnosis & Treatment Plan (auto-populated from SOAP notes)
+    checkPageBreak(50);
     pdf.setFontSize(12);
     pdf.setFont("helvetica", "bold");
-    pdf.text("PHYSICIAN CERTIFICATION", margin, y);
+    pdf.text("SECTION 4: DIAGNOSIS & TREATMENT PLAN", margin, y);
+    y += 10;
+
+    if (diagnosis) {
+      addField("Primary Diagnosis", '');
+      y += 6;
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "normal");
+      const diagLines = pdf.splitTextToSize(diagnosis, maxLineWidth - 10);
+      diagLines.forEach((line: string) => {
+        checkPageBreak(15);
+        pdf.text(line, margin + 5, y);
+        y += 5;
+      });
+      y += 3;
+    }
+
+    if (icdCodes) {
+      addField("ICD-10 Codes", icdCodes);
+      y += 7;
+    }
+
+    if (treatmentPlan) {
+      addField("Treatment Plan", '');
+      y += 6;
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "normal");
+      const planLines = pdf.splitTextToSize(treatmentPlan, maxLineWidth - 10);
+      planLines.forEach((line: string) => {
+        checkPageBreak(15);
+        pdf.text(line, margin + 5, y);
+        y += 5;
+      });
+      y += 3;
+    }
+
+    if (form.notes) {
+      y += 3;
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "bold");
+      pdf.text("Additional Notes:", margin, y);
+      y += 6;
+      pdf.setFont("helvetica", "normal");
+      const noteLines = pdf.splitTextToSize(form.notes, maxLineWidth - 10);
+      noteLines.forEach((line: string) => {
+        checkPageBreak(15);
+        pdf.text(line, margin + 5, y);
+        y += 5;
+      });
+    }
+
+    y += 5;
+    pdf.line(margin, y, pageWidth - margin, y);
+    y += 8;
+
+    // Physician Certification
+    checkPageBreak(60);
+    pdf.setFontSize(12);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("SECTION 5: PHYSICIAN CERTIFICATION", margin, y);
     y += 10;
 
     pdf.setFontSize(9);
     pdf.setFont("helvetica", "italic");
-    const certText = "I certify that I have personally examined the above-named patient and that the work status and restrictions documented above are medically necessary.";
+    const certText = "I certify that I have personally examined the above-named patient and that the work status, restrictions, and treatment plan documented above are medically necessary and appropriate based on my clinical evaluation.";
     const certLines = pdf.splitTextToSize(certText, maxLineWidth);
     certLines.forEach((line: string) => {
       pdf.text(line, margin, y);
       y += 4;
     });
-    y += 10;
+    y += 8;
 
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(10);
@@ -942,16 +1046,21 @@ export default function PatientSummary() {
     pdf.text("Date", pageWidth - margin - 40, y + 5);
     y += 15;
 
-    pdf.setFont("helvetica", "bold");
-    pdf.text("Physician Name: ", margin, y);
-    pdf.setFont("helvetica", "normal");
-    pdf.text(form.physicianName || 'N/A', margin + pdf.getTextWidth("Physician Name: "), y);
+    addField("Physician Name", form.physicianName || clinicSettings?.providerName || '');
+    y += 7;
+    if (clinicSettings?.providerNPI) {
+      addField("NPI Number", clinicSettings.providerNPI);
+      if (clinicSettings?.providerLicense) {
+        addField("License No.", clinicSettings.providerLicense, pageWidth / 2);
+      }
+      y += 7;
+    }
 
     // Footer
     pdf.setFontSize(8);
     pdf.setFont("helvetica", "italic");
     pdf.setTextColor(128, 128, 128);
-    pdf.text(`Generated by OrthoPal AI Pro  |  ${format(new Date(), 'MM/dd/yyyy h:mm a')}`, pageWidth / 2, pdf.internal.pageSize.height - 10, { align: 'center' });
+    pdf.text(`Generated by OrthoPal AI Pro  |  ${format(new Date(), 'MM/dd/yyyy h:mm a')}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
 
     const patientName = selectedPatient?.name?.replace(/\s+/g, '_') || 'Patient';
     pdf.save(`Work_Status_${patientName}_${form.formDate || format(new Date(), 'yyyy-MM-dd')}.pdf`);

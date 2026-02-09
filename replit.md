@@ -6,6 +6,13 @@ OrthoPal AI Pro (Beta) is a comprehensive medical transcription platform designe
 ## User Preferences
 Preferred communication style: Simple, everyday language.
 
+### Core Design Principle: "Information Only Inputted Once"
+- All data entered anywhere in the system should auto-populate across all documents and forms
+- Auto-population data flow: Patient Record → SOAP Notes → Work Status Forms → RFA Forms → Billing → PDFs
+- When generating any document (PDF, form), pull from: clinic settings (physician info), patient record (demographics, injury info, insurance), latest SOAP note (diagnosis, ICD codes, treatment plan), latest billing record (ICD/CPT codes), and previous work status forms (restrictions, work status)
+- Pattern: Only set fields that are currently empty (`if (!field) setField(value)`) to not overwrite user edits
+- Auto-fill sources should be tracked and displayed as badges so users know where data came from
+
 ## System Architecture
 
 ### Frontend

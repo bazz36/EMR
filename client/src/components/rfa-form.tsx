@@ -143,21 +143,21 @@ export default function RFAForm({ selectedPatient, patientData, sessionData, soa
     }
   });
 
-  // Auto-fill physician information from clinic settings
+  // Auto-fill physician information from clinic settings (only set empty fields)
   useEffect(() => {
     if (clinicSettings) {
       setFormData(prev => ({
         ...prev,
-        physicianName: clinicSettings.providerName || '',
-        practiceName: clinicSettings.clinicName || '',
-        address: clinicSettings.address || '',
-        city: clinicSettings.city || '',
-        state: clinicSettings.state || '',
-        zipCode: clinicSettings.zipCode || '',
-        phone: clinicSettings.phone || '',
-        fax: clinicSettings.fax || '',
-        npiNumber: clinicSettings.providerNPI || '',
-        email: clinicSettings.email || ''
+        physicianName: prev.physicianName || clinicSettings.providerName || '',
+        practiceName: prev.practiceName || clinicSettings.clinicName || '',
+        address: prev.address || clinicSettings.address || '',
+        city: prev.city || clinicSettings.city || '',
+        state: prev.state || clinicSettings.state || '',
+        zipCode: prev.zipCode || clinicSettings.zipCode || '',
+        phone: prev.phone || clinicSettings.phone || '',
+        fax: prev.fax || clinicSettings.fax || '',
+        npiNumber: prev.npiNumber || clinicSettings.providerNPI || '',
+        email: prev.email || clinicSettings.email || ''
       }));
     }
   }, [clinicSettings]);
@@ -168,10 +168,14 @@ export default function RFAForm({ selectedPatient, patientData, sessionData, soa
     if (patient) {
       setFormData(prev => ({
         ...prev,
-        employeeName: patient.name || '',
-        dateOfBirth: patient.dateOfBirth || '',
-        employer: patient.employer || '',
-        claimNumber: patient.claimNumber || patient.mrn || ''
+        employeeName: patient.name || prev.employeeName,
+        dateOfBirth: patient.dateOfBirth || prev.dateOfBirth,
+        dateOfInjury: patient.dateOfInjury || prev.dateOfInjury,
+        employer: patient.employer || prev.employer,
+        claimNumber: patient.claimNumber || patient.mrn || prev.claimNumber,
+        companyName: patient.insuranceProvider || prev.companyName,
+        adminContactName: patient.claimsAdjusterContact || prev.adminContactName,
+        adminPhone: patient.adjusterNumber || prev.adminPhone,
       }));
     }
   }, [selectedPatient, patientData, sessionData]);

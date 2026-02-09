@@ -63,6 +63,7 @@ export default function Export() {
   const [wsWalkingLimit, setWsWalkingLimit] = useState("");
   const [wsAdditionalNotes, setWsAdditionalNotes] = useState("");
   const [wsNextAppt, setWsNextAppt] = useState("");
+  const [wsAutoFillSources, setWsAutoFillSources] = useState<string[]>([]);
 
   const { data: sessions = [] } = useQuery<SessionWithPatient[]>({
     queryKey: ["/api/sessions/recent"],
@@ -153,15 +154,107 @@ export default function Export() {
     }
   }, [clinicSettings]);
 
-  // Auto-fill patient data when selected
+  const { data: patientSoapNotes = [] } = useQuery<any[]>({
+    queryKey: ["/api/patients", wsSelectedPatient, "soap-notes"],
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/patients/${wsSelectedPatient}/soap-notes`);
+      return response.json();
+    },
+    enabled: !!wsSelectedPatient,
+  });
+
+  const { data: patientBills = [] } = useQuery<any[]>({
+    queryKey: ["/api/billing/bills", wsSelectedPatient],
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/billing/bills?patientId=${wsSelectedPatient}`);
+      return response.json();
+    },
+    enabled: !!wsSelectedPatient,
+  });
+
+  const { data: patientWorkStatusForms = [] } = useQuery<any[]>({
+    queryKey: ["/api/patients", wsSelectedPatient, "work-status-forms"],
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/patients/${wsSelectedPatient}/work-status-forms`);
+      return response.json();
+    },
+    enabled: !!wsSelectedPatient,
+  });
+
   useEffect(() => {
-    if (wsSelectedPatient) {
-      const patient = patients.find(p => String(p.id) === wsSelectedPatient);
-      if (patient) {
-        setWsDiagnosis((patient as any).diagnosis || '');
+    if (!wsSelectedPatient) return;
+    const patient = patients.find(p => String(p.id) === wsSelectedPatient);
+    if (!patient) return;
+
+    const sources: string[] = [];
+
+    const sortedNotes = [...patientSoapNotes].sort((a, b) =>
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+    const latestNote = sortedNotes[0];
+
+    const sortedForms = [...patientWorkStatusForms].sort((a, b) =>
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+    const latestForm = sortedForms[0];
+
+    const sortedBills = [...patientBills].sort((a, b) =>
+      new Date(b.dateOfService || b.createdAt || 0).getTime() - new Date(a.dateOfService || a.createdAt || 0).getTime()
+    );
+    const latestBill = sortedBills[0];
+
+    if (latestNote) {
+      const diagParts = [latestNote.primaryDiagnosis, latestNote.assessment].filter(Boolean);
+      const diagText = diagParts.join(' - ');
+      if (!wsDiagnosis && diagText) {
+        setWsDiagnosis(diagText);
+        sources.push("Auto-filled from SOAP Note");
+      }
+
+      const noteIcds = Array.isArray(latestNote.icdCodes) ? latestNote.icdCodes : [];
+      if (!wsIcdCodes && noteIcds.length > 0) {
+        setWsIcdCodes(noteIcds.join(', '));
+        sources.push("ICD codes from SOAP Note");
+      } else if (!wsIcdCodes && latestBill) {
+        const billIcds = Array.isArray(latestBill.icdCodes) ? latestBill.icdCodes : [];
+        if (billIcds.length > 0) {
+          setWsIcdCodes(billIcds.join(', '));
+          sources.push("ICD codes from Billing Record");
+        }
+      }
+
+      if (!wsTreatmentPlan && latestNote.plan) {
+        setWsTreatmentPlan(latestNote.plan);
+        sources.push("Treatment plan from SOAP Note");
+      }
+    } else {
+      if (!wsDiagnosis && (patient as any).bodyPartsOnClaim) {
+        setWsDiagnosis(`Body parts on claim: ${(patient as any).bodyPartsOnClaim}`);
+        sources.push("Auto-filled from Patient Record");
       }
     }
-  }, [wsSelectedPatient, patients]);
+
+    if (latestForm) {
+      if (!wsRestrictions && latestForm.restrictions) setWsRestrictions(latestForm.restrictions);
+      if (wsStatus === 'modified_duty' && latestForm.workStatus) setWsStatus(latestForm.workStatus);
+      if (!wsDuration && latestForm.duration) setWsDuration(latestForm.duration);
+      sources.push("Auto-filled from previous Work Status Form");
+
+      if (latestForm.notes) {
+        const notes = latestForm.notes;
+        const liftMatch = notes.match(/lifting[:\s]*(\d+\s*lbs?[^,;\n]*)/i);
+        const standMatch = notes.match(/standing[:\s]*(\d+[^,;\n]*)/i);
+        const sitMatch = notes.match(/sitting[:\s]*(\d+[^,;\n]*)/i);
+        const walkMatch = notes.match(/walking[:\s]*(\d+[^,;\n]*)/i);
+        if (!wsLiftingLimit && liftMatch) setWsLiftingLimit(liftMatch[1].trim());
+        if (!wsStandingLimit && standMatch) setWsStandingLimit(standMatch[1].trim());
+        if (!wsSittingLimit && sitMatch) setWsSittingLimit(sitMatch[1].trim());
+        if (!wsWalkingLimit && walkMatch) setWsWalkingLimit(walkMatch[1].trim());
+      }
+    }
+
+    setWsAutoFillSources(Array.from(new Set(sources)));
+  }, [wsSelectedPatient, patients, patientSoapNotes, patientBills, patientWorkStatusForms]);
 
   const selectedWsPatientData = patients.find(p => String(p.id) === wsSelectedPatient);
 
@@ -673,10 +766,10 @@ export default function Export() {
       pdf.text(`Date of Birth: ${patient?.dateOfBirth || '[DOB]'}`, margin + 100, yPosition);
       yPosition += 8;
       pdf.text(`Medical Record #: ${patient?.mrn || '[MRN]'}`, margin, yPosition);
-      pdf.text(`Case #: [CASE NUMBER]`, margin + 100, yPosition);
+      pdf.text(`Case #: ${(patient as any)?.claimNumber || '[CASE NUMBER]'}`, margin + 100, yPosition);
       yPosition += 8;
-      pdf.text(`Claim #: [CLAIM NUMBER]`, margin, yPosition);
-      pdf.text(`Date of Injury: [DOI]`, margin + 100, yPosition);
+      pdf.text(`Claim #: ${(patient as any)?.claimNumber || '[CLAIM NUMBER]'}`, margin, yPosition);
+      pdf.text(`Date of Injury: ${(patient as any)?.dateOfInjury || '[DOI]'}`, margin + 100, yPosition);
       yPosition += 15;
 
       // Section 2: Provider Information
@@ -709,8 +802,14 @@ export default function Export() {
       yPosition += 8;
       pdf.text(`Date of Service: ${format(new Date(session.createdAt), 'MM/dd/yyyy')}`, margin, yPosition);
       yPosition += 8;
-      pdf.text("CPT Code(s): [CPT CODES]", margin, yPosition);
-      pdf.text("ICD-10 Code(s): [DIAGNOSIS CODES]", margin + 100, yPosition);
+      const sessionSoapNotes = patientSoapNotes.filter((n: any) => n.patientId === session.patientId);
+      const sessionBills = patientBills.filter((b: any) => b.patientId === session.patientId);
+      const latestSessionNote = sessionSoapNotes.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+      const latestSessionBill = sessionBills.sort((a: any, b: any) => new Date(b.dateOfService || b.createdAt || 0).getTime() - new Date(a.dateOfService || a.createdAt || 0).getTime())[0];
+      const rfaCptCodes = latestSessionNote?.cptCodes?.join(', ') || latestSessionBill?.cptCodes?.map((c: any) => typeof c === 'string' ? c : c.code).join(', ') || '[CPT CODES]';
+      const rfaIcdCodes = latestSessionNote?.icdCodes?.join(', ') || latestSessionBill?.icdCodes?.join(', ') || '[DIAGNOSIS CODES]';
+      pdf.text(`CPT Code(s): ${rfaCptCodes}`, margin, yPosition);
+      pdf.text(`ICD-10 Code(s): ${rfaIcdCodes}`, margin + 100, yPosition);
       yPosition += 8;
       pdf.text("Frequency: [AS NEEDED]", margin, yPosition);
       pdf.text("Duration: [TREATMENT DURATION]", margin + 100, yPosition);
@@ -1488,6 +1587,15 @@ export default function Export() {
                               <div><strong>Occupation:</strong> {(selectedWsPatientData as any).occupation || 'N/A'}</div>
                               <div><strong>Date of Injury:</strong> {(selectedWsPatientData as any).dateOfInjury || 'N/A'}</div>
                             </div>
+                            {wsAutoFillSources.length > 0 && (
+                              <div className="flex flex-wrap gap-2 pt-2 border-t mt-2">
+                                {wsAutoFillSources.map((source, idx) => (
+                                  <Badge key={idx} variant="secondary" className="text-xs">
+                                    {source}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -1701,11 +1809,10 @@ export default function Export() {
 
             <TabsContent value="rfa" className="space-y-0">
               <RFAForm 
-                patientData={selectedPatients.length === 1 ? patients.find(p => selectedPatients.includes(Number(p.id))) : undefined}
+                patientData={selectedWsPatientData || (selectedPatients.length === 1 ? patients.find(p => selectedPatients.includes(Number(p.id))) : undefined)}
                 sessionData={filteredSessions.length === 1 ? filteredSessions[0] : undefined}
                 soapNotes={filteredSessions.length === 1 ? filteredSessions[0].content : undefined}
                 onFormSubmit={(formData: any) => {
-                  // Handle RFA form submission
                   console.log('RFA Form submitted:', formData);
                 }}
               />
