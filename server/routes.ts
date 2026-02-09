@@ -8115,6 +8115,84 @@ Details of pilot participation, including performance metrics and feedback, are 
       }
 
       const updated = await storage.updateBillingBill(req.params.id, updates);
+
+      if (validatedData.status === 'denied' && bill.status !== 'denied') {
+        try {
+          const documents = await storage.getBillingDocuments(userId.toString(), req.params.id);
+          const docTypes = documents.map((d: any) => (d.documentType || '').toLowerCase() + ' ' + (d.documentName || '').toLowerCase());
+
+          const hasDenialLetter = docTypes.some((d: string) => d.includes('denial') && (d.includes('letter') || d.includes('correspondence') || d.includes('denial_letter')));
+          const hasClaimNumber = !!(updated.claimNumber || bill.claimNumber);
+          const hasAdjudication = docTypes.some((d: string) => d.includes('adjudication') || d.includes('eob') || d.includes('eor') || d.includes('explanation'));
+
+          const missingDocs: string[] = [];
+          if (!hasDenialLetter) missingDocs.push('Denial Letter');
+          if (!hasClaimNumber) missingDocs.push('Claim Number');
+          if (!hasAdjudication) missingDocs.push('Application of Adjudication (EOB/EOR)');
+
+          if (missingDocs.length > 0) {
+            const patient = await storage.getPatient(bill.patientId);
+            const patientName = patient?.name || 'Unknown Patient';
+            const referralEmail = patient?.claimsAdjusterContact || '';
+
+            await storage.createNotification({
+              userId: userId.toString(),
+              type: 'criticalAlerts',
+              title: `Missing Denial Documentation - ${patientName}`,
+              message: `Bill ${updated.billNumber || bill.billNumber} was denied but is missing required documentation: ${missingDocs.join(', ')}. ${referralEmail ? `An alert has been sent to the referral source (${referralEmail}).` : 'No referral source email on file - please add claims adjuster contact to the patient record.'}`,
+              isRead: false,
+              priority: 'high',
+              category: 'billing',
+            });
+
+            if (referralEmail && referralEmail.includes('@')) {
+              const clinicSettings = await storage.getClinicSettingsByUser(userId.toString());
+              const clinic = clinicSettings?.[0];
+              const providerName = clinic?.providerName || 'Your Healthcare Provider';
+              const clinicName = clinic?.clinicName || 'Medical Office';
+              const clinicPhone = clinic?.phone || '';
+
+              const emailPayload = {
+                to: referralEmail,
+                subject: `Action Required: Missing Documentation for Denied Claim - Bill #${updated.billNumber || bill.billNumber}`,
+                body: `Dear Claims Adjuster,\n\nThis is an automated notification regarding a denied claim (Bill #${updated.billNumber || bill.billNumber}).\n\nThe claim has been marked as DENIED, however the following required documentation is missing from our records:\n\n${missingDocs.map(d => `  • ${d}`).join('\n')}\n\nPlease provide the missing documentation at your earliest convenience to allow us to proceed with the appeals process.\n\nClaim Reference:\n- Bill Number: ${updated.billNumber || bill.billNumber}\n- Claim Number: ${updated.claimNumber || bill.claimNumber || 'Not on file'}\n- Date of Service: ${bill.dateOfService ? new Date(bill.dateOfService).toLocaleDateString() : 'N/A'}\n\nPlease send the required documents to our office.\n\nThank you,\n${providerName}\n${clinicName}\n${clinicPhone}`,
+                metadata: {
+                  type: 'denial_missing_docs',
+                  billId: bill.id,
+                  patientId: bill.patientId,
+                  missingDocs,
+                }
+              };
+
+              try {
+                const n8nWebhookUrl = process.env.N8N_WEBHOOK_URL;
+                if (n8nWebhookUrl) {
+                  await fetch(n8nWebhookUrl, {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'x-n8n-api-key': process.env.N8N_WEBHOOK_API_KEY || '',
+                    },
+                    body: JSON.stringify({ action: 'send_email', ...emailPayload }),
+                  });
+                  console.log(`[Billing] Denial documentation alert email sent to ${referralEmail}`);
+                } else {
+                  console.log(`[Billing] N8N webhook not configured - email to ${referralEmail} logged but not sent`);
+                  console.log(`[Billing] Email payload:`, JSON.stringify(emailPayload, null, 2));
+                }
+              } catch (emailError) {
+                console.error('[Billing] Failed to send denial alert email:', emailError);
+              }
+            }
+
+            (updated as any).missingDenialDocs = missingDocs;
+            (updated as any).denialAlertSent = !!referralEmail && referralEmail.includes('@');
+          }
+        } catch (denialCheckError) {
+          console.error('[Billing] Error checking denial documentation:', denialCheckError);
+        }
+      }
+
       res.json(updated);
     } catch (error) {
       if (error instanceof ZodError) {

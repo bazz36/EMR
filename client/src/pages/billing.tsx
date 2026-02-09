@@ -208,10 +208,23 @@ export default function BillingDashboard() {
       const res = await apiRequest('PATCH', `/api/billing/bills/${id}`, updates);
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['/api/billing/bills'] });
       queryClient.invalidateQueries({ queryKey: ['/api/billing/stats'] });
-      toast({ title: "Bill updated successfully" });
+      queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/notifications/unread'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/notifications/unread/count'] });
+
+      if (data.missingDenialDocs && data.missingDenialDocs.length > 0) {
+        toast({
+          title: "Denied - Missing Documentation Alert",
+          description: `Missing: ${data.missingDenialDocs.join(', ')}. ${data.denialAlertSent ? 'An email alert has been sent to the referral source.' : 'No referral source email on file.'}`,
+          variant: "destructive",
+          duration: 10000,
+        });
+      } else {
+        toast({ title: "Bill updated successfully" });
+      }
     },
   });
 
@@ -2492,6 +2505,45 @@ export default function BillingDashboard() {
                     </CardContent>
                   </Card>
 
+                  {selectedBillDetail.status === 'denied' && (
+                    <Card className="border-red-300 bg-red-50 dark:bg-red-950/20 dark:border-red-800">
+                      <CardContent className="pt-4">
+                        <div className="flex items-start gap-3">
+                          <AlertTriangle className="h-5 w-5 text-red-600 mt-0.5 flex-shrink-0" />
+                          <div className="space-y-2 flex-1">
+                            <p className="font-semibold text-red-800 dark:text-red-300">Claim Denied - Required Documentation Check</p>
+                            <p className="text-sm text-red-700 dark:text-red-400">
+                              The following documents are required for the appeals process. Missing items will trigger an automatic alert to the referral source.
+                            </p>
+                            <div className="space-y-1 mt-2">
+                              {[
+                                { label: 'Denial Letter', check: billDocuments.some((d: any) => { const t = ((d.documentType || '') + ' ' + (d.documentName || '')).toLowerCase(); return t.includes('denial') && (t.includes('letter') || t.includes('correspondence') || t.includes('denial_letter')); }) },
+                                { label: 'Claim Number', check: !!selectedBillDetail.claimNumber },
+                                { label: 'Application of Adjudication (EOB/EOR)', check: billDocuments.some((d: any) => { const t = ((d.documentType || '') + ' ' + (d.documentName || '')).toLowerCase(); return t.includes('adjudication') || t.includes('eob') || t.includes('eor') || t.includes('explanation'); }) },
+                              ].map((item) => (
+                                <div key={item.label} className="flex items-center gap-2 text-sm">
+                                  {item.check ? (
+                                    <CheckCircle className="h-4 w-4 text-green-600" />
+                                  ) : (
+                                    <AlertCircle className="h-4 w-4 text-red-500" />
+                                  )}
+                                  <span className={item.check ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400 font-medium'}>
+                                    {item.label} {item.check ? '- On file' : '- MISSING'}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                            {selectedBillDetail.denialReason && (
+                              <p className="text-sm text-red-600 dark:text-red-400 mt-2">
+                                <span className="font-medium">Denial Reason:</span> {selectedBillDetail.denialReason}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
                   {/* Attached Medical Records */}
                   <div>
                     <Label className="text-base font-semibold mb-3 block flex items-center gap-2">
@@ -2682,16 +2734,34 @@ export default function BillingDashboard() {
                       </Button>
                     )}
                     {(selectedBillDetail.status === 'submitted' || selectedBillDetail.status === 'partial') && (
-                      <Button
-                        className="bg-green-600 hover:bg-green-700"
-                        onClick={() => {
-                          updateBillMutation.mutate({ id: selectedBillDetail.id, updates: { status: 'paid', totalPaid: selectedBillDetail.totalCharged, balanceDue: 0 } });
-                          setShowBillDetailDialog(false);
-                        }}
-                      >
-                        <CheckCircle className="h-4 w-4 mr-2" />
-                        Mark as Paid
-                      </Button>
+                      <>
+                        <Button
+                          className="bg-green-600 hover:bg-green-700"
+                          onClick={() => {
+                            updateBillMutation.mutate({ id: selectedBillDetail.id, updates: { status: 'paid', totalPaid: selectedBillDetail.totalCharged, balanceDue: 0 } });
+                            setShowBillDetailDialog(false);
+                          }}
+                        >
+                          <CheckCircle className="h-4 w-4 mr-2" />
+                          Mark as Paid
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          onClick={() => {
+                            updateBillMutation.mutate({ 
+                              id: selectedBillDetail.id, 
+                              updates: { 
+                                status: 'denied',
+                                denialDate: new Date().toISOString(),
+                              } 
+                            });
+                            setShowBillDetailDialog(false);
+                          }}
+                        >
+                          <AlertTriangle className="h-4 w-4 mr-2" />
+                          Mark as Denied
+                        </Button>
+                      </>
                     )}
                   </div>
                 </div>
