@@ -758,6 +758,17 @@ function CallLogCard({ log }: { log: VoiceCallLog }) {
 }
 
 // New Appointment Form
+const DEFAULT_APPOINTMENT_TYPES = [
+  { id: 'default-1', name: 'new_patient', displayName: 'New Patient Evaluation' },
+  { id: 'default-2', name: 'follow_up', displayName: 'Follow-Up Visit' },
+  { id: 'default-3', name: 'post_op', displayName: 'Post-Op Check' },
+  { id: 'default-4', name: 'injection', displayName: 'Injection Procedure' },
+  { id: 'default-5', name: 'qme', displayName: 'QME Evaluation' },
+  { id: 'default-6', name: 'ime', displayName: 'IME / AME' },
+  { id: 'default-7', name: 'ptp', displayName: 'PTP Review' },
+  { id: 'default-8', name: 'work_status', displayName: 'Work Status Report' },
+];
+
 function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: AppointmentType[], onClose: () => void }) {
   const { toast } = useToast();
   const [formData, setFormData] = useState({
@@ -770,6 +781,8 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
     chiefComplaint: '',
     notes: '',
   });
+
+  const displayTypes = appointmentTypes.length > 0 ? appointmentTypes : DEFAULT_APPOINTMENT_TYPES;
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -853,7 +866,7 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
             <SelectValue placeholder="Select type" />
           </SelectTrigger>
           <SelectContent>
-            {appointmentTypes.map((type) => (
+            {displayTypes.map((type) => (
               <SelectItem key={type.id} value={type.name}>{type.displayName}</SelectItem>
             ))}
           </SelectContent>
