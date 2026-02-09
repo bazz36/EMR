@@ -30,7 +30,8 @@ import {
   Download,
   CheckCircle,
   AlertCircle,
-  Users
+  Users,
+  ClipboardList
 } from "lucide-react";
 
 // Visit types with icons and colors
@@ -107,6 +108,11 @@ export default function Dashboard() {
     queryKey: ["/api/patients"]
   });
   const patients = Array.isArray(patientsData) ? patientsData : [];
+
+  const { data: intakeData } = useQuery<{ hasIntake: boolean; intake?: any }>({
+    queryKey: [`/api/patients/${selectedPatient?.id}/latest-intake`],
+    enabled: !!selectedPatient?.id,
+  });
 
   // Helper function to format patient name as "Last, First"
   const formatPatientName = (name: string): string => {
@@ -706,6 +712,55 @@ export default function Dashboard() {
                     </CardContent>
                   </Card>
                 </div>
+
+                {selectedPatient && intakeData?.hasIntake && intakeData.intake && (
+                  <Card className="border-indigo-200 dark:border-indigo-700 bg-indigo-50/50 dark:bg-indigo-950/20">
+                    <CardContent className="py-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-indigo-100 dark:bg-indigo-900/40 rounded-lg">
+                            <ClipboardList className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                          </div>
+                          <div>
+                            <div className="font-medium text-indigo-900 dark:text-indigo-200">
+                              Patient History Intake Available
+                            </div>
+                            <div className="text-sm text-indigo-700 dark:text-indigo-400">
+                              {intakeData.intake.chiefComplaint 
+                                ? `Chief Complaint: ${intakeData.intake.chiefComplaint.substring(0, 80)}${intakeData.intake.chiefComplaint.length > 80 ? '...' : ''}`
+                                : 'History collected via voice agent'}
+                            </div>
+                          </div>
+                        </div>
+                        <Button
+                          variant="outline"
+                          className="border-indigo-300 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-600 dark:text-indigo-300 dark:hover:bg-indigo-900/40"
+                          onClick={() => {
+                            const intake = intakeData.intake;
+                            const parts: string[] = [];
+                            if (intake.chiefComplaint) parts.push(`Chief Complaint: ${intake.chiefComplaint}`);
+                            if (intake.historyOfInjury) parts.push(`History of Injury: ${intake.historyOfInjury}`);
+                            if (intake.pastMedicalHistory) parts.push(`Past Medical History: ${intake.pastMedicalHistory}`);
+                            if (intake.pastSurgicalHistory) parts.push(`Past Surgical History: ${intake.pastSurgicalHistory}`);
+                            if (intake.medications) parts.push(`Medications: ${intake.medications}`);
+                            if (intake.allergies) parts.push(`Allergies: ${intake.allergies}`);
+                            if (intake.activitiesOfDailyLiving) parts.push(`Activities of Daily Living: ${intake.activitiesOfDailyLiving}`);
+                            if (intake.jobDescription) parts.push(`Job Description: ${intake.jobDescription}`);
+                            setTranscriptionContent(parts.join('\n\n'));
+                            setSelectedVisitType("initial");
+                            toast({
+                              title: "Intake Data Loaded",
+                              description: "Patient history from voice agent has been loaded into the session."
+                            });
+                          }}
+                        >
+                          <ClipboardList className="h-4 w-4 mr-2" />
+                          Load Intake Data
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
 
                 {/* Start Button */}
                 {selectedPatient && (

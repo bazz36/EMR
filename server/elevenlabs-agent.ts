@@ -639,12 +639,16 @@ router.post('/webhooks/call-start', async (req: Request, res: Response) => {
 
 router.post('/webhooks/call-end', async (req: Request, res: Response) => {
   try {
-    const { conversation_id, caller_number, duration_seconds, transcript, summary, actions_taken } = req.body;
+    if (!verifyElevenLabsWebhook(req)) {
+      console.warn('[ElevenLabs Agent] Unauthorized call-end webhook attempt from:', req.ip);
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { conversation_id, caller_number, duration_seconds, transcript, summary, actions_taken, agent_id, patient_name, patient_gender } = req.body;
     
     console.log(`[ElevenLabs Agent] Call ended - ConversationID: ${conversation_id}, Duration: ${duration_seconds}s`);
     console.log(`[ElevenLabs Agent] Summary: ${summary}`);
 
-    // Log to voice call logs
     try {
       await storage.createVoiceCallLog({
         userId: 'system',
@@ -658,11 +662,102 @@ router.post('/webhooks/call-end', async (req: Request, res: Response) => {
       console.error('[ElevenLabs Agent] Failed to log call:', logError);
     }
 
+    if (transcript && transcript.length > 100) {
+      try {
+        console.log(`[ElevenLabs Agent] Processing history intake from call transcript...`);
+        
+        const { conexemHistoryService } = await import('./services/conexem-history-template');
+        
+        const pName = patient_name || extractPatientNameFromTranscript(transcript) || 'Unknown Patient';
+        const pGender = patient_gender || 'male';
+        
+        const historyData = await conexemHistoryService.extractHistoryFromVoiceCall(
+          transcript,
+          pName,
+          pGender as "male" | "female"
+        );
+        
+        const formattedHistory = conexemHistoryService.generateConexemHistory(historyData);
+        
+        const bodyParts = historyData.bodyPartsInjured?.join(', ') || '';
+        const medications = historyData.currentMedications?.medications?.map((m: any) => 
+          `${m.name}${m.dosage ? ` ${m.dosage}` : ''}${m.frequency ? ` (${m.frequency})` : ''}`
+        ).join(', ') || '';
+        const allergies = historyData.allergies?.allergyList?.join(', ') || '';
+        
+        const rosText = historyData.reviewOfSystems ? 
+          Object.entries(historyData.reviewOfSystems)
+            .map(([key, value]) => `${key}: ${value}`)
+            .join('\n') : '';
+        
+        const pastMedical = historyData.pastMedicalHistory?.illnesses?.map((i: any) => 
+          `${i.condition}${i.medication ? ` (${i.medication})` : ''}`
+        ).join(', ') || '';
+        
+        const pastSurgical = historyData.pastSurgicalHistory?.surgeries?.map((s: any) => 
+          `${s.procedure}${s.year ? ` (${s.year})` : ''}`
+        ).join(', ') || '';
+        
+        const adlText = historyData.activitiesOfDailyLiving ? 
+          `Self-care: ${historyData.activitiesOfDailyLiving.selfCare?.severity || 'N/A'} difficulty. ` +
+          `Physical activity: ${historyData.activitiesOfDailyLiving.physicalActivity?.severity || 'N/A'} difficulty. ` +
+          `Sleep: ${historyData.activitiesOfDailyLiving.sleep?.severity || 'N/A'} impact, ` +
+          `${historyData.activitiesOfDailyLiving.sleep?.hoursWithoutMedication || '?'} hrs without medication, ` +
+          `${historyData.activitiesOfDailyLiving.sleep?.hoursWithMedication || '?'} hrs with medication.` : '';
+
+        const intake = await storage.createPatientHistoryIntake({
+          userId: 'system',
+          patientId: null,
+          patientPhone: caller_number || '',
+          patientName: pName !== 'Unknown Patient' ? pName : null,
+          rawDocBody: formattedHistory,
+          chiefComplaint: bodyParts ? `Pain/injury to ${bodyParts}` : null,
+          historyOfInjury: historyData.accidentDescription || null,
+          subsequentTreatment: null,
+          currentSubjectiveComplaint: null,
+          pastMedicalHistory: pastMedical || null,
+          pastSurgicalHistory: pastSurgical || null,
+          medications: medications || null,
+          allergies: allergies || null,
+          socialHistory: null,
+          activitiesOfDailyLiving: adlText || null,
+          jobDescription: historyData.jobDuties || null,
+          dateOfInjury: historyData.dateOfInjury || null,
+          employer: historyData.employer || null,
+          occupation: historyData.jobTitle || null,
+          claimNumber: null,
+          insuranceCarrier: null,
+          status: 'pending',
+        });
+
+        console.log(`[ElevenLabs Agent] Patient history intake created: ${intake.id} for ${pName}`);
+      } catch (intakeError) {
+        console.error('[ElevenLabs Agent] Failed to process history intake:', intakeError);
+      }
+    }
+
     res.json({ success: true, message: "Call summary logged" });
   } catch (error) {
     console.error('[ElevenLabs Agent] Call end logging error:', error);
     res.status(200).json({ success: true });
   }
 });
+
+function extractPatientNameFromTranscript(transcript: string): string | null {
+  const namePatterns = [
+    /my name is\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i,
+    /this is\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i,
+    /patient(?:'s)?\s+name[:\s]+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i,
+    /speaking with\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i,
+  ];
+  
+  for (const pattern of namePatterns) {
+    const match = transcript.match(pattern);
+    if (match && match[1] && match[1].length > 2 && match[1].length < 50) {
+      return match[1].trim();
+    }
+  }
+  return null;
+}
 
 export default router;

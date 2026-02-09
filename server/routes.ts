@@ -3060,6 +3060,142 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
     }
   });
 
+  app.post("/api/patient-history-intakes/:id/generate-consultation", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { id } = req.params;
+      
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      
+      const intake = await storage.getPatientHistoryIntake(id);
+      if (!intake) {
+        return res.status(404).json({ message: "Patient history intake not found" });
+      }
+      
+      if (intake.userId !== userId && intake.userId !== 'system') {
+        return res.status(403).json({ message: "Access denied" });
+      }
+      
+      if (!intake.patientId) {
+        return res.status(400).json({ message: "Intake must be linked to a patient before generating a consultation note" });
+      }
+      
+      const patient = await storage.getPatient(intake.patientId);
+      if (!patient) {
+        return res.status(400).json({ message: "Linked patient not found" });
+      }
+      
+      if (patient.userId !== userId) {
+        return res.status(403).json({ message: "Access denied to this patient" });
+      }
+
+      const sessionId = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+      
+      const subjectiveParts: string[] = [];
+      if (intake.chiefComplaint) subjectiveParts.push(`Chief Complaint: ${intake.chiefComplaint}`);
+      if (intake.historyOfInjury) subjectiveParts.push(`History of Injury: ${intake.historyOfInjury}`);
+      if (intake.currentSubjectiveComplaint) subjectiveParts.push(`Current Complaints: ${intake.currentSubjectiveComplaint}`);
+      if (intake.activitiesOfDailyLiving) subjectiveParts.push(`Activities of Daily Living: ${intake.activitiesOfDailyLiving}`);
+      if (intake.subsequentTreatment) subjectiveParts.push(`Subsequent Treatment: ${intake.subsequentTreatment}`);
+      
+      const subjective = subjectiveParts.join('\n\n');
+      
+      const hpiParts: string[] = [];
+      if (intake.historyOfInjury) hpiParts.push(intake.historyOfInjury);
+      if (intake.dateOfInjury) hpiParts.push(`Date of Injury: ${intake.dateOfInjury}`);
+      if (intake.employer) hpiParts.push(`Employer: ${intake.employer}`);
+      if (intake.occupation) hpiParts.push(`Occupation: ${intake.occupation}`);
+      if (intake.jobDescription) hpiParts.push(`Job Description: ${intake.jobDescription}`);
+      
+      const hpi = hpiParts.join('\n');
+      
+      const pmhParts: string[] = [];
+      if (intake.pastMedicalHistory) pmhParts.push(`Past Medical History: ${intake.pastMedicalHistory}`);
+      if (intake.pastSurgicalHistory) pmhParts.push(`Past Surgical History: ${intake.pastSurgicalHistory}`);
+      if (intake.medications) pmhParts.push(`Current Medications: ${intake.medications}`);
+      if (intake.allergies) pmhParts.push(`Allergies: ${intake.allergies}`);
+      
+      const pastMedicalHistory = pmhParts.join('\n');
+
+      const bodyParts = (patient as any).bodyPartsOnClaim || intake.chiefComplaint || '';
+
+      const soapNote = await storage.createSoapNote({
+        sessionId,
+        patientId: intake.patientId,
+        userId: userId.toString(),
+        status: 'draft',
+        title: `Initial Consultation - ${patient.name || patient.firstName + ' ' + patient.lastName}`,
+        version: 1,
+        subjective,
+        objective: null,
+        assessment: bodyParts ? `Initial evaluation for ${bodyParts}` : 'Initial consultation evaluation',
+        plan: null,
+        chiefComplaint: intake.chiefComplaint || null,
+        historyOfPresentIllness: hpi || null,
+        pastMedicalHistory: pastMedicalHistory || null,
+        primaryDiagnosis: null,
+        originalTranscript: intake.rawDocBody || null,
+        confidence: 0.8,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      
+      await storage.updatePatientHistoryIntake(id, { 
+        status: 'used', 
+        usedInSessionId: sessionId 
+      });
+      
+      await auditLogger.logPhiAccess({
+        userId,
+        action: "CREATE",
+        resourceType: "soap_note",
+        resourceId: soapNote.id,
+        details: { 
+          source: "patient_history_intake",
+          intakeId: id,
+          patientId: intake.patientId 
+        },
+      });
+      
+      res.status(201).json({
+        success: true,
+        soapNote,
+        message: "Initial consultation note created from intake data"
+      });
+    } catch (error) {
+      console.error("Generate consultation from intake error:", error);
+      res.status(500).json({ message: "Failed to generate consultation note from intake" });
+    }
+  });
+
+  app.get("/api/patients/:patientId/latest-intake", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      const { patientId } = req.params;
+      
+      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      
+      const intakes = await storage.getPatientHistoryIntakesByPatient(patientId);
+      
+      const availableIntakes = intakes
+        .filter((i: any) => i.status !== 'used')
+        .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      
+      if (availableIntakes.length === 0) {
+        return res.json({ hasIntake: false });
+      }
+      
+      const latest = availableIntakes[0];
+      res.json({ 
+        hasIntake: true, 
+        intake: latest 
+      });
+    } catch (error) {
+      console.error("Get latest intake error:", error);
+      res.status(500).json({ message: "Failed to fetch latest intake" });
+    }
+  });
+
   // Structured transcription route
   app.post("/api/transcriptions/structured", authenticateToken, requireSubscription, async (req, res) => {
     try {

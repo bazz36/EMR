@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Phone, User, Calendar, FileText, Link2, Trash2, Eye, Clock, CheckCircle, AlertCircle, ArrowLeft } from "lucide-react";
+import { Phone, User, Calendar, FileText, Link2, Trash2, Eye, Clock, CheckCircle, AlertCircle, ArrowLeft, Stethoscope, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 
 interface PatientHistoryIntake {
@@ -96,6 +96,31 @@ export default function PatientIntakesPage() {
     }
   });
 
+  const generateConsultationMutation = useMutation({
+    mutationFn: async (intakeId: string) => {
+      const response = await apiRequest("POST", `/api/patient-history-intakes/${intakeId}/generate-consultation`, {});
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/patient-history-intakes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/patient-history-intakes/pending"] });
+      toast({
+        title: "Consultation Note Created",
+        description: "An initial consultation SOAP note has been generated from the intake data. You can find it in the patient's notes."
+      });
+      if (data?.soapNote?.patientId) {
+        setLocation(`/patient-summary/${data.soapNote.patientId}`);
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to generate consultation note. Make sure the intake is linked to a patient first.",
+        variant: "destructive"
+      });
+    }
+  });
+
   const deleteMutation = useMutation({
     mutationFn: async (intakeId: string) => {
       const response = await apiRequest("DELETE", `/api/patient-history-intakes/${intakeId}`, {});
@@ -126,6 +151,8 @@ export default function PatientIntakesPage() {
         return <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200"><CheckCircle className="h-3 w-3 mr-1" />Linked</Badge>;
       case "reviewed":
         return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200"><Eye className="h-3 w-3 mr-1" />Reviewed</Badge>;
+      case "used":
+        return <Badge variant="outline" className="bg-violet-50 text-violet-700 border-violet-200"><Stethoscope className="h-3 w-3 mr-1" />Used</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -204,6 +231,30 @@ export default function PatientIntakesPage() {
                 <Link2 className="h-4 w-4 mr-1" />
                 Link Patient
               </Button>
+            )}
+            
+            {intake.patientId && intake.status !== 'used' && (
+              <Button
+                variant="default"
+                size="sm"
+                className="bg-indigo-600 hover:bg-indigo-700"
+                disabled={generateConsultationMutation.isPending}
+                onClick={() => generateConsultationMutation.mutate(intake.id)}
+              >
+                {generateConsultationMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                ) : (
+                  <Stethoscope className="h-4 w-4 mr-1" />
+                )}
+                Use for Consultation
+              </Button>
+            )}
+            
+            {intake.status === 'used' && (
+              <Badge variant="outline" className="bg-violet-50 text-violet-700 border-violet-200">
+                <Stethoscope className="h-3 w-3 mr-1" />
+                Used in Note
+              </Badge>
             )}
             
             <Button
@@ -413,7 +464,7 @@ export default function PatientIntakesPage() {
             </div>
           )}
           
-          <DialogFooter>
+          <DialogFooter className="flex gap-2">
             <Button variant="outline" onClick={() => setViewDialogOpen(false)}>
               Close
             </Button>
@@ -424,6 +475,23 @@ export default function PatientIntakesPage() {
               }}>
                 <Link2 className="h-4 w-4 mr-1" />
                 Link to Patient
+              </Button>
+            )}
+            {selectedIntake && selectedIntake.patientId && selectedIntake.status !== 'used' && (
+              <Button
+                className="bg-indigo-600 hover:bg-indigo-700"
+                disabled={generateConsultationMutation.isPending}
+                onClick={() => {
+                  generateConsultationMutation.mutate(selectedIntake.id);
+                  setViewDialogOpen(false);
+                }}
+              >
+                {generateConsultationMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                ) : (
+                  <Stethoscope className="h-4 w-4 mr-1" />
+                )}
+                Use for Consultation
               </Button>
             )}
           </DialogFooter>
