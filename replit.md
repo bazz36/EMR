@@ -47,6 +47,7 @@ Preferred communication style: Simple, everyday language.
 - **AMA 5th Edition Impairment Rating Calculator**: Automatically calculates whole person impairment using AMA Guides, 5th Edition, from clinical data.
 - **CONEXEM Patient History Intake System**: Voice agent-powered patient history collection that structures intake data into the CONEXEM template format for workers' compensation and personal injury cases. ElevenLabs history agent call transcripts are automatically processed into intake records. Staff can link intakes to patients and generate initial consultation SOAP notes pre-populated from intake data. The dashboard shows available intake data when selecting a patient for transcription.
 - **AI Clinical Assistant**: Always-available floating chat assistant (GPT-4o) for editing SOAP notes, ICD code conversion, documentation enhancement, and clinical questions. Verifies note ownership server-side and uses a strict field whitelist for security. Available on all authenticated pages.
+- **Orthopedic Library**: Educational resource library with condition information (overview, symptoms, diagnostic workup, treatment options, workers' comp notes) for 6 body regions (shoulder, knee, hip, spine, hand/wrist, foot/ankle) and printable post-operative paperwork with instructions, activity restrictions, medications, PT protocols, red flags, recovery timelines, and work status guidelines.
 
 ## External Dependencies
 
