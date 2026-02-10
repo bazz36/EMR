@@ -6758,16 +6758,20 @@ Details of pilot participation, including performance metrics and feedback, are 
         return res.status(401).json({ error: "Unauthorized" });
       }
 
-      const appointments = await storage.getAppointmentsByUser(userId.toString());
+      const userAppointments = await storage.getAppointmentsByUser(userId.toString());
+      const systemAppointments = await storage.getAppointmentsByUser('system');
+      const allAppointments = [...userAppointments, ...systemAppointments.filter(
+        (sa: any) => !userAppointments.some((ua: any) => ua.id === sa.id)
+      )];
       
-      await auditLogger.logPhiAccess({
+      await auditLogger.logAction({
         userId: userId.toString(),
         action: 'READ',
         resourceType: 'appointments',
-        details: { count: appointments.length },
+        details: { count: allAppointments.length },
       });
 
-      res.json(appointments);
+      res.json(allAppointments);
     } catch (error) {
       console.error("Error fetching appointments:", error);
       res.status(500).json({ error: "Failed to fetch appointments" });
@@ -7268,16 +7272,20 @@ Details of pilot participation, including performance metrics and feedback, are 
       }
 
       const limit = req.query.limit ? parseInt(req.query.limit as string) : undefined;
-      const callLogs = await storage.getVoiceCallLogsByUser(userId.toString(), limit);
+      const userLogs = await storage.getVoiceCallLogsByUser(userId.toString(), limit);
+      const systemLogs = await storage.getVoiceCallLogsByUser('system', limit);
+      const allLogs = [...userLogs, ...systemLogs.filter(
+        (sl: any) => !userLogs.some((ul: any) => ul.id === sl.id)
+      )].sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-      await auditLogger.logPhiAccess({
+      await auditLogger.logAction({
         userId: userId.toString(),
         action: 'READ',
         resourceType: 'voice_call_logs',
-        details: { count: callLogs.length },
+        details: { count: allLogs.length },
       });
 
-      res.json(callLogs);
+      res.json(limit ? allLogs.slice(0, limit) : allLogs);
     } catch (error) {
       console.error("Error fetching call logs:", error);
       res.status(500).json({ error: "Failed to fetch call logs" });
@@ -7301,7 +7309,7 @@ Details of pilot participation, including performance metrics and feedback, are 
         profileId,
       });
 
-      await auditLogger.logPhiAccess({
+      await auditLogger.logAction({
         userId: userId.toString(),
         action: 'CREATE',
         resourceType: 'voice_call_log',
@@ -7345,7 +7353,7 @@ Details of pilot participation, including performance metrics and feedback, are 
       
       const formattedHistory = conexemHistoryService.generateConexemHistory(historyData);
 
-      await auditLogger.logPhiAccess({
+      await auditLogger.logAction({
         userId: userId.toString(),
         action: 'CREATE',
         resourceType: 'patient_history',
@@ -7397,7 +7405,7 @@ Details of pilot participation, including performance metrics and feedback, are 
       
       const formattedHistory = conexemHistoryService.generateConexemHistory(historyData);
 
-      await auditLogger.logPhiAccess({
+      await auditLogger.logAction({
         userId: userId.toString(),
         action: 'CREATE',
         resourceType: 'patient_history',
@@ -7760,7 +7768,7 @@ Details of pilot participation, including performance metrics and feedback, are 
       res.setHeader("Content-Disposition", `attachment; filename="soap-note-${soapNote.id}.docx"`);
       res.send(Buffer.from(buffer));
 
-      await auditLogger.logPhiAccess({
+      await auditLogger.logAction({
         userId: userId.toString(),
         action: 'EXPORT',
         resourceType: 'soap_note',
@@ -7879,7 +7887,7 @@ Details of pilot participation, including performance metrics and feedback, are 
       res.setHeader("Content-Disposition", `attachment; filename="soap-note-${soapNote.id}.pdf"`);
       res.send(pdfBuffer);
 
-      await auditLogger.logPhiAccess({
+      await auditLogger.logAction({
         userId: userId.toString(),
         action: 'EXPORT',
         resourceType: 'soap_note',
