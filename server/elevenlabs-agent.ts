@@ -262,6 +262,82 @@ function findNextAvailableDay(allAvailability: any[], fromDate: Date): string | 
 // Appointment Scheduling Tools
 // ===============================
 
+function parseNaturalDate(dateStr: string): Date {
+  if (!dateStr) return new Date();
+  
+  const lower = dateStr.toLowerCase().trim();
+  const now = new Date();
+  
+  if (lower === 'today') return new Date(now);
+  if (lower === 'tomorrow') {
+    const d = new Date(now);
+    d.setDate(d.getDate() + 1);
+    return d;
+  }
+  if (lower === 'day after tomorrow') {
+    const d = new Date(now);
+    d.setDate(d.getDate() + 2);
+    return d;
+  }
+  
+  const inDaysMatch = lower.match(/in (\d+) days?/);
+  if (inDaysMatch) {
+    const d = new Date(now);
+    d.setDate(d.getDate() + parseInt(inDaysMatch[1]));
+    return d;
+  }
+  
+  const nextWeekMatch = lower.match(/next week/);
+  if (nextWeekMatch) {
+    const d = new Date(now);
+    d.setDate(d.getDate() + 7);
+    return d;
+  }
+  
+  const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const nextDayMatch = lower.match(/(?:next |this )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/);
+  if (nextDayMatch) {
+    const targetDay = dayNames.indexOf(nextDayMatch[1]);
+    const d = new Date(now);
+    let daysUntil = targetDay - d.getDay();
+    if (daysUntil <= 0) daysUntil += 7;
+    if (lower.startsWith('next ') && daysUntil <= 7) daysUntil += 7;
+    d.setDate(d.getDate() + daysUntil);
+    return d;
+  }
+  
+  const monthNames = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+  const monthDayMatch = lower.match(/(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?/);
+  if (monthDayMatch) {
+    const month = monthNames.indexOf(monthDayMatch[1]);
+    const day = parseInt(monthDayMatch[2]);
+    let year = monthDayMatch[3] ? parseInt(monthDayMatch[3]) : now.getFullYear();
+    const candidate = new Date(year, month, day);
+    if (candidate < now && !monthDayMatch[3]) {
+      candidate.setFullYear(candidate.getFullYear() + 1);
+    }
+    return candidate;
+  }
+  
+  const mmddMatch = lower.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?$/);
+  if (mmddMatch) {
+    const month = parseInt(mmddMatch[1]) - 1;
+    const day = parseInt(mmddMatch[2]);
+    let year = mmddMatch[3] ? parseInt(mmddMatch[3]) : now.getFullYear();
+    if (year < 100) year += 2000;
+    const candidate = new Date(year, month, day);
+    if (candidate < now && !mmddMatch[3]) {
+      candidate.setFullYear(candidate.getFullYear() + 1);
+    }
+    return candidate;
+  }
+  
+  const parsed = new Date(dateStr);
+  if (!isNaN(parsed.getTime())) return parsed;
+  
+  return new Date();
+}
+
 router.post('/tools/check-availability', async (req: Request, res: Response) => {
   try {
     if (!verifyElevenLabsWebhook(req)) {
@@ -269,7 +345,7 @@ router.post('/tools/check-availability', async (req: Request, res: Response) => 
     }
 
     const { date, appointment_type } = req.body;
-    const requestedDate = date ? new Date(date) : new Date();
+    const requestedDate = parseNaturalDate(date);
     if (requestedDate < new Date(new Date().toDateString())) {
       return res.json({
         success: false,
@@ -406,7 +482,7 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
       });
     }
 
-    const appointmentDateTime = new Date(date);
+    const appointmentDateTime = parseNaturalDate(date);
     const [hours, minutes] = time.replace(/\s*(AM|PM)/i, '').split(':').map(Number);
     const isPM = /PM/i.test(time);
     const adjustedHours = isPM && hours !== 12 ? hours + 12 : (!isPM && hours === 12 ? 0 : hours);
