@@ -33,6 +33,7 @@ import AnalyticsDashboard from "@/pages/analytics-dashboard";
 import SchedulingPage from "@/pages/scheduling";
 import PatientIntakesPage from "@/pages/patient-intakes";
 import BillingDashboard from "@/pages/billing";
+import LibraryPage from "@/pages/library";
 import CopyrightFooter from "@/components/copyright-footer";
 import { AIAssistant } from "@/components/ai-assistant";
 
@@ -100,6 +101,7 @@ function Router() {
         <Route path="/patient-intakes" component={PatientIntakesPage} />
         <Route path="/compliance" component={ComplianceDashboard} />
         <Route path="/billing" component={BillingDashboard} />
+        <Route path="/library" component={LibraryPage} />
         <Route path="/demo" component={Demo} />
         <Route path="/pricing" component={PricingPage} />
         <Route path="/account" component={AccountPage} />
