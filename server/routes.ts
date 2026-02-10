@@ -11087,6 +11087,149 @@ Format your response as JSON with these fields:
     }
   });
 
+  // ======================
+  // AI ASSISTANT ENDPOINT
+  // ======================
+  
+  app.post("/api/ai-assistant", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+      const { message, context } = req.body;
+      if (!message) return res.status(400).json({ error: "Message is required" });
+
+      const OpenAI = (await import('openai')).default;
+      const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+      const soapNoteContext = context?.soapNote ? `
+CURRENT SOAP NOTE (ID: ${context.soapNote.id}):
+- Patient: ${context.soapNote.patientName || 'Unknown'}
+- Chief Complaint: ${context.soapNote.chiefComplaint || 'N/A'}
+- Subjective: ${context.soapNote.subjective || 'N/A'}
+- Objective: ${context.soapNote.objective || 'N/A'}
+- Assessment: ${context.soapNote.assessment || 'N/A'}
+- Plan: ${context.soapNote.plan || 'N/A'}
+- Primary Diagnosis: ${context.soapNote.primaryDiagnosis || 'N/A'}
+- Secondary Diagnoses: ${JSON.stringify(context.soapNote.secondaryDiagnoses || [])}
+- CPT Codes: ${JSON.stringify(context.soapNote.cptCodes || [])}
+- E/M Level: ${context.soapNote.emLevel || 'N/A'}
+- Physical Examination: ${context.soapNote.physicalExamination || 'N/A'}
+- History of Present Illness: ${context.soapNote.historyOfPresentIllness || 'N/A'}
+- Past Medical History: ${context.soapNote.pastMedicalHistory || 'N/A'}
+- Imaging: ${context.soapNote.imaging || 'N/A'}
+- Medications: ${JSON.stringify(context.soapNote.medications || [])}
+- Procedures: ${JSON.stringify(context.soapNote.procedures || [])}
+- Pertinent Negatives: ${JSON.stringify(context.soapNote.pertinentNegatives || [])}
+- Structured Note: ${context.soapNote.structuredNote || 'N/A'}
+` : '';
+
+      const patientContext = context?.patient ? `
+CURRENT PATIENT:
+- Name: ${context.patient.name || 'Unknown'}
+- DOB: ${context.patient.dateOfBirth || 'N/A'}
+- Case Type: ${context.patient.caseType || 'N/A'}
+- Insurance: ${context.patient.insuranceProvider || 'N/A'}
+` : '';
+
+      const systemPrompt = `You are an AI clinical assistant for OrthoPal AI Pro, a medical transcription and documentation platform for orthopedic practices. You help physicians with their clinical documentation.
+
+YOUR CAPABILITIES:
+1. **Edit SOAP Notes**: When the user asks to change, update, or modify any part of a clinical note, respond with the specific changes in a structured JSON format.
+2. **ICD Code Conversion**: Convert between ICD-9 and ICD-10 codes. When asked to switch code versions, provide the converted codes.
+3. **Medical Coding Assistance**: Suggest appropriate ICD-10, ICD-9, and CPT codes based on the clinical documentation.
+4. **Documentation Enhancement**: Improve clinical language, add pertinent negatives, enhance physical exam findings.
+5. **Clinical Questions**: Answer orthopedic and workers' compensation documentation questions.
+
+RESPONSE FORMAT:
+- When the user asks to EDIT a note, you MUST include a JSON block with the changes. Use this exact format:
+\`\`\`json:noteUpdate
+{
+  "field": "field_name",
+  "value": "new value",
+  "explanation": "why this change was made"
+}
+\`\`\`
+
+- For multiple changes, return multiple JSON blocks.
+- Valid fields: subjective, objective, assessment, plan, chiefComplaint, historyOfPresentIllness, pastMedicalHistory, physicalExamination, imaging, primaryDiagnosis, secondaryDiagnoses (array), cptCodes (array), emLevel, medications (array), procedures (array), pertinentNegatives (array), structuredNote
+
+- For ICD code conversions, include them in the assessment or as a noteUpdate to the relevant diagnosis fields.
+
+- When NOT editing a note (just answering questions), respond in plain conversational text.
+
+${soapNoteContext}
+${patientContext}
+
+IMPORTANT RULES:
+- Be concise but thorough in clinical documentation
+- Use standard medical terminology
+- For Workers' Comp cases, ensure MTUS/ACOEM compliance
+- Always explain your changes briefly
+- If no SOAP note context is provided and the user asks to edit a note, ask them to open a note first`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { role: "system", content: systemPrompt },
+          ...(context?.conversationHistory || []).slice(-10),
+          { role: "user", content: message }
+        ],
+        temperature: 0.3,
+        max_tokens: 2000,
+      });
+
+      const assistantMessage = response.choices[0]?.message?.content || "I'm sorry, I couldn't process that request.";
+
+      const noteUpdates: any[] = [];
+      const updateRegex = /```json:noteUpdate\s*\n([\s\S]*?)```/g;
+      let match;
+      while ((match = updateRegex.exec(assistantMessage)) !== null) {
+        try {
+          noteUpdates.push(JSON.parse(match[1]));
+        } catch (e) {
+          // skip malformed json
+        }
+      }
+
+      const ALLOWED_NOTE_FIELDS = new Set([
+        'subjective', 'objective', 'assessment', 'plan',
+        'chiefComplaint', 'historyOfPresentIllness', 'pastMedicalHistory',
+        'physicalExamination', 'imaging', 'primaryDiagnosis',
+        'secondaryDiagnoses', 'cptCodes', 'emLevel',
+        'medications', 'procedures', 'pertinentNegatives', 'structuredNote'
+      ]);
+
+      let applied = false;
+      if (noteUpdates.length > 0 && context?.soapNote?.id) {
+        const noteId = context.soapNote.id;
+        const existingNote = await storage.getSoapNote(noteId);
+        if (existingNote && existingNote.userId === userId.toString()) {
+          const updates: any = {};
+          for (const update of noteUpdates) {
+            if (update.field && ALLOWED_NOTE_FIELDS.has(update.field) && update.value !== undefined) {
+              updates[update.field] = update.value;
+            }
+          }
+          if (Object.keys(updates).length > 0) {
+            updates.updatedAt = new Date();
+            await storage.updateSoapNote(noteId, updates);
+            applied = true;
+          }
+        }
+      }
+
+      res.json({
+        message: assistantMessage,
+        noteUpdates: noteUpdates.filter((u: any) => ALLOWED_NOTE_FIELDS.has(u.field)),
+        applied,
+      });
+    } catch (error) {
+      console.error("AI Assistant error:", error);
+      res.status(500).json({ error: "Failed to process AI assistant request" });
+    }
+  });
+
   // Mount additional route modules
   app.use("/api/contracts", contractsRouter);
   

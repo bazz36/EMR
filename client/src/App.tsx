@@ -34,6 +34,7 @@ import SchedulingPage from "@/pages/scheduling";
 import PatientIntakesPage from "@/pages/patient-intakes";
 import BillingDashboard from "@/pages/billing";
 import CopyrightFooter from "@/components/copyright-footer";
+import { AIAssistant } from "@/components/ai-assistant";
 
 import SubscriptionSuccessPage from "@/pages/subscription-success";
 import SubscriptionCanceledPage from "@/pages/subscription-canceled";
@@ -78,34 +79,37 @@ function Router() {
   }
 
   return (
-    <Switch>
-      <Route path="/" component={PatientSelection} />
-      <Route path="/patient-summary" component={PatientSummary} />
-      <Route path="/home" component={Home} />
-      <Route path="/transcription" component={Dashboard} />
-      <Route path="/live-transcription" component={Dashboard} />
-      <Route path="/dashboard" component={Dashboard} />
-      <Route path="/patients" component={PatientNotes} />
-      <Route path="/templates" component={Templates} />
-      <Route path="/export" component={Export} />
-      <Route path="/settings" component={Settings} />
-      <Route path="/clinic-settings" component={ClinicSettings} />
-      <Route path="/notification-settings" component={NotificationSettings} />
-      <Route path="/care-team" component={CareTeamPage} />
-      <Route path="/shared-patients" component={SharedPatientsPage} />
-      <Route path="/analytics" component={AnalyticsDashboard} />
-      <Route path="/scheduling" component={SchedulingPage} />
-      <Route path="/patient-intakes" component={PatientIntakesPage} />
-      <Route path="/compliance" component={ComplianceDashboard} />
-      <Route path="/billing" component={BillingDashboard} />
-      <Route path="/demo" component={Demo} />
-      <Route path="/pricing" component={PricingPage} />
-      <Route path="/account" component={AccountPage} />
-      <Route path="/contracts" component={ContractManagement} />
-      <Route path="/subscription-success" component={SubscriptionSuccessPage} />
-      <Route path="/subscription-canceled" component={SubscriptionCanceledPage} />
-      <Route component={NotFound} />
-    </Switch>
+    <>
+      <Switch>
+        <Route path="/" component={PatientSelection} />
+        <Route path="/patient-summary" component={PatientSummary} />
+        <Route path="/home" component={Home} />
+        <Route path="/transcription" component={Dashboard} />
+        <Route path="/live-transcription" component={Dashboard} />
+        <Route path="/dashboard" component={Dashboard} />
+        <Route path="/patients" component={PatientNotes} />
+        <Route path="/templates" component={Templates} />
+        <Route path="/export" component={Export} />
+        <Route path="/settings" component={Settings} />
+        <Route path="/clinic-settings" component={ClinicSettings} />
+        <Route path="/notification-settings" component={NotificationSettings} />
+        <Route path="/care-team" component={CareTeamPage} />
+        <Route path="/shared-patients" component={SharedPatientsPage} />
+        <Route path="/analytics" component={AnalyticsDashboard} />
+        <Route path="/scheduling" component={SchedulingPage} />
+        <Route path="/patient-intakes" component={PatientIntakesPage} />
+        <Route path="/compliance" component={ComplianceDashboard} />
+        <Route path="/billing" component={BillingDashboard} />
+        <Route path="/demo" component={Demo} />
+        <Route path="/pricing" component={PricingPage} />
+        <Route path="/account" component={AccountPage} />
+        <Route path="/contracts" component={ContractManagement} />
+        <Route path="/subscription-success" component={SubscriptionSuccessPage} />
+        <Route path="/subscription-canceled" component={SubscriptionCanceledPage} />
+        <Route component={NotFound} />
+      </Switch>
+      <AIAssistant />
+    </>
   );
 }
 
