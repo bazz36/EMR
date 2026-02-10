@@ -69,7 +69,7 @@ export default function SchedulingPage() {
     scheduled: appointments.filter(a => a.status === 'scheduled').length,
     confirmed: appointments.filter(a => a.status === 'confirmed').length,
     completed: appointments.filter(a => a.status === 'completed').length,
-    needsReview: appointments.filter(a => !a.staffReviewed && a.scheduledBy === 'ai_agent').length,
+    needsReview: appointments.filter(a => !a.staffReviewed && (a.scheduledBy === 'ai_agent' || a.scheduledBy === 'elevenlabs_agent')).length,
   };
 
   // AI call stats
@@ -308,7 +308,7 @@ export default function SchedulingPage() {
                 ) : (
                   <div className="space-y-4">
                     {appointments
-                      .filter(apt => !apt.staffReviewed && apt.scheduledBy === 'ai_agent')
+                      .filter(apt => !apt.staffReviewed && (apt.scheduledBy === 'ai_agent' || apt.scheduledBy === 'elevenlabs_agent'))
                       .map((apt) => (
                         <StaffReviewCard key={apt.id} appointment={apt} />
                       ))}
@@ -441,48 +441,7 @@ export default function SchedulingPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <AppointmentTypesCard appointmentTypes={appointmentTypes} typesLoading={typesLoading} />
 
-              <Card className="border-2">
-                <CardHeader>
-                  <CardTitle>AI Assistant Settings</CardTitle>
-                  <CardDescription>Configure Sofia's behavior</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="p-4 bg-indigo-50 border-2 border-indigo-200 rounded-lg">
-                      <div className="flex items-center space-x-3 mb-2">
-                        <Phone className="h-5 w-5 text-indigo-600" />
-                        <p className="font-semibold text-black">Voice Agent Status</p>
-                      </div>
-                      <p className="text-sm text-slate-600 mb-3">
-                        Sofia is ready to handle incoming appointment calls 24/7
-                      </p>
-                      <Badge className="bg-green-500">Active</Badge>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <p className="text-sm font-semibold text-black">Performance Metrics</p>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="p-3 bg-slate-50 rounded-lg">
-                          <p className="text-xs text-slate-600">Success Rate</p>
-                          <p className="text-lg font-bold text-green-600">
-                            {aiCallStats.totalCalls > 0 
-                              ? Math.round((aiCallStats.successfulSchedules / aiCallStats.totalCalls) * 100)
-                              : 0}%
-                          </p>
-                        </div>
-                        <div className="p-3 bg-slate-50 rounded-lg">
-                          <p className="text-xs text-slate-600">Escalation Rate</p>
-                          <p className="text-lg font-bold text-amber-600">
-                            {aiCallStats.totalCalls > 0 
-                              ? Math.round((aiCallStats.escalated / aiCallStats.totalCalls) * 100)
-                              : 0}%
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <ElevenLabsAgentCard aiCallStats={aiCallStats} />
 
               <BookingSettingsCard />
             </div>
@@ -511,7 +470,7 @@ function AppointmentCard({ appointment }: { appointment: Appointment }) {
     >
       <p className="font-semibold">{appointmentTime}</p>
       <p className="truncate">{appointment.patientName}</p>
-      {appointment.scheduledBy === 'ai_agent' && !appointment.staffReviewed && (
+      {(appointment.scheduledBy === 'ai_agent' || appointment.scheduledBy === 'elevenlabs_agent') && !appointment.staffReviewed && (
         <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-xs mt-1">
           Needs Review
         </Badge>
@@ -1121,6 +1080,153 @@ function BlockoutForm({ onClose }: { onClose: () => void }) {
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+// ElevenLabs Agent Card Component
+function ElevenLabsAgentCard({ aiCallStats }: { aiCallStats: { totalCalls: number; successfulSchedules: number; escalated: number; avgConfidence: string | number } }) {
+  const { data: agentHealth, isLoading: healthLoading } = useQuery<any>({
+    queryKey: ["/api/elevenlabs-agent/health"],
+  });
+
+  const [copied, setCopied] = useState('');
+  const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+
+  const copyEndpoint = (path: string, label: string) => {
+    navigator.clipboard.writeText(`${baseUrl}${path}`);
+    setCopied(label);
+    setTimeout(() => setCopied(''), 2000);
+  };
+
+  const endpoints = [
+    { label: 'Patient Lookup', path: '/api/elevenlabs-agent/tools/patient-lookup' },
+    { label: 'Check Availability', path: '/api/elevenlabs-agent/tools/check-availability' },
+    { label: 'Schedule Appointment', path: '/api/elevenlabs-agent/tools/schedule-appointment' },
+    { label: 'Reschedule', path: '/api/elevenlabs-agent/tools/reschedule-appointment' },
+    { label: 'Cancel Appointment', path: '/api/elevenlabs-agent/tools/cancel-appointment' },
+    { label: 'Office Info', path: '/api/elevenlabs-agent/tools/office-info' },
+    { label: 'Transfer to Human', path: '/api/elevenlabs-agent/tools/transfer-to-human' },
+    { label: 'Call End Webhook', path: '/api/elevenlabs-agent/webhooks/call-end' },
+  ];
+
+  return (
+    <Card className="border-2 lg:col-span-2">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Phone className="h-5 w-5 text-violet-600" />
+          ElevenLabs Scheduling Agent (Sofia)
+        </CardTitle>
+        <CardDescription>Configure and monitor your AI phone scheduling agent</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="space-y-4">
+            <div className="p-4 bg-indigo-50 border-2 border-indigo-200 rounded-lg">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center space-x-3">
+                  <Phone className="h-5 w-5 text-indigo-600" />
+                  <p className="font-semibold text-black">Agent Status</p>
+                </div>
+                {healthLoading ? (
+                  <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                ) : agentHealth?.status === 'active' ? (
+                  <Badge className="bg-green-500">Active</Badge>
+                ) : (
+                  <Badge variant="destructive">Offline</Badge>
+                )}
+              </div>
+              <p className="text-sm text-slate-600 mb-3">
+                Sofia handles incoming scheduling calls 24/7 via ElevenLabs
+              </p>
+              {agentHealth?.configured && (
+                <div className="space-y-1 text-xs">
+                  <div className="flex items-center gap-2">
+                    {agentHealth.configured.webhookAuth ? (
+                      <CheckCircle className="h-3.5 w-3.5 text-green-600" />
+                    ) : (
+                      <Clock className="h-3.5 w-3.5 text-amber-500" />
+                    )}
+                    <span>Webhook Authentication {agentHealth.configured.webhookAuth ? 'Configured' : 'Not Set'}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {agentHealth.configured.twilioSms ? (
+                      <CheckCircle className="h-3.5 w-3.5 text-green-600" />
+                    ) : (
+                      <Clock className="h-3.5 w-3.5 text-amber-500" />
+                    )}
+                    <span>SMS Confirmations {agentHealth.configured.twilioSms ? 'Active' : 'Not Configured'}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {agentHealth.configured.scheduleAvailability ? (
+                      <CheckCircle className="h-3.5 w-3.5 text-green-600" />
+                    ) : (
+                      <Clock className="h-3.5 w-3.5 text-amber-500" />
+                    )}
+                    <span>Schedule Availability {agentHealth.configured.scheduleAvailability ? `(${agentHealth.configured.availabilitySlots} slots)` : 'Not Set - Add in Availability tab'}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-black">Performance Metrics</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-3 bg-slate-50 rounded-lg">
+                  <p className="text-xs text-slate-600">Success Rate</p>
+                  <p className="text-lg font-bold text-green-600">
+                    {aiCallStats.totalCalls > 0
+                      ? Math.round((aiCallStats.successfulSchedules / aiCallStats.totalCalls) * 100)
+                      : 0}%
+                  </p>
+                </div>
+                <div className="p-3 bg-slate-50 rounded-lg">
+                  <p className="text-xs text-slate-600">Escalation Rate</p>
+                  <p className="text-lg font-bold text-amber-600">
+                    {aiCallStats.totalCalls > 0
+                      ? Math.round((aiCallStats.escalated / aiCallStats.totalCalls) * 100)
+                      : 0}%
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm font-semibold text-black mb-2">Webhook URLs for ElevenLabs</p>
+              <p className="text-xs text-slate-500 mb-3">
+                Copy these URLs into your ElevenLabs agent's tool configuration
+              </p>
+              <div className="space-y-1.5 max-h-[300px] overflow-y-auto">
+                {endpoints.map((ep) => (
+                  <div
+                    key={ep.label}
+                    className="flex items-center justify-between p-2 bg-slate-50 rounded border border-slate-200 hover:bg-slate-100 cursor-pointer group"
+                    onClick={() => copyEndpoint(ep.path, ep.label)}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-black">{ep.label}</p>
+                      <p className="text-xs text-slate-500 truncate font-mono">{ep.path}</p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      {copied === ep.label ? (
+                        <CheckCircle className="h-3.5 w-3.5 text-green-600" />
+                      ) : (
+                        <Edit className="h-3.5 w-3.5" />
+                      )}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

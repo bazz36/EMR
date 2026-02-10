@@ -3,10 +3,13 @@
 // to access patient records, schedule appointments, and navigate the EMR
 
 import { Router, Request, Response } from 'express';
+import express from 'express';
 import { storage } from './storage';
 import twilio from 'twilio';
 
 const router = Router();
+
+router.use(express.json({ limit: '10mb' }));
 
 // Initialize Twilio client for SMS confirmations
 const twilioClient = process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN
@@ -227,6 +230,34 @@ router.post('/tools/patient-medical-summary', async (req: Request, res: Response
   }
 });
 
+// Helper: convert 24h time string to 12h display
+function formatTime12h(time24: string): string {
+  const [h, m] = time24.split(':').map(Number);
+  const period = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${hour12}:${(m || 0).toString().padStart(2, '0')} ${period}`;
+}
+
+// Helper: find the next day with configured availability
+function findNextAvailableDay(allAvailability: any[], fromDate: Date): string | null {
+  const activeDays = Array.from(new Set(
+    allAvailability
+      .filter((a: any) => a.isActive !== false)
+      .map((a: any) => a.dayOfWeek)
+  )).sort((a: any, b: any) => a - b);
+
+  if (activeDays.length === 0) return null;
+
+  for (let offset = 1; offset <= 14; offset++) {
+    const checkDate = new Date(fromDate);
+    checkDate.setDate(checkDate.getDate() + offset);
+    if (activeDays.includes(checkDate.getDay())) {
+      return checkDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    }
+  }
+  return null;
+}
+
 // ===============================
 // Appointment Scheduling Tools
 // ===============================
@@ -237,62 +268,110 @@ router.post('/tools/check-availability', async (req: Request, res: Response) => 
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { date } = req.body;
+    const { date, appointment_type } = req.body;
     const requestedDate = date ? new Date(date) : new Date();
-    const dayOfWeek = requestedDate.getDay();
-
-    // Get availability for the requested day
-    const availability = await storage.getScheduleAvailability('system');
-    const daySlots = availability ? [availability].filter((a: any) => a.dayOfWeek === dayOfWeek && a.isActive) : [];
-
-    if (daySlots.length === 0) {
+    if (requestedDate < new Date(new Date().toDateString())) {
       return res.json({
         success: false,
-        message: `We don't have any availability on ${requestedDate.toLocaleDateString('en-US', { weekday: 'long' })}. Would you like me to check a different day?`,
+        message: "That date has already passed. Would you like me to check availability for an upcoming date?",
         availableSlots: []
       });
     }
 
-    // Get existing appointments for that date
+    const dayOfWeek = requestedDate.getDay();
+
+    const allAvailability = await storage.getScheduleAvailabilityByUser('system');
+    const daySlots = allAvailability.filter((a: any) => a.dayOfWeek === dayOfWeek && a.isActive !== false);
+
+    if (daySlots.length === 0) {
+      const nextAvailable = findNextAvailableDay(allAvailability, requestedDate);
+      return res.json({
+        success: false,
+        message: `We don't have any availability on ${requestedDate.toLocaleDateString('en-US', { weekday: 'long' })}. ${nextAvailable ? `The next available day is ${nextAvailable}.` : 'Would you like me to check a different day?'}`,
+        availableSlots: [],
+        nextAvailableDay: nextAvailable || null
+      });
+    }
+
     const startOfDay = new Date(requestedDate);
     startOfDay.setHours(0, 0, 0, 0);
     const endOfDay = new Date(requestedDate);
     endOfDay.setHours(23, 59, 59, 999);
 
-    const appointments = await storage.getAppointmentsByDateRange('system', startOfDay, endOfDay);
-    const bookedTimes = appointments.map((apt: any) => 
-      new Date(apt.appointmentDate).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
+    const existingAppointments = await storage.getAppointmentsByDateRange('system', startOfDay, endOfDay);
+    const activeAppointments = existingAppointments.filter((apt: any) =>
+      apt.status !== 'cancelled' && apt.status !== 'no_show'
     );
 
-    // Generate available slots
-    const availableSlots: string[] = [];
+    const blockouts = await storage.getScheduleBlockoutsByUser('system');
+    const dayBlockouts = blockouts.filter((b: any) => {
+      const bStart = new Date(b.startDateTime);
+      const bEnd = new Date(b.endDateTime);
+      return bStart < endOfDay && bEnd > startOfDay;
+    });
+
+    const userProfiles = await storage.getUserProfiles('system');
+    const userProfile = userProfiles.find((p: any) => p.isDefault) || userProfiles[0];
+    const profileSettings = (userProfile?.settings as any) || {};
+    let maxBookingsPerSlot = parseInt(profileSettings.maxBookingsPerSlot) || 1;
+    if (isNaN(maxBookingsPerSlot) || maxBookingsPerSlot < 1) maxBookingsPerSlot = 1;
+    if (maxBookingsPerSlot > 3) maxBookingsPerSlot = 3;
+
+    const availableSlots: { time: string; display: string }[] = [];
+
     for (const slot of daySlots) {
-      const startHour = parseInt((slot as any).startTime?.split(':')[0] || '9');
-      const endHour = parseInt((slot as any).endTime?.split(':')[0] || '17');
-      
-      for (let hour = startHour; hour < endHour; hour++) {
-        const timeStr = `${hour.toString().padStart(2, '0')}:00`;
-        if (!bookedTimes.includes(timeStr)) {
-          const displayTime = new Date(`2000-01-01T${timeStr}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-          availableSlots.push(displayTime);
+      const slotDuration = slot.slotDuration || 30;
+      const [startH, startM] = (slot.startTime || '09:00').split(':').map(Number);
+      const [endH, endM] = (slot.endTime || '17:00').split(':').map(Number);
+      const startMinutes = startH * 60 + (startM || 0);
+      const endMinutes = endH * 60 + (endM || 0);
+
+      for (let mins = startMinutes; mins + slotDuration <= endMinutes; mins += slotDuration) {
+        const slotStart = new Date(requestedDate);
+        slotStart.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
+        const slotEnd = new Date(slotStart.getTime() + slotDuration * 60000);
+
+        if (slotStart < new Date()) continue;
+
+        const isBlocked = dayBlockouts.some((b: any) => {
+          const bStart = new Date(b.startDateTime);
+          const bEnd = new Date(b.endDateTime);
+          return slotStart < bEnd && slotEnd > bStart;
+        });
+        if (isBlocked) continue;
+
+        const overlappingCount = activeAppointments.filter((apt: any) => {
+          const aptStart = new Date(apt.appointmentDate);
+          const aptEnd = new Date(aptStart.getTime() + (apt.duration || 30) * 60000);
+          return slotStart < aptEnd && slotEnd > aptStart;
+        }).length;
+
+        if (overlappingCount < maxBookingsPerSlot) {
+          const timeStr = `${Math.floor(mins / 60).toString().padStart(2, '0')}:${(mins % 60).toString().padStart(2, '0')}`;
+          const displayTime = slotStart.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+          availableSlots.push({ time: timeStr, display: displayTime });
         }
       }
     }
 
     if (availableSlots.length === 0) {
+      const nextAvailable = findNextAvailableDay(allAvailability, requestedDate);
       return res.json({
         success: false,
-        message: `All appointments are booked for ${requestedDate.toLocaleDateString()}. Would you like me to check the next available day?`,
-        availableSlots: []
+        message: `All appointments are booked for ${requestedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}. ${nextAvailable ? `Would you like me to check ${nextAvailable} instead?` : 'Would you like me to check the next available day?'}`,
+        availableSlots: [],
+        nextAvailableDay: nextAvailable || null
       });
     }
 
+    const displaySlots = availableSlots.slice(0, 6).map(s => s.display);
     res.json({
       success: true,
       date: requestedDate.toLocaleDateString(),
       dayOfWeek: requestedDate.toLocaleDateString('en-US', { weekday: 'long' }),
-      availableSlots: availableSlots.slice(0, 5),
-      message: `I have ${availableSlots.length} available appointment times on ${requestedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}.`
+      availableSlots: displaySlots,
+      totalAvailable: availableSlots.length,
+      message: `I have ${availableSlots.length} available time${availableSlots.length > 1 ? 's' : ''} on ${requestedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}. Here are some options: ${displaySlots.join(', ')}.`
     });
   } catch (error) {
     console.error('[ElevenLabs Agent] Availability check error:', error);
@@ -310,7 +389,7 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { patient_id, date, time, appointment_type, chief_complaint, caller_phone } = req.body;
+    const { patient_id, date, time, appointment_type, chief_complaint, caller_phone, duration } = req.body;
 
     if (!patient_id || !date || !time) {
       return res.json({
@@ -327,31 +406,87 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
       });
     }
 
-    // Parse time and combine with date
     const appointmentDateTime = new Date(date);
     const [hours, minutes] = time.replace(/\s*(AM|PM)/i, '').split(':').map(Number);
     const isPM = /PM/i.test(time);
-    appointmentDateTime.setHours(isPM && hours !== 12 ? hours + 12 : hours, minutes || 0, 0, 0);
+    const adjustedHours = isPM && hours !== 12 ? hours + 12 : (!isPM && hours === 12 ? 0 : hours);
+    appointmentDateTime.setHours(adjustedHours, minutes || 0, 0, 0);
+
+    if (appointmentDateTime < new Date()) {
+      return res.json({
+        success: false,
+        message: "That appointment time has already passed. Would you like to schedule for a future date?"
+      });
+    }
+
+    const appointmentDuration = duration || 30;
+    const appointmentEnd = new Date(appointmentDateTime.getTime() + appointmentDuration * 60000);
+
+    const blockouts = await storage.getScheduleBlockoutsByUser('system');
+    const hasBlockout = blockouts.some((b: any) => {
+      const bStart = new Date(b.startDateTime);
+      const bEnd = new Date(b.endDateTime);
+      return appointmentDateTime < bEnd && appointmentEnd > bStart;
+    });
+
+    if (hasBlockout) {
+      return res.json({
+        success: false,
+        message: "I'm sorry, that time is blocked off on the doctor's schedule. Would you like me to find the next available time?"
+      });
+    }
+
+    const userProfiles = await storage.getUserProfiles('system');
+    const userProfile = userProfiles.find((p: any) => p.isDefault) || userProfiles[0];
+    const profileSettings = (userProfile?.settings as any) || {};
+    let maxBookingsPerSlot = parseInt(profileSettings.maxBookingsPerSlot) || 1;
+    if (isNaN(maxBookingsPerSlot) || maxBookingsPerSlot < 1) maxBookingsPerSlot = 1;
+    if (maxBookingsPerSlot > 3) maxBookingsPerSlot = 3;
+
+    const startOfDay = new Date(appointmentDateTime);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(appointmentDateTime);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const existingAppointments = await storage.getAppointmentsByDateRange('system', startOfDay, endOfDay);
+    const overlappingCount = existingAppointments.filter((apt: any) => {
+      if (apt.status === 'cancelled' || apt.status === 'no_show') return false;
+      const aptStart = new Date(apt.appointmentDate);
+      const aptEnd = new Date(aptStart.getTime() + (apt.duration || 30) * 60000);
+      return appointmentDateTime < aptEnd && appointmentEnd > aptStart;
+    }).length;
+
+    if (overlappingCount >= maxBookingsPerSlot) {
+      return res.json({
+        success: false,
+        message: "I'm sorry, that time slot is fully booked. Would you like me to suggest another available time?"
+      });
+    }
 
     const appointment = await storage.createAppointment({
       userId: patient.userId || 'system',
       patientId: patient_id,
       patientName: patient.name,
-      patientPhone: caller_phone || '',
+      patientPhone: caller_phone || (patient as any).phone || '',
       appointmentDate: appointmentDateTime,
       appointmentType: appointment_type || 'follow_up',
+      duration: appointmentDuration,
       chiefComplaint: chief_complaint,
       scheduledBy: 'elevenlabs_agent',
       status: 'scheduled',
+      staffReviewed: false,
+      confirmationSent: false,
+      reminderSent: false,
     });
 
-    // Send SMS confirmation
     const formattedDate = appointmentDateTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-    const smsMessage = `OrthoPal Medical: Your ${appointment_type || 'follow-up'} appointment has been confirmed for ${formattedDate} at ${time}. Please call our office if you need to reschedule.`;
+    const displayTime = appointmentDateTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const smsMessage = `OrthoPal Medical: Your ${appointment_type || 'follow-up'} appointment has been confirmed for ${formattedDate} at ${displayTime}. Please arrive 15 minutes early. Call our office to reschedule.`;
     
     let smsSent = false;
-    if (caller_phone) {
-      smsSent = await sendSmsConfirmation(caller_phone, smsMessage);
+    const phoneToSms = caller_phone || (patient as any).phone;
+    if (phoneToSms) {
+      smsSent = await sendSmsConfirmation(phoneToSms, smsMessage);
       if (smsSent) {
         await storage.updateAppointment(appointment.id, { confirmationSent: true });
       }
@@ -359,12 +494,13 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
 
     res.json({
       success: true,
-      message: `I've scheduled your appointment for ${formattedDate} at ${time}.${smsSent ? ' A confirmation text has been sent to your phone.' : ''}`,
+      message: `I've scheduled your ${appointment_type || 'follow-up'} appointment for ${formattedDate} at ${displayTime} with our orthopedic team.${smsSent ? ' A confirmation text has been sent to your phone.' : ''} Please arrive 15 minutes early and bring your insurance card and photo ID.`,
       appointmentId: appointment.id,
       smsSent,
       appointmentDetails: {
         date: appointmentDateTime.toLocaleDateString(),
-        time: time,
+        time: displayTime,
+        duration: appointmentDuration,
         type: appointment_type || 'follow_up',
         patientName: patient.name
       }
@@ -536,26 +672,44 @@ router.post('/tools/office-info', async (req: Request, res: Response) => {
 
     const { info_type } = req.body;
 
+    const clinic = await storage.getClinicSettings('system') as any;
+
+    const clinicName = clinic?.clinicName || "OrthoPal Medical Center";
+    const fullAddress = clinic 
+      ? `${clinic.address || ''}, ${clinic.city || ''}, ${clinic.state || ''} ${clinic.zipCode || ''}`.replace(/^,\s*/, '').trim()
+      : "Please contact our office for address details";
+    const clinicPhone = clinic?.phone || process.env.TWILIO_PHONE_NUMBER || "(555) 123-4567";
+    const providerName = clinic?.providerName || "our orthopedic team";
+
+    const allAvailability = await storage.getScheduleAvailabilityByUser('system');
+    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const hoursMap: Record<string, string> = {};
+    for (const day of dayNames) {
+      hoursMap[day] = "Closed";
+    }
+    for (const slot of allAvailability) {
+      if (slot.isActive !== false) {
+        const dayName = dayNames[slot.dayOfWeek];
+        const startDisplay = formatTime12h(slot.startTime || '09:00');
+        const endDisplay = formatTime12h(slot.endTime || '17:00');
+        hoursMap[dayName] = `${startDisplay} - ${endDisplay}`;
+      }
+    }
+
     const officeInfo = {
-      name: "OrthoPal Medical Center",
-      address: "123 Medical Center Drive, Suite 100, Los Angeles, CA 90001",
-      phone: process.env.TWILIO_PHONE_NUMBER || "(555) 123-4567",
-      hours: {
-        monday: "8:00 AM - 5:00 PM",
-        tuesday: "8:00 AM - 5:00 PM",
-        wednesday: "8:00 AM - 5:00 PM",
-        thursday: "8:00 AM - 5:00 PM",
-        friday: "8:00 AM - 4:00 PM",
-        saturday: "Closed",
-        sunday: "Closed"
-      },
+      name: clinicName,
+      address: fullAddress,
+      phone: clinicPhone,
+      provider: providerName,
+      hours: hoursMap,
       services: [
         "Orthopedic consultations",
         "Sports medicine",
         "Joint replacement",
         "Physical therapy referrals",
         "Workers' compensation evaluations",
-        "Spine care"
+        "Spine care",
+        "Impairment ratings"
       ],
       insuranceAccepted: [
         "Blue Cross Blue Shield",
@@ -569,9 +723,13 @@ router.post('/tools/office-info', async (req: Request, res: Response) => {
     };
 
     if (info_type === 'hours') {
+      const openDays = Object.entries(hoursMap)
+        .filter(([_, hours]) => hours !== 'Closed')
+        .map(([day, hours]) => `${day.charAt(0).toUpperCase() + day.slice(1)}: ${hours}`)
+        .join(', ');
       return res.json({
         success: true,
-        message: "Our office is open Monday through Thursday from 8 AM to 5 PM, and Friday from 8 AM to 4 PM. We're closed on weekends.",
+        message: openDays ? `Our office hours are: ${openDays}.` : "Please contact us for our current office hours.",
         hours: officeInfo.hours
       });
     }
@@ -579,8 +737,8 @@ router.post('/tools/office-info', async (req: Request, res: Response) => {
     if (info_type === 'location') {
       return res.json({
         success: true,
-        message: `We're located at ${officeInfo.address}. Free parking is available in front of the building.`,
-        address: officeInfo.address
+        message: `We're located at ${fullAddress}.`,
+        address: fullAddress
       });
     }
 
@@ -589,6 +747,15 @@ router.post('/tools/office-info', async (req: Request, res: Response) => {
         success: true,
         message: "We accept most major insurance plans including Blue Cross, Aetna, UnitedHealthcare, Cigna, Medicare, and Workers' Compensation. I'd be happy to verify your specific coverage.",
         insuranceAccepted: officeInfo.insuranceAccepted
+      });
+    }
+
+    if (info_type === 'provider') {
+      return res.json({
+        success: true,
+        message: `Your appointment would be with ${providerName}${clinic?.providerSpecialty ? `, specializing in ${clinic.providerSpecialty}` : ''}.`,
+        provider: providerName,
+        specialty: clinic?.providerSpecialty || 'Orthopedic Surgery'
       });
     }
 
@@ -623,6 +790,44 @@ router.post('/tools/transfer-to-human', async (req: Request, res: Response) => {
 });
 
 // ===============================
+// Agent Health & Configuration
+// ===============================
+
+router.get('/health', async (_req: Request, res: Response) => {
+  try {
+    const hasWebhookSecret = !!process.env.ELEVENLABS_WEBHOOK_SECRET;
+    const hasTwilio = !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER);
+    
+    const availability = await storage.getScheduleAvailabilityByUser('system');
+    const hasAvailability = availability.length > 0;
+
+    res.json({
+      status: 'active',
+      configured: {
+        webhookAuth: hasWebhookSecret,
+        twilioSms: hasTwilio,
+        scheduleAvailability: hasAvailability,
+        availabilitySlots: availability.length,
+      },
+      endpoints: {
+        patientLookup: '/api/elevenlabs-agent/tools/patient-lookup',
+        patientMedicalSummary: '/api/elevenlabs-agent/tools/patient-medical-summary',
+        checkAvailability: '/api/elevenlabs-agent/tools/check-availability',
+        scheduleAppointment: '/api/elevenlabs-agent/tools/schedule-appointment',
+        rescheduleAppointment: '/api/elevenlabs-agent/tools/reschedule-appointment',
+        cancelAppointment: '/api/elevenlabs-agent/tools/cancel-appointment',
+        officeInfo: '/api/elevenlabs-agent/tools/office-info',
+        transferToHuman: '/api/elevenlabs-agent/tools/transfer-to-human',
+        callStart: '/api/elevenlabs-agent/webhooks/call-start',
+        callEnd: '/api/elevenlabs-agent/webhooks/call-end',
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ status: 'error', message: 'Failed to check agent health' });
+  }
+});
+
+// ===============================
 // Call Logging Webhooks
 // ===============================
 
@@ -649,14 +854,33 @@ router.post('/webhooks/call-end', async (req: Request, res: Response) => {
     console.log(`[ElevenLabs Agent] Call ended - ConversationID: ${conversation_id}, Duration: ${duration_seconds}s`);
     console.log(`[ElevenLabs Agent] Summary: ${summary}`);
 
+    const appointmentScheduled = actions_taken?.some?.((a: any) => 
+      a.type === 'schedule_appointment' || a.action === 'schedule_appointment' || 
+      (typeof a === 'string' && a.includes('schedule'))
+    ) || (summary && summary.toLowerCase().includes('scheduled'));
+
+    const escalated = actions_taken?.some?.((a: any) => 
+      a.type === 'transfer' || a.action === 'transfer_to_human' || 
+      (typeof a === 'string' && a.includes('transfer'))
+    ) || (summary && summary.toLowerCase().includes('transfer'));
+
+    const pName = patient_name || extractPatientNameFromTranscript(transcript || '') || null;
+
     try {
       await storage.createVoiceCallLog({
         userId: 'system',
-        callSid: conversation_id,
-        callerNumber: caller_number || '',
+        callSid: conversation_id || `el-${Date.now()}`,
+        callerNumber: caller_number || 'Unknown',
+        callerName: pName || undefined,
         callStatus: 'completed',
-        aiConfidenceScore: 90,
-        metadata: { duration_seconds, summary, actions_taken, transcript }
+        callDuration: parseInt(duration_seconds) || 0,
+        callTranscript: transcript || undefined,
+        callSummary: summary || (pName ? `Call from ${pName}` : 'Scheduling call') + (appointmentScheduled ? ' - Appointment scheduled' : ''),
+        appointmentScheduled: !!appointmentScheduled,
+        escalatedToStaff: !!escalated,
+        escalationReason: escalated ? 'Transferred to staff during call' : undefined,
+        aiConfidence: appointmentScheduled ? 0.9 : (escalated ? 0.4 : 0.7),
+        metadata: { duration_seconds, summary, actions_taken, agent_id, source: 'elevenlabs' }
       });
     } catch (logError) {
       console.error('[ElevenLabs Agent] Failed to log call:', logError);

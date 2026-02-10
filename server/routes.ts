@@ -6883,7 +6883,7 @@ Details of pilot participation, including performance metrics and feedback, are 
 
       // AI-scheduled appointments require staff review
       const scheduledBy = req.body.scheduledBy || 'manual';
-      const requiresReview = scheduledBy === 'ai_agent';
+      const requiresReview = scheduledBy === 'ai_agent' || scheduledBy === 'elevenlabs_agent';
 
       const appointment = await storage.createAppointment({
         ...validatedData,
@@ -6979,8 +6979,7 @@ Details of pilot participation, including performance metrics and feedback, are 
         return res.status(403).json({ error: "Forbidden" });
       }
 
-      // Only AI-scheduled appointments can be approved
-      if (appointment.scheduledBy !== 'ai_agent') {
+      if (appointment.scheduledBy !== 'ai_agent' && appointment.scheduledBy !== 'elevenlabs_agent') {
         return res.status(400).json({ error: "Only AI-scheduled appointments require approval" });
       }
 
@@ -7029,8 +7028,7 @@ Details of pilot participation, including performance metrics and feedback, are 
         return res.status(403).json({ error: "Forbidden" });
       }
 
-      // Only AI-scheduled appointments can be rejected
-      if (appointment.scheduledBy !== 'ai_agent') {
+      if (appointment.scheduledBy !== 'ai_agent' && appointment.scheduledBy !== 'elevenlabs_agent') {
         return res.status(400).json({ error: "Only AI-scheduled appointments can be rejected" });
       }
 
