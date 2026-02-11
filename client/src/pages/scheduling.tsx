@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Clock, Phone, Settings, Plus, Edit, Trash2, CheckCircle, X, ArrowLeft, User, Search, Eye, FileImage, Shield, Loader2 } from "lucide-react";
+import { Calendar, CalendarCheck, Clock, Phone, Settings, Plus, Edit, Trash2, CheckCircle, X, ArrowLeft, User, Search, Eye, FileImage, Shield, Loader2, CalendarDays } from "lucide-react";
 import { format, addDays, startOfWeek, endOfWeek, isSameDay, parseISO } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -381,9 +381,31 @@ export default function SchedulingPage() {
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {availability.map((slot) => (
-                        <AvailabilityCard key={slot.id} slot={slot} />
-                      ))}
+                      {(() => {
+                        const recurring = availability.filter((s: any) => !s.specificDate);
+                        const specific = availability.filter((s: any) => s.specificDate)
+                          .sort((a: any, b: any) => (a.specificDate || '').localeCompare(b.specificDate || ''));
+                        return (
+                          <>
+                            {recurring.length > 0 && (
+                              <>
+                                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Weekly Schedule</p>
+                                {recurring.map((slot) => (
+                                  <AvailabilityCard key={slot.id} slot={slot} />
+                                ))}
+                              </>
+                            )}
+                            {specific.length > 0 && (
+                              <>
+                                <p className="text-xs font-semibold text-violet-600 uppercase tracking-wide mt-4">Specific Dates</p>
+                                {specific.map((slot) => (
+                                  <AvailabilityCard key={slot.id} slot={slot} />
+                                ))}
+                              </>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                   )}
                 </CardContent>
@@ -1092,12 +1114,21 @@ function AvailabilityCard({ slot }: { slot: ScheduleAvailability }) {
     },
   });
 
+  const isSpecific = !!(slot as any).specificDate;
+  const displayLabel = isSpecific
+    ? format(new Date((slot as any).specificDate + 'T00:00:00'), 'MMM d, yyyy (EEEE)')
+    : DAYS_OF_WEEK[slot.dayOfWeek];
+
   return (
-    <div className="p-3 border-2 border-slate-200 rounded-lg flex items-center justify-between">
+    <div className={`p-3 border-2 rounded-lg flex items-center justify-between ${isSpecific ? 'border-violet-200 bg-violet-50/50' : 'border-slate-200'}`}>
       <div>
-        <p className="font-semibold text-black">{DAYS_OF_WEEK[slot.dayOfWeek]}</p>
-        <p className="text-sm text-slate-600">{slot.startTime} - {slot.endTime}</p>
-        <p className="text-xs text-slate-500">{slot.slotDuration} min slots</p>
+        <div className="flex items-center gap-2">
+          {isSpecific ? <CalendarCheck className="h-4 w-4 text-violet-600" /> : <CalendarDays className="h-4 w-4 text-indigo-600" />}
+          <p className="font-semibold text-black">{displayLabel}</p>
+        </div>
+        <p className="text-sm text-slate-600 ml-6">{slot.startTime} - {slot.endTime}</p>
+        <p className="text-xs text-slate-500 ml-6">{slot.slotDuration} min slots</p>
+        {isSpecific && <Badge variant="outline" className="ml-6 mt-1 text-xs border-violet-300 text-violet-700">Specific Date</Badge>}
       </div>
       <Button
         variant="ghost"
@@ -1560,8 +1591,10 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
 // Availability Form
 function AvailabilityForm({ onClose }: { onClose: () => void }) {
   const { toast } = useToast();
+  const [mode, setMode] = useState<'recurring' | 'specific'>('recurring');
   const [formData, setFormData] = useState({
     dayOfWeek: '1',
+    specificDate: '',
     startTime: '09:00',
     endTime: '17:00',
     slotDuration: '30',
@@ -1569,11 +1602,19 @@ function AvailabilityForm({ onClose }: { onClose: () => void }) {
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest('POST', '/api/schedule/availability', {
-        ...formData,
-        dayOfWeek: parseInt(formData.dayOfWeek),
+      const payload: any = {
+        startTime: formData.startTime,
+        endTime: formData.endTime,
         slotDuration: parseInt(formData.slotDuration),
-      });
+      };
+      if (mode === 'specific') {
+        const dateObj = new Date(formData.specificDate + 'T00:00:00');
+        payload.dayOfWeek = dateObj.getDay();
+        payload.specificDate = formData.specificDate;
+      } else {
+        payload.dayOfWeek = parseInt(formData.dayOfWeek);
+      }
+      await apiRequest('POST', '/api/schedule/availability', payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/schedule/availability"] });
@@ -1586,23 +1627,67 @@ function AvailabilityForm({ onClose }: { onClose: () => void }) {
     <form 
       onSubmit={(e) => {
         e.preventDefault();
+        if (mode === 'specific' && !formData.specificDate) {
+          toast({ title: "Please select a date", variant: "destructive" });
+          return;
+        }
         createMutation.mutate();
       }}
       className="space-y-4"
     >
       <div>
-        <Label>Day of Week</Label>
-        <Select value={formData.dayOfWeek} onValueChange={(value) => setFormData({ ...formData, dayOfWeek: value })}>
-          <SelectTrigger data-testid="select-day-of-week">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {DAYS_OF_WEEK.map((day, idx) => (
-              <SelectItem key={idx} value={idx.toString()}>{day}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Label className="mb-2 block">Availability Type</Label>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant={mode === 'recurring' ? 'default' : 'outline'}
+            className={mode === 'recurring' ? 'bg-indigo-500 hover:bg-indigo-600' : ''}
+            onClick={() => setMode('recurring')}
+            size="sm"
+          >
+            <CalendarDays className="h-4 w-4 mr-1" />
+            Recurring Weekly
+          </Button>
+          <Button
+            type="button"
+            variant={mode === 'specific' ? 'default' : 'outline'}
+            className={mode === 'specific' ? 'bg-indigo-500 hover:bg-indigo-600' : ''}
+            onClick={() => setMode('specific')}
+            size="sm"
+          >
+            <CalendarCheck className="h-4 w-4 mr-1" />
+            Specific Date
+          </Button>
+        </div>
       </div>
+
+      {mode === 'recurring' ? (
+        <div>
+          <Label>Day of Week</Label>
+          <Select value={formData.dayOfWeek} onValueChange={(value) => setFormData({ ...formData, dayOfWeek: value })}>
+            <SelectTrigger data-testid="select-day-of-week">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DAYS_OF_WEEK.map((day, idx) => (
+                <SelectItem key={idx} value={idx.toString()}>{day}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : (
+        <div>
+          <Label>Date</Label>
+          <Input
+            type="date"
+            value={formData.specificDate}
+            onChange={(e) => setFormData({ ...formData, specificDate: e.target.value })}
+            min={new Date().toISOString().split('T')[0]}
+            data-testid="input-specific-date"
+          />
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-4">
         <div>
           <Label>Start Time</Label>

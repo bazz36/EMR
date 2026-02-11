@@ -355,9 +355,16 @@ router.post('/tools/check-availability', async (req: Request, res: Response) => 
     }
 
     const dayOfWeek = requestedDate.getDay();
+    const requestedDateStr = requestedDate.toISOString().split('T')[0];
 
     const allAvailability = await storage.getScheduleAvailabilityByUser('system');
-    const daySlots = allAvailability.filter((a: any) => a.dayOfWeek === dayOfWeek && a.isActive !== false);
+    const dateSpecificSlots = allAvailability.filter((a: any) => 
+      a.specificDate === requestedDateStr && a.isActive !== false
+    );
+    const recurringSlots = allAvailability.filter((a: any) => 
+      !a.specificDate && a.dayOfWeek === dayOfWeek && a.isActive !== false
+    );
+    const daySlots = dateSpecificSlots.length > 0 ? dateSpecificSlots : recurringSlots;
 
     if (daySlots.length === 0) {
       const nextAvailable = findNextAvailableDay(allAvailability, requestedDate);
