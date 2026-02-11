@@ -29,6 +29,7 @@ import {
   scheduleAvailability,
   scheduleBlockouts,
   voiceCallLogs,
+  checkinDocuments,
   appointmentTypes,
   noteExportTemplates,
   patientComments,
@@ -99,6 +100,8 @@ import {
   type InsertPatientComment,
   type Appointment,
   type InsertAppointment,
+  type CheckinDocument,
+  type InsertCheckinDocument,
   type ScheduleAvailability,
   type InsertScheduleAvailability,
   type ScheduleBlockout,
@@ -1436,6 +1439,37 @@ export class DatabaseStorage implements IStorage {
   async deleteAppointment(id: string): Promise<boolean> {
     await db.delete(appointments).where(eq(appointments.id, id));
     return true;
+  }
+
+  async createCheckinDocument(doc: InsertCheckinDocument): Promise<CheckinDocument> {
+    const [newDoc] = await db.insert(checkinDocuments).values(doc).returning();
+    return newDoc;
+  }
+
+  async getCheckinDocumentsByAppointment(appointmentId: string): Promise<CheckinDocument[]> {
+    return await db.select().from(checkinDocuments).where(eq(checkinDocuments.appointmentId, appointmentId));
+  }
+
+  async deleteCheckinDocument(id: string): Promise<boolean> {
+    await db.delete(checkinDocuments).where(eq(checkinDocuments.id, id));
+    return true;
+  }
+
+  async lookupAppointmentsForCheckin(lastName: string, dateOfBirth: string): Promise<Appointment[]> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return await db.select().from(appointments).where(and(
+      sql`LOWER(${appointments.patientName}) LIKE ${'%' + lastName.toLowerCase() + '%'}`,
+      eq(appointments.dateOfBirth, dateOfBirth),
+      gte(appointments.appointmentDate, today),
+      lte(appointments.appointmentDate, tomorrow),
+      or(
+        eq(appointments.status, 'scheduled'),
+        eq(appointments.status, 'confirmed')
+      )
+    ));
   }
 
   async getAppointmentsNeedingReminders(windowStart: Date, windowEnd: Date): Promise<Appointment[]> {

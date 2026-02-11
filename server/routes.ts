@@ -11230,6 +11230,122 @@ IMPORTANT RULES:
     }
   });
 
+  // =====================
+  // PUBLIC CHECK-IN SYSTEM
+  // =====================
+
+  app.post("/api/public/checkin/lookup", async (req, res) => {
+    try {
+      const schema = z.object({
+        lastName: z.string().min(1),
+        dateOfBirth: z.string().min(1),
+      });
+      const { lastName, dateOfBirth } = schema.parse(req.body);
+      const results = await storage.lookupAppointmentsForCheckin(lastName, dateOfBirth);
+      const safeResults = results.map((a: any) => ({
+        id: a.id,
+        patientName: a.patientName,
+        appointmentType: a.appointmentType,
+        appointmentDate: a.appointmentDate,
+        duration: a.duration,
+        status: a.status,
+        caseType: a.caseType,
+        checkedInAt: a.checkedInAt,
+        chiefComplaint: a.chiefComplaint,
+      }));
+      res.json(safeResults);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Please provide your last name and date of birth" });
+      }
+      console.error("Check-in lookup error:", error);
+      res.status(500).json({ error: "Unable to look up appointment. Please ask the front desk for assistance." });
+    }
+  });
+
+  app.post("/api/public/checkin/submit", async (req, res) => {
+    try {
+      const schema = z.object({
+        appointmentId: z.string().min(1),
+        lastName: z.string().min(1),
+        dateOfBirth: z.string().min(1),
+        documents: z.array(z.object({
+          documentType: z.enum(["government_id", "insurance_front", "insurance_back"]),
+          fileName: z.string().min(1),
+          mimeType: z.string().min(1),
+          fileData: z.string().min(1),
+        })).optional().default([]),
+      });
+      const { appointmentId, lastName, dateOfBirth, documents } = schema.parse(req.body);
+
+      const appointment = await storage.getAppointment(appointmentId);
+      if (!appointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+      if (!appointment.patientName.toLowerCase().includes(lastName.toLowerCase()) ||
+          appointment.dateOfBirth !== dateOfBirth) {
+        return res.status(403).json({ error: "Verification failed" });
+      }
+      if (appointment.checkedInAt) {
+        return res.status(400).json({ error: "Already checked in" });
+      }
+
+      for (const doc of documents) {
+        const sizeBytes = Math.ceil(doc.fileData.length * 0.75);
+        if (sizeBytes > 10 * 1024 * 1024) {
+          return res.status(400).json({ error: `File ${doc.fileName} exceeds 10MB limit` });
+        }
+        await storage.createCheckinDocument({
+          appointmentId,
+          documentType: doc.documentType,
+          fileName: doc.fileName,
+          mimeType: doc.mimeType,
+          fileData: doc.fileData,
+        });
+      }
+
+      await storage.updateAppointment(appointmentId, {
+        checkedInAt: new Date(),
+        status: 'confirmed',
+      });
+
+      await auditLogger.logAction({
+        userId: 'patient-self-service',
+        action: 'UPDATE',
+        resourceType: 'appointment',
+        resourceId: appointmentId,
+        details: { action: 'patient_checkin', documentsUploaded: documents.length },
+      });
+
+      res.json({ success: true, message: "You're checked in! Please have a seat and we'll be with you shortly." });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: "Invalid check-in data", details: error.errors });
+      }
+      console.error("Check-in submit error:", error);
+      res.status(500).json({ error: "Check-in failed. Please ask the front desk for assistance." });
+    }
+  });
+
+  app.get("/api/appointments/:id/checkin-documents", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+      const appointment = await storage.getAppointment(req.params.id);
+      if (!appointment) return res.status(404).json({ error: "Appointment not found" });
+      if (appointment.userId !== userId.toString() && appointment.userId !== 'system') {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      const docs = await storage.getCheckinDocumentsByAppointment(req.params.id);
+      res.json(docs);
+    } catch (error) {
+      console.error("Error fetching checkin documents:", error);
+      res.status(500).json({ error: "Failed to fetch documents" });
+    }
+  });
+
   // Mount additional route modules
   app.use("/api/contracts", contractsRouter);
   

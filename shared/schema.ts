@@ -587,8 +587,19 @@ export const appointments = pgTable("appointments", {
   staffReviewedAt: timestamp("staff_reviewed_at"),
   staffNotes: text("staff_notes"),
   cancellationReason: text("cancellation_reason"),
+  checkedInAt: timestamp("checked_in_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const checkinDocuments = pgTable("checkin_documents", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  appointmentId: text("appointment_id").notNull(),
+  documentType: text("document_type").notNull(),
+  fileName: text("file_name").notNull(),
+  mimeType: text("mime_type").notNull(),
+  fileData: text("file_data").notNull(),
+  uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
 });
 
 export const scheduleAvailability = pgTable("schedule_availability", {
@@ -1272,8 +1283,19 @@ export const appointmentSchema = z.object({
   staffReviewedAt: z.date().optional(),
   staffNotes: z.string().optional(),
   cancellationReason: z.string().optional(),
+  checkedInAt: z.date().optional().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
+});
+
+export const checkinDocumentSchema = z.object({
+  id: z.string(),
+  appointmentId: z.string(),
+  documentType: z.string(),
+  fileName: z.string(),
+  mimeType: z.string(),
+  fileData: z.string(),
+  uploadedAt: z.date(),
 });
 
 export const scheduleAvailabilitySchema = z.object({
@@ -1445,6 +1467,8 @@ export type PhysicianDecision = typeof physicianDecisions.$inferSelect;
 export type InsertPhysicianDecision = typeof physicianDecisions.$inferInsert;
 export type Appointment = typeof appointments.$inferSelect;
 export type InsertAppointment = typeof appointments.$inferInsert;
+export type CheckinDocument = typeof checkinDocuments.$inferSelect;
+export type InsertCheckinDocument = typeof checkinDocuments.$inferInsert;
 export type ScheduleAvailability = typeof scheduleAvailability.$inferSelect;
 export type InsertScheduleAvailability = typeof scheduleAvailability.$inferInsert;
 export type ScheduleBlockout = typeof scheduleBlockouts.$inferSelect;
@@ -1639,6 +1663,7 @@ export const updateAppointmentApiSchema = z.object({
   cancellationReason: z.string().optional(),
   confirmationSent: z.boolean().optional(),
   reminderSent: z.boolean().optional(),
+  checkedInAt: z.string().optional().nullable(),
 });
 
 export const createScheduleAvailabilityApiSchema = z.object({
@@ -1694,6 +1719,7 @@ export const createNoteExportTemplateApiSchema = z.object({
 });
 
 export const insertAppointmentSchema = appointmentSchema.omit({ id: true, createdAt: true, updatedAt: true });
+export const insertCheckinDocumentSchema = checkinDocumentSchema.omit({ id: true, uploadedAt: true });
 export const insertScheduleAvailabilitySchema = scheduleAvailabilitySchema.omit({ id: true, createdAt: true, updatedAt: true });
 export const insertScheduleBlockoutSchema = scheduleBlockoutSchema.omit({ id: true, createdAt: true, updatedAt: true });
 export const insertVoiceCallLogSchema = voiceCallLogSchema.omit({ id: true, createdAt: true });
