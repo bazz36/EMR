@@ -105,10 +105,10 @@ export default function SchedulingPage() {
                 New Appointment
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-lg">
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Create New Appointment</DialogTitle>
-                <DialogDescription>Schedule a new patient appointment manually</DialogDescription>
+                <DialogDescription>Schedule a new patient appointment — fill in all required patient and case details</DialogDescription>
               </DialogHeader>
               <NewAppointmentForm 
                 appointmentTypes={appointmentTypes}
@@ -556,7 +556,7 @@ function AppointmentDetailDialog({ appointment, open, onClose }: { appointment: 
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <User className="h-5 w-5 text-indigo-600" />
@@ -652,6 +652,52 @@ function AppointmentDetailDialog({ appointment, open, onClose }: { appointment: 
                 <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
                   <p className="text-sm text-slate-500 mb-1">Notes</p>
                   <p>{appointment.notes}</p>
+                </div>
+              )}
+
+              {(appointment as any).dateOfBirth && (
+                <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                  <p className="text-sm text-slate-500 mb-1">Date of Birth</p>
+                  <p>{(appointment as any).dateOfBirth}</p>
+                </div>
+              )}
+
+              {(appointment as any).patientAddress && (
+                <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                  <p className="text-sm text-slate-500 mb-1">Address</p>
+                  <p>{(appointment as any).patientAddress}</p>
+                </div>
+              )}
+
+              {(appointment as any).caseType && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-slate-500">Case Type</p>
+                    <p className="font-semibold capitalize">{(appointment as any).caseType?.replace(/_/g, ' ')}</p>
+                  </div>
+                  {(appointment as any).claimNumber && (
+                    <div>
+                      <p className="text-sm text-slate-500">Claim Number</p>
+                      <p className="font-semibold">{(appointment as any).claimNumber}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {((appointment as any).attorneyName || (appointment as any).attorneyFirm) && (
+                <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                  <p className="text-sm text-blue-600 dark:text-blue-400 font-semibold mb-1">Attorney</p>
+                  {(appointment as any).attorneyName && <p className="font-semibold">{(appointment as any).attorneyName}</p>}
+                  {(appointment as any).attorneyFirm && <p className="text-sm">{(appointment as any).attorneyFirm}</p>}
+                  {(appointment as any).attorneyPhone && <p className="text-sm text-slate-600">{(appointment as any).attorneyPhone}</p>}
+                </div>
+              )}
+
+              {(appointment as any).caseManagerName && (
+                <div className="p-3 bg-violet-50 dark:bg-violet-900/20 rounded-lg border border-violet-200 dark:border-violet-800">
+                  <p className="text-sm text-violet-600 dark:text-violet-400 font-semibold mb-1">Case Manager / Adjuster</p>
+                  <p className="font-semibold">{(appointment as any).caseManagerName}</p>
+                  {(appointment as any).caseManagerPhone && <p className="text-sm text-slate-600">{(appointment as any).caseManagerPhone}</p>}
                 </div>
               )}
 
@@ -1094,6 +1140,15 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
     patientName: '',
     patientPhone: '',
     patientEmail: '',
+    patientAddress: '',
+    dateOfBirth: '',
+    caseType: '',
+    attorneyName: '',
+    attorneyPhone: '',
+    attorneyFirm: '',
+    caseManagerName: '',
+    caseManagerPhone: '',
+    claimNumber: '',
     appointmentType: '',
     appointmentDate: '',
     appointmentTime: '',
@@ -1116,11 +1171,21 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
 
   const selectPatient = (patient: any) => {
     setSelectedPatientId(patient.id);
+    const address = [patient.address, patient.city, patient.state, patient.zipCode].filter(Boolean).join(', ');
     setFormData({
       ...formData,
       patientName: `${patient.firstName || ''} ${patient.lastName || ''}`.trim(),
       patientPhone: patient.phone || patient.mobilePhone || '',
       patientEmail: patient.email || '',
+      dateOfBirth: patient.dateOfBirth || '',
+      patientAddress: address || '',
+      caseType: patient.caseType || patient.injuryType || '',
+      attorneyName: patient.attorneyName || '',
+      attorneyPhone: patient.attorneyPhone || '',
+      attorneyFirm: patient.attorneyFirm || '',
+      caseManagerName: patient.caseManagerName || patient.adjusterName || '',
+      caseManagerPhone: patient.caseManagerPhone || patient.adjusterPhone || '',
+      claimNumber: patient.claimNumber || patient.wcClaimNumber || '',
     });
     setShowPatientSearch(false);
     setPatientSearch('');
@@ -1249,15 +1314,113 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
           data-testid="input-patient-phone"
         />
       </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Label>Email</Label>
+          <Input
+            type="email"
+            value={formData.patientEmail}
+            onChange={(e) => setFormData({ ...formData, patientEmail: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label>Date of Birth *</Label>
+          <Input
+            required
+            type="date"
+            value={formData.dateOfBirth}
+            onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
+          />
+        </div>
+      </div>
       <div>
-        <Label>Email</Label>
+        <Label>Address *</Label>
         <Input
-          type="email"
-          value={formData.patientEmail}
-          onChange={(e) => setFormData({ ...formData, patientEmail: e.target.value })}
-          data-testid="input-patient-email"
+          required
+          value={formData.patientAddress}
+          onChange={(e) => setFormData({ ...formData, patientAddress: e.target.value })}
+          placeholder="Street address, city, state, zip"
         />
       </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Label>Case Type *</Label>
+          <Select required value={formData.caseType} onValueChange={(value) => setFormData({ ...formData, caseType: value })}>
+            <SelectTrigger><SelectValue placeholder="Select case type" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="workers_comp">Workers' Compensation</SelectItem>
+              <SelectItem value="personal_injury">Personal Injury</SelectItem>
+              <SelectItem value="general_ortho">General Orthopedic</SelectItem>
+              <SelectItem value="qme">QME Evaluation</SelectItem>
+              <SelectItem value="ime">IME / AME</SelectItem>
+              <SelectItem value="second_opinion">Second Opinion</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label>Claim Number</Label>
+          <Input
+            value={formData.claimNumber}
+            onChange={(e) => setFormData({ ...formData, claimNumber: e.target.value })}
+            placeholder="WC or PI claim #"
+          />
+        </div>
+      </div>
+
+      <div className="border rounded-lg p-3 space-y-3 bg-slate-50 dark:bg-slate-800/50">
+        <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Attorney Information</p>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label className="text-xs">Attorney Name</Label>
+            <Input
+              value={formData.attorneyName}
+              onChange={(e) => setFormData({ ...formData, attorneyName: e.target.value })}
+              placeholder="Attorney name"
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Attorney Phone</Label>
+            <Input
+              type="tel"
+              value={formData.attorneyPhone}
+              onChange={(e) => setFormData({ ...formData, attorneyPhone: e.target.value })}
+              placeholder="Attorney phone"
+            />
+          </div>
+        </div>
+        <div>
+          <Label className="text-xs">Law Firm</Label>
+          <Input
+            value={formData.attorneyFirm}
+            onChange={(e) => setFormData({ ...formData, attorneyFirm: e.target.value })}
+            placeholder="Law firm name"
+          />
+        </div>
+      </div>
+
+      <div className="border rounded-lg p-3 space-y-3 bg-slate-50 dark:bg-slate-800/50">
+        <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Case Manager / Adjuster</p>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label className="text-xs">Name</Label>
+            <Input
+              value={formData.caseManagerName}
+              onChange={(e) => setFormData({ ...formData, caseManagerName: e.target.value })}
+              placeholder="Case manager name"
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Phone</Label>
+            <Input
+              type="tel"
+              value={formData.caseManagerPhone}
+              onChange={(e) => setFormData({ ...formData, caseManagerPhone: e.target.value })}
+              placeholder="Case manager phone"
+            />
+          </div>
+        </div>
+      </div>
+
       <div>
         <Label>Appointment Type *</Label>
         <Select required value={formData.appointmentType} onValueChange={(value) => setFormData({ ...formData, appointmentType: value })}>
@@ -1271,7 +1434,7 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
           </SelectContent>
         </Select>
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-3">
         <div>
           <Label>Date *</Label>
           <Input
@@ -1279,7 +1442,6 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
             type="date"
             value={formData.appointmentDate}
             onChange={(e) => setFormData({ ...formData, appointmentDate: e.target.value })}
-            data-testid="input-appointment-date"
           />
         </div>
         <div>
@@ -1289,7 +1451,6 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
             type="time"
             value={formData.appointmentTime}
             onChange={(e) => setFormData({ ...formData, appointmentTime: e.target.value })}
-            data-testid="input-appointment-time"
           />
         </div>
       </div>
@@ -1299,7 +1460,6 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
           value={formData.chiefComplaint}
           onChange={(e) => setFormData({ ...formData, chiefComplaint: e.target.value })}
           placeholder="Knee pain, shoulder injury, etc."
-          data-testid="textarea-chief-complaint"
         />
       </div>
       <div>
@@ -1308,7 +1468,6 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
           value={formData.notes}
           onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
           placeholder="Any additional notes"
-          data-testid="textarea-notes"
         />
       </div>
       <DialogFooter>

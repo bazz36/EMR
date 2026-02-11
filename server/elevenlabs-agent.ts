@@ -465,22 +465,55 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { patient_id, date, time, appointment_type, chief_complaint, caller_phone, duration } = req.body;
+    const { 
+      patient_id, date, time, appointment_type, chief_complaint, caller_phone, duration,
+      patient_name, patient_phone, patient_address, date_of_birth,
+      case_type, attorney_name, attorney_phone, attorney_firm,
+      case_manager_name, case_manager_phone, claim_number
+    } = req.body;
 
-    if (!patient_id || !date || !time) {
+    if (!date || !time) {
       return res.json({
         success: false,
-        message: "I need the patient information, date, and time to schedule the appointment."
+        message: "I need the date and time to schedule the appointment."
       });
     }
 
-    const patient = await storage.getPatient(patient_id);
-    if (!patient) {
+    if (!patient_name && !patient_id) {
       return res.json({
         success: false,
-        message: "I couldn't find that patient in our system. Let me transfer you to verify your information."
+        message: "I need the patient's full name to schedule the appointment."
       });
     }
+
+    if (!caller_phone && !patient_phone) {
+      return res.json({
+        success: false,
+        message: "I need the patient's phone number to schedule the appointment."
+      });
+    }
+
+    if (!date_of_birth) {
+      return res.json({
+        success: false,
+        message: "I need the patient's date of birth to schedule the appointment."
+      });
+    }
+
+    if (!case_type) {
+      return res.json({
+        success: false,
+        message: "I need to know what kind of case this is. Is it workers' compensation, personal injury, or a general orthopedic visit?"
+      });
+    }
+
+    let patient: any = null;
+    if (patient_id) {
+      patient = await storage.getPatient(patient_id);
+    }
+
+    const resolvedName = patient?.name || patient_name || 'Unknown';
+    const resolvedPhone = caller_phone || patient_phone || (patient as any)?.phone || '';
 
     const appointmentDateTime = parseNaturalDate(date);
     const [hours, minutes] = time.replace(/\s*(AM|PM)/i, '').split(':').map(Number);
@@ -540,12 +573,21 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
     }
 
     const appointment = await storage.createAppointment({
-      userId: patient.userId || 'system',
-      patientId: patient_id,
-      patientName: patient.name,
-      patientPhone: caller_phone || (patient as any).phone || '',
+      userId: patient?.userId || 'system',
+      patientId: patient_id || undefined,
+      patientName: resolvedName,
+      patientPhone: resolvedPhone,
+      dateOfBirth: date_of_birth || undefined,
+      patientAddress: patient_address || undefined,
+      caseType: case_type || undefined,
+      attorneyName: attorney_name || undefined,
+      attorneyPhone: attorney_phone || undefined,
+      attorneyFirm: attorney_firm || undefined,
+      caseManagerName: case_manager_name || undefined,
+      caseManagerPhone: case_manager_phone || undefined,
+      claimNumber: claim_number || undefined,
       appointmentDate: appointmentDateTime,
-      appointmentType: appointment_type || 'follow_up',
+      appointmentType: appointment_type || 'new_patient',
       duration: appointmentDuration,
       chiefComplaint: chief_complaint,
       scheduledBy: 'elevenlabs_agent',
@@ -557,10 +599,10 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
 
     const formattedDate = appointmentDateTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     const displayTime = appointmentDateTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    const smsMessage = `OrthoPal Medical: Your ${appointment_type || 'follow-up'} appointment has been confirmed for ${formattedDate} at ${displayTime}. Please arrive 15 minutes early. Call our office to reschedule.`;
+    const smsMessage = `OrthoPal Medical: Your ${appointment_type || 'new patient'} appointment has been confirmed for ${formattedDate} at ${displayTime}. Please arrive 15 minutes early. Call our office to reschedule.`;
     
     let smsSent = false;
-    const phoneToSms = caller_phone || (patient as any).phone;
+    const phoneToSms = resolvedPhone;
     if (phoneToSms) {
       smsSent = await sendSmsConfirmation(phoneToSms, smsMessage);
       if (smsSent) {
@@ -570,15 +612,17 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
 
     res.json({
       success: true,
-      message: `I've scheduled your ${appointment_type || 'follow-up'} appointment for ${formattedDate} at ${displayTime} with our orthopedic team.${smsSent ? ' A confirmation text has been sent to your phone.' : ''} Please arrive 15 minutes early and bring your insurance card and photo ID.`,
+      message: `I've scheduled your ${appointment_type || 'new patient'} appointment for ${formattedDate} at ${displayTime} with our orthopedic team.${smsSent ? ' A confirmation text has been sent to your phone.' : ''} Please arrive 15 minutes early and bring your insurance card and photo ID.`,
       appointmentId: appointment.id,
       smsSent,
       appointmentDetails: {
         date: appointmentDateTime.toLocaleDateString(),
         time: displayTime,
         duration: appointmentDuration,
-        type: appointment_type || 'follow_up',
-        patientName: patient.name
+        type: appointment_type || 'new_patient',
+        patientName: resolvedName,
+        caseType: case_type,
+        claimNumber: claim_number,
       }
     });
   } catch (error) {

@@ -6933,7 +6933,7 @@ Details of pilot participation, including performance metrics and feedback, are 
         return res.status(404).json({ error: "Appointment not found" });
       }
 
-      if (appointment.userId !== userId.toString()) {
+      if (appointment.userId !== userId.toString() && appointment.userId !== 'system') {
         return res.status(403).json({ error: "Forbidden" });
       }
 
