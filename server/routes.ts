@@ -11251,7 +11251,6 @@ IMPORTANT RULES:
         status: a.status,
         caseType: a.caseType,
         checkedInAt: a.checkedInAt,
-        chiefComplaint: a.chiefComplaint,
       }));
       res.json(safeResults);
     } catch (error) {
@@ -11285,6 +11284,11 @@ IMPORTANT RULES:
       if (!appointment.patientName.toLowerCase().includes(lastName.toLowerCase()) ||
           appointment.dateOfBirth !== dateOfBirth) {
         return res.status(403).json({ error: "Verification failed" });
+      }
+      const apptDate = new Date(appointment.appointmentDate);
+      const now = new Date();
+      if (apptDate.toDateString() !== now.toDateString()) {
+        return res.status(400).json({ error: "Check-in is only available on the day of your appointment" });
       }
       if (appointment.checkedInAt) {
         return res.status(400).json({ error: "Already checked in" });

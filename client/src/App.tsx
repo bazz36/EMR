@@ -34,6 +34,7 @@ import SchedulingPage from "@/pages/scheduling";
 import PatientIntakesPage from "@/pages/patient-intakes";
 import BillingDashboard from "@/pages/billing";
 import LibraryPage from "@/pages/library";
+import CheckinPage from "@/pages/checkin";
 import CopyrightFooter from "@/components/copyright-footer";
 import { AIAssistant } from "@/components/ai-assistant";
 
@@ -43,6 +44,10 @@ import SubscriptionCanceledPage from "@/pages/subscription-canceled";
 function Router() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const [location] = useLocation();
+
+  if (location === '/checkin') {
+    return <CheckinPage />;
+  }
 
   if (isLoading) {
     return (

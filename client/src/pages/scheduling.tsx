@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Clock, Phone, Settings, Plus, Edit, Trash2, CheckCircle, X, ArrowLeft, User, Search, Eye } from "lucide-react";
+import { Calendar, Clock, Phone, Settings, Plus, Edit, Trash2, CheckCircle, X, ArrowLeft, User, Search, Eye, FileImage, Shield, Loader2 } from "lucide-react";
 import { format, addDays, startOfWeek, endOfWeek, isSameDay, parseISO } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -488,6 +488,76 @@ export default function SchedulingPage() {
   );
 }
 
+function CheckinStatusSection({ appointmentId, checkedInAt }: { appointmentId: string; checkedInAt?: string | null }) {
+  const [showDocs, setShowDocs] = useState(false);
+  const { data: docs, isLoading } = useQuery<any[]>({
+    queryKey: ["/api/appointments", appointmentId, "checkin-documents"],
+    queryFn: async () => {
+      const res = await fetch(`/api/appointments/${appointmentId}/checkin-documents`, { credentials: 'include' });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!checkedInAt,
+  });
+
+  if (!checkedInAt) {
+    return (
+      <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
+        <p className="text-sm text-slate-500 flex items-center gap-2">
+          <Shield className="h-4 w-4" /> Not checked in yet
+        </p>
+      </div>
+    );
+  }
+
+  const docTypeLabels: Record<string, string> = {
+    government_id: "Government ID",
+    insurance_front: "Insurance Card (Front)",
+    insurance_back: "Insurance Card (Back)",
+  };
+
+  return (
+    <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-green-700 dark:text-green-400 flex items-center gap-2 font-semibold">
+          <CheckCircle className="h-4 w-4" /> Checked in at {format(new Date(checkedInAt), 'h:mm a')}
+        </p>
+        {docs && docs.length > 0 && (
+          <Button variant="ghost" size="sm" className="text-xs h-7" onClick={() => setShowDocs(!showDocs)}>
+            <FileImage className="h-3.5 w-3.5 mr-1" />
+            {showDocs ? 'Hide' : 'View'} Documents ({docs.length})
+          </Button>
+        )}
+      </div>
+      {isLoading && <Loader2 className="h-4 w-4 animate-spin mt-2" />}
+      {showDocs && docs && docs.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {docs.map((doc: any) => (
+            <div key={doc.id} className="bg-white dark:bg-slate-800 rounded-lg border p-2">
+              <p className="text-xs font-medium text-slate-600 mb-1">{docTypeLabels[doc.documentType] || doc.documentType}</p>
+              {doc.mimeType?.startsWith('image/') ? (
+                <img
+                  src={`data:${doc.mimeType};base64,${doc.fileData}`}
+                  alt={doc.documentType}
+                  className="max-w-full max-h-48 rounded object-contain cursor-pointer"
+                  onClick={() => {
+                    const w = window.open();
+                    if (w) {
+                      w.document.write(`<img src="data:${doc.mimeType};base64,${doc.fileData}" style="max-width:100%;height:auto;" />`);
+                    }
+                  }}
+                />
+              ) : (
+                <p className="text-xs text-slate-500">{doc.fileName} (PDF)</p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Appointment Detail Dialog
 function AppointmentDetailDialog({ appointment, open, onClose }: { appointment: Appointment; open: boolean; onClose: () => void }) {
   const { toast } = useToast();
@@ -708,6 +778,8 @@ function AppointmentDetailDialog({ appointment, open, onClose }: { appointment: 
                 </div>
               )}
 
+              <CheckinStatusSection appointmentId={appointment.id} checkedInAt={(appointment as any).checkedInAt} />
+
               {(appointment.scheduledBy === 'ai_agent' || appointment.scheduledBy === 'elevenlabs_agent') && (
                 <div className="flex items-center gap-2 text-sm">
                   <Phone className="h-4 w-4 text-violet-600" />
@@ -873,6 +945,11 @@ function AppointmentCard({ appointment, onClick }: { appointment: Appointment; o
       </div>
       <p className="truncate">{appointment.patientName}</p>
       <p className="truncate text-[10px] opacity-70">{appointment.appointmentType?.replace(/_/g, ' ') || 'General'}</p>
+      {(appointment as any).checkedInAt && (
+        <Badge variant="outline" className="bg-green-50 text-green-700 border-green-300 text-[10px] mt-1">
+          <CheckCircle className="h-2.5 w-2.5 mr-0.5" /> Checked In
+        </Badge>
+      )}
       {(appointment.scheduledBy === 'ai_agent' || appointment.scheduledBy === 'elevenlabs_agent') && !appointment.staffReviewed && (
         <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-xs mt-1">
           Needs Review
