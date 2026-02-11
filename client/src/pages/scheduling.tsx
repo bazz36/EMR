@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Clock, Phone, Settings, Plus, Edit, Trash2, CheckCircle, X, ArrowLeft } from "lucide-react";
+import { Calendar, Clock, Phone, Settings, Plus, Edit, Trash2, CheckCircle, X, ArrowLeft, User, Search, Eye } from "lucide-react";
 import { format, addDays, startOfWeek, endOfWeek, isSameDay, parseISO } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import Sidebar from "@/components/sidebar";
 import type { Appointment, ScheduleAvailability, ScheduleBlockout, AppointmentType, VoiceCallLog } from "@shared/schema";
 
 const DAYS_OF_WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -27,6 +28,8 @@ export default function SchedulingPage() {
   const [isNewAppointmentOpen, setIsNewAppointmentOpen] = useState(false);
   const [isAvailabilityOpen, setIsAvailabilityOpen] = useState(false);
   const [isBlockoutOpen, setIsBlockoutOpen] = useState(false);
+  const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
+  const [calendarView, setCalendarView] = useState<'week' | 'day'>('week');
 
   // Fetch data
   const { data: appointments = [], isLoading: appointmentsLoading } = useQuery<Appointment[]>({
@@ -83,26 +86,17 @@ export default function SchedulingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-violet-50">
-      <div className="container mx-auto p-6 space-y-6">
+    <div className="flex min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50/30 dark:from-slate-950 dark:to-indigo-950/20">
+      <Sidebar />
+      <main className="flex-1 overflow-y-auto p-4 md:p-6 pt-16 md:pt-6">
+        <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setLocation("/dashboard")}
-              className="hover:bg-indigo-100"
-              data-testid="button-back"
-            >
-              <ArrowLeft className="h-5 w-5 text-indigo-600" />
-            </Button>
-            <div>
-              <h1 className="text-4xl font-bold text-black bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+          <div>
+              <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
                 AI Scheduling System
               </h1>
-              <p className="text-slate-600 mt-2">Manage appointments with Sofia, your AI scheduling assistant</p>
-            </div>
+              <p className="text-slate-600 dark:text-slate-400 mt-1">Manage appointments with Sofia, your AI scheduling assistant</p>
           </div>
           <Dialog open={isNewAppointmentOpen} onOpenChange={setIsNewAppointmentOpen}>
             <DialogTrigger asChild>
@@ -214,15 +208,36 @@ export default function SchedulingPage() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle>Weekly Calendar</CardTitle>
+                    <CardTitle>{calendarView === 'week' ? 'Weekly Calendar' : 'Daily Schedule'}</CardTitle>
                     <CardDescription>
-                      {format(weekStart, 'MMM d')} - {format(weekEnd, 'MMM d, yyyy')}
+                      {calendarView === 'week' 
+                        ? `${format(weekStart, 'MMM d')} - ${format(weekEnd, 'MMM d, yyyy')}`
+                        : format(selectedDate, 'EEEE, MMMM d, yyyy')
+                      }
                     </CardDescription>
                   </div>
-                  <div className="flex space-x-2">
+                  <div className="flex items-center space-x-2">
+                    <div className="flex border rounded-lg overflow-hidden mr-2">
+                      <Button
+                        variant={calendarView === 'week' ? 'default' : 'ghost'}
+                        size="sm"
+                        onClick={() => setCalendarView('week')}
+                        className={calendarView === 'week' ? 'bg-indigo-600 hover:bg-indigo-700 rounded-none' : 'rounded-none'}
+                      >
+                        Week
+                      </Button>
+                      <Button
+                        variant={calendarView === 'day' ? 'default' : 'ghost'}
+                        size="sm"
+                        onClick={() => setCalendarView('day')}
+                        className={calendarView === 'day' ? 'bg-indigo-600 hover:bg-indigo-700 rounded-none' : 'rounded-none'}
+                      >
+                        Day
+                      </Button>
+                    </div>
                     <Button 
                       variant="outline" 
-                      onClick={() => setSelectedDate(addDays(selectedDate, -7))}
+                      onClick={() => setSelectedDate(addDays(selectedDate, calendarView === 'week' ? -7 : -1))}
                       data-testid="button-prev-week"
                     >
                       Previous
@@ -236,7 +251,7 @@ export default function SchedulingPage() {
                     </Button>
                     <Button 
                       variant="outline"
-                      onClick={() => setSelectedDate(addDays(selectedDate, 7))}
+                      onClick={() => setSelectedDate(addDays(selectedDate, calendarView === 'week' ? 7 : 1))}
                       data-testid="button-next-week"
                     >
                       Next
@@ -249,7 +264,7 @@ export default function SchedulingPage() {
                   <div className="text-center py-12">
                     <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
                   </div>
-                ) : (
+                ) : calendarView === 'week' ? (
                   <div className="grid grid-cols-7 gap-2">
                     {weekDays.map((day, idx) => {
                       const dayAppointments = appointmentsThisWeek.filter(apt =>
@@ -260,26 +275,38 @@ export default function SchedulingPage() {
                       return (
                         <div 
                           key={idx} 
-                          className={`border-2 rounded-lg p-3 min-h-[200px] ${
-                            isToday ? 'border-indigo-400 bg-indigo-50' : 'border-slate-200'
+                          className={`border-2 rounded-lg p-3 min-h-[200px] cursor-pointer transition-colors ${
+                            isToday ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-300'
                           }`}
                           data-testid={`calendar-day-${idx}`}
+                          onClick={() => {
+                            setSelectedDate(day);
+                            setCalendarView('day');
+                          }}
                         >
                           <div className="font-semibold text-sm text-center mb-2">
-                            <div className="text-black">{DAYS_OF_WEEK[day.getDay()]}</div>
-                            <div className={`text-xl ${isToday ? 'text-indigo-600' : 'text-slate-600'}`}>
+                            <div>{DAYS_OF_WEEK[day.getDay()]}</div>
+                            <div className={`text-xl ${isToday ? 'text-indigo-600' : 'text-slate-600 dark:text-slate-300'}`}>
                               {format(day, 'd')}
                             </div>
                           </div>
                           <div className="space-y-1">
                             {dayAppointments.map((apt) => (
-                              <AppointmentCard key={apt.id} appointment={apt} />
+                              <AppointmentCard key={apt.id} appointment={apt} onClick={(e?: any) => { e?.stopPropagation(); setSelectedAppointment(apt); }} />
                             ))}
                           </div>
                         </div>
                       );
                     })}
                   </div>
+                ) : (
+                  <DayTimeSlotView
+                    date={selectedDate}
+                    appointments={appointmentsThisWeek.filter(apt =>
+                      isSameDay(new Date(apt.appointmentDate), selectedDate)
+                    )}
+                    onSelectAppointment={setSelectedAppointment}
+                  />
                 )}
               </CardContent>
             </Card>
@@ -447,13 +474,338 @@ export default function SchedulingPage() {
             </div>
           </TabsContent>
         </Tabs>
+
+        {selectedAppointment && (
+          <AppointmentDetailDialog
+            appointment={selectedAppointment}
+            open={!!selectedAppointment}
+            onClose={() => setSelectedAppointment(null)}
+          />
+        )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+// Appointment Detail Dialog
+function AppointmentDetailDialog({ appointment, open, onClose }: { appointment: Appointment; open: boolean; onClose: () => void }) {
+  const { toast } = useToast();
+  const [isEditing, setIsEditing] = useState(false);
+  const [editData, setEditData] = useState({
+    appointmentDate: format(new Date(appointment.appointmentDate), 'yyyy-MM-dd'),
+    appointmentTime: format(new Date(appointment.appointmentDate), 'HH:mm'),
+    status: appointment.status,
+    chiefComplaint: appointment.chiefComplaint || '',
+    notes: appointment.notes || '',
+  });
+
+  useEffect(() => {
+    setEditData({
+      appointmentDate: format(new Date(appointment.appointmentDate), 'yyyy-MM-dd'),
+      appointmentTime: format(new Date(appointment.appointmentDate), 'HH:mm'),
+      status: appointment.status,
+      chiefComplaint: appointment.chiefComplaint || '',
+      notes: appointment.notes || '',
+    });
+    setIsEditing(false);
+  }, [appointment.id]);
+
+  const updateMutation = useMutation({
+    mutationFn: async () => {
+      const dateTime = new Date(`${editData.appointmentDate}T${editData.appointmentTime}`);
+      await apiRequest('PATCH', `/api/appointments/${appointment.id}`, {
+        appointmentDate: dateTime.toISOString(),
+        status: editData.status,
+        chiefComplaint: editData.chiefComplaint,
+        notes: editData.notes,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ title: "Appointment updated" });
+      setIsEditing(false);
+      onClose();
+    },
+    onError: () => {
+      toast({ title: "Failed to update appointment", variant: "destructive" });
+    },
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest('PATCH', `/api/appointments/${appointment.id}`, { status: 'cancelled' });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ title: "Appointment cancelled" });
+      onClose();
+    },
+    onError: () => {
+      toast({ title: "Failed to cancel appointment", variant: "destructive" });
+    },
+  });
+
+  const statusColors: Record<string, string> = {
+    scheduled: 'bg-blue-100 text-blue-700 border-blue-300',
+    confirmed: 'bg-green-100 text-green-700 border-green-300',
+    completed: 'bg-slate-100 text-slate-700 border-slate-300',
+    cancelled: 'bg-red-100 text-red-700 border-red-300',
+    no_show: 'bg-amber-100 text-amber-700 border-amber-300',
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <User className="h-5 w-5 text-indigo-600" />
+            Appointment Details
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-bold">{appointment.patientName}</h3>
+            <Badge className={statusColors[appointment.status] || 'bg-slate-100'}>
+              {appointment.status.replace('_', ' ').toUpperCase()}
+            </Badge>
+          </div>
+
+          {isEditing ? (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Date</Label>
+                  <Input
+                    type="date"
+                    value={editData.appointmentDate}
+                    onChange={(e) => setEditData({ ...editData, appointmentDate: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <Label>Time</Label>
+                  <Input
+                    type="time"
+                    value={editData.appointmentTime}
+                    onChange={(e) => setEditData({ ...editData, appointmentTime: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div>
+                <Label>Status</Label>
+                <Select value={editData.status} onValueChange={(v) => setEditData({ ...editData, status: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="scheduled">Scheduled</SelectItem>
+                    <SelectItem value="confirmed">Confirmed</SelectItem>
+                    <SelectItem value="completed">Completed</SelectItem>
+                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                    <SelectItem value="no_show">No Show</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Chief Complaint</Label>
+                <Textarea
+                  value={editData.chiefComplaint}
+                  onChange={(e) => setEditData({ ...editData, chiefComplaint: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Notes</Label>
+                <Textarea
+                  value={editData.notes}
+                  onChange={(e) => setEditData({ ...editData, notes: e.target.value })}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-slate-500">Date & Time</p>
+                  <p className="font-semibold">{format(new Date(appointment.appointmentDate), 'MMM d, yyyy')}</p>
+                  <p>{format(new Date(appointment.appointmentDate), 'h:mm a')} ({appointment.duration || 30} min)</p>
+                </div>
+                <div>
+                  <p className="text-sm text-slate-500">Type</p>
+                  <p className="font-semibold">{appointment.appointmentType?.replace(/_/g, ' ') || 'General'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-slate-500">Phone</p>
+                  <p className="font-semibold">{appointment.patientPhone || 'Not provided'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-slate-500">Scheduled By</p>
+                  <p className="font-semibold capitalize">{appointment.scheduledBy?.replace(/_/g, ' ') || 'Manual'}</p>
+                </div>
+              </div>
+
+              {appointment.chiefComplaint && (
+                <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                  <p className="text-sm text-slate-500 mb-1">Chief Complaint</p>
+                  <p>{appointment.chiefComplaint}</p>
+                </div>
+              )}
+
+              {appointment.notes && (
+                <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                  <p className="text-sm text-slate-500 mb-1">Notes</p>
+                  <p>{appointment.notes}</p>
+                </div>
+              )}
+
+              {appointment.insuranceProvider && (
+                <div>
+                  <p className="text-sm text-slate-500">Insurance</p>
+                  <p className="font-semibold">{appointment.insuranceProvider}</p>
+                </div>
+              )}
+
+              {(appointment.scheduledBy === 'ai_agent' || appointment.scheduledBy === 'elevenlabs_agent') && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Phone className="h-4 w-4 text-violet-600" />
+                  <span className="text-violet-700 dark:text-violet-400">Scheduled by Sofia (AI Voice Agent)</span>
+                  {!appointment.staffReviewed && (
+                    <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-xs ml-auto">
+                      Pending Review
+                    </Badge>
+                  )}
+                </div>
+              )}
+
+              {appointment.confirmationSent && (
+                <p className="text-xs text-green-600 flex items-center gap-1">
+                  <CheckCircle className="h-3 w-3" /> SMS confirmation sent
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
+        <DialogFooter className="flex gap-2">
+          {isEditing ? (
+            <>
+              <Button variant="outline" onClick={() => setIsEditing(false)}>Cancel Edit</Button>
+              <Button
+                onClick={() => updateMutation.mutate()}
+                disabled={updateMutation.isPending}
+                className="bg-indigo-600 hover:bg-indigo-700"
+              >
+                {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
+              </Button>
+            </>
+          ) : (
+            <>
+              {appointment.status !== 'cancelled' && appointment.status !== 'completed' && (
+                <>
+                  <Button variant="outline" onClick={() => setIsEditing(true)} className="gap-1">
+                    <Edit className="h-4 w-4" /> Edit
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={() => cancelMutation.mutate()}
+                    disabled={cancelMutation.isPending}
+                    className="gap-1"
+                  >
+                    <X className="h-4 w-4" /> {cancelMutation.isPending ? 'Cancelling...' : 'Cancel Appointment'}
+                  </Button>
+                </>
+              )}
+            </>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Day Time Slot View - shows hours 7am-7pm with appointment blocks
+function DayTimeSlotView({ date, appointments, onSelectAppointment }: { date: Date; appointments: Appointment[]; onSelectAppointment: (apt: Appointment) => void }) {
+  const hours = Array.from({ length: 13 }, (_, i) => i + 7);
+  
+  const getAppointmentsForHour = (hour: number) => {
+    return appointments.filter(apt => {
+      const aptDate = new Date(apt.appointmentDate);
+      return aptDate.getHours() === hour;
+    });
+  };
+
+  return (
+    <div>
+      <h3 className="text-lg font-bold mb-4 text-center">
+        {format(date, 'EEEE, MMMM d, yyyy')}
+      </h3>
+      <div className="border rounded-lg overflow-hidden">
+        {hours.map((hour) => {
+          const hourAppointments = getAppointmentsForHour(hour);
+          const isPast = new Date().getHours() > hour && isSameDay(date, new Date());
+          const isCurrent = new Date().getHours() === hour && isSameDay(date, new Date());
+          
+          return (
+            <div
+              key={hour}
+              className={`flex border-b last:border-b-0 min-h-[60px] ${
+                isCurrent ? 'bg-indigo-50/50 dark:bg-indigo-900/10' : isPast ? 'bg-slate-50/50 dark:bg-slate-800/20' : ''
+              }`}
+            >
+              <div className={`w-20 flex-shrink-0 p-2 text-sm font-medium border-r text-right ${
+                isCurrent ? 'text-indigo-600 font-bold' : 'text-slate-500'
+              }`}>
+                {format(new Date(2000, 0, 1, hour), 'h:mm a')}
+              </div>
+              <div className="flex-1 p-1.5 flex flex-wrap gap-1.5">
+                {hourAppointments.length === 0 && (
+                  <div className="w-full h-full min-h-[44px]" />
+                )}
+                {hourAppointments.map((apt) => {
+                  const statusColors: Record<string, string> = {
+                    scheduled: 'bg-blue-100 text-blue-800 border-blue-300 hover:bg-blue-200',
+                    confirmed: 'bg-green-100 text-green-800 border-green-300 hover:bg-green-200',
+                    completed: 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200',
+                    cancelled: 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200',
+                    no_show: 'bg-amber-100 text-amber-700 border-amber-300 hover:bg-amber-200',
+                  };
+                  return (
+                    <button
+                      key={apt.id}
+                      className={`flex-1 min-w-[140px] rounded-lg border px-3 py-2 text-left cursor-pointer transition-all shadow-sm hover:shadow-md ${
+                        statusColors[apt.status] || 'bg-slate-100 border-slate-300'
+                      }`}
+                      onClick={() => onSelectAppointment(apt)}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-sm">
+                          {format(new Date(apt.appointmentDate), 'h:mm a')}
+                        </span>
+                        <Badge variant="outline" className="text-[10px] capitalize">
+                          {apt.status.replace('_', ' ')}
+                        </Badge>
+                      </div>
+                      <p className="font-semibold text-sm mt-0.5">{apt.patientName}</p>
+                      <div className="flex items-center justify-between mt-0.5">
+                        <span className="text-xs opacity-70">{apt.appointmentType?.replace(/_/g, ' ') || 'General'}</span>
+                        <span className="text-xs opacity-70">{apt.duration || 30} min</span>
+                      </div>
+                      {(apt.scheduledBy === 'ai_agent' || apt.scheduledBy === 'elevenlabs_agent') && !apt.staffReviewed && (
+                        <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-[10px] mt-1">
+                          AI - Needs Review
+                        </Badge>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 }
 
 // Appointment Card Component
-function AppointmentCard({ appointment }: { appointment: Appointment }) {
+function AppointmentCard({ appointment, onClick }: { appointment: Appointment; onClick?: (e?: any) => void }) {
   const appointmentTime = format(new Date(appointment.appointmentDate), 'h:mm a');
   const statusColors = {
     scheduled: 'bg-blue-100 text-blue-700 border-blue-300',
@@ -465,11 +817,16 @@ function AppointmentCard({ appointment }: { appointment: Appointment }) {
 
   return (
     <div 
-      className={`p-2 rounded border text-xs ${statusColors[appointment.status as keyof typeof statusColors]}`}
+      className={`p-2 rounded border text-xs cursor-pointer hover:shadow-md transition-shadow ${statusColors[appointment.status as keyof typeof statusColors]}`}
       data-testid={`appointment-card-${appointment.id}`}
+      onClick={onClick}
     >
-      <p className="font-semibold">{appointmentTime}</p>
+      <div className="flex items-center justify-between">
+        <p className="font-semibold">{appointmentTime}</p>
+        <Eye className="h-3 w-3 opacity-50" />
+      </div>
       <p className="truncate">{appointment.patientName}</p>
+      <p className="truncate text-[10px] opacity-70">{appointment.appointmentType?.replace(/_/g, ' ') || 'General'}</p>
       {(appointment.scheduledBy === 'ai_agent' || appointment.scheduledBy === 'elevenlabs_agent') && !appointment.staffReviewed && (
         <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-xs mt-1">
           Needs Review
@@ -730,6 +1087,9 @@ const DEFAULT_APPOINTMENT_TYPES = [
 
 function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: AppointmentType[], onClose: () => void }) {
   const { toast } = useToast();
+  const [patientSearch, setPatientSearch] = useState('');
+  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
+  const [showPatientSearch, setShowPatientSearch] = useState(false);
   const [formData, setFormData] = useState({
     patientName: '',
     patientPhone: '',
@@ -741,6 +1101,31 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
     notes: '',
   });
 
+  const { data: patients = [] } = useQuery<any[]>({
+    queryKey: ["/api/patients"],
+  });
+
+  const filteredPatients = useMemo(() => {
+    if (!patientSearch.trim()) return patients.slice(0, 8);
+    const search = patientSearch.toLowerCase();
+    return patients.filter((p: any) => {
+      const name = `${p.firstName || ''} ${p.lastName || ''}`.toLowerCase();
+      return name.includes(search) || (p.phone || '').includes(search) || (p.dateOfBirth || '').includes(search);
+    }).slice(0, 8);
+  }, [patients, patientSearch]);
+
+  const selectPatient = (patient: any) => {
+    setSelectedPatientId(patient.id);
+    setFormData({
+      ...formData,
+      patientName: `${patient.firstName || ''} ${patient.lastName || ''}`.trim(),
+      patientPhone: patient.phone || patient.mobilePhone || '',
+      patientEmail: patient.email || '',
+    });
+    setShowPatientSearch(false);
+    setPatientSearch('');
+  };
+
   const displayTypes = appointmentTypes.length > 0 ? appointmentTypes : DEFAULT_APPOINTMENT_TYPES;
 
   const createMutation = useMutation({
@@ -748,6 +1133,7 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
       const dateTime = new Date(`${formData.appointmentDate}T${formData.appointmentTime}`);
       const response = await apiRequest('POST', '/api/appointments', {
         ...formData,
+        patientId: selectedPatientId || undefined,
         appointmentDate: dateTime.toISOString(),
         scheduledBy: 'manual',
       });
@@ -790,14 +1176,68 @@ function NewAppointmentForm({ appointmentTypes, onClose }: { appointmentTypes: A
       }}
       className="space-y-4"
     >
-      <div>
-        <Label>Patient Name *</Label>
-        <Input
-          required
-          value={formData.patientName}
-          onChange={(e) => setFormData({ ...formData, patientName: e.target.value })}
-          data-testid="input-patient-name"
-        />
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <Label>Patient *</Label>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-xs text-indigo-600 hover:text-indigo-700"
+            onClick={() => setShowPatientSearch(!showPatientSearch)}
+          >
+            <Search className="h-3 w-3 mr-1" />
+            {showPatientSearch ? 'Type manually' : 'Search existing patients'}
+          </Button>
+        </div>
+        
+        {showPatientSearch ? (
+          <div className="space-y-2">
+            <Input
+              placeholder="Search by name or phone..."
+              value={patientSearch}
+              onChange={(e) => setPatientSearch(e.target.value)}
+              autoFocus
+            />
+            <div className="max-h-40 overflow-y-auto border rounded-lg divide-y">
+              {filteredPatients.length === 0 ? (
+                <p className="p-3 text-sm text-slate-500 text-center">No patients found</p>
+              ) : (
+                filteredPatients.map((p: any) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`w-full p-2.5 text-left text-sm hover:bg-indigo-50 dark:hover:bg-indigo-900/20 flex items-center gap-2 transition-colors ${selectedPatientId === p.id ? 'bg-indigo-50 dark:bg-indigo-900/30' : ''}`}
+                    onClick={() => selectPatient(p)}
+                  >
+                    <User className="h-4 w-4 text-indigo-500 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="font-medium truncate">{p.firstName} {p.lastName}</p>
+                      <p className="text-xs text-slate-500 truncate">{p.phone || 'No phone'} {p.dateOfBirth ? `• DOB: ${p.dateOfBirth}` : ''}</p>
+                    </div>
+                    {selectedPatientId === p.id && <CheckCircle className="h-4 w-4 text-green-500 ml-auto flex-shrink-0" />}
+                  </button>
+                ))
+              )}
+            </div>
+            {selectedPatientId && (
+              <p className="text-xs text-green-600 flex items-center gap-1">
+                <CheckCircle className="h-3 w-3" /> Patient linked: {formData.patientName}
+              </p>
+            )}
+          </div>
+        ) : (
+          <Input
+            required
+            placeholder="Enter patient name"
+            value={formData.patientName}
+            onChange={(e) => {
+              setFormData({ ...formData, patientName: e.target.value });
+              setSelectedPatientId(null);
+            }}
+            data-testid="input-patient-name"
+          />
+        )}
       </div>
       <div>
         <Label>Phone Number *</Label>
