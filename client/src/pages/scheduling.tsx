@@ -179,7 +179,7 @@ export default function SchedulingPage() {
 
         {/* Main Content Tabs */}
         <Tabs defaultValue="calendar" className="space-y-6">
-          <TabsList className="bg-white border-2 border-slate-200">
+          <TabsList className="bg-white border-2 border-slate-200 flex-wrap h-auto gap-1 p-1">
             <TabsTrigger value="calendar" data-testid="tab-calendar">
               <Calendar className="h-4 w-4 mr-2" />
               Calendar
