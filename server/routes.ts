@@ -1282,6 +1282,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/patients/:id/compile-records", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const patientId = req.params.id;
+      const patient = await storage.getPatient(patientId);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+
+      const [soapNotes, medicalRecords, referrals, dicomStudies, clinicSettings] = await Promise.all([
+        storage.getSoapNotesByPatient(patientId),
+        storage.getPatientUploadedMedicalRecords(patientId),
+        storage.getPatientReferrals(patientId),
+        storage.getPatientDicomStudies(patientId),
+        storage.getClinicSettings(req.user?.id || 'system'),
+      ]);
+
+      let billingDocs: any[] = [];
+      try {
+        const allBillingDocs = await storage.getBillingDocuments(req.user?.id || 'system');
+        billingDocs = allBillingDocs.filter((d: any) => d.patientId === patientId);
+      } catch (e) {}
+
+      const categorizedRecords = {
+        referralDocuments: medicalRecords.filter((r: any) => r.documentType === 'clinic_note' && r.fileName?.toLowerCase().includes('referral')),
+        adjudicationLetters: medicalRecords.filter((r: any) => r.fileName?.toLowerCase().includes('adjudication') || r.fileName?.toLowerCase().includes('adjudic')),
+        form4600: medicalRecords.filter((r: any) => r.fileName?.toLowerCase().includes('4600') || r.fileName?.toLowerCase().includes('pr-2')),
+        rfaDocuments: medicalRecords.filter((r: any) => r.documentType === 'rfa'),
+        denials: medicalRecords.filter((r: any) => r.documentType === 'denial'),
+        workStatusReports: medicalRecords.filter((r: any) => r.documentType === 'work_status'),
+        imagingReports: medicalRecords.filter((r: any) => r.documentType === 'imaging'),
+        clinicNotes: medicalRecords.filter((r: any) => r.documentType === 'clinic_note'),
+        otherRecords: medicalRecords.filter((r: any) => r.documentType === 'other'),
+      };
+
+      res.json({
+        patient,
+        clinicSettings,
+        soapNotes: soapNotes.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+        medicalRecords,
+        categorizedRecords,
+        referrals,
+        dicomStudies,
+        billingDocs,
+        compiledAt: new Date().toISOString(),
+      });
+    } catch (error) {
+      console.error("Error compiling patient records:", error);
+      res.status(500).json({ error: "Failed to compile patient records" });
+    }
+  });
+
   // Delete medical record
   app.delete("/api/medical-records/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {

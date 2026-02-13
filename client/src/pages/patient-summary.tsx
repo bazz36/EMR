@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { usePatient } from "@/contexts/PatientContext";
-import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles, FileX, Clock, ImageIcon, FolderOpen, Plus, Edit2, X } from "lucide-react";
+import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles, FileX, Clock, ImageIcon, FolderOpen, Plus, Edit2, X, Download, Loader2, FileArchive } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
@@ -1237,6 +1237,359 @@ export default function PatientSummary() {
     return matchesVisitType && matchesCategory;
   });
 
+  const [isCompilingRecords, setIsCompilingRecords] = useState(false);
+
+  const compileMedialRecordsPackage = async () => {
+    if (!selectedPatient) return;
+    setIsCompilingRecords(true);
+    try {
+      const response = await fetch(`/api/patients/${selectedPatient.id}/compile-records`, {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to compile records');
+      const data = await response.json();
+
+      const pdf = new jsPDF();
+      const pageWidth = pdf.internal.pageSize.width;
+      const pageHeight = pdf.internal.pageSize.height;
+      const margin = 20;
+      const maxWidth = pageWidth - margin * 2;
+      let y = margin;
+      let pageNum = 1;
+
+      const checkPage = (needed = 30) => {
+        if (y > pageHeight - needed) {
+          pdf.setFontSize(8);
+          pdf.setTextColor(150);
+          pdf.text(`Page ${pageNum}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
+          pdf.addPage();
+          pageNum++;
+          y = margin;
+        }
+      };
+
+      const addSectionTitle = (title: string) => {
+        checkPage(40);
+        y += 5;
+        pdf.setDrawColor(79, 70, 229);
+        pdf.setFillColor(79, 70, 229);
+        pdf.rect(margin, y - 5, maxWidth, 10, 'F');
+        pdf.setFontSize(13);
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(255);
+        pdf.text(title.toUpperCase(), margin + 4, y + 2);
+        pdf.setTextColor(0);
+        y += 12;
+      };
+
+      const addField = (label: string, value: string) => {
+        checkPage(12);
+        pdf.setFontSize(9);
+        pdf.setFont("helvetica", "bold");
+        pdf.text(`${label}: `, margin, y);
+        const labelW = pdf.getTextWidth(`${label}: `);
+        pdf.setFont("helvetica", "normal");
+        const lines = pdf.splitTextToSize(value || 'N/A', maxWidth - labelW);
+        pdf.text(lines, margin + labelW, y);
+        y += lines.length * 4.5;
+      };
+
+      const addTextBlock = (text: string) => {
+        checkPage(15);
+        pdf.setFontSize(9);
+        pdf.setFont("helvetica", "normal");
+        const lines = pdf.splitTextToSize(text || '', maxWidth - 4);
+        for (const line of lines) {
+          checkPage(6);
+          pdf.text(line, margin + 2, y);
+          y += 4.5;
+        }
+      };
+
+      const addSubHeader = (title: string) => {
+        checkPage(20);
+        y += 3;
+        pdf.setFontSize(10);
+        pdf.setFont("helvetica", "bold");
+        pdf.setTextColor(79, 70, 229);
+        pdf.text(title, margin, y);
+        pdf.setTextColor(0);
+        pdf.setDrawColor(200);
+        pdf.line(margin, y + 2, margin + maxWidth, y + 2);
+        y += 7;
+      };
+
+      const p = data.patient;
+      const cs = data.clinicSettings;
+
+      if (cs?.clinicName) {
+        pdf.setFontSize(16);
+        pdf.setFont("helvetica", "bold");
+        pdf.text(cs.clinicName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
+        y += 6;
+        pdf.setFontSize(9);
+        pdf.setFont("helvetica", "normal");
+        const addr = [cs.address, cs.city, cs.state, cs.zipCode].filter(Boolean).join(', ');
+        if (addr) { pdf.text(addr, pageWidth / 2, y, { align: 'center' }); y += 4; }
+        const contact = [cs.phone, cs.fax ? `Fax: ${cs.fax}` : ''].filter(Boolean).join(' | ');
+        if (contact) { pdf.text(contact, pageWidth / 2, y, { align: 'center' }); y += 4; }
+        if (cs.providerName) { 
+          pdf.setFont("helvetica", "bold");
+          pdf.text(`${cs.providerName}${cs.providerTitle ? ', ' + cs.providerTitle : ''}`, pageWidth / 2, y, { align: 'center' }); 
+          y += 4; 
+        }
+        y += 2;
+      }
+
+      pdf.setDrawColor(79, 70, 229);
+      pdf.setLineWidth(1.5);
+      pdf.line(margin, y, margin + maxWidth, y);
+      y += 6;
+
+      pdf.setFontSize(18);
+      pdf.setFont("helvetica", "bold");
+      pdf.setTextColor(79, 70, 229);
+      pdf.text('COMPILED MEDICAL RECORDS', pageWidth / 2, y, { align: 'center' });
+      pdf.setTextColor(0);
+      y += 6;
+      pdf.setFontSize(9);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(`Prepared for Attorney/Subpoena Request  |  ${format(new Date(), 'MMMM d, yyyy')}`, pageWidth / 2, y, { align: 'center' });
+      y += 10;
+
+      addSectionTitle('Patient Information');
+      addField('Patient Name', p.name || '');
+      addField('Date of Birth', p.dateOfBirth || '');
+      addField('Gender', p.gender || '');
+      addField('Phone', p.phone || '');
+      addField('Address', [p.address, p.city, p.state, p.zipCode].filter(Boolean).join(', ') || '');
+      addField('Case Type', (p.caseType || '').replace(/_/g, ' ').toUpperCase());
+      if (p.claimNumber) addField('Claim Number', p.claimNumber);
+      if (p.dateOfInjury) addField('Date of Injury', p.dateOfInjury);
+      if (p.bodyPartsOnClaim) addField('Body Parts on Claim', p.bodyPartsOnClaim);
+      if (p.employer) addField('Employer', p.employer);
+      if (p.attorneyName) addField('Attorney', `${p.attorneyName}${p.attorneyPhone ? ' - ' + p.attorneyPhone : ''}`);
+      if (p.adjusterName || p.adjusterNumber) addField('Adjuster', `${p.adjusterName || ''}${p.adjusterNumber ? ' - ' + p.adjusterNumber : ''}`);
+      y += 5;
+
+      addSectionTitle('Insurance Information');
+      addField('Insurance Provider', p.insuranceProvider || 'N/A');
+      addField('Insurance ID', p.insuranceId || 'N/A');
+      addField('Insurance Group', p.insuranceGroup || 'N/A');
+      if (p.secondaryInsurance) addField('Secondary Insurance', p.secondaryInsurance);
+      y += 5;
+
+      if (data.referrals?.length > 0) {
+        addSectionTitle('Referral Documents');
+        data.referrals.forEach((ref: any, idx: number) => {
+          addSubHeader(`Referral #${idx + 1} - ${ref.referralDate || 'N/A'}`);
+          addField('Referring Physician', ref.referringPhysician || '');
+          addField('Specialist', `${ref.specialistName || ''} (${ref.specialistSpecialty || ''})`);
+          addField('Reason', ref.reasonForReferral || '');
+          addField('Status', (ref.status || '').toUpperCase());
+          if (ref.authorizationNumber) addField('Auth #', ref.authorizationNumber);
+          if (ref.consultNotes) { addField('Notes', ''); addTextBlock(ref.consultNotes); }
+          y += 3;
+        });
+      }
+
+      const { categorizedRecords: cat } = data;
+
+      if (cat.referralDocuments?.length > 0) {
+        addSectionTitle('Uploaded Referral Documents');
+        cat.referralDocuments.forEach((rec: any, idx: number) => {
+          addSubHeader(`${rec.fileName || `Referral Document #${idx + 1}`} - ${rec.recordDate || 'N/A'}`);
+          if (rec.providerName) addField('Provider', rec.providerName);
+          if (rec.aiSummary) addTextBlock(rec.aiSummary);
+          if (rec.keyFindings?.length > 0) {
+            addField('Key Findings', rec.keyFindings.join('; '));
+          }
+          y += 3;
+        });
+      }
+
+      if (cat.adjudicationLetters?.length > 0) {
+        addSectionTitle('Adjudication Letters');
+        cat.adjudicationLetters.forEach((rec: any, idx: number) => {
+          addSubHeader(`${rec.fileName || `Document #${idx + 1}`} - ${rec.recordDate || 'N/A'}`);
+          if (rec.aiSummary) addTextBlock(rec.aiSummary);
+          if (rec.keyFindings?.length > 0) {
+            addField('Key Findings', rec.keyFindings.join('; '));
+          }
+          y += 3;
+        });
+      }
+
+      if (cat.form4600?.length > 0) {
+        addSectionTitle('4600 Letters / PR-2 Reports');
+        cat.form4600.forEach((rec: any, idx: number) => {
+          addSubHeader(`${rec.fileName || `Document #${idx + 1}`} - ${rec.recordDate || 'N/A'}`);
+          if (rec.aiSummary) addTextBlock(rec.aiSummary);
+          if (rec.keyFindings?.length > 0) {
+            addField('Key Findings', rec.keyFindings.join('; '));
+          }
+          y += 3;
+        });
+      }
+
+      if (cat.rfaDocuments?.length > 0) {
+        addSectionTitle('Requests for Authorization (RFA)');
+        cat.rfaDocuments.forEach((rec: any, idx: number) => {
+          addSubHeader(`${rec.fileName || `RFA #${idx + 1}`} - ${rec.recordDate || 'N/A'}`);
+          if (rec.providerName) addField('Provider', rec.providerName);
+          if (rec.aiSummary) addTextBlock(rec.aiSummary);
+          if (rec.keyFindings?.length > 0) {
+            addField('Key Findings', rec.keyFindings.join('; '));
+          }
+          y += 3;
+        });
+      }
+
+      if (data.soapNotes?.length > 0) {
+        addSectionTitle(`Clinic Notes (${data.soapNotes.length} Notes from this EMR)`);
+        const sortedNotes = [...data.soapNotes].sort((a: any, b: any) => 
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        );
+        sortedNotes.forEach((note: any, idx: number) => {
+          const noteDate = note.createdAt ? format(new Date(note.createdAt), 'MM/dd/yyyy') : 'N/A';
+          const visitType = (note.visitType || 'follow_up').replace(/_/g, ' ');
+          addSubHeader(`Visit ${idx + 1}: ${noteDate} - ${visitType}`);
+          
+          if (note.chiefComplaint) addField('Chief Complaint', note.chiefComplaint);
+          if (note.primaryDiagnosis) addField('Primary Diagnosis', note.primaryDiagnosis);
+          if (note.icdCodes?.length > 0) addField('ICD-10 Codes', note.icdCodes.join(', '));
+          
+          if (note.subjective) { addField('Subjective', ''); addTextBlock(note.subjective); }
+          if (note.objective) { addField('Objective', ''); addTextBlock(note.objective); }
+          if (note.physicalExam) { addField('Physical Exam', ''); addTextBlock(note.physicalExam); }
+          if (note.assessment) { addField('Assessment', ''); addTextBlock(note.assessment); }
+          if (note.plan) { addField('Plan', ''); addTextBlock(note.plan); }
+          if (note.imaging) { addField('Imaging', ''); addTextBlock(note.imaging); }
+          if (note.cptCodes?.length > 0) addField('CPT Codes', note.cptCodes.join(', '));
+          
+          y += 5;
+        });
+      }
+
+      if (cat.clinicNotes?.length > 0) {
+        addSectionTitle('Previous Clinic Notes (Uploaded Records)');
+        cat.clinicNotes.forEach((rec: any, idx: number) => {
+          addSubHeader(`${rec.fileName || `Record #${idx + 1}`} - ${rec.recordDate || 'N/A'}`);
+          if (rec.providerName) addField('Provider', rec.providerName);
+          if (rec.aiSummary) addTextBlock(rec.aiSummary);
+          if (rec.keyFindings?.length > 0) {
+            addField('Key Findings', rec.keyFindings.join('; '));
+          }
+          y += 3;
+        });
+      }
+
+      if (cat.imagingReports?.length > 0 || data.dicomStudies?.length > 0) {
+        addSectionTitle('Imaging Records');
+        
+        if (cat.imagingReports?.length > 0) {
+          cat.imagingReports.forEach((rec: any, idx: number) => {
+            addSubHeader(`${rec.fileName || `Imaging Report #${idx + 1}`} - ${rec.recordDate || 'N/A'}`);
+            if (rec.providerName) addField('Facility', rec.providerName);
+            if (rec.aiSummary) addTextBlock(rec.aiSummary);
+            if (rec.keyFindings?.length > 0) {
+              addField('Key Findings', rec.keyFindings.join('; '));
+            }
+            y += 3;
+          });
+        }
+
+        if (data.dicomStudies?.length > 0) {
+          addSubHeader('DICOM Imaging Studies');
+          data.dicomStudies.forEach((study: any, idx: number) => {
+            checkPage(25);
+            addField(`Study ${idx + 1}`, `${study.modality || 'Unknown'} - ${study.bodyPart || 'N/A'}${study.laterality ? ' (' + study.laterality + ')' : ''}`);
+            if (study.studyDate) addField('  Date', study.studyDate);
+            if (study.studyDescription) addField('  Description', study.studyDescription);
+            if (study.institutionName) addField('  Facility', study.institutionName);
+            addField('  Images', `${study.numberOfSeries || 0} series, ${study.numberOfImages || 0} images`);
+            if (study.notes) addField('  Notes', study.notes);
+            y += 3;
+          });
+        }
+      }
+
+      if (cat.denials?.length > 0) {
+        addSectionTitle('Denial Letters');
+        cat.denials.forEach((rec: any, idx: number) => {
+          addSubHeader(`${rec.fileName || `Denial #${idx + 1}`} - ${rec.recordDate || 'N/A'}`);
+          if (rec.aiSummary) addTextBlock(rec.aiSummary);
+          if (rec.keyFindings?.length > 0) {
+            addField('Key Findings', rec.keyFindings.join('; '));
+          }
+          y += 3;
+        });
+      }
+
+      if (cat.workStatusReports?.length > 0) {
+        addSectionTitle('Work Status Reports');
+        cat.workStatusReports.forEach((rec: any, idx: number) => {
+          addSubHeader(`${rec.fileName || `Report #${idx + 1}`} - ${rec.recordDate || 'N/A'}`);
+          if (rec.aiSummary) addTextBlock(rec.aiSummary);
+          if (rec.keyFindings?.length > 0) {
+            addField('Key Findings', rec.keyFindings.join('; '));
+          }
+          y += 3;
+        });
+      }
+
+      if (cat.otherRecords?.length > 0) {
+        addSectionTitle('Other Medical Records');
+        cat.otherRecords.forEach((rec: any, idx: number) => {
+          addSubHeader(`${rec.fileName || `Record #${idx + 1}`} - ${rec.recordDate || 'N/A'}`);
+          if (rec.providerName) addField('Provider', rec.providerName);
+          if (rec.aiSummary) addTextBlock(rec.aiSummary);
+          if (rec.keyFindings?.length > 0) {
+            addField('Key Findings', rec.keyFindings.join('; '));
+          }
+          y += 3;
+        });
+      }
+
+      checkPage(40);
+      y += 5;
+      pdf.setDrawColor(79, 70, 229);
+      pdf.setLineWidth(1);
+      pdf.line(margin, y, margin + maxWidth, y);
+      y += 8;
+      pdf.setFontSize(8);
+      pdf.setFont("helvetica", "italic");
+      pdf.setTextColor(100);
+      pdf.text('This document is a compilation of medical records and is intended for legal/attorney review purposes.', pageWidth / 2, y, { align: 'center' });
+      y += 4;
+      pdf.text(`Generated by OrthoPal AI Pro  |  ${format(new Date(), 'MM/dd/yyyy h:mm a')}`, pageWidth / 2, y, { align: 'center' });
+      y += 4;
+      const totalSections = [
+        data.referrals?.length && 'Referrals',
+        cat.adjudicationLetters?.length && 'Adjudication Letters',
+        cat.form4600?.length && '4600 Letters',
+        data.soapNotes?.length && `${data.soapNotes.length} Clinic Notes`,
+        cat.clinicNotes?.length && `${cat.clinicNotes.length} Uploaded Records`,
+        (cat.imagingReports?.length || data.dicomStudies?.length) && 'Imaging',
+      ].filter(Boolean).join(' | ');
+      pdf.text(`Contents: ${totalSections}`, pageWidth / 2, y, { align: 'center' });
+
+      pdf.setFontSize(8);
+      pdf.setTextColor(150);
+      pdf.text(`Page ${pageNum}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
+
+      const safeName = (p.name || 'Patient').replace(/[^a-zA-Z0-9]/g, '_');
+      pdf.save(`Medical_Records_Package_${safeName}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+
+      toast({ title: "Medical records package compiled successfully", description: `${pageNum} pages generated with all available records.` });
+    } catch (error) {
+      console.error("Error compiling records:", error);
+      toast({ title: "Failed to compile records", description: "Please try again.", variant: "destructive" });
+    } finally {
+      setIsCompilingRecords(false);
+    }
+  };
+
   const quickActions = [
     { label: "New Clinic Note", path: "/dashboard", icon: Activity, color: "from-teal-500 to-teal-600" },
     { label: "Patient Notes", path: "/patient-summary", icon: FileText, color: "from-blue-500 to-blue-600" },
@@ -1338,7 +1691,7 @@ export default function PatientSummary() {
           <div className="max-w-7xl mx-auto px-4 md:px-8 py-8">
             
             {/* Quick Actions */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
               {quickActions.map((action) => (
                 <Button
                   key={action.path}
@@ -1350,6 +1703,24 @@ export default function PatientSummary() {
                   <span className="text-sm font-medium">{action.label}</span>
                 </Button>
               ))}
+              <Button
+                onClick={compileMedialRecordsPackage}
+                disabled={isCompilingRecords}
+                className="h-24 flex flex-col items-center justify-center space-y-2 bg-gradient-to-br from-indigo-600 to-violet-600 hover:opacity-90 transition-all shadow-lg hover:shadow-xl"
+                data-testid="action-compile-records"
+              >
+                {isCompilingRecords ? (
+                  <>
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                    <span className="text-sm font-medium">Compiling...</span>
+                  </>
+                ) : (
+                  <>
+                    <FileArchive className="h-6 w-6" />
+                    <span className="text-sm font-medium text-center leading-tight">Compile Medical Records</span>
+                  </>
+                )}
+              </Button>
             </div>
 
             {/* Tabbed Navigation */}
