@@ -13,7 +13,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { usePatient } from "@/contexts/PatientContext";
-import { Search, UserPlus, User, Calendar, Phone, Stethoscope, Users, Briefcase, ArrowLeft } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Search, UserPlus, User, Calendar, Phone, Stethoscope, Users, Briefcase, ArrowLeft, Upload, FileText, Loader2, CheckCircle2, Sparkles } from "lucide-react";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 import type { Patient } from "@shared/schema";
@@ -102,6 +104,81 @@ export default function PatientSelection() {
   });
 
   const watchCaseType = form.watch("caseType");
+  const [addPatientTab, setAddPatientTab] = useState("manual");
+  const [referralFile, setReferralFile] = useState<File | null>(null);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [extractedFields, setExtractedFields] = useState<string[]>([]);
+
+  const handleReferralUpload = async (file: File) => {
+    setReferralFile(file);
+    setIsExtracting(true);
+    setExtractedFields([]);
+    try {
+      const reader = new FileReader();
+      const base64Data = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => {
+          const result = reader.result as string;
+          const base64 = result.split(',')[1];
+          resolve(base64);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      const response = await apiRequest("POST", "/api/extract-referral", {
+        fileData: base64Data,
+        fileName: file.name,
+        mimeType: file.type,
+      });
+
+      const data = await response.json();
+      if (data.extracted) {
+        const populated: string[] = [];
+        const e = data.extracted;
+
+        if (e.name) { form.setValue("name", e.name); populated.push("Name"); }
+        if (e.dateOfBirth) { form.setValue("dateOfBirth", e.dateOfBirth); populated.push("Date of Birth"); }
+        if (e.phone) { form.setValue("phoneNumber", e.phone); populated.push("Phone"); }
+        if (e.email) { form.setValue("email", e.email); populated.push("Email"); }
+        
+        const addressParts = [e.address, e.city, e.state, e.zipCode].filter(Boolean);
+        if (addressParts.length > 0) { form.setValue("address", addressParts.join(', ')); populated.push("Address"); }
+        
+        if (e.insuranceProvider) { form.setValue("insurance", e.insuranceProvider); populated.push("Insurance"); }
+        
+        if (e.caseType) {
+          const ct = e.caseType.toLowerCase().replace(/['\s]/g, '_');
+          if (['workers_comp', 'personal_injury', 'private_insurance'].includes(ct)) {
+            form.setValue("caseType", ct);
+            populated.push("Case Type");
+          }
+        }
+        
+        if (e.claimNumber) { form.setValue("claimNumber", e.claimNumber); populated.push("Claim Number"); }
+        if (e.dateOfInjury) { form.setValue("dateOfInjury", e.dateOfInjury); populated.push("Date of Injury"); }
+        if (e.bodyPartsOnClaim) { form.setValue("bodyPartsOnClaim", e.bodyPartsOnClaim); populated.push("Body Parts"); }
+        if (e.adjusterName) { form.setValue("claimsAdjusterContact", e.adjusterName); populated.push("Adjuster"); }
+        if (e.adjusterNumber) { form.setValue("adjusterNumber", e.adjusterNumber); populated.push("Adjuster Number"); }
+
+        setExtractedFields(populated);
+        setAddPatientTab("manual");
+
+        toast({
+          title: "Referral data extracted successfully",
+          description: `${populated.length} fields auto-populated from the referral letter. Please review and complete any remaining fields.`,
+        });
+      }
+    } catch (error) {
+      console.error("Referral extraction error:", error);
+      toast({
+        title: "Failed to extract referral data",
+        description: "Please enter patient information manually.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsExtracting(false);
+    }
+  };
 
   // Fetch all patients
   const { data: patients = [], isLoading } = useQuery<Patient[]>({
@@ -268,7 +345,14 @@ export default function PatientSelection() {
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                    <Dialog open={isAddDialogOpen} onOpenChange={(open) => {
+                        setIsAddDialogOpen(open);
+                        if (!open) {
+                          setAddPatientTab("manual");
+                          setReferralFile(null);
+                          setExtractedFields([]);
+                        }
+                      }}>
                       <DialogTrigger asChild>
                         <Button 
                           size="lg" 
@@ -283,9 +367,105 @@ export default function PatientSelection() {
                       <DialogHeader>
                         <DialogTitle>Add New Patient</DialogTitle>
                         <DialogDescription>
-                          Enter patient information to create a new record
+                          Upload a referral letter to auto-fill patient info, or enter it manually
                         </DialogDescription>
                       </DialogHeader>
+                      
+                      <Tabs value={addPatientTab} onValueChange={setAddPatientTab}>
+                        <TabsList className="grid w-full grid-cols-2 mb-4">
+                          <TabsTrigger value="referral" className="flex items-center gap-2">
+                            <Upload className="h-4 w-4" />
+                            Upload Referral
+                          </TabsTrigger>
+                          <TabsTrigger value="manual" className="flex items-center gap-2">
+                            <UserPlus className="h-4 w-4" />
+                            Manual Entry
+                            {extractedFields.length > 0 && (
+                              <Badge variant="secondary" className="ml-1 bg-green-100 text-green-700 text-xs">
+                                {extractedFields.length} filled
+                              </Badge>
+                            )}
+                          </TabsTrigger>
+                        </TabsList>
+
+                        <TabsContent value="referral" className="space-y-4">
+                          <div className="border-2 border-dashed border-indigo-300 dark:border-indigo-600 rounded-xl p-8 text-center bg-indigo-50/50 dark:bg-indigo-950/20">
+                            {isExtracting ? (
+                              <div className="flex flex-col items-center gap-3 py-4">
+                                <Loader2 className="h-10 w-10 text-indigo-600 animate-spin" />
+                                <p className="text-lg font-medium text-indigo-700 dark:text-indigo-300">Extracting patient information...</p>
+                                <p className="text-sm text-slate-500">AI is reading the referral letter and identifying demographics</p>
+                              </div>
+                            ) : referralFile && extractedFields.length > 0 ? (
+                              <div className="flex flex-col items-center gap-3 py-2">
+                                <CheckCircle2 className="h-10 w-10 text-green-500" />
+                                <p className="text-lg font-medium text-green-700 dark:text-green-300">Data Extracted Successfully</p>
+                                <div className="flex flex-wrap gap-2 justify-center mt-2">
+                                  {extractedFields.map((field) => (
+                                    <Badge key={field} variant="secondary" className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300">
+                                      <CheckCircle2 className="h-3 w-3 mr-1" />
+                                      {field}
+                                    </Badge>
+                                  ))}
+                                </div>
+                                <p className="text-sm text-slate-500 mt-2">
+                                  Switched to Manual Entry tab — review and complete the form
+                                </p>
+                                <Button 
+                                  variant="outline" 
+                                  className="mt-2"
+                                  onClick={() => {
+                                    setReferralFile(null);
+                                    setExtractedFields([]);
+                                  }}
+                                >
+                                  Upload a Different Referral
+                                </Button>
+                              </div>
+                            ) : (
+                              <>
+                                <div className="flex flex-col items-center gap-3">
+                                  <div className="p-4 bg-indigo-100 dark:bg-indigo-900/40 rounded-full">
+                                    <FileText className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+                                  </div>
+                                  <div>
+                                    <p className="text-lg font-medium text-slate-700 dark:text-slate-200">Upload Referral Letter</p>
+                                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                                      Upload a referral document and AI will extract patient demographics automatically
+                                    </p>
+                                  </div>
+                                  <div className="flex items-center gap-2 mt-2">
+                                    <Sparkles className="h-4 w-4 text-violet-500" />
+                                    <span className="text-xs text-violet-600 dark:text-violet-400">Powered by AI — supports PDF, JPG, PNG</span>
+                                  </div>
+                                </div>
+                                <input
+                                  type="file"
+                                  id="referral-upload"
+                                  className="hidden"
+                                  accept=".pdf,.jpg,.jpeg,.png,.tiff,.bmp,image/*"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) handleReferralUpload(file);
+                                  }}
+                                />
+                                <Button
+                                  type="button"
+                                  className="mt-4 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700"
+                                  onClick={() => document.getElementById('referral-upload')?.click()}
+                                >
+                                  <Upload className="h-4 w-4 mr-2" />
+                                  Choose File
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                          <p className="text-xs text-center text-slate-400">
+                            Or switch to Manual Entry to fill in patient information by hand
+                          </p>
+                        </TabsContent>
+
+                        <TabsContent value="manual">
                       <Form {...form}>
                         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                           <div className="grid grid-cols-2 gap-4">
@@ -673,6 +853,8 @@ export default function PatientSelection() {
                           </div>
                         </form>
                       </Form>
+                        </TabsContent>
+                      </Tabs>
                     </DialogContent>
                   </Dialog>
                 </CardContent>

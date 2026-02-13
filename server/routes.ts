@@ -925,6 +925,136 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   );
 
+  app.post("/api/extract-referral", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { fileData, fileName, mimeType } = req.body;
+      if (!fileData || typeof fileData !== 'string') {
+        return res.status(400).json({ message: "No file data provided" });
+      }
+
+      const allowedMimes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png', 'image/tiff', 'image/bmp'];
+      if (mimeType && !allowedMimes.includes(mimeType)) {
+        return res.status(400).json({ message: "Unsupported file type. Please upload a PDF or image file." });
+      }
+
+      const maxSizeBytes = 10 * 1024 * 1024;
+      const estimatedSize = (fileData.length * 3) / 4;
+      if (estimatedSize > maxSizeBytes) {
+        return res.status(400).json({ message: "File is too large. Maximum size is 10MB." });
+      }
+
+      const openai = (await import("./services/openai-client")).openai;
+
+      const isImage = mimeType?.startsWith('image/');
+      const isPdf = mimeType === 'application/pdf';
+
+      let messages: any[] = [];
+      const systemPrompt = `You are a medical document data extraction specialist. Extract patient demographic and case information from this referral letter. Return a JSON object with ONLY the fields you can confidently extract. Use null for any field you cannot find. The fields to extract are:
+
+{
+  "name": "Patient full name",
+  "dateOfBirth": "YYYY-MM-DD format",
+  "gender": "male/female/other",
+  "phone": "Phone number",
+  "email": "Email address",
+  "address": "Full street address",
+  "city": "City",
+  "state": "State",
+  "zipCode": "ZIP code",
+  "caseType": "workers_comp or personal_injury or private_insurance",
+  "claimNumber": "Workers comp claim number",
+  "dateOfInjury": "YYYY-MM-DD format",
+  "employer": "Employer name",
+  "occupation": "Patient occupation",
+  "bodyPartsOnClaim": "Body parts mentioned (comma separated)",
+  "insuranceProvider": "Insurance company name",
+  "insuranceId": "Insurance member ID",
+  "insuranceGroup": "Insurance group number",
+  "adjusterName": "Claims adjuster name",
+  "adjusterNumber": "Adjuster phone or ID",
+  "attorneyName": "Attorney name if mentioned",
+  "attorneyPhone": "Attorney phone if mentioned",
+  "referringPhysician": "Name of referring doctor",
+  "referralReason": "Reason for referral / chief complaint",
+  "diagnosisCodes": "Any ICD-10 codes mentioned (comma separated)",
+  "diagnosisDescription": "Primary diagnosis or condition described"
+}
+
+Return ONLY valid JSON, no markdown formatting, no explanation.`;
+
+      if (isImage) {
+        messages = [
+          { role: "system", content: systemPrompt },
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "Extract patient demographic and referral information from this document image." },
+              { type: "image_url", image_url: { url: `data:${mimeType};base64,${fileData}` } }
+            ]
+          }
+        ];
+      } else if (isPdf) {
+        const pdfParse = (await import('pdf-parse')).default;
+        const pdfBuffer = Buffer.from(fileData, 'base64');
+        let textContent = '';
+        try {
+          const pdfData = await pdfParse(pdfBuffer);
+          textContent = pdfData.text || '';
+        } catch (pdfErr) {
+          console.warn("PDF text extraction failed, treating as scanned document:", pdfErr);
+          textContent = '';
+        }
+
+        if (textContent.trim().length > 50) {
+          messages = [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: `Extract patient demographic and referral information from this referral letter:\n\n${textContent.substring(0, 15000)}` }
+          ];
+        } else {
+          messages = [
+            { role: "system", content: systemPrompt },
+            {
+              role: "user",
+              content: [
+                { type: "text", text: "This appears to be a scanned PDF. Extract patient demographic and referral information from this document image." },
+                { type: "image_url", image_url: { url: `data:application/pdf;base64,${fileData}` } }
+              ]
+            }
+          ];
+        }
+      } else {
+        const textContent = Buffer.from(fileData, 'base64').toString('utf-8');
+        messages = [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: `Extract patient demographic and referral information from this document:\n\n${textContent.substring(0, 15000)}` }
+        ];
+      }
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages,
+        max_tokens: 2000,
+        temperature: 0.1,
+      });
+
+      const responseText = completion.choices[0]?.message?.content || '{}';
+      const cleaned = responseText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      const extracted = JSON.parse(cleaned);
+
+      const nullsRemoved: Record<string, any> = {};
+      for (const [key, value] of Object.entries(extracted)) {
+        if (value !== null && value !== undefined && value !== '' && value !== 'null') {
+          nullsRemoved[key] = value;
+        }
+      }
+
+      res.json({ extracted: nullsRemoved, fileName });
+    } catch (error) {
+      console.error("Referral extraction error:", error);
+      res.status(500).json({ message: "Failed to extract referral data" });
+    }
+  });
+
   app.get("/api/patients/:id", authenticateToken, requireSubscription,
     authenticateToken,
     rbac.requirePermission(Permission.READ_OWN_PATIENTS),
