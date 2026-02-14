@@ -65,18 +65,21 @@ export default function Settings() {
 
   // Sync theme state with theme context
   useEffect(() => {
-    // Load other settings from localStorage but exclude theme
     const savedSettings = localStorage.getItem('orthomate-ai-settings');
     if (savedSettings) {
       try {
         const parsed = JSON.parse(savedSettings);
-        delete parsed.theme; // Remove theme from saved settings
+        delete parsed.theme;
         setSettings(prev => ({ ...prev, ...parsed }));
       } catch (error) {
         console.error('Failed to parse saved settings:', error);
       }
     }
-  }, []);
+    const u = user as any;
+    if (u?.enableAIStyleLearning !== undefined) {
+      setSettings(prev => ({ ...prev, enableAIStyleLearning: !!u.enableAIStyleLearning }));
+    }
+  }, [user]);
 
   const handleSettingChange = async (key: string, value: any) => {
     setSettings(prev => ({
