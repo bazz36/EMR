@@ -866,50 +866,62 @@ export default function Dashboard() {
                         data-testid="transcription-textarea"
                       />
                       
-                      <div className="flex justify-between items-center mt-4 pt-4 border-t">
-                        <div className="flex items-center space-x-4 text-sm text-slate-600 dark:text-slate-400">
-                          <span>Words: {wordCount}</span>
-                          <span>Duration: {formatDuration(sessionDuration)}</span>
-                          {isListening && (
-                            <Badge variant="outline" className="text-green-600 border-green-600">
-                              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse mr-1"></div>
-                              Listening
-                            </Badge>
-                          )}
-                        </div>
-                        
-                        <div className="flex space-x-2">
+                      <div className="mt-4 pt-4 border-t space-y-3">
+                        <div className="flex justify-center">
                           <Button
-                            variant="outline"
-                            onClick={() => summarizeNotesMutation.mutate()}
-                            disabled={summarizeNotesMutation.isPending}
-                            className="border-violet-300 text-violet-700 hover:bg-violet-50 dark:border-violet-600 dark:text-violet-300 dark:hover:bg-violet-900/40"
-                          >
-                            {summarizeNotesMutation.isPending ? (
-                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                            ) : (
-                              <BookOpen className="h-4 w-4 mr-2" />
-                            )}
-                            {summarizeNotesMutation.isPending ? "Summarizing..." : "Summarize Previous Notes"}
-                          </Button>
-                          <Button
-                            variant="outline"
-                            onClick={() => saveTranscriptionMutation.mutate()}
-                            disabled={saveTranscriptionMutation.isPending}
-                            data-testid="save-transcription-button"
-                          >
-                            <FileText className="h-4 w-4 mr-2" />
-                            {saveTranscriptionMutation.isPending ? "Saving..." : "Save Raw Notes"}
-                          </Button>
-                          <Button
+                            size="lg"
                             onClick={() => generateSOAPMutation.mutate()}
                             disabled={!transcriptionContent.trim() || generateSOAPMutation.isPending}
-                            className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800"
+                            className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white px-8 py-3 text-base font-semibold shadow-lg"
                             data-testid="generate-soap-button"
                           >
-                            <CheckCircle className="h-4 w-4 mr-2" />
-                            {generateSOAPMutation.isPending ? "Generating..." : "Generate SOAP Note"}
+                            {generateSOAPMutation.isPending ? (
+                              <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                            ) : (
+                              <CheckCircle className="h-5 w-5 mr-2" />
+                            )}
+                            {generateSOAPMutation.isPending ? "Generating Note..." : "Generate Note"}
                           </Button>
+                        </div>
+                        
+                        <div className="flex justify-between items-center">
+                          <div className="flex items-center space-x-4 text-sm text-slate-600 dark:text-slate-400">
+                            <span>Words: {wordCount}</span>
+                            <span>Duration: {formatDuration(sessionDuration)}</span>
+                            {isListening && (
+                              <Badge variant="outline" className="text-green-600 border-green-600">
+                                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse mr-1"></div>
+                                Listening
+                              </Badge>
+                            )}
+                          </div>
+                          
+                          <div className="flex space-x-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => summarizeNotesMutation.mutate()}
+                              disabled={summarizeNotesMutation.isPending}
+                              className="border-violet-300 text-violet-700 hover:bg-violet-50 dark:border-violet-600 dark:text-violet-300 dark:hover:bg-violet-900/40"
+                            >
+                              {summarizeNotesMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              ) : (
+                                <BookOpen className="h-4 w-4 mr-2" />
+                              )}
+                              {summarizeNotesMutation.isPending ? "Summarizing..." : "Summarize Previous Notes"}
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => saveTranscriptionMutation.mutate()}
+                              disabled={saveTranscriptionMutation.isPending}
+                              data-testid="save-transcription-button"
+                            >
+                              <FileText className="h-4 w-4 mr-2" />
+                              {saveTranscriptionMutation.isPending ? "Saving..." : "Save Raw Notes"}
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     </CardContent>
