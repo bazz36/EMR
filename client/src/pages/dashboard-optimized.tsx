@@ -34,7 +34,11 @@ import {
   ClipboardList,
   BookOpen,
   Loader2,
-  ArrowLeft
+  ArrowLeft,
+  Search,
+  TrendingUp,
+  AlertTriangle,
+  CircleCheck
 } from "lucide-react";
 
 // Visit types with icons and colors
@@ -94,6 +98,10 @@ export default function Dashboard() {
     plan?: string;
     content?: string;
   } | null>(null);
+  
+  // Note analysis state
+  const [noteAnalysis, setNoteAnalysis] = useState<any>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -541,6 +549,26 @@ export default function Dashboard() {
 
     queryClient.invalidateQueries({ queryKey: ["/api/sessions/recent"] });
     queryClient.invalidateQueries({ queryKey: ["/api/stats/today"] });
+  };
+
+  // Analyze clinic note
+  const handleAnalyzeNote = async () => {
+    const noteId = generatedNote?.soapNoteId || generatedNote?.id;
+    if (!noteId) {
+      toast({ title: "No Note ID", description: "Cannot analyze - note ID not found.", variant: "destructive" });
+      return;
+    }
+    setIsAnalyzing(true);
+    setNoteAnalysis(null);
+    try {
+      const response = await apiRequest("POST", `/api/soap-notes/${noteId}/analyze`);
+      const data = await response.json();
+      setNoteAnalysis(data);
+    } catch (error: any) {
+      toast({ title: "Analysis Failed", description: error.message || "Could not analyze note.", variant: "destructive" });
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   // Format duration
@@ -1075,6 +1103,147 @@ export default function Dashboard() {
                 </div>
               )}
               
+              {/* Analyze Note Button */}
+              <div className="flex justify-center pt-2">
+                <Button
+                  onClick={handleAnalyzeNote}
+                  disabled={isAnalyzing}
+                  className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white px-6"
+                >
+                  {isAnalyzing ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Search className="h-4 w-4 mr-2" />
+                  )}
+                  {isAnalyzing ? "Analyzing..." : "Analyze Note"}
+                </Button>
+              </div>
+
+              {/* Analysis Results */}
+              {noteAnalysis && (
+                <div className="space-y-4 pt-2">
+                  <Separator />
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <Search className="h-5 w-5 text-amber-500" />
+                    Clinic Note Analysis
+                  </h3>
+                  
+                  {/* Completeness Score */}
+                  <div className="flex items-center gap-4 p-4 rounded-lg bg-slate-50 dark:bg-slate-800">
+                    <div className={`text-3xl font-bold ${noteAnalysis.completenessScore >= 80 ? 'text-green-600' : noteAnalysis.completenessScore >= 60 ? 'text-amber-600' : 'text-red-600'}`}>
+                      {noteAnalysis.completenessScore}%
+                    </div>
+                    <div>
+                      <p className="font-semibold text-slate-800 dark:text-slate-200">Documentation Completeness</p>
+                      {noteAnalysis.mdmLevel && (
+                        <p className="text-sm text-slate-500">MDM Level: {noteAnalysis.mdmLevel}</p>
+                      )}
+                      {noteAnalysis.suggestedEMLevel && (
+                        <p className="text-sm text-slate-500">Suggested E/M: {typeof noteAnalysis.suggestedEMLevel === 'string' ? noteAnalysis.suggestedEMLevel : noteAnalysis.suggestedEMLevel.code || noteAnalysis.suggestedEMLevel}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Strengths */}
+                  {noteAnalysis.strengths?.length > 0 && (
+                    <div className="p-4 rounded-lg bg-green-50 dark:bg-green-900/20">
+                      <h4 className="font-semibold text-green-700 dark:text-green-300 flex items-center gap-1 mb-2">
+                        <CircleCheck className="h-4 w-4" /> Strengths
+                      </h4>
+                      <ul className="space-y-1">
+                        {noteAnalysis.strengths.map((s: string, i: number) => (
+                          <li key={i} className="text-sm text-green-800 dark:text-green-200">• {s}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Missing Sections */}
+                  {noteAnalysis.missingSections?.length > 0 && (
+                    <div className="p-4 rounded-lg bg-red-50 dark:bg-red-900/20">
+                      <h4 className="font-semibold text-red-700 dark:text-red-300 flex items-center gap-1 mb-2">
+                        <AlertTriangle className="h-4 w-4" /> Missing or Incomplete Areas
+                      </h4>
+                      <div className="space-y-2">
+                        {noteAnalysis.missingSections.map((m: any, i: number) => (
+                          <div key={i} className="text-sm">
+                            <span className="font-medium text-red-800 dark:text-red-200">{m.section}:</span>
+                            <span className="text-red-700 dark:text-red-300 ml-1">{m.description}</span>
+                            {m.impact && <span className="text-red-500 dark:text-red-400 ml-1 italic">({m.impact})</span>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Billing Recommendations */}
+                  {noteAnalysis.billingRecommendations?.length > 0 && (
+                    <div className="p-4 rounded-lg bg-indigo-50 dark:bg-indigo-900/20">
+                      <h4 className="font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-1 mb-2">
+                        <TrendingUp className="h-4 w-4" /> Billing Optimization
+                      </h4>
+                      <div className="space-y-3">
+                        {noteAnalysis.billingRecommendations.map((r: any, i: number) => (
+                          <div key={i} className="text-sm border-l-2 border-indigo-400 pl-3">
+                            <div className="font-medium text-indigo-800 dark:text-indigo-200">
+                              {r.currentCode ? `${r.currentCode} → ` : ''}{r.recommendedCode}
+                            </div>
+                            <p className="text-indigo-700 dark:text-indigo-300">{r.rationale}</p>
+                            {r.documentationNeeded && (
+                              <p className="text-indigo-500 dark:text-indigo-400 italic text-xs mt-1">Needed: {r.documentationNeeded}</p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Additional Diagnoses */}
+                  {noteAnalysis.additionalDiagnoses?.length > 0 && (
+                    <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20">
+                      <h4 className="font-semibold text-blue-700 dark:text-blue-300 mb-2">Additional ICD Codes Supported</h4>
+                      <div className="space-y-2">
+                        {noteAnalysis.additionalDiagnoses.map((d: any, i: number) => (
+                          <div key={i} className="text-sm">
+                            <Badge variant="outline" className="text-xs border-blue-300 text-blue-700 mr-2">{d.code}</Badge>
+                            <span className="text-blue-800 dark:text-blue-200">{d.description}</span>
+                            {d.rationale && <p className="text-blue-600 dark:text-blue-400 text-xs mt-0.5 ml-1">{d.rationale}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Additional Procedures */}
+                  {noteAnalysis.additionalProcedures?.length > 0 && (
+                    <div className="p-4 rounded-lg bg-emerald-50 dark:bg-emerald-900/20">
+                      <h4 className="font-semibold text-emerald-700 dark:text-emerald-300 mb-2">Additional CPT Codes</h4>
+                      <div className="space-y-2">
+                        {noteAnalysis.additionalProcedures.map((p: any, i: number) => (
+                          <div key={i} className="text-sm">
+                            <Badge variant="outline" className="text-xs border-emerald-300 text-emerald-700 mr-2">{p.code}</Badge>
+                            <span className="text-emerald-800 dark:text-emerald-200">{p.description}</span>
+                            {p.rationale && <p className="text-emerald-600 dark:text-emerald-400 text-xs mt-0.5 ml-1">{p.rationale}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Documentation Tips */}
+                  {noteAnalysis.documentationTips?.length > 0 && (
+                    <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20">
+                      <h4 className="font-semibold text-amber-700 dark:text-amber-300 mb-2">Documentation Tips</h4>
+                      <ul className="space-y-1">
+                        {noteAnalysis.documentationTips.map((tip: string, i: number) => (
+                          <li key={i} className="text-sm text-amber-800 dark:text-amber-200">• {tip}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Action Buttons */}
               <div className="flex justify-end gap-3 pt-4 border-t">
                 <Button
@@ -1082,6 +1251,7 @@ export default function Dashboard() {
                   onClick={() => {
                     setShowNotePreview(false);
                     setGeneratedNote(null);
+                    setNoteAnalysis(null);
                     handleCompleteSession();
                   }}
                 >
@@ -1090,13 +1260,13 @@ export default function Dashboard() {
                 <Button
                   className="bg-indigo-600 hover:bg-indigo-700"
                   onClick={() => {
-                    // Set patient context first, then navigate (don't clear session until after navigation)
                     if (selectedPatient) {
                       setGlobalPatient(selectedPatient);
                     }
                     const noteId = generatedNote?.soapNoteId || generatedNote?.id;
                     setShowNotePreview(false);
                     setGeneratedNote(null);
+                    setNoteAnalysis(null);
                     setLocation(noteId ? `/patient-summary?noteId=${noteId}` : "/patient-summary");
                   }}
                 >

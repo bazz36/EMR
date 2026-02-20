@@ -10,7 +10,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { type Patient, type TranscriptionSession } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
-import { FileText, Loader2 } from "lucide-react";
+import { FileText, Loader2, Search, TrendingUp, AlertTriangle, CircleCheck } from "lucide-react";
 import { useLocation } from "wouter";
 
 interface RecentNotesProps {
@@ -22,7 +22,7 @@ interface SessionWithPatient extends TranscriptionSession {
 }
 
 interface SOAPNote {
-  id?: number;
+  id?: string;
   chiefComplaint?: string;
   subjective?: string;
   objective?: string;
@@ -39,6 +39,8 @@ export default function RecentNotes({ currentPatient }: RecentNotesProps) {
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [soapNote, setSoapNote] = useState<SOAPNote | null>(null);
   const [loadingNote, setLoadingNote] = useState(false);
+  const [noteAnalysis, setNoteAnalysis] = useState<any>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
@@ -63,9 +65,24 @@ export default function RecentNotes({ currentPatient }: RecentNotesProps) {
     }
   };
 
+  const handleAnalyzeNote = async (noteId: number | string) => {
+    setIsAnalyzing(true);
+    setNoteAnalysis(null);
+    try {
+      const response = await apiRequest("POST", `/api/soap-notes/${noteId}/analyze`);
+      const data = await response.json();
+      setNoteAnalysis(data);
+    } catch (error: any) {
+      toast({ title: "Analysis Failed", description: error.message || "Could not analyze note.", variant: "destructive" });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   const handleSessionClick = async (session: SessionWithPatient) => {
     setSelectedSession(session);
     setSoapNote(null);
+    setNoteAnalysis(null);
     setShowDetailModal(true);
 
     if (session.status === 'completed') {
@@ -258,6 +275,119 @@ export default function RecentNotes({ currentPatient }: RecentNotesProps) {
                           {soapNote.cptCodes?.map((code, i) => (
                             <Badge key={`cpt-${i}`} variant="outline" className="text-xs border-green-300 text-green-700">CPT: {code}</Badge>
                           ))}
+                        </div>
+                      )}
+
+                      {/* Analyze Note Button */}
+                      <div className="flex justify-center pt-3">
+                        <Button
+                          onClick={() => soapNote.id && handleAnalyzeNote(soapNote.id)}
+                          disabled={isAnalyzing || !soapNote.id}
+                          className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white px-6"
+                        >
+                          {isAnalyzing ? (
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          ) : (
+                            <Search className="h-4 w-4 mr-2" />
+                          )}
+                          {isAnalyzing ? "Analyzing..." : "Analyze Note"}
+                        </Button>
+                      </div>
+
+                      {/* Analysis Results */}
+                      {noteAnalysis && (
+                        <div className="space-y-3 pt-2">
+                          <Separator />
+                          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                            <Search className="h-4 w-4 text-amber-500" />
+                            Clinic Note Analysis
+                          </h3>
+
+                          <div className="flex items-center gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
+                            <div className={`text-2xl font-bold ${noteAnalysis.completenessScore >= 80 ? 'text-green-600' : noteAnalysis.completenessScore >= 60 ? 'text-amber-600' : 'text-red-600'}`}>
+                              {noteAnalysis.completenessScore}%
+                            </div>
+                            <div>
+                              <p className="font-semibold text-sm text-slate-800 dark:text-slate-200">Documentation Completeness</p>
+                              {noteAnalysis.mdmLevel && <p className="text-xs text-slate-500">MDM: {noteAnalysis.mdmLevel}</p>}
+                              {noteAnalysis.suggestedEMLevel && <p className="text-xs text-slate-500">E/M: {typeof noteAnalysis.suggestedEMLevel === 'string' ? noteAnalysis.suggestedEMLevel : noteAnalysis.suggestedEMLevel.code || noteAnalysis.suggestedEMLevel}</p>}
+                            </div>
+                          </div>
+
+                          {noteAnalysis.strengths?.length > 0 && (
+                            <div className="p-3 rounded-lg bg-green-50 dark:bg-green-900/20">
+                              <h4 className="font-semibold text-sm text-green-700 dark:text-green-300 flex items-center gap-1 mb-1">
+                                <CircleCheck className="h-3 w-3" /> Strengths
+                              </h4>
+                              <ul className="space-y-0.5">
+                                {noteAnalysis.strengths.map((s: string, i: number) => (
+                                  <li key={i} className="text-xs text-green-800 dark:text-green-200">• {s}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {noteAnalysis.missingSections?.length > 0 && (
+                            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/20">
+                              <h4 className="font-semibold text-sm text-red-700 dark:text-red-300 flex items-center gap-1 mb-1">
+                                <AlertTriangle className="h-3 w-3" /> Missing Areas
+                              </h4>
+                              <div className="space-y-1">
+                                {noteAnalysis.missingSections.map((m: any, i: number) => (
+                                  <div key={i} className="text-xs">
+                                    <span className="font-medium text-red-800 dark:text-red-200">{m.section}:</span>
+                                    <span className="text-red-700 dark:text-red-300 ml-1">{m.description}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {noteAnalysis.billingRecommendations?.length > 0 && (
+                            <div className="p-3 rounded-lg bg-indigo-50 dark:bg-indigo-900/20">
+                              <h4 className="font-semibold text-sm text-indigo-700 dark:text-indigo-300 flex items-center gap-1 mb-1">
+                                <TrendingUp className="h-3 w-3" /> Billing Optimization
+                              </h4>
+                              <div className="space-y-2">
+                                {noteAnalysis.billingRecommendations.map((r: any, i: number) => (
+                                  <div key={i} className="text-xs border-l-2 border-indigo-400 pl-2">
+                                    <div className="font-medium text-indigo-800 dark:text-indigo-200">
+                                      {r.currentCode ? `${r.currentCode} → ` : ''}{r.recommendedCode}
+                                    </div>
+                                    <p className="text-indigo-700 dark:text-indigo-300">{r.rationale}</p>
+                                    {r.documentationNeeded && (
+                                      <p className="text-indigo-500 dark:text-indigo-400 italic mt-0.5">Needed: {r.documentationNeeded}</p>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {noteAnalysis.additionalDiagnoses?.length > 0 && (
+                            <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20">
+                              <h4 className="font-semibold text-sm text-blue-700 dark:text-blue-300 mb-1">Additional ICD Codes</h4>
+                              <div className="space-y-1">
+                                {noteAnalysis.additionalDiagnoses.map((d: any, i: number) => (
+                                  <div key={i} className="text-xs">
+                                    <Badge variant="outline" className="text-[10px] border-blue-300 text-blue-700 mr-1">{d.code}</Badge>
+                                    <span className="text-blue-800 dark:text-blue-200">{d.description}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {noteAnalysis.documentationTips?.length > 0 && (
+                            <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20">
+                              <h4 className="font-semibold text-sm text-amber-700 dark:text-amber-300 mb-1">Documentation Tips</h4>
+                              <ul className="space-y-0.5">
+                                {noteAnalysis.documentationTips.map((tip: string, i: number) => (
+                                  <li key={i} className="text-xs text-amber-800 dark:text-amber-200">• {tip}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

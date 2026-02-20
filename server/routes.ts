@@ -5497,6 +5497,86 @@ Keep the summary clinical, concise, and factual. Use standard medical terminolog
     }
   );
 
+  // Clinic Note Analyzer - completeness check + billing optimization recommendations
+  app.post("/api/soap-notes/:id/analyze", authenticateToken, requireSubscription,
+    rbac.requirePermission(Permission.READ_OWN_PATIENTS),
+    logPhiAccess('soap_note'),
+    async (req: AuthenticatedRequest, res) => {
+      try {
+        const { id } = req.params;
+        const soapNote = await storage.getSoapNote(id);
+        if (!soapNote) {
+          return res.status(404).json({ message: "SOAP note not found" });
+        }
+
+        const noteContent = soapNote.structuredNote || [
+          soapNote.chiefComplaint ? `Chief Complaint: ${soapNote.chiefComplaint}` : '',
+          soapNote.subjective ? `Subjective: ${soapNote.subjective}` : '',
+          soapNote.objective ? `Objective: ${soapNote.objective}` : '',
+          soapNote.assessment ? `Assessment: ${soapNote.assessment}` : '',
+          soapNote.plan ? `Plan: ${soapNote.plan}` : '',
+        ].filter(Boolean).join('\n\n');
+
+        const currentCodes = {
+          icd: [soapNote.primaryDiagnosis, ...(soapNote.secondaryDiagnoses || [])].filter(Boolean),
+          cpt: soapNote.cptCodes || []
+        };
+
+        const OpenAI = (await import("openai")).default;
+        const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+        const analysisResponse = await openai.chat.completions.create({
+          model: "gpt-4o",
+          messages: [
+            {
+              role: "system",
+              content: `You are an expert orthopedic medical documentation auditor and billing optimization consultant. You review SOAP notes for completeness, clinical accuracy, and billing optimization opportunities.
+
+Analyze the provided SOAP note and return a JSON response with:
+
+1. **completenessScore** (0-100): Overall documentation completeness score
+2. **missingSections**: Array of objects with { section, description, impact } for any missing or incomplete documentation areas
+3. **strengths**: Array of strings highlighting what's done well
+4. **billingRecommendations**: Array of objects with { currentCode, recommendedCode, rationale, additionalRevenue, documentationNeeded } for opportunities to code at a higher level
+5. **additionalDiagnoses**: Array of objects with { code, description, rationale } for ICD codes that the documentation supports but aren't currently coded
+6. **additionalProcedures**: Array of objects with { code, description, rationale } for CPT codes that could be justified with current or enhanced documentation
+7. **documentationTips**: Array of strings with specific suggestions to improve the note
+8. **mdmLevel**: The supported Medical Decision Making complexity level (Straightforward, Low, Moderate, High) based on the documentation
+9. **suggestedEMLevel**: The E/M level (99202-99215) the documentation supports, with explanation
+
+Focus on orthopedic workers' compensation documentation standards. Be specific with code numbers and descriptions.`
+            },
+            {
+              role: "user",
+              content: `Analyze this SOAP note for completeness and billing optimization:\n\n${noteContent}\n\nCurrent ICD codes: ${currentCodes.icd.join(', ') || 'None assigned'}\nCurrent CPT codes: ${currentCodes.cpt.join(', ') || 'None assigned'}`
+            }
+          ],
+          response_format: { type: "json_object" },
+          temperature: 0.3
+        });
+
+        const analysis = JSON.parse(analysisResponse.choices[0].message.content || '{}');
+
+        await auditLogger.logAction({
+          userId: req.user.id.toString(),
+          action: 'VIEW',
+          resourceType: 'soap_note',
+          resourceId: id,
+          details: {
+            clinic_note_analysis: true,
+            completeness_score: analysis.completenessScore,
+            billing_recommendations_count: analysis.billingRecommendations?.length || 0
+          }
+        });
+
+        res.json(analysis);
+      } catch (error) {
+        console.error("Clinic note analysis error:", error);
+        res.status(500).json({ message: "Failed to analyze clinic note" });
+      }
+    }
+  );
+
   // Generate billability enhancement suggestions
   app.post("/api/billing-analysis/enhance-suggestions", authenticateToken, requireSubscription,
     authenticateToken,
