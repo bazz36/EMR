@@ -744,7 +744,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/profiles/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {
-      const profileId = parseInt(req.params.id);
+      const profileId = req.params.id;
       const updates = req.body;
       
       const profile = await authService.updateUserProfile(profileId, req.user.id, updates);
@@ -761,7 +761,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/profiles/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {
-      const profileId = parseInt(req.params.id);
+      const profileId = req.params.id;
       
       const success = await authService.deleteUserProfile(profileId, req.user.id);
       if (!success) {
