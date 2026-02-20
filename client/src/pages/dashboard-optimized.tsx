@@ -33,7 +33,8 @@ import {
   Users,
   ClipboardList,
   BookOpen,
-  Loader2
+  Loader2,
+  ArrowLeft
 } from "lucide-react";
 
 // Visit types with icons and colors
@@ -509,6 +510,18 @@ export default function Dashboard() {
     }
   });
 
+  // Go back to setup (stop recording and return to patient/visit selection)
+  const handleGoBack = () => {
+    if (isRecording || isListening) {
+      shouldAutoSaveRef.current = false;
+      stopListening();
+      setIsRecording(false);
+    }
+    setCurrentSession(null);
+    setTranscriptionContent("");
+    setSessionDuration(0);
+  };
+
   // Complete session and prepare for next patient
   const handleCompleteSession = () => {
     setCurrentSession(null);
@@ -814,6 +827,14 @@ export default function Dashboard() {
               /* Recording Header */
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-4">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleGoBack}
+                    className="text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+                  >
+                    <ArrowLeft className="h-5 w-5" />
+                  </Button>
                   <div className="w-4 h-4 bg-red-500 rounded-full animate-pulse"></div>
                   <div>
                     <h2 className="text-xl font-bold text-slate-800 dark:text-slate-200">
