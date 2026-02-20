@@ -1,15 +1,16 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Separator } from "@/components/ui/separator";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { type Patient, type TranscriptionSession } from "@shared/schema";
 import { formatDistanceToNow } from "date-fns";
-import { FileText, Brain, Download, CheckCircle } from "lucide-react";
+import { FileText, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 
 interface RecentNotesProps {
@@ -20,16 +21,31 @@ interface SessionWithPatient extends TranscriptionSession {
   patient?: Patient;
 }
 
+interface SOAPNote {
+  id?: number;
+  chiefComplaint?: string;
+  subjective?: string;
+  objective?: string;
+  assessment?: string;
+  plan?: string;
+  icdCodes?: string[];
+  cptCodes?: string[];
+  content?: string;
+  createdAt?: string;
+}
+
 export default function RecentNotes({ currentPatient }: RecentNotesProps) {
   const [selectedSession, setSelectedSession] = useState<SessionWithPatient | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [soapNote, setSoapNote] = useState<SOAPNote | null>(null);
+  const [loadingNote, setLoadingNote] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
 
   const { data: recentSessions = [], isLoading } = useQuery<SessionWithPatient[]>({
     queryKey: ["/api/sessions/recent"],
-    refetchInterval: 30000 // Refresh every 30 seconds
+    refetchInterval: 30000
   });
 
   const getStatusColor = (status: string) => {
@@ -47,82 +63,35 @@ export default function RecentNotes({ currentPatient }: RecentNotesProps) {
     }
   };
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'completed':
-        return 'fas fa-check-circle';
-      case 'recording':
-        return 'fas fa-microphone animate-pulse';
-      case 'paused':
-        return 'fas fa-pause-circle';
-      case 'draft':
-        return 'fas fa-edit';
-      default:
-        return 'fas fa-file';
+  const handleSessionClick = async (session: SessionWithPatient) => {
+    setSelectedSession(session);
+    setSoapNote(null);
+    setShowDetailModal(true);
+
+    if (session.status === 'completed') {
+      setLoadingNote(true);
+      try {
+        const response = await apiRequest("GET", `/api/soap-notes/session/${session.id}`);
+        if (response.ok) {
+          const data = await response.json();
+          setSoapNote(data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch SOAP note:", error);
+      } finally {
+        setLoadingNote(false);
+      }
     }
   };
 
-  // Generate SOAP note from existing session
-  const generateSOAPMutation = useMutation({
-    mutationFn: async (session: SessionWithPatient) => {
-      // First, get the transcription content for this session
-      const transcriptionResponse = await apiRequest("GET", `/api/transcriptions/${session.id}`);
-      
-      if (!transcriptionResponse.ok) {
-        throw new Error("No transcription found for this session. Please record and save a transcription first.");
-      }
-      
-      const transcriptionData = await transcriptionResponse.json();
-      
-      if (!transcriptionData || (!transcriptionData.content && !transcriptionData.rawTranscript)) {
-        throw new Error("No transcription content found. Please record and save a transcription first.");
-      }
-      
-      const transcriptContent = transcriptionData.content || transcriptionData.rawTranscript;
-
-      const response = await apiRequest("POST", "/api/transcriptions/advanced", {
-        rawTranscript: transcriptContent,
-        sessionId: session.id.toString(),
-        patientId: session.patient?.id || "unknown",
-        procedureType: session.procedure || "General Consultation",
-        visitType: session.visitType || "initial",
-        isAmbientMode: false
-      });
-      return response.json();
-    },
-    onSuccess: async () => {
-      // Update session status to completed after successful SOAP generation
-      if (selectedSession) {
-        try {
-          await apiRequest("PATCH", `/api/sessions/${selectedSession.id}`, {
-            status: "completed",
-            duration: selectedSession.duration
-          });
-        } catch (error) {
-          console.error("Failed to update session status:", error);
-        }
-      }
-      
-      queryClient.invalidateQueries({ queryKey: ["/api/sessions/recent"] });
-      toast({
-        title: "SOAP Note Generated",
-        description: "AI-powered structured note has been created and saved.",
-      });
-      setShowDetailModal(false);
-      setSelectedSession(null);
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Generation Failed",
-        description: error.message || "Failed to generate SOAP note.",
-        variant: "destructive"
-      });
-    }
-  });
-
-  const handleSessionClick = (session: SessionWithPatient) => {
-    setSelectedSession(session);
-    setShowDetailModal(true);
+  const renderSOAPSection = (title: string, content: string | undefined | null) => {
+    if (!content) return null;
+    return (
+      <div>
+        <h4 className="font-semibold text-sm text-indigo-700 dark:text-indigo-300 mb-1">{title}</h4>
+        <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">{content}</p>
+      </div>
+    );
   };
 
   if (isLoading) {
@@ -196,7 +165,6 @@ export default function RecentNotes({ currentPatient }: RecentNotesProps) {
                         variant="secondary"
                         className={`text-xs ${getStatusColor(session.status)}`}
                       >
-                        <i className={`${getStatusIcon(session.status)} mr-1`}></i>
                         {session.status.charAt(0).toUpperCase() + session.status.slice(1)}
                       </Badge>
                       <span className="text-xs text-slate-500">•</span>
@@ -213,7 +181,7 @@ export default function RecentNotes({ currentPatient }: RecentNotesProps) {
               ))
             ) : (
               <div className="text-center py-8">
-                <i className="fas fa-file-medical text-4xl text-slate-300 mb-4"></i>
+                <FileText className="h-10 w-10 mx-auto text-slate-300 mb-3" />
                 <p className="text-slate-500">No recent notes</p>
                 <p className="text-sm text-slate-400">Start a transcription session to see notes here</p>
               </div>
@@ -222,68 +190,95 @@ export default function RecentNotes({ currentPatient }: RecentNotesProps) {
         </ScrollArea>
       </CardContent>
 
-      {/* Session Detail Modal */}
       <Dialog open={showDetailModal} onOpenChange={setShowDetailModal}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center space-x-2">
-              <FileText className="h-5 w-5" />
-              <span>Session Details</span>
+              <FileText className="h-5 w-5 text-indigo-600" />
+              <span>{selectedSession?.patient?.name || 'Unknown Patient'} - {selectedSession?.procedure}</span>
             </DialogTitle>
           </DialogHeader>
           
           {selectedSession && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <h4 className="font-medium text-slate-900 mb-2">Patient Information</h4>
-                  <p className="text-sm text-slate-600">Name: {selectedSession.patient?.name || 'Unknown Patient'}</p>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="space-y-1">
+                  <p className="text-slate-500">Patient</p>
+                  <p className="font-medium">{selectedSession.patient?.name || 'Unknown Patient'}</p>
                   {selectedSession.patient?.mrn && (
-                    <p className="text-sm text-slate-600">MRN: {selectedSession.patient.mrn}</p>
+                    <p className="text-slate-500 text-xs">MRN: {selectedSession.patient.mrn}</p>
                   )}
                 </div>
-                <div>
-                  <h4 className="font-medium text-slate-900 mb-2">Session Information</h4>
-                  <p className="text-sm text-slate-600">Procedure: {selectedSession.procedure}</p>
-                  <p className="text-sm text-slate-600">
-                    Duration: {Math.floor(selectedSession.duration / 60)}:{(selectedSession.duration % 60).toString().padStart(2, '0')}
-                  </p>
-                  <p className="text-sm text-slate-600">
-                    Date: {new Date(selectedSession.updatedAt).toLocaleDateString()}
+                <div className="space-y-1">
+                  <p className="text-slate-500">Session</p>
+                  <p className="font-medium">{selectedSession.procedure}</p>
+                  <p className="text-slate-500 text-xs">
+                    {new Date(selectedSession.updatedAt).toLocaleDateString()} • Duration: {Math.floor(selectedSession.duration / 60)}:{(selectedSession.duration % 60).toString().padStart(2, '0')}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center space-x-2">
-                <Badge
-                  variant="secondary"
-                  className={`${getStatusColor(selectedSession.status)}`}
-                >
-                  <i className={`${getStatusIcon(selectedSession.status)} mr-1`}></i>
+                <Badge variant="secondary" className={getStatusColor(selectedSession.status)}>
                   {selectedSession.status.charAt(0).toUpperCase() + selectedSession.status.slice(1)}
                 </Badge>
-                {selectedSession.confidence > 0 && (
-                  <span className="text-sm text-slate-500">
-                    {selectedSession.confidence}% confidence
-                  </span>
-                )}
               </div>
 
-              <div className="flex justify-end space-x-2 pt-4 border-t">
+              <Separator />
+
+              {selectedSession.status === 'completed' && (
+                <>
+                  {loadingNote ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin text-indigo-500 mr-2" />
+                      <span className="text-slate-500">Loading note...</span>
+                    </div>
+                  ) : soapNote ? (
+                    <div className="space-y-4">
+                      <h3 className="font-semibold text-base text-slate-900 dark:text-slate-100">SOAP Note</h3>
+                      
+                      {soapNote.chiefComplaint && renderSOAPSection("Chief Complaint", soapNote.chiefComplaint)}
+                      {renderSOAPSection("Subjective", soapNote.subjective)}
+                      {renderSOAPSection("Objective", soapNote.objective)}
+                      {renderSOAPSection("Assessment", soapNote.assessment)}
+                      {renderSOAPSection("Plan", soapNote.plan)}
+
+                      {!soapNote.subjective && !soapNote.objective && !soapNote.assessment && !soapNote.plan && soapNote.content && (
+                        <div>
+                          <h4 className="font-semibold text-sm text-indigo-700 dark:text-indigo-300 mb-1">Note Content</h4>
+                          <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">{soapNote.content}</p>
+                        </div>
+                      )}
+
+                      {((soapNote.icdCodes && soapNote.icdCodes.length > 0) || (soapNote.cptCodes && soapNote.cptCodes.length > 0)) && (
+                        <div className="flex flex-wrap gap-2 pt-2">
+                          {soapNote.icdCodes?.map((code, i) => (
+                            <Badge key={`icd-${i}`} variant="outline" className="text-xs border-blue-300 text-blue-700">ICD: {code}</Badge>
+                          ))}
+                          {soapNote.cptCodes?.map((code, i) => (
+                            <Badge key={`cpt-${i}`} variant="outline" className="text-xs border-green-300 text-green-700">CPT: {code}</Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-center py-6 text-slate-500">
+                      <p>No saved note found for this session.</p>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {selectedSession.status !== 'completed' && (
+                <div className="text-center py-6 text-slate-500">
+                  <p>This session is still in progress. Complete the recording and generate a note first.</p>
+                </div>
+              )}
+
+              <div className="flex justify-end pt-4 border-t">
                 <Button variant="outline" onClick={() => setShowDetailModal(false)}>
                   Close
                 </Button>
-                {selectedSession.status === 'completed' && (
-                  <Button
-                    onClick={() => generateSOAPMutation.mutate(selectedSession)}
-                    disabled={generateSOAPMutation.isPending}
-                    className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800"
-                    data-testid="generate-soap-button"
-                  >
-                    <Brain className="h-4 w-4 mr-2" />
-                    {generateSOAPMutation.isPending ? "Generating..." : "Generate SOAP Note"}
-                  </Button>
-                )}
               </div>
             </div>
           )}
