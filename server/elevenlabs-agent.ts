@@ -6,6 +6,7 @@ import { Router, Request, Response } from 'express';
 import express from 'express';
 import { storage } from './storage';
 import twilio from 'twilio';
+import { authService } from './auth';
 
 const router = Router();
 
@@ -920,7 +921,7 @@ router.post('/tools/transfer-to-human', async (req: Request, res: Response) => {
 // Agent Health & Configuration
 // ===============================
 
-router.get('/health', async (_req: Request, res: Response) => {
+router.get('/health', async (req: Request, res: Response) => {
   try {
     const hasWebhookSecret = !!process.env.ELEVENLABS_WEBHOOK_SECRET;
     const hasTwilio = !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER);
@@ -929,10 +930,21 @@ router.get('/health', async (_req: Request, res: Response) => {
     const availability = await storage.getScheduleAvailabilityByUser('system');
     const hasAvailability = availability.length > 0;
 
-    const userProfiles = await storage.getUserProfiles('system');
-    const userProfile = userProfiles.find((p: any) => p.isDefault) || userProfiles[0];
-    const profileSettings = (userProfile?.settings as any) || {};
-    const agentId = profileSettings.elevenLabsAgentId || null;
+    let agentId: string | null = null;
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader && authHeader.split(' ')[1];
+      if (token) {
+        const result = await authService.validateSession(token);
+        if (result?.user?.id) {
+          const userProfiles = await storage.getUserProfiles(result.user.id);
+          const userProfile = userProfiles.find((p: any) => p.isDefault) || userProfiles[0];
+          const profileSettings = (userProfile?.settings as any) || {};
+          agentId = profileSettings.elevenLabsAgentId || null;
+        }
+      }
+    } catch (e) {
+    }
 
     res.json({
       status: 'active',
@@ -970,10 +982,20 @@ router.get('/signed-url', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'ElevenLabs API key not configured' });
     }
 
-    const userProfiles = await storage.getUserProfiles('system');
-    const userProfile = userProfiles.find((p: any) => p.isDefault) || userProfiles[0];
-    const profileSettings = (userProfile?.settings as any) || {};
-    const agentId = profileSettings.elevenLabsAgentId;
+    let agentId: string | null = null;
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader && authHeader.split(' ')[1];
+      if (token) {
+        const result = await authService.validateSession(token);
+        if (result?.user?.id) {
+          const userProfiles = await storage.getUserProfiles(result.user.id);
+          const userProfile = userProfiles.find((p: any) => p.isDefault) || userProfiles[0];
+          const profileSettings = (userProfile?.settings as any) || {};
+          agentId = profileSettings.elevenLabsAgentId || null;
+        }
+      }
+    } catch (e) {}
 
     if (!agentId) {
       return res.status(400).json({ error: 'ElevenLabs Agent ID not configured' });
