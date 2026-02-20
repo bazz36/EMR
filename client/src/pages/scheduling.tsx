@@ -1,11 +1,11 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, CalendarCheck, Clock, Phone, Settings, Plus, Edit, Trash2, CheckCircle, X, ArrowLeft, User, Search, Eye, FileImage, Shield, Loader2, CalendarDays } from "lucide-react";
+import { Calendar, CalendarCheck, Clock, Phone, Settings, Plus, Edit, Trash2, CheckCircle, X, ArrowLeft, User, Search, Eye, FileImage, Shield, Loader2, CalendarDays, Mic, MicOff, PhoneCall, PhoneOff, MessageSquare, Volume2, Save, Copy, ExternalLink } from "lucide-react";
 import { format, addDays, startOfWeek, endOfWeek, isSameDay, parseISO } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -17,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import Sidebar from "@/components/sidebar";
 import type { Appointment, ScheduleAvailability, ScheduleBlockout, AppointmentType, VoiceCallLog } from "@shared/schema";
+import { Conversation } from "@elevenlabs/client";
 
 const DAYS_OF_WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -30,6 +31,8 @@ export default function SchedulingPage() {
   const [isBlockoutOpen, setIsBlockoutOpen] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [calendarView, setCalendarView] = useState<'week' | 'day'>('week');
+  const [isTestSofiaOpen, setIsTestSofiaOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<string>('all');
 
   // Fetch data
   const { data: appointments = [], isLoading: appointmentsLoading } = useQuery<Appointment[]>({
@@ -62,7 +65,16 @@ export default function SchedulingPage() {
   const weekEnd = endOfWeek(selectedDate);
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
-  const appointmentsThisWeek = appointments.filter(apt => {
+  const filteredAppointments = appointments.filter(apt => {
+    if (statusFilter === 'all') return true;
+    if (statusFilter === 'ai_scheduled') return apt.scheduledBy === 'ai_agent' || apt.scheduledBy === 'elevenlabs_agent';
+    if (statusFilter === 'needs_review') return !apt.staffReviewed && (apt.scheduledBy === 'ai_agent' || apt.scheduledBy === 'elevenlabs_agent');
+    if (statusFilter === 'confirmed') return apt.status === 'confirmed';
+    if (statusFilter === 'cancelled') return apt.status === 'cancelled';
+    return true;
+  });
+
+  const appointmentsThisWeek = filteredAppointments.filter(apt => {
     const aptDate = new Date(apt.appointmentDate);
     return aptDate >= weekStart && aptDate <= weekEnd;
   });
@@ -98,6 +110,13 @@ export default function SchedulingPage() {
               </h1>
               <p className="text-slate-600 dark:text-slate-400 mt-1">Manage appointments with Sofia, your AI scheduling assistant</p>
           </div>
+          <Button
+            onClick={() => setIsTestSofiaOpen(true)}
+            className="bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white shadow-lg"
+          >
+            <PhoneCall className="h-4 w-4 mr-2" />
+            Test Sofia
+          </Button>
           <Dialog open={isNewAppointmentOpen} onOpenChange={setIsNewAppointmentOpen}>
             <DialogTrigger asChild>
               <Button className="bg-indigo-500 hover:bg-indigo-600" data-testid="button-new-appointment">
@@ -204,6 +223,25 @@ export default function SchedulingPage() {
 
           {/* Calendar View */}
           <TabsContent value="calendar">
+            <div className="flex flex-wrap gap-2 mb-4">
+              {[
+                { value: 'all', label: 'All', count: appointments.length },
+                { value: 'ai_scheduled', label: 'Sofia Scheduled', count: appointments.filter(a => a.scheduledBy === 'ai_agent' || a.scheduledBy === 'elevenlabs_agent').length },
+                { value: 'needs_review', label: 'Needs Review', count: statusCounts.needsReview },
+                { value: 'confirmed', label: 'Confirmed', count: statusCounts.confirmed },
+                { value: 'cancelled', label: 'Cancelled', count: appointments.filter(a => a.status === 'cancelled').length },
+              ].map(f => (
+                <Button
+                  key={f.value}
+                  variant={statusFilter === f.value ? 'default' : 'outline'}
+                  size="sm"
+                  className={statusFilter === f.value ? 'bg-indigo-600 hover:bg-indigo-700' : ''}
+                  onClick={() => setStatusFilter(f.value)}
+                >
+                  {f.label} {f.count > 0 && <Badge variant="secondary" className="ml-1 text-[10px] px-1.5 py-0">{f.count}</Badge>}
+                </Button>
+              ))}
+            </div>
             <Card className="border-2">
               <CardHeader>
                 <div className="flex items-center justify-between">
@@ -504,6 +542,8 @@ export default function SchedulingPage() {
             onClose={() => setSelectedAppointment(null)}
           />
         )}
+
+        <TestSofiaDialog open={isTestSofiaOpen} onClose={() => setIsTestSofiaOpen(false)} />
         </div>
       </main>
     </div>
@@ -803,13 +843,20 @@ function AppointmentDetailDialog({ appointment, open, onClose }: { appointment: 
               <CheckinStatusSection appointmentId={appointment.id} checkedInAt={(appointment as any).checkedInAt} />
 
               {(appointment.scheduledBy === 'ai_agent' || appointment.scheduledBy === 'elevenlabs_agent') && (
-                <div className="flex items-center gap-2 text-sm">
-                  <Phone className="h-4 w-4 text-violet-600" />
-                  <span className="text-violet-700 dark:text-violet-400">Scheduled by Sofia (AI Voice Agent)</span>
+                <div className="p-3 bg-violet-50 dark:bg-violet-900/20 rounded-lg border border-violet-200 dark:border-violet-800">
+                  <div className="flex items-center gap-2 text-sm">
+                    <Phone className="h-4 w-4 text-violet-600" />
+                    <span className="text-violet-700 dark:text-violet-400 font-medium">Scheduled by Sofia (AI Voice Agent)</span>
+                    {appointment.staffReviewed ? (
+                      <Badge className="bg-green-500 text-xs ml-auto">Reviewed</Badge>
+                    ) : (
+                      <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-xs ml-auto">
+                        Pending Review
+                      </Badge>
+                    )}
+                  </div>
                   {!appointment.staffReviewed && (
-                    <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-xs ml-auto">
-                      Pending Review
-                    </Badge>
+                    <QuickApproveButton appointmentId={appointment.id} onApproved={onClose} />
                   )}
                 </div>
               )}
@@ -972,16 +1019,53 @@ function AppointmentCard({ appointment, onClick }: { appointment: Appointment; o
           <CheckCircle className="h-2.5 w-2.5 mr-0.5" /> Checked In
         </Badge>
       )}
-      {(appointment.scheduledBy === 'ai_agent' || appointment.scheduledBy === 'elevenlabs_agent') && !appointment.staffReviewed && (
-        <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-xs mt-1">
-          Needs Review
-        </Badge>
+      {(appointment.scheduledBy === 'ai_agent' || appointment.scheduledBy === 'elevenlabs_agent') && (
+        <div className="flex flex-wrap gap-1 mt-1">
+          <Badge variant="outline" className="bg-violet-50 text-violet-700 border-violet-300 text-[10px]">
+            <Phone className="h-2 w-2 mr-0.5" /> Sofia
+          </Badge>
+          {!appointment.staffReviewed && (
+            <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300 text-[10px]">
+              Review
+            </Badge>
+          )}
+        </div>
       )}
     </div>
   );
 }
 
-// Staff Review Card Component
+function QuickApproveButton({ appointmentId, onApproved }: { appointmentId: string; onApproved?: () => void }) {
+  const { toast } = useToast();
+  const approveMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest('POST', `/api/appointments/${appointmentId}/approve`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({ title: "Appointment approved and confirmed" });
+      onApproved?.();
+    },
+    onError: () => {
+      toast({ title: "Failed to approve", variant: "destructive" });
+    },
+  });
+
+  return (
+    <div className="flex gap-2 mt-2">
+      <Button
+        size="sm"
+        onClick={() => approveMutation.mutate()}
+        disabled={approveMutation.isPending}
+        className="bg-green-600 hover:bg-green-700 text-white flex-1"
+      >
+        {approveMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <CheckCircle className="h-3 w-3 mr-1" />}
+        {approveMutation.isPending ? 'Approving...' : 'Approve & Confirm'}
+      </Button>
+    </div>
+  );
+}
+
 function StaffReviewCard({ appointment }: { appointment: Appointment }) {
   const { toast } = useToast();
   
@@ -1845,13 +1929,281 @@ function BlockoutForm({ onClose }: { onClose: () => void }) {
 }
 
 // ElevenLabs Agent Card Component
+function TestSofiaDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { toast } = useToast();
+  const [status, setStatus] = useState<'idle' | 'connecting' | 'connected' | 'disconnected'>('idle');
+  const [isMuted, setIsMuted] = useState(false);
+  const [messages, setMessages] = useState<Array<{ role: 'agent' | 'user'; text: string; isFinal: boolean }>>([]);
+  const [agentMode, setAgentMode] = useState<'speaking' | 'listening'>('listening');
+  const conversationRef = useRef<any>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const { data: agentHealth } = useQuery<any>({
+    queryKey: ["/api/elevenlabs-agent/health"],
+    enabled: open,
+  });
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  useEffect(() => {
+    if (!open && conversationRef.current) {
+      conversationRef.current.endSession().catch(() => {});
+      conversationRef.current = null;
+      setStatus('idle');
+      setMessages([]);
+    }
+  }, [open]);
+
+  const startConversation = useCallback(async () => {
+    try {
+      setStatus('connecting');
+      setMessages([]);
+
+      let sessionConfig: any = {};
+
+      if (agentHealth?.configured?.elevenLabsApiKey) {
+        const res = await fetch('/api/elevenlabs-agent/signed-url', { credentials: 'include' });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || 'Failed to get signed URL');
+        }
+        const data = await res.json();
+        sessionConfig.signedUrl = data.signedUrl;
+      } else if (agentHealth?.agentId) {
+        sessionConfig.agentId = agentHealth.agentId;
+      } else {
+        throw new Error('No ElevenLabs Agent ID configured. Go to Settings tab to configure.');
+      }
+
+      await navigator.mediaDevices.getUserMedia({ audio: true });
+
+      const conversation = await Conversation.startSession({
+        ...sessionConfig,
+        onConnect: () => {
+          setStatus('connected');
+          setMessages(prev => [...prev, { role: 'agent', text: '', isFinal: false }]);
+        },
+        onDisconnect: () => {
+          setStatus('disconnected');
+        },
+        onMessage: (message: any) => {
+          const role = message.source === 'ai' ? 'agent' : 'user';
+          const text = message.message || '';
+          const isFinal = message.type === 'final_transcript' || message.type === 'agent_response';
+
+          setMessages(prev => {
+            const lastIdx = prev.length - 1;
+            if (lastIdx >= 0 && prev[lastIdx].role === role && !prev[lastIdx].isFinal) {
+              const updated = [...prev];
+              updated[lastIdx] = { role, text, isFinal };
+              return updated;
+            }
+            return [...prev, { role, text, isFinal }];
+          });
+        },
+        onModeChange: (mode: any) => {
+          const m = typeof mode === 'string' ? mode : mode?.mode || 'listening';
+          setAgentMode(m === 'speaking' ? 'speaking' : 'listening');
+          if (m === 'speaking') {
+            setMessages(prev => {
+              if (prev.length > 0 && !prev[prev.length - 1].isFinal) {
+                const updated = [...prev];
+                updated[updated.length - 1].isFinal = true;
+                return updated;
+              }
+              return prev;
+            });
+          }
+        },
+        onError: (error: any) => {
+          console.error('[TestSofia] Error:', error);
+          toast({ title: "Connection error with Sofia", description: String(error), variant: "destructive" });
+        },
+      });
+
+      conversationRef.current = conversation;
+    } catch (error: any) {
+      console.error('[TestSofia] Start error:', error);
+      setStatus('idle');
+      toast({
+        title: "Could not connect to Sofia",
+        description: error.message || "Check your ElevenLabs configuration in Settings",
+        variant: "destructive",
+      });
+    }
+  }, [agentHealth, toast]);
+
+  const endConversation = useCallback(async () => {
+    if (conversationRef.current) {
+      await conversationRef.current.endSession();
+      conversationRef.current = null;
+    }
+    setStatus('disconnected');
+  }, []);
+
+  const toggleMute = useCallback(async () => {
+    if (conversationRef.current) {
+      await conversationRef.current.setMicrophone(!isMuted);
+      setIsMuted(!isMuted);
+    }
+  }, [isMuted]);
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <div className="p-2 bg-gradient-to-br from-violet-500 to-purple-600 rounded-lg">
+              <Phone className="h-5 w-5 text-white" />
+            </div>
+            Test Sofia - AI Scheduling Agent
+          </DialogTitle>
+          <DialogDescription>
+            Have a live conversation with Sofia to test appointment scheduling
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
+            <div className="flex items-center gap-2">
+              <div className={`w-3 h-3 rounded-full ${
+                status === 'connected' ? 'bg-green-500 animate-pulse' :
+                status === 'connecting' ? 'bg-amber-500 animate-pulse' :
+                status === 'disconnected' ? 'bg-red-500' : 'bg-slate-400'
+              }`} />
+              <span className="text-sm font-medium">
+                {status === 'idle' && 'Ready to connect'}
+                {status === 'connecting' && 'Connecting...'}
+                {status === 'connected' && (agentMode === 'speaking' ? 'Sofia is speaking...' : 'Listening...')}
+                {status === 'disconnected' && 'Call ended'}
+              </span>
+            </div>
+            {status === 'connected' && (
+              <Badge className={agentMode === 'speaking' ? 'bg-violet-500' : 'bg-green-500'}>
+                {agentMode === 'speaking' ? 'Speaking' : 'Listening'}
+              </Badge>
+            )}
+          </div>
+
+          <div className="h-64 overflow-y-auto border-2 border-slate-200 dark:border-slate-700 rounded-lg p-3 space-y-3 bg-white dark:bg-slate-900">
+            {messages.length === 0 && status === 'idle' && (
+              <div className="flex items-center justify-center h-full text-slate-400 text-sm">
+                <div className="text-center">
+                  <Volume2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <p>Click Start Call to begin talking with Sofia</p>
+                </div>
+              </div>
+            )}
+            {messages.length === 0 && status === 'connecting' && (
+              <div className="flex items-center justify-center h-full">
+                <Loader2 className="h-6 w-6 animate-spin text-violet-500" />
+              </div>
+            )}
+            {messages.filter(m => m.text).map((msg, idx) => (
+              <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${
+                  msg.role === 'agent'
+                    ? 'bg-gradient-to-r from-violet-100 to-purple-100 dark:from-violet-900/40 dark:to-purple-900/40 text-slate-800 dark:text-slate-200'
+                    : 'bg-indigo-500 text-white'
+                } ${!msg.isFinal ? 'opacity-70 italic' : ''}`}>
+                  <p className="text-xs font-semibold mb-0.5 opacity-70">
+                    {msg.role === 'agent' ? 'Sofia' : 'You'}
+                  </p>
+                  {msg.text}
+                </div>
+              </div>
+            ))}
+            <div ref={messagesEndRef} />
+          </div>
+
+          <div className="flex items-center justify-center gap-3">
+            {status === 'idle' || status === 'disconnected' ? (
+              <Button
+                onClick={startConversation}
+                className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white px-8"
+                disabled={!agentHealth?.agentId}
+              >
+                <PhoneCall className="h-4 w-4 mr-2" />
+                Start Call
+              </Button>
+            ) : status === 'connecting' ? (
+              <Button disabled className="px-8">
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Connecting...
+              </Button>
+            ) : (
+              <>
+                <Button
+                  onClick={toggleMute}
+                  variant="outline"
+                  className={isMuted ? 'border-red-300 text-red-600' : 'border-green-300 text-green-600'}
+                >
+                  {isMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </Button>
+                <Button
+                  onClick={endConversation}
+                  className="bg-red-500 hover:bg-red-600 text-white px-8"
+                >
+                  <PhoneOff className="h-4 w-4 mr-2" />
+                  End Call
+                </Button>
+              </>
+            )}
+          </div>
+
+          {!agentHealth?.agentId && (
+            <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-sm text-amber-700 dark:text-amber-400">
+              Configure your ElevenLabs Agent ID in the Settings tab to enable testing.
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function ElevenLabsAgentCard({ aiCallStats }: { aiCallStats: { totalCalls: number; successfulSchedules: number; escalated: number; avgConfidence: string | number } }) {
+  const { toast } = useToast();
   const { data: agentHealth, isLoading: healthLoading } = useQuery<any>({
     queryKey: ["/api/elevenlabs-agent/health"],
   });
 
   const [copied, setCopied] = useState('');
+  const [agentIdInput, setAgentIdInput] = useState('');
+  const [agentIdInitialized, setAgentIdInitialized] = useState(false);
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+
+  const { data: profiles = [] } = useQuery<any[]>({
+    queryKey: ["/api/profiles"],
+  });
+  const currentProfile = profiles.find((p: any) => p.isDefault) || profiles[0];
+
+  useEffect(() => {
+    if (agentHealth?.agentId && !agentIdInitialized) {
+      setAgentIdInput(agentHealth.agentId);
+      setAgentIdInitialized(true);
+    }
+  }, [agentHealth, agentIdInitialized]);
+
+  const saveAgentIdMutation = useMutation({
+    mutationFn: async (agentId: string) => {
+      if (!currentProfile?.id) throw new Error("No profile found");
+      const currentSettings = (currentProfile.settings as any) || {};
+      return await apiRequest('PUT', `/api/profiles/${currentProfile.id}`, {
+        settings: { ...currentSettings, elevenLabsAgentId: agentId.trim() }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/profiles"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/elevenlabs-agent/health"] });
+      toast({ title: "ElevenLabs Agent ID saved" });
+    },
+    onError: () => {
+      toast({ title: "Failed to save Agent ID", variant: "destructive" });
+    },
+  });
 
   const copyEndpoint = (path: string, label: string) => {
     navigator.clipboard.writeText(`${baseUrl}${path}`);
@@ -1859,89 +2211,111 @@ function ElevenLabsAgentCard({ aiCallStats }: { aiCallStats: { totalCalls: numbe
     setTimeout(() => setCopied(''), 2000);
   };
 
+  const copyAllEndpoints = () => {
+    const allUrls = endpoints.map(ep => `${ep.label}: ${baseUrl}${ep.path}`).join('\n');
+    navigator.clipboard.writeText(allUrls);
+    setCopied('all');
+    setTimeout(() => setCopied(''), 2000);
+  };
+
   const endpoints = [
-    { label: 'Patient Lookup', path: '/api/elevenlabs-agent/tools/patient-lookup' },
-    { label: 'Check Availability', path: '/api/elevenlabs-agent/tools/check-availability' },
-    { label: 'Schedule Appointment', path: '/api/elevenlabs-agent/tools/schedule-appointment' },
-    { label: 'Reschedule', path: '/api/elevenlabs-agent/tools/reschedule-appointment' },
-    { label: 'Cancel Appointment', path: '/api/elevenlabs-agent/tools/cancel-appointment' },
-    { label: 'Office Info', path: '/api/elevenlabs-agent/tools/office-info' },
-    { label: 'Transfer to Human', path: '/api/elevenlabs-agent/tools/transfer-to-human' },
-    { label: 'Call End Webhook', path: '/api/elevenlabs-agent/webhooks/call-end' },
+    { label: 'Patient Lookup', path: '/api/elevenlabs-agent/tools/patient-lookup', method: 'POST' },
+    { label: 'Medical Summary', path: '/api/elevenlabs-agent/tools/patient-medical-summary', method: 'POST' },
+    { label: 'Check Availability', path: '/api/elevenlabs-agent/tools/check-availability', method: 'POST' },
+    { label: 'Schedule Appointment', path: '/api/elevenlabs-agent/tools/schedule-appointment', method: 'POST' },
+    { label: 'Reschedule', path: '/api/elevenlabs-agent/tools/reschedule-appointment', method: 'POST' },
+    { label: 'Cancel Appointment', path: '/api/elevenlabs-agent/tools/cancel-appointment', method: 'POST' },
+    { label: 'Office Info', path: '/api/elevenlabs-agent/tools/office-info', method: 'POST' },
+    { label: 'Transfer to Human', path: '/api/elevenlabs-agent/tools/transfer-to-human', method: 'POST' },
+    { label: 'Call End Webhook', path: '/api/elevenlabs-agent/webhooks/call-end', method: 'POST' },
   ];
 
   return (
     <Card className="border-2 lg:col-span-2">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Phone className="h-5 w-5 text-violet-600" />
-          ElevenLabs Scheduling Agent (Sofia)
+          <div className="p-1.5 bg-gradient-to-br from-violet-500 to-purple-600 rounded-lg">
+            <Phone className="h-4 w-4 text-white" />
+          </div>
+          ElevenLabs Agent Configuration (Sofia)
         </CardTitle>
-        <CardDescription>Configure and monitor your AI phone scheduling agent</CardDescription>
+        <CardDescription>Configure, monitor, and test your AI phone scheduling agent</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="space-y-4">
-            <div className="p-4 bg-indigo-50 border-2 border-indigo-200 rounded-lg">
+            <div className="p-4 bg-gradient-to-br from-violet-50 to-purple-50 dark:from-violet-900/20 dark:to-purple-900/20 border-2 border-violet-200 dark:border-violet-800 rounded-lg">
+              <div className="flex items-center justify-between mb-3">
+                <p className="font-semibold text-sm text-slate-800 dark:text-slate-200">Agent ID</p>
+                {agentHealth?.agentId && (
+                  <Badge className="bg-green-500 text-xs">Configured</Badge>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <Input
+                  value={agentIdInput}
+                  onChange={(e) => setAgentIdInput(e.target.value)}
+                  placeholder="Paste your ElevenLabs Agent ID"
+                  className="text-xs font-mono"
+                />
+                <Button
+                  size="sm"
+                  onClick={() => saveAgentIdMutation.mutate(agentIdInput)}
+                  disabled={saveAgentIdMutation.isPending || !agentIdInput.trim()}
+                  className="bg-violet-600 hover:bg-violet-700"
+                >
+                  {saveAgentIdMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                </Button>
+              </div>
+              <p className="text-xs text-slate-500 mt-2">
+                Find this in your ElevenLabs dashboard under Conversational AI &gt; Agents
+              </p>
+            </div>
+
+            <div className="p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-800 rounded-lg">
               <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center space-x-3">
-                  <Phone className="h-5 w-5 text-indigo-600" />
-                  <p className="font-semibold text-black">Agent Status</p>
-                </div>
+                <p className="font-semibold text-sm text-slate-800 dark:text-slate-200">System Status</p>
                 {healthLoading ? (
                   <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
                 ) : agentHealth?.status === 'active' ? (
-                  <Badge className="bg-green-500">Active</Badge>
+                  <Badge className="bg-green-500">Online</Badge>
                 ) : (
                   <Badge variant="destructive">Offline</Badge>
                 )}
               </div>
-              <p className="text-sm text-slate-600 mb-3">
-                Sofia handles incoming scheduling calls 24/7 via ElevenLabs
-              </p>
               {agentHealth?.configured && (
-                <div className="space-y-1 text-xs">
-                  <div className="flex items-center gap-2">
-                    {agentHealth.configured.webhookAuth ? (
-                      <CheckCircle className="h-3.5 w-3.5 text-green-600" />
-                    ) : (
-                      <Clock className="h-3.5 w-3.5 text-amber-500" />
-                    )}
-                    <span>Webhook Authentication {agentHealth.configured.webhookAuth ? 'Configured' : 'Not Set'}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {agentHealth.configured.twilioSms ? (
-                      <CheckCircle className="h-3.5 w-3.5 text-green-600" />
-                    ) : (
-                      <Clock className="h-3.5 w-3.5 text-amber-500" />
-                    )}
-                    <span>SMS Confirmations {agentHealth.configured.twilioSms ? 'Active' : 'Not Configured'}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {agentHealth.configured.scheduleAvailability ? (
-                      <CheckCircle className="h-3.5 w-3.5 text-green-600" />
-                    ) : (
-                      <Clock className="h-3.5 w-3.5 text-amber-500" />
-                    )}
-                    <span>Schedule Availability {agentHealth.configured.scheduleAvailability ? `(${agentHealth.configured.availabilitySlots} slots)` : 'Not Set - Add in Availability tab'}</span>
-                  </div>
+                <div className="space-y-1.5 text-xs">
+                  <StatusItem ok={agentHealth.configured.elevenLabsAgentId} label="Agent ID" />
+                  <StatusItem ok={agentHealth.configured.elevenLabsApiKey} label="API Key (Secret)" />
+                  <StatusItem ok={agentHealth.configured.webhookAuth} label="Webhook Auth" />
+                  <StatusItem ok={agentHealth.configured.twilioSms} label="SMS Confirmations" />
+                  <StatusItem
+                    ok={agentHealth.configured.scheduleAvailability}
+                    label={agentHealth.configured.scheduleAvailability
+                      ? `Availability (${agentHealth.configured.availabilitySlots} slots)`
+                      : 'Availability - Add in Availability tab'}
+                  />
                 </div>
               )}
             </div>
 
             <div className="space-y-2">
-              <p className="text-sm font-semibold text-black">Performance Metrics</p>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-3 bg-slate-50 rounded-lg">
-                  <p className="text-xs text-slate-600">Success Rate</p>
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">Performance</p>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="p-2.5 bg-slate-50 dark:bg-slate-800 rounded-lg text-center">
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wide">Calls</p>
+                  <p className="text-lg font-bold text-indigo-600">{aiCallStats.totalCalls}</p>
+                </div>
+                <div className="p-2.5 bg-slate-50 dark:bg-slate-800 rounded-lg text-center">
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wide">Success</p>
                   <p className="text-lg font-bold text-green-600">
                     {aiCallStats.totalCalls > 0
                       ? Math.round((aiCallStats.successfulSchedules / aiCallStats.totalCalls) * 100)
                       : 0}%
                   </p>
                 </div>
-                <div className="p-3 bg-slate-50 rounded-lg">
-                  <p className="text-xs text-slate-600">Escalation Rate</p>
+                <div className="p-2.5 bg-slate-50 dark:bg-slate-800 rounded-lg text-center">
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wide">Escalated</p>
                   <p className="text-lg font-bold text-amber-600">
                     {aiCallStats.totalCalls > 0
                       ? Math.round((aiCallStats.escalated / aiCallStats.totalCalls) * 100)
@@ -1953,41 +2327,57 @@ function ElevenLabsAgentCard({ aiCallStats }: { aiCallStats: { totalCalls: numbe
           </div>
 
           <div className="space-y-4">
-            <div>
-              <p className="text-sm font-semibold text-black mb-2">Webhook URLs for ElevenLabs</p>
-              <p className="text-xs text-slate-500 mb-3">
-                Copy these URLs into your ElevenLabs agent's tool configuration
-              </p>
-              <div className="space-y-1.5 max-h-[300px] overflow-y-auto">
-                {endpoints.map((ep) => (
-                  <div
-                    key={ep.label}
-                    className="flex items-center justify-between p-2 bg-slate-50 rounded border border-slate-200 hover:bg-slate-100 cursor-pointer group"
-                    onClick={() => copyEndpoint(ep.path, ep.label)}
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium text-black">{ep.label}</p>
-                      <p className="text-xs text-slate-500 truncate font-mono">{ep.path}</p>
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">Webhook Endpoints</p>
+              <Button variant="ghost" size="sm" className="text-xs h-7" onClick={copyAllEndpoints}>
+                {copied === 'all' ? <CheckCircle className="h-3 w-3 mr-1 text-green-600" /> : <Copy className="h-3 w-3 mr-1" />}
+                {copied === 'all' ? 'Copied!' : 'Copy All'}
+              </Button>
+            </div>
+            <p className="text-xs text-slate-500 -mt-2">
+              Add these as tools in your ElevenLabs agent configuration
+            </p>
+            <div className="space-y-1 max-h-[320px] overflow-y-auto pr-1">
+              {endpoints.map((ep) => (
+                <div
+                  key={ep.label}
+                  className="flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-750 cursor-pointer group transition-colors"
+                  onClick={() => copyEndpoint(ep.path, ep.label)}
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="outline" className="text-[9px] px-1 py-0 font-mono border-violet-300 text-violet-600">{ep.method}</Badge>
+                      <p className="text-xs font-medium text-slate-700 dark:text-slate-300">{ep.label}</p>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 px-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      {copied === ep.label ? (
-                        <CheckCircle className="h-3.5 w-3.5 text-green-600" />
-                      ) : (
-                        <Edit className="h-3.5 w-3.5" />
-                      )}
-                    </Button>
+                    <p className="text-[10px] text-slate-400 truncate font-mono mt-0.5">{baseUrl}{ep.path}</p>
                   </div>
-                ))}
-              </div>
+                  <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                    {copied === ep.label ? (
+                      <CheckCircle className="h-3.5 w-3.5 text-green-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5 text-slate-400" />
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function StatusItem({ ok, label }: { ok: boolean; label: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      {ok ? (
+        <CheckCircle className="h-3.5 w-3.5 text-green-600 shrink-0" />
+      ) : (
+        <Clock className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+      )}
+      <span className="text-slate-700 dark:text-slate-300">{label}</span>
+    </div>
   );
 }
 

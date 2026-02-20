@@ -924,18 +924,27 @@ router.get('/health', async (_req: Request, res: Response) => {
   try {
     const hasWebhookSecret = !!process.env.ELEVENLABS_WEBHOOK_SECRET;
     const hasTwilio = !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER);
+    const hasElevenLabsApiKey = !!process.env.ELEVENLABS_API_KEY;
     
     const availability = await storage.getScheduleAvailabilityByUser('system');
     const hasAvailability = availability.length > 0;
+
+    const userProfiles = await storage.getUserProfiles('system');
+    const userProfile = userProfiles.find((p: any) => p.isDefault) || userProfiles[0];
+    const profileSettings = (userProfile?.settings as any) || {};
+    const agentId = profileSettings.elevenLabsAgentId || null;
 
     res.json({
       status: 'active',
       configured: {
         webhookAuth: hasWebhookSecret,
         twilioSms: hasTwilio,
+        elevenLabsApiKey: hasElevenLabsApiKey,
+        elevenLabsAgentId: !!agentId,
         scheduleAvailability: hasAvailability,
         availabilitySlots: availability.length,
       },
+      agentId,
       endpoints: {
         patientLookup: '/api/elevenlabs-agent/tools/patient-lookup',
         patientMedicalSummary: '/api/elevenlabs-agent/tools/patient-medical-summary',
@@ -951,6 +960,45 @@ router.get('/health', async (_req: Request, res: Response) => {
     });
   } catch (error) {
     res.status(500).json({ status: 'error', message: 'Failed to check agent health' });
+  }
+});
+
+router.get('/signed-url', async (req: Request, res: Response) => {
+  try {
+    const apiKey = process.env.ELEVENLABS_API_KEY;
+    if (!apiKey) {
+      return res.status(400).json({ error: 'ElevenLabs API key not configured' });
+    }
+
+    const userProfiles = await storage.getUserProfiles('system');
+    const userProfile = userProfiles.find((p: any) => p.isDefault) || userProfiles[0];
+    const profileSettings = (userProfile?.settings as any) || {};
+    const agentId = profileSettings.elevenLabsAgentId;
+
+    if (!agentId) {
+      return res.status(400).json({ error: 'ElevenLabs Agent ID not configured' });
+    }
+
+    const response = await fetch(
+      `https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${agentId}`,
+      {
+        headers: {
+          'xi-api-key': apiKey,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('[ElevenLabs Agent] Signed URL error:', errorText);
+      return res.status(response.status).json({ error: 'Failed to get signed URL from ElevenLabs' });
+    }
+
+    const body = await response.json();
+    res.json({ signedUrl: body.signed_url });
+  } catch (error) {
+    console.error('[ElevenLabs Agent] Signed URL error:', error);
+    res.status(500).json({ error: 'Failed to get signed URL' });
   }
 });
 
