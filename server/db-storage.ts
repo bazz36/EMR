@@ -1403,10 +1403,8 @@ export class DatabaseStorage implements IStorage {
       .from(appointments)
       .where(and(
         eq(appointments.userId, userId),
-        // @ts-ignore
-        eq(appointments.appointmentDate, startDate),
-        // @ts-ignore
-        eq(appointments.appointmentDate, endDate)
+        gte(appointments.appointmentDate, startDate),
+        lte(appointments.appointmentDate, endDate)
       ))
       .orderBy(appointments.appointmentDate);
   }

@@ -66,6 +66,81 @@ function verifyElevenLabsWebhook(req: Request): boolean {
   return authHeader === `Bearer ${apiKey}` || authHeader === apiKey;
 }
 
+let _cachedOwnerUserId: string | null = null;
+let _ownerCacheTime = 0;
+
+async function getOwnerUserId(): Promise<string> {
+  if (_cachedOwnerUserId && Date.now() - _ownerCacheTime < 300000) {
+    return _cachedOwnerUserId;
+  }
+  try {
+    const systemProfiles = await storage.getUserProfiles('system');
+    for (const p of systemProfiles) {
+      const settings = (p as any).settings || {};
+      if (settings.elevenLabsAgentId) {
+        _cachedOwnerUserId = (p as any).userId;
+        _ownerCacheTime = Date.now();
+        return _cachedOwnerUserId!;
+      }
+    }
+    const { db } = await import('./db');
+    const { userProfiles } = await import('@shared/schema');
+    const allProfiles = await db.select().from(userProfiles);
+    for (const p of allProfiles) {
+      const settings = (p as any).settings || {};
+      if (settings.elevenLabsAgentId) {
+        _cachedOwnerUserId = p.userId;
+        _ownerCacheTime = Date.now();
+        return _cachedOwnerUserId!;
+      }
+    }
+    if (allProfiles.length > 0) {
+      _cachedOwnerUserId = allProfiles[0].userId;
+      _ownerCacheTime = Date.now();
+      return _cachedOwnerUserId!;
+    }
+  } catch (e) {
+    console.error('[ElevenLabs Agent] Error resolving owner user ID:', e);
+  }
+  return 'system';
+}
+
+async function getOwnerAvailability(): Promise<any[]> {
+  const ownerId = await getOwnerUserId();
+  const ownerAvailability = await storage.getScheduleAvailabilityByUser(ownerId);
+  if (ownerAvailability.length > 0) return ownerAvailability;
+  const systemAvailability = await storage.getScheduleAvailabilityByUser('system');
+  return systemAvailability;
+}
+
+async function getOwnerBlockouts(): Promise<any[]> {
+  const ownerId = await getOwnerUserId();
+  const ownerBlockouts = await storage.getScheduleBlockoutsByUser(ownerId);
+  const systemBlockouts = await storage.getScheduleBlockoutsByUser('system');
+  return [...ownerBlockouts, ...systemBlockouts];
+}
+
+async function getOwnerAppointments(startDate?: Date, endDate?: Date): Promise<any[]> {
+  const ownerId = await getOwnerUserId();
+  if (startDate && endDate) {
+    const ownerApts = await storage.getAppointmentsByDateRange(ownerId, startDate, endDate);
+    const systemApts = await storage.getAppointmentsByDateRange('system', startDate, endDate);
+    const ids = new Set(ownerApts.map((a: any) => a.id));
+    return [...ownerApts, ...systemApts.filter((a: any) => !ids.has(a.id))];
+  }
+  const ownerApts = await storage.getAppointmentsByUser(ownerId);
+  const systemApts = await storage.getAppointmentsByUser('system');
+  const ids = new Set(ownerApts.map((a: any) => a.id));
+  return [...ownerApts, ...systemApts.filter((a: any) => !ids.has(a.id))];
+}
+
+async function getOwnerProfileSettings(): Promise<any> {
+  const ownerId = await getOwnerUserId();
+  const profiles = await storage.getUserProfiles(ownerId);
+  const profile = profiles.find((p: any) => p.isDefault) || profiles[0];
+  return (profile?.settings as any) || {};
+}
+
 // Helper to parse name into parts
 function parsePatientName(fullName: string): { firstName: string; lastName: string } {
   const parts = fullName.trim().split(/\s+/);
@@ -89,8 +164,11 @@ router.post('/tools/patient-lookup', async (req: Request, res: Response) => {
     }
 
     const { name, date_of_birth, phone_number, account_number } = req.body;
+    console.log('[ElevenLabs Agent] Patient lookup request:', { name, date_of_birth, phone_number, account_number });
 
-    const allPatients = await storage.getPatients('system');
+    const ownerId = await getOwnerUserId();
+    console.log('[ElevenLabs Agent] Resolved owner user ID:', ownerId);
+    const allPatients = await storage.getPatients(ownerId);
     let matchedPatients = allPatients;
 
     if (account_number) {
@@ -193,8 +271,9 @@ router.post('/tools/patient-medical-summary', async (req: Request, res: Response
       .slice(0, 5);
 
     // Get upcoming appointments
-    const appointments = await storage.getAppointmentsByUser(patient.userId || 'system');
-    const upcomingAppointments = appointments.filter((apt: any) => 
+    const medOwnerId = await getOwnerUserId();
+    const ownerApts = await storage.getAppointmentsByUser(patient.userId || medOwnerId);
+    const upcomingAppointments = ownerApts.filter((apt: any) => 
       apt.patientId === patient_id && 
       new Date(apt.appointmentDate) > new Date()
     ).sort((a: any, b: any) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
@@ -346,6 +425,8 @@ router.post('/tools/check-availability', async (req: Request, res: Response) => 
     }
 
     const { date, appointment_type } = req.body;
+    console.log('[ElevenLabs Agent] Check availability request:', { date, appointment_type });
+
     const requestedDate = parseNaturalDate(date);
     if (requestedDate < new Date(new Date().toDateString())) {
       return res.json({
@@ -358,7 +439,8 @@ router.post('/tools/check-availability', async (req: Request, res: Response) => 
     const dayOfWeek = requestedDate.getDay();
     const requestedDateStr = requestedDate.toISOString().split('T')[0];
 
-    const allAvailability = await storage.getScheduleAvailabilityByUser('system');
+    const allAvailability = await getOwnerAvailability();
+    console.log('[ElevenLabs Agent] Found', allAvailability.length, 'availability slots');
     const dateSpecificSlots = allAvailability.filter((a: any) => 
       a.specificDate === requestedDateStr && a.isActive !== false
     );
@@ -382,21 +464,19 @@ router.post('/tools/check-availability', async (req: Request, res: Response) => 
     const endOfDay = new Date(requestedDate);
     endOfDay.setHours(23, 59, 59, 999);
 
-    const existingAppointments = await storage.getAppointmentsByDateRange('system', startOfDay, endOfDay);
+    const existingAppointments = await getOwnerAppointments(startOfDay, endOfDay);
     const activeAppointments = existingAppointments.filter((apt: any) =>
       apt.status !== 'cancelled' && apt.status !== 'no_show'
     );
 
-    const blockouts = await storage.getScheduleBlockoutsByUser('system');
+    const blockouts = await getOwnerBlockouts();
     const dayBlockouts = blockouts.filter((b: any) => {
       const bStart = new Date(b.startDateTime);
       const bEnd = new Date(b.endDateTime);
       return bStart < endOfDay && bEnd > startOfDay;
     });
 
-    const userProfiles = await storage.getUserProfiles('system');
-    const userProfile = userProfiles.find((p: any) => p.isDefault) || userProfiles[0];
-    const profileSettings = (userProfile?.settings as any) || {};
+    const profileSettings = await getOwnerProfileSettings();
     let maxBookingsPerSlot = parseInt(profileSettings.maxBookingsPerSlot) || 1;
     if (isNaN(maxBookingsPerSlot) || maxBookingsPerSlot < 1) maxBookingsPerSlot = 1;
     if (maxBookingsPerSlot > 3) maxBookingsPerSlot = 3;
@@ -480,6 +560,8 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
       case_manager_name, case_manager_phone, claim_number
     } = req.body;
 
+    console.log('[ElevenLabs Agent] Schedule appointment request:', { patient_name, date, time, appointment_type, case_type, date_of_birth });
+
     if (!date || !time) {
       return res.json({
         success: false,
@@ -539,7 +621,10 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
     const appointmentDuration = duration || 30;
     const appointmentEnd = new Date(appointmentDateTime.getTime() + appointmentDuration * 60000);
 
-    const blockouts = await storage.getScheduleBlockoutsByUser('system');
+    const ownerId = await getOwnerUserId();
+    console.log('[ElevenLabs Agent] Resolved owner user ID:', ownerId);
+
+    const blockouts = await getOwnerBlockouts();
     const hasBlockout = blockouts.some((b: any) => {
       const bStart = new Date(b.startDateTime);
       const bEnd = new Date(b.endDateTime);
@@ -553,9 +638,7 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
       });
     }
 
-    const userProfiles = await storage.getUserProfiles('system');
-    const userProfile = userProfiles.find((p: any) => p.isDefault) || userProfiles[0];
-    const profileSettings = (userProfile?.settings as any) || {};
+    const profileSettings = await getOwnerProfileSettings();
     let maxBookingsPerSlot = parseInt(profileSettings.maxBookingsPerSlot) || 1;
     if (isNaN(maxBookingsPerSlot) || maxBookingsPerSlot < 1) maxBookingsPerSlot = 1;
     if (maxBookingsPerSlot > 3) maxBookingsPerSlot = 3;
@@ -565,7 +648,7 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
     const endOfDay = new Date(appointmentDateTime);
     endOfDay.setHours(23, 59, 59, 999);
 
-    const existingAppointments = await storage.getAppointmentsByDateRange('system', startOfDay, endOfDay);
+    const existingAppointments = await getOwnerAppointments(startOfDay, endOfDay);
     const overlappingCount = existingAppointments.filter((apt: any) => {
       if (apt.status === 'cancelled' || apt.status === 'no_show') return false;
       const aptStart = new Date(apt.appointmentDate);
@@ -581,7 +664,7 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
     }
 
     const appointment = await storage.createAppointment({
-      userId: patient?.userId || 'system',
+      userId: patient?.userId || ownerId,
       patientId: patient_id || undefined,
       patientName: resolvedName,
       patientPhone: resolvedPhone,
@@ -655,8 +738,11 @@ router.post('/tools/reschedule-appointment', async (req: Request, res: Response)
     if (appointment_id) {
       appointment = await storage.getAppointment(appointment_id);
     } else if (patient_id) {
-      const appointments = await storage.getAppointmentsByUser('system');
-      const upcomingApts = appointments.filter((apt: any) => 
+      const reschedOwnerId = await getOwnerUserId();
+      const allApts = await storage.getAppointmentsByUser(reschedOwnerId);
+      const sysApts = await storage.getAppointmentsByUser('system');
+      const combined = [...allApts, ...sysApts.filter((a: any) => !allApts.some((b: any) => b.id === a.id))];
+      const upcomingApts = combined.filter((apt: any) => 
         apt.patientId === patient_id && 
         new Date(apt.appointmentDate) > new Date() &&
         apt.status !== 'cancelled'
@@ -738,8 +824,11 @@ router.post('/tools/cancel-appointment', async (req: Request, res: Response) => 
     if (appointment_id) {
       appointment = await storage.getAppointment(appointment_id);
     } else if (patient_id) {
-      const appointments = await storage.getAppointmentsByUser('system');
-      const upcomingApts = appointments.filter((apt: any) => 
+      const cancelOwnerId = await getOwnerUserId();
+      const allApts2 = await storage.getAppointmentsByUser(cancelOwnerId);
+      const sysApts2 = await storage.getAppointmentsByUser('system');
+      const combined2 = [...allApts2, ...sysApts2.filter((a: any) => !allApts2.some((b: any) => b.id === a.id))];
+      const upcomingApts = combined2.filter((apt: any) => 
         apt.patientId === patient_id && 
         new Date(apt.appointmentDate) > new Date() &&
         apt.status !== 'cancelled'
@@ -800,7 +889,8 @@ router.post('/tools/office-info', async (req: Request, res: Response) => {
 
     const { info_type } = req.body;
 
-    const clinic = await storage.getClinicSettings('system') as any;
+    const officeOwnerId = await getOwnerUserId();
+    const clinic = await storage.getClinicSettings(officeOwnerId) as any || await storage.getClinicSettings('system') as any;
 
     const clinicName = clinic?.clinicName || "OrthoPal Medical Center";
     const fullAddress = clinic 
@@ -809,7 +899,7 @@ router.post('/tools/office-info', async (req: Request, res: Response) => {
     const clinicPhone = clinic?.phone || process.env.TWILIO_PHONE_NUMBER || "(555) 123-4567";
     const providerName = clinic?.providerName || "our orthopedic team";
 
-    const allAvailability = await storage.getScheduleAvailabilityByUser('system');
+    const allAvailability = await getOwnerAvailability();
     const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
     const hoursMap: Record<string, string> = {};
     for (const day of dayNames) {
@@ -927,7 +1017,7 @@ router.get('/health', async (req: Request, res: Response) => {
     const hasTwilio = !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER);
     const hasElevenLabsApiKey = !!process.env.ELEVENLABS_API_KEY;
     
-    const availability = await storage.getScheduleAvailabilityByUser('system');
+    const availability = await getOwnerAvailability();
     const hasAvailability = availability.length > 0;
 
     let agentId: string | null = null;
@@ -1064,8 +1154,9 @@ router.post('/webhooks/call-end', async (req: Request, res: Response) => {
     const pName = patient_name || extractPatientNameFromTranscript(transcript || '') || null;
 
     try {
+      const callOwnerId = await getOwnerUserId();
       await storage.createVoiceCallLog({
-        userId: 'system',
+        userId: callOwnerId,
         callSid: conversation_id || `el-${Date.now()}`,
         callerNumber: caller_number || 'Unknown',
         callerName: pName || undefined,
@@ -1126,8 +1217,9 @@ router.post('/webhooks/call-end', async (req: Request, res: Response) => {
           `${historyData.activitiesOfDailyLiving.sleep?.hoursWithoutMedication || '?'} hrs without medication, ` +
           `${historyData.activitiesOfDailyLiving.sleep?.hoursWithMedication || '?'} hrs with medication.` : '';
 
+        const intakeOwnerId = await getOwnerUserId();
         const intake = await storage.createPatientHistoryIntake({
-          userId: 'system',
+          userId: intakeOwnerId,
           patientId: null,
           patientPhone: caller_number || '',
           patientName: pName !== 'Unknown Patient' ? pName : null,
