@@ -1,12 +1,11 @@
 import { Express, Request, Response, NextFunction } from "express";
 import { storage } from "./db-storage";
-import { format, addDays, startOfDay, endOfDay, parseISO, isWithinInterval, setHours, setMinutes, addMinutes } from "date-fns";
+import { format, addDays, startOfDay, endOfDay, parseISO, setHours, setMinutes, addMinutes } from "date-fns";
 
 interface N8nAuthenticatedRequest extends Request {
   n8nApiKey?: string;
 }
 
-// Middleware to authenticate n8n webhook requests
 export function authenticateN8nWebhook(req: N8nAuthenticatedRequest, res: Response, next: NextFunction) {
   const apiKey = req.headers["x-n8n-api-key"] || req.headers["authorization"]?.replace("Bearer ", "");
   const expectedApiKey = process.env.N8N_WEBHOOK_API_KEY;
@@ -25,7 +24,56 @@ export function authenticateN8nWebhook(req: N8nAuthenticatedRequest, res: Respon
   next();
 }
 
-// Helper function to generate available time slots for a given date
+let _cachedOwnerUserId: string | null = null;
+let _ownerCacheTime = 0;
+
+async function getOwnerUserId(): Promise<string> {
+  if (_cachedOwnerUserId && Date.now() - _ownerCacheTime < 300000) {
+    return _cachedOwnerUserId;
+  }
+  try {
+    const { db } = await import('./db');
+    const { userProfiles } = await import('@shared/schema');
+    const allProfiles = await db.select().from(userProfiles);
+    for (const p of allProfiles) {
+      const settings = (p as any).settings || {};
+      if (settings.elevenLabsAgentId) {
+        _cachedOwnerUserId = p.userId;
+        _ownerCacheTime = Date.now();
+        console.log(`[N8N] Resolved owner user ID: ${_cachedOwnerUserId}`);
+        return _cachedOwnerUserId!;
+      }
+    }
+    if (allProfiles.length > 0) {
+      _cachedOwnerUserId = allProfiles[0].userId;
+      _ownerCacheTime = Date.now();
+      console.log(`[N8N] Using first profile as owner: ${_cachedOwnerUserId}`);
+      return _cachedOwnerUserId!;
+    }
+  } catch (e) {
+    console.error('[N8N] Error resolving owner user ID:', e);
+  }
+  return 'system';
+}
+
+async function resolveUserId(requestUserId?: string): Promise<string> {
+  if (requestUserId && requestUserId !== 'auto') return requestUserId;
+  return await getOwnerUserId();
+}
+
+async function getOwnerAvailability(userId: string): Promise<any[]> {
+  const ownerAvailability = await storage.getScheduleAvailabilityByUser(userId);
+  if (ownerAvailability.length > 0) return ownerAvailability;
+  const systemAvailability = await storage.getScheduleAvailabilityByUser('system');
+  return systemAvailability;
+}
+
+async function getOwnerBlockouts(userId: string): Promise<any[]> {
+  const ownerBlockouts = await storage.getScheduleBlockoutsByUser(userId);
+  const systemBlockouts = await storage.getScheduleBlockoutsByUser('system');
+  return [...ownerBlockouts, ...systemBlockouts];
+}
+
 function generateTimeSlots(
   date: Date,
   availability: any[],
@@ -35,10 +83,9 @@ function generateTimeSlots(
 ): { time: string; datetime: string; available: boolean }[] {
   const slots: { time: string; datetime: string; available: boolean }[] = [];
   const dayOfWeek = date.getDay();
-  
-  // Find availability for this day of week
+
   const dayAvailability = availability.filter(a => a.dayOfWeek === dayOfWeek && a.isActive);
-  
+
   if (dayAvailability.length === 0) {
     return slots;
   }
@@ -46,26 +93,24 @@ function generateTimeSlots(
   for (const avail of dayAvailability) {
     const [startHour, startMin] = avail.startTime.split(":").map(Number);
     const [endHour, endMin] = avail.endTime.split(":").map(Number);
-    
+
     let currentSlot = setMinutes(setHours(date, startHour), startMin);
     const endTime = setMinutes(setHours(date, endHour), endMin);
     const duration = avail.slotDuration || slotDuration;
 
     while (currentSlot < endTime) {
       const slotEnd = addMinutes(currentSlot, duration);
-      
-      // Check if slot is blocked by a blockout
+
       const isBlocked = blockouts.some(block => {
         const blockStart = new Date(block.startDateTime);
         const blockEnd = new Date(block.endDateTime);
         return currentSlot >= blockStart && currentSlot < blockEnd;
       });
 
-      // Check if slot is already booked
       const isBooked = existingAppointments.some(apt => {
         const aptTime = new Date(apt.appointmentDate);
         const aptEnd = addMinutes(aptTime, apt.duration || 30);
-        return (currentSlot >= aptTime && currentSlot < aptEnd) || 
+        return (currentSlot >= aptTime && currentSlot < aptEnd) ||
                (slotEnd > aptTime && slotEnd <= aptEnd);
       });
 
@@ -83,57 +128,58 @@ function generateTimeSlots(
 }
 
 export function registerN8nRoutes(app: Express) {
-  // ===== N8N WEBHOOK ENDPOINTS =====
 
-  // Health check endpoint (no auth required)
   app.get("/api/n8n/health", (req, res) => {
-    res.json({ 
-      status: "ok", 
+    res.json({
+      status: "ok",
       service: "OrthoPal N8N Integration",
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      endpoints: [
+        "POST /api/n8n/schedule/availability",
+        "POST /api/n8n/appointments/book",
+        "POST /api/n8n/appointments/reschedule",
+        "POST /api/n8n/appointments/cancel",
+        "POST /api/n8n/patients/search",
+        "POST /api/n8n/patients/create",
+        "POST /api/n8n/patients/:patientId/records",
+        "POST /api/n8n/patients/:patientId/appointments"
+      ],
+      notes: "All endpoints accept optional 'userId' in body. If omitted or set to 'auto', the system auto-resolves the clinic owner."
     });
   });
 
-  // Get available appointment slots
-  // POST /api/n8n/schedule/availability
   app.post("/api/n8n/schedule/availability", authenticateN8nWebhook, async (req: N8nAuthenticatedRequest, res) => {
     try {
-      const { 
-        userId, 
-        startDate, 
-        endDate, 
+      const {
+        userId: requestUserId,
+        startDate,
+        endDate,
         appointmentType,
-        daysToCheck = 14 
+        daysToCheck = 14
       } = req.body;
 
-      if (!userId) {
-        return res.status(400).json({ error: "userId is required" });
-      }
+      const userId = await resolveUserId(requestUserId);
+      console.log(`[N8N] Schedule availability request - resolved userId: ${userId}`);
 
       const start = startDate ? parseISO(startDate) : new Date();
       const end = endDate ? parseISO(endDate) : addDays(start, daysToCheck);
 
-      // Get schedule availability for this user
-      const availabilityRecord = await storage.getScheduleAvailability(userId);
-      const availability = availabilityRecord ? [availabilityRecord] : [];
-      
-      // Get existing appointments in the date range
+      const availability = await getOwnerAvailability(userId);
+
       const allAppointments = await storage.getAppointmentsByUser(userId);
       const appointmentsInRange = allAppointments.filter((apt: any) => {
         const aptDate = new Date(apt.appointmentDate);
-        return aptDate >= startOfDay(start) && aptDate <= endOfDay(end) && 
+        return aptDate >= startOfDay(start) && aptDate <= endOfDay(end) &&
                apt.status !== 'cancelled';
       });
 
-      // Get blockouts in the date range
-      const allBlockouts = await storage.getScheduleBlockoutsByUser(userId);
-      const blockoutsInRange = allBlockouts.filter((block: any) => {
+      const blockouts = await getOwnerBlockouts(userId);
+      const blockoutsInRange = blockouts.filter((block: any) => {
         const blockStart = new Date(block.startDateTime);
         const blockEnd = new Date(block.endDateTime);
         return blockEnd >= start && blockStart <= end;
       });
 
-      // Generate available slots for each day
       const availableSlots: {
         date: string;
         dayName: string;
@@ -143,9 +189,9 @@ export function registerN8nRoutes(app: Express) {
       let currentDate = startOfDay(start);
       while (currentDate <= end) {
         const slots = generateTimeSlots(
-          currentDate, 
-          availability, 
-          appointmentsInRange, 
+          currentDate,
+          availability,
+          appointmentsInRange,
           blockoutsInRange
         ).filter(s => s.available);
 
@@ -160,7 +206,7 @@ export function registerN8nRoutes(app: Express) {
         currentDate = addDays(currentDate, 1);
       }
 
-      console.log(`[N8N] Schedule availability request for user ${userId}: ${availableSlots.length} days with slots`);
+      console.log(`[N8N] Found ${availableSlots.length} days with available slots`);
 
       res.json({
         success: true,
@@ -178,12 +224,10 @@ export function registerN8nRoutes(app: Express) {
     }
   });
 
-  // Book an appointment
-  // POST /api/n8n/appointments/book
   app.post("/api/n8n/appointments/book", authenticateN8nWebhook, async (req: N8nAuthenticatedRequest, res) => {
     try {
       const {
-        userId,
+        userId: requestUserId,
         patientName,
         patientPhone,
         patientEmail,
@@ -193,18 +237,21 @@ export function registerN8nRoutes(app: Express) {
         duration = 30,
         chiefComplaint,
         insuranceProvider,
+        caseType,
         notes
       } = req.body;
 
-      // Validate required fields
-      if (!userId || !patientName || !patientPhone || !appointmentDateTime || !appointmentType) {
-        return res.status(400).json({ 
-          error: "Missing required fields", 
-          required: ["userId", "patientName", "patientPhone", "appointmentDateTime", "appointmentType"] 
+      const userId = await resolveUserId(requestUserId);
+      console.log(`[N8N] Book appointment request - resolved userId: ${userId}, patient: ${patientName}`);
+
+      if (!patientName || !appointmentDateTime || !appointmentType) {
+        return res.status(400).json({
+          error: "Missing required fields",
+          required: ["patientName", "appointmentDateTime", "appointmentType"],
+          optional: ["patientPhone", "patientEmail", "dateOfBirth", "duration", "chiefComplaint", "insuranceProvider", "caseType", "notes", "userId"]
         });
       }
 
-      // Check if slot is still available
       const appointmentDate = parseISO(appointmentDateTime);
       const existingAppointments = await storage.getAppointmentsByUser(userId);
       const conflictingAppointment = existingAppointments.find((apt: any) => {
@@ -212,29 +259,46 @@ export function registerN8nRoutes(app: Express) {
         const aptEnd = addMinutes(aptTime, apt.duration || 30);
         const newEnd = addMinutes(appointmentDate, duration);
         return apt.status !== 'cancelled' &&
-               ((appointmentDate >= aptTime && appointmentDate < aptEnd) || 
+               ((appointmentDate >= aptTime && appointmentDate < aptEnd) ||
                 (newEnd > aptTime && newEnd <= aptEnd));
       });
 
       if (conflictingAppointment) {
-        return res.status(409).json({ 
+        return res.status(409).json({
           error: "Time slot no longer available",
           conflictWith: format(new Date(conflictingAppointment.appointmentDate), "h:mm a")
         });
       }
 
-      // Create the appointment
+      let patientId: string | undefined;
+      if (patientName) {
+        const existingPatients = await storage.getPatients(userId);
+        const match = existingPatients.find((p: any) => {
+          const nameMatch = p.name?.toLowerCase() === patientName.toLowerCase();
+          if (dateOfBirth && p.dateOfBirth) {
+            return nameMatch && p.dateOfBirth === dateOfBirth;
+          }
+          return nameMatch;
+        });
+        if (match) {
+          patientId = match.id;
+          console.log(`[N8N] Matched existing patient: ${match.id} (${match.name})`);
+        }
+      }
+
       const appointment = await storage.createAppointment({
         userId,
+        patientId: patientId || null,
         patientName,
-        patientPhone,
-        patientEmail: patientEmail || null,
-        dateOfBirth: dateOfBirth || null,
+        patientPhone: patientPhone || "N/A",
+        patientEmail: patientEmail || "",
+        dateOfBirth: dateOfBirth || "",
         appointmentDate,
         appointmentType,
         duration,
         chiefComplaint: chiefComplaint || null,
         insuranceProvider: insuranceProvider || null,
+        caseType: caseType || null,
         notes: notes ? `[Booked via N8N Email Agent] ${notes}` : "[Booked via N8N Email Agent]",
         scheduledBy: "n8n_email_agent",
         status: "scheduled",
@@ -247,6 +311,7 @@ export function registerN8nRoutes(app: Express) {
         success: true,
         appointment: {
           id: appointment.id,
+          patientId: patientId || null,
           patientName: appointment.patientName,
           appointmentDate: appointment.appointmentDate,
           appointmentType: appointment.appointmentType,
@@ -261,20 +326,264 @@ export function registerN8nRoutes(app: Express) {
     }
   });
 
-  // Search for patient by name, phone, or email
-  // POST /api/n8n/patients/search
-  app.post("/api/n8n/patients/search", authenticateN8nWebhook, async (req: N8nAuthenticatedRequest, res) => {
+  app.post("/api/n8n/appointments/reschedule", authenticateN8nWebhook, async (req: N8nAuthenticatedRequest, res) => {
     try {
-      const { userId, searchTerm, searchBy = "name" } = req.body;
+      const {
+        userId: requestUserId,
+        appointmentId,
+        patientName,
+        newDateTime,
+        reason
+      } = req.body;
 
-      if (!userId || !searchTerm) {
-        return res.status(400).json({ error: "userId and searchTerm are required" });
+      const userId = await resolveUserId(requestUserId);
+      console.log(`[N8N] Reschedule request - resolved userId: ${userId}`);
+
+      if (!newDateTime || (!appointmentId && !patientName)) {
+        return res.status(400).json({
+          error: "Missing required fields",
+          required: ["newDateTime", "appointmentId OR patientName"],
+          optional: ["reason", "userId"]
+        });
       }
 
-      // Get all patients for this user
+      let appointment: any = null;
+
+      if (appointmentId) {
+        appointment = await storage.getAppointment(appointmentId);
+        if (appointment && appointment.userId !== userId) {
+          return res.status(404).json({ error: "Appointment not found" });
+        }
+      } else if (patientName) {
+        const allAppointments = await storage.getAppointmentsByUser(userId);
+        const now = new Date();
+        const upcoming = allAppointments
+          .filter((apt: any) =>
+            apt.patientName?.toLowerCase().includes(patientName.toLowerCase()) &&
+            new Date(apt.appointmentDate) >= now &&
+            apt.status !== 'cancelled'
+          )
+          .sort((a: any, b: any) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
+        appointment = upcoming[0];
+      }
+
+      if (!appointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+
+      const newDate = parseISO(newDateTime);
+
+      const existingAppointments = await storage.getAppointmentsByUser(userId);
+      const conflicting = existingAppointments.find((apt: any) => {
+        if (apt.id === appointment.id) return false;
+        const aptTime = new Date(apt.appointmentDate);
+        const aptEnd = addMinutes(aptTime, apt.duration || 30);
+        const newEnd = addMinutes(newDate, appointment.duration || 30);
+        return apt.status !== 'cancelled' &&
+               ((newDate >= aptTime && newDate < aptEnd) ||
+                (newEnd > aptTime && newEnd <= aptEnd));
+      });
+
+      if (conflicting) {
+        return res.status(409).json({
+          error: "New time slot not available",
+          conflictWith: format(new Date(conflicting.appointmentDate), "h:mm a")
+        });
+      }
+
+      const oldDate = format(new Date(appointment.appointmentDate), "EEEE, MMMM d 'at' h:mm a");
+      const rescheduledNote = `[Rescheduled via N8N] From ${oldDate}${reason ? ` - Reason: ${reason}` : ''}`;
+
+      await storage.updateAppointment(appointment.id, {
+        appointmentDate: newDate,
+        notes: appointment.notes ? `${appointment.notes}\n${rescheduledNote}` : rescheduledNote,
+        status: "scheduled"
+      });
+
+      console.log(`[N8N] Appointment ${appointment.id} rescheduled to ${format(newDate, "PPpp")}`);
+
+      res.json({
+        success: true,
+        appointment: {
+          id: appointment.id,
+          patientName: appointment.patientName,
+          previousDateTime: oldDate,
+          newDateTime: format(newDate, "EEEE, MMMM d 'at' h:mm a"),
+          appointmentType: appointment.appointmentType,
+          status: "scheduled"
+        }
+      });
+    } catch (error) {
+      console.error("[N8N] Error rescheduling appointment:", error);
+      res.status(500).json({ error: "Failed to reschedule appointment" });
+    }
+  });
+
+  app.post("/api/n8n/appointments/cancel", authenticateN8nWebhook, async (req: N8nAuthenticatedRequest, res) => {
+    try {
+      const {
+        userId: requestUserId,
+        appointmentId,
+        patientName,
+        reason
+      } = req.body;
+
+      const userId = await resolveUserId(requestUserId);
+      console.log(`[N8N] Cancel request - resolved userId: ${userId}`);
+
+      if (!appointmentId && !patientName) {
+        return res.status(400).json({
+          error: "Missing required fields",
+          required: ["appointmentId OR patientName"],
+          optional: ["reason", "userId"]
+        });
+      }
+
+      let appointment: any = null;
+
+      if (appointmentId) {
+        appointment = await storage.getAppointment(appointmentId);
+        if (appointment && appointment.userId !== userId) {
+          return res.status(404).json({ error: "Appointment not found" });
+        }
+      } else if (patientName) {
+        const allAppointments = await storage.getAppointmentsByUser(userId);
+        const now = new Date();
+        const upcoming = allAppointments
+          .filter((apt: any) =>
+            apt.patientName?.toLowerCase().includes(patientName.toLowerCase()) &&
+            new Date(apt.appointmentDate) >= now &&
+            apt.status !== 'cancelled'
+          )
+          .sort((a: any, b: any) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
+        appointment = upcoming[0];
+      }
+
+      if (!appointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+
+      const cancelNote = `[Cancelled via N8N]${reason ? ` Reason: ${reason}` : ''}`;
+
+      await storage.updateAppointment(appointment.id, {
+        status: "cancelled",
+        notes: appointment.notes ? `${appointment.notes}\n${cancelNote}` : cancelNote
+      });
+
+      console.log(`[N8N] Appointment ${appointment.id} cancelled for ${appointment.patientName}`);
+
+      res.json({
+        success: true,
+        appointment: {
+          id: appointment.id,
+          patientName: appointment.patientName,
+          appointmentDate: format(new Date(appointment.appointmentDate), "EEEE, MMMM d 'at' h:mm a"),
+          status: "cancelled",
+          reason: reason || "Not specified"
+        }
+      });
+    } catch (error) {
+      console.error("[N8N] Error cancelling appointment:", error);
+      res.status(500).json({ error: "Failed to cancel appointment" });
+    }
+  });
+
+  app.post("/api/n8n/patients/create", authenticateN8nWebhook, async (req: N8nAuthenticatedRequest, res) => {
+    try {
+      const {
+        userId: requestUserId,
+        name,
+        dateOfBirth,
+        caseType,
+        chiefComplaint,
+        insuranceProvider,
+        insuranceId,
+        dateOfInjury,
+        attorney,
+        bodyPartsOnClaim
+      } = req.body;
+
+      const userId = await resolveUserId(requestUserId);
+      console.log(`[N8N] Create patient request - resolved userId: ${userId}, name: ${name}`);
+
+      if (!name) {
+        return res.status(400).json({
+          error: "Patient name is required",
+          required: ["name"],
+          optional: ["dateOfBirth", "caseType", "chiefComplaint", "insuranceProvider", "insuranceId", "dateOfInjury", "attorney", "bodyPartsOnClaim", "userId"]
+        });
+      }
+
+      const existingPatients = await storage.getPatients(userId);
+      const duplicate = existingPatients.find((p: any) => {
+        const nameMatch = p.name?.toLowerCase() === name.toLowerCase();
+        if (dateOfBirth && p.dateOfBirth) {
+          return nameMatch && p.dateOfBirth === dateOfBirth;
+        }
+        return nameMatch;
+      });
+
+      if (duplicate) {
+        console.log(`[N8N] Patient already exists: ${duplicate.id} (${duplicate.name})`);
+        return res.json({
+          success: true,
+          isExisting: true,
+          patient: {
+            id: duplicate.id,
+            name: duplicate.name,
+            dateOfBirth: duplicate.dateOfBirth,
+            caseType: duplicate.caseType,
+            insuranceProvider: duplicate.insuranceProvider
+          }
+        });
+      }
+
+      const patient = await storage.createPatient({
+        userId,
+        name,
+        mrn: `N8N-${Date.now()}`,
+        dateOfBirth: dateOfBirth || "01/01/1900",
+        caseType: caseType || null,
+        lastChiefComplaint: chiefComplaint || null,
+        insuranceProvider: insuranceProvider || null,
+        insurancePolicyNumber: insuranceId || null,
+        dateOfInjury: dateOfInjury || null,
+        bodyPartsOnClaim: bodyPartsOnClaim || null,
+        claimsAdjusterContact: attorney || null
+      });
+
+      console.log(`[N8N] Patient created: ${patient.id} (${name})`);
+
+      res.json({
+        success: true,
+        isExisting: false,
+        patient: {
+          id: patient.id,
+          name: patient.name,
+          dateOfBirth: patient.dateOfBirth,
+          caseType: patient.caseType,
+          insuranceProvider: patient.insuranceProvider
+        }
+      });
+    } catch (error) {
+      console.error("[N8N] Error creating patient:", error);
+      res.status(500).json({ error: "Failed to create patient" });
+    }
+  });
+
+  app.post("/api/n8n/patients/search", authenticateN8nWebhook, async (req: N8nAuthenticatedRequest, res) => {
+    try {
+      const { userId: requestUserId, searchTerm, searchBy = "name" } = req.body;
+
+      if (!searchTerm) {
+        return res.status(400).json({ error: "searchTerm is required" });
+      }
+
+      const userId = await resolveUserId(requestUserId);
+      console.log(`[N8N] Patient search - resolved userId: ${userId}, term: "${searchTerm}" (${searchBy})`);
+
       const allPatients = await storage.getPatients(userId);
-      
-      // Filter based on search criteria
+
       let matchedPatients = allPatients.filter((patient: any) => {
         const searchLower = searchTerm.toLowerCase();
         switch (searchBy) {
@@ -293,7 +602,7 @@ export function registerN8nRoutes(app: Express) {
         }
       });
 
-      console.log(`[N8N] Patient search for "${searchTerm}" (${searchBy}): ${matchedPatients.length} results`);
+      console.log(`[N8N] Patient search results: ${matchedPatients.length} matches`);
 
       res.json({
         success: true,
@@ -315,18 +624,13 @@ export function registerN8nRoutes(app: Express) {
     }
   });
 
-  // Get patient medical records (SOAP notes, documents, etc.)
-  // POST /api/n8n/patients/:patientId/records
   app.post("/api/n8n/patients/:patientId/records", authenticateN8nWebhook, async (req: N8nAuthenticatedRequest, res) => {
     try {
       const { patientId } = req.params;
-      const { userId, recordTypes = ["soap_notes", "summary"] } = req.body;
+      const { userId: requestUserId, recordTypes = ["soap_notes", "summary"] } = req.body;
 
-      if (!userId) {
-        return res.status(400).json({ error: "userId is required" });
-      }
+      const userId = await resolveUserId(requestUserId);
 
-      // Verify patient belongs to this user
       const patient = await storage.getPatient(patientId);
       if (!patient || patient.userId !== userId) {
         return res.status(404).json({ error: "Patient not found" });
@@ -340,7 +644,6 @@ export function registerN8nRoutes(app: Express) {
         records: {}
       };
 
-      // Get SOAP notes
       if (recordTypes.includes("soap_notes") || recordTypes.includes("all")) {
         const allSessions = await storage.getSessions(userId);
         const sessions = allSessions.filter((s: any) => s.patientId === patientId);
@@ -359,7 +662,6 @@ export function registerN8nRoutes(app: Express) {
         }));
       }
 
-      // Get patient summary
       if (recordTypes.includes("summary") || recordTypes.includes("all")) {
         result.records.summary = {
           name: patient.name,
@@ -374,7 +676,6 @@ export function registerN8nRoutes(app: Express) {
         };
       }
 
-      // Get alerts
       if (recordTypes.includes("alerts") || recordTypes.includes("all")) {
         const alerts = await storage.getPatientAlerts(patientId);
         result.records.alerts = alerts.map((a: any) => ({
@@ -386,7 +687,6 @@ export function registerN8nRoutes(app: Express) {
         }));
       }
 
-      // Get vitals history
       if (recordTypes.includes("vitals") || recordTypes.includes("all")) {
         const vitals = await storage.getPatientVitals(patientId);
         result.records.vitals = vitals.slice(0, 10).map((v: any) => ({
@@ -402,7 +702,6 @@ export function registerN8nRoutes(app: Express) {
         }));
       }
 
-      // Get referrals
       if (recordTypes.includes("referrals") || recordTypes.includes("all")) {
         const referrals = await storage.getPatientReferrals(patientId);
         result.records.referrals = referrals.map((r: any) => ({
@@ -415,7 +714,6 @@ export function registerN8nRoutes(app: Express) {
         }));
       }
 
-      // Get prescriptions
       if (recordTypes.includes("prescriptions") || recordTypes.includes("all")) {
         const prescriptions = await storage.getPatientPrescriptions(patientId);
         result.records.prescriptions = prescriptions.map((rx: any) => ({
@@ -428,7 +726,7 @@ export function registerN8nRoutes(app: Express) {
         }));
       }
 
-      console.log(`[N8N] Medical records retrieved for patient ${patientId}: ${Object.keys(result.records).join(", ")}`);
+      console.log(`[N8N] Records retrieved for patient ${patientId}: ${Object.keys(result.records).join(", ")}`);
 
       res.json(result);
     } catch (error) {
@@ -437,23 +735,18 @@ export function registerN8nRoutes(app: Express) {
     }
   });
 
-  // Get upcoming appointments for a patient
-  // POST /api/n8n/patients/:patientId/appointments
   app.post("/api/n8n/patients/:patientId/appointments", authenticateN8nWebhook, async (req: N8nAuthenticatedRequest, res) => {
     try {
       const { patientId } = req.params;
-      const { userId, includeHistory = false } = req.body;
+      const { userId: requestUserId, includeHistory = false } = req.body;
 
-      if (!userId) {
-        return res.status(400).json({ error: "userId is required" });
-      }
+      const userId = await resolveUserId(requestUserId);
 
-      // Get all appointments and filter by patient
       const allAppointments = await storage.getAppointmentsByUser(userId);
       const patientAppointments = allAppointments.filter((apt: any) => apt.patientId === patientId);
 
       const now = new Date();
-      const upcoming = patientAppointments.filter((apt: any) => 
+      const upcoming = patientAppointments.filter((apt: any) =>
         new Date(apt.appointmentDate) >= now && apt.status !== 'cancelled'
       ).sort((a: any, b: any) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
 
@@ -472,7 +765,7 @@ export function registerN8nRoutes(app: Express) {
       };
 
       if (includeHistory) {
-        const history = patientAppointments.filter((apt: any) => 
+        const history = patientAppointments.filter((apt: any) =>
           new Date(apt.appointmentDate) < now || apt.status === 'cancelled'
         ).sort((a: any, b: any) => new Date(b.appointmentDate).getTime() - new Date(a.appointmentDate).getTime());
 
@@ -485,7 +778,7 @@ export function registerN8nRoutes(app: Express) {
         }));
       }
 
-      console.log(`[N8N] Appointments retrieved for patient ${patientId}: ${result.upcomingAppointments.length} upcoming`);
+      console.log(`[N8N] Appointments for patient ${patientId}: ${result.upcomingAppointments.length} upcoming`);
 
       res.json(result);
     } catch (error) {
