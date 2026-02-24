@@ -87,7 +87,12 @@ app.use((req, res, next) => {
     const __dirname = path.dirname(__filename);
     const clientDist = path.resolve(__dirname, "../dist/public");
     app.use(express.static(clientDist));
-    app.get("*", (_req, res) => res.sendFile(path.join(clientDist, "index.html")));
+    app.get("*", (req, res) => {
+      if (req.path.startsWith("/api/")) {
+        return res.status(404).json({ error: "API endpoint not found" });
+      }
+      res.sendFile(path.join(clientDist, "index.html"));
+    });
   }
 
   const port = Number(process.env.PORT) || 5000;
