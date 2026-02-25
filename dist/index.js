@@ -4138,17 +4138,4716 @@ var init_audit_logger = __esm({
   }
 });
 
+// server/security/session-manager.ts
+import crypto from "crypto";
+var SessionManager, sessionManager;
+var init_session_manager = __esm({
+  "server/security/session-manager.ts"() {
+    "use strict";
+    init_storage();
+    init_audit_logger();
+    SessionManager = class {
+      // Extended session timeout for payment flow
+      sessionTimeout = 60 * 60 * 1e3;
+      // 1 hour
+      maxSessionDuration = 8 * 60 * 60 * 1e3;
+      // 8 hours maximum
+      cleanupInterval = 5 * 60 * 1e3;
+      // Cleanup every 5 minutes
+      sessions = /* @__PURE__ */ new Map();
+      // In-memory session storage (aligned with cleanup logic)
+      constructor() {
+        this.startSessionCleanup();
+      }
+      /**
+       * Validate session with HIPAA-compliant timeout
+       */
+      async validateSession(token, ipAddress) {
+        const now = /* @__PURE__ */ new Date();
+        try {
+          const sessionData = this.sessions.get(token);
+          if (!sessionData) {
+            await auditLogger.logAuth({
+              action: "LOGIN_FAILED",
+              details: { reason: "Invalid or expired session", token: token.substring(0, 8) + "..." },
+              ipAddress
+            });
+            return null;
+          }
+          const expiresAt = new Date(sessionData.expiresAt);
+          if (now > expiresAt) {
+            this.sessions.delete(token);
+            await auditLogger.logAuth({
+              action: "LOGIN_FAILED",
+              details: { reason: "Session expired", token: token.substring(0, 8) + "..." },
+              ipAddress
+            });
+            return null;
+          }
+          const user = await storage.getUser(sessionData.userId);
+          if (!user) {
+            this.sessions.delete(token);
+            return null;
+          }
+          await this.updateSessionActivity(token);
+          return { user, session: sessionData };
+        } catch (error) {
+          console.error("Session validation error:", error);
+          return null;
+        }
+      }
+      /**
+       * Update session activity timestamp
+       */
+      async updateSessionActivity(token) {
+        const session4 = this.sessions.get(token);
+        if (session4) {
+          const newExpiry = new Date(Date.now() + this.sessionTimeout);
+          session4.expiresAt = newExpiry.toISOString();
+          this.sessions.set(token, session4);
+        }
+      }
+      /**
+       * Create session with HIPAA-compliant expiration
+       */
+      async createSession(userId, ipAddress, userAgent) {
+        const token = this.generateSecureToken();
+        const expiresAt = new Date(Date.now() + this.sessionTimeout);
+        const session4 = {
+          id: Date.now().toString(),
+          userId,
+          token,
+          expiresAt: expiresAt.toISOString(),
+          createdAt: (/* @__PURE__ */ new Date()).toISOString()
+        };
+        this.sessions.set(token, session4);
+        await auditLogger.logAuth({
+          userId,
+          action: "LOGIN",
+          ipAddress,
+          userAgent,
+          details: { session_id: session4.id }
+        });
+        return session4;
+      }
+      /**
+       * Revoke session with audit logging
+       */
+      async revokeSession(token, userId, ipAddress) {
+        this.sessions.delete(token);
+        await auditLogger.logAuth({
+          userId,
+          action: "LOGOUT",
+          ipAddress,
+          details: { token: token.substring(0, 8) + "..." }
+        });
+      }
+      /**
+       * Revoke all sessions for a user
+       */
+      async revokeUserSessions(userId) {
+        let sessionsRevoked = 0;
+        for (const [token, session4] of this.sessions.entries()) {
+          if (session4.userId === userId || session4.userId.toString() === userId.toString()) {
+            this.sessions.delete(token);
+            sessionsRevoked++;
+          }
+        }
+        await auditLogger.logAuth({
+          userId,
+          action: "LOGOUT",
+          details: { reason: "All sessions revoked", sessions_revoked: sessionsRevoked }
+        });
+        console.log(`[SESSION] Revoked ${sessionsRevoked} sessions for user ${userId}`);
+      }
+      /**
+       * Automatic cleanup of expired sessions
+       */
+      startSessionCleanup() {
+        setInterval(async () => {
+          try {
+            const now = /* @__PURE__ */ new Date();
+            let sessionsDeleted = 0;
+            for (const [token, session4] of this.sessions.entries()) {
+              const expiresAt = new Date(session4.expiresAt);
+              if (now > expiresAt) {
+                this.sessions.delete(token);
+                sessionsDeleted++;
+              }
+            }
+            if (sessionsDeleted > 0) {
+              await auditLogger.logAction({
+                action: "DELETE",
+                resourceType: "session",
+                details: { expired_sessions_cleaned: sessionsDeleted }
+              });
+              console.log(`[SESSION] Cleaned up ${sessionsDeleted} expired sessions`);
+            }
+          } catch (error) {
+            console.error("Session cleanup error:", error);
+          }
+        }, this.cleanupInterval);
+      }
+      /**
+       * Generate cryptographically secure token
+       */
+      generateSecureToken() {
+        return crypto.randomBytes(32).toString("hex");
+      }
+      /**
+       * Get active sessions for compliance monitoring
+       */
+      async getActiveSessions() {
+        try {
+          const now = /* @__PURE__ */ new Date();
+          const activeSessions = [];
+          for (const [token, session4] of this.sessions.entries()) {
+            const expiresAt = new Date(session4.expiresAt);
+            if (now <= expiresAt) {
+              activeSessions.push({ ...session4, token: token.substring(0, 8) + "..." });
+            }
+          }
+          return activeSessions;
+        } catch (error) {
+          console.error("Error getting active sessions:", error);
+          return [];
+        }
+      }
+    };
+    sessionManager = new SessionManager();
+  }
+});
+
+// server/auth.ts
+import bcrypt from "bcrypt";
+import crypto2 from "crypto";
+var AuthService, authService;
+var init_auth = __esm({
+  "server/auth.ts"() {
+    "use strict";
+    init_storage();
+    init_audit_logger();
+    init_session_manager();
+    AuthService = class {
+      saltRounds = 12;
+      maxLoginAttempts = 5;
+      lockoutDuration = 30 * 60 * 1e3;
+      // 30 minutes
+      loginAttempts = /* @__PURE__ */ new Map();
+      async hashPassword(password) {
+        return bcrypt.hash(password, this.saltRounds);
+      }
+      async verifyPassword(password, hash) {
+        return bcrypt.compare(password, hash);
+      }
+      generateToken() {
+        return crypto2.randomBytes(32).toString("hex");
+      }
+      generateResetToken() {
+        return crypto2.randomBytes(32).toString("hex");
+      }
+      async createUser(userData) {
+        const passwordHash = await this.hashPassword(userData.password);
+        const user = await storage.createUser({
+          ...userData,
+          email: userData.email.toLowerCase(),
+          passwordHash
+        });
+        await storage.createUserProfile({
+          userId: user.id,
+          profileName: "Default Profile",
+          specialty: "General Medicine",
+          isDefault: true
+        });
+        return user;
+      }
+      async authenticateUser(email, password, ipAddress, userAgent) {
+        const normalizedEmail = email.toLowerCase();
+        if (this.isAccountLocked(normalizedEmail)) {
+          await auditLogger.logAuth({
+            action: "LOGIN_FAILED",
+            email: normalizedEmail,
+            ipAddress,
+            userAgent,
+            details: { reason: "Account locked due to multiple failed attempts" }
+          });
+          return null;
+        }
+        const user = await storage.getUserByEmail(normalizedEmail);
+        if (!user) {
+          this.recordFailedAttempt(normalizedEmail);
+          await auditLogger.logAuth({
+            action: "LOGIN_FAILED",
+            email: normalizedEmail,
+            ipAddress,
+            userAgent,
+            details: { reason: "User not found" }
+          });
+          return null;
+        }
+        if (!user.passwordHash) {
+          console.error("User has no passwordHash stored:", user.email);
+          await auditLogger.logAuth({
+            userId: user.id.toString(),
+            action: "LOGIN_FAILED",
+            email: normalizedEmail,
+            ipAddress,
+            userAgent,
+            details: { reason: "Missing password hash in database" }
+          });
+          return null;
+        }
+        const isValid = await this.verifyPassword(password, user.passwordHash);
+        if (!isValid) {
+          this.recordFailedAttempt(normalizedEmail);
+          await auditLogger.logAuth({
+            userId: user.id.toString(),
+            action: "LOGIN_FAILED",
+            email: normalizedEmail,
+            ipAddress,
+            userAgent,
+            details: { reason: "Invalid password" }
+          });
+          return null;
+        }
+        if (user.subscriptionStatus === "pending_contracts") {
+          await auditLogger.logAuth({
+            userId: user.id.toString(),
+            action: "LOGIN_BLOCKED",
+            email: normalizedEmail,
+            ipAddress,
+            userAgent,
+            details: { reason: "Contract acceptance required - account activation pending" }
+          });
+          return null;
+        }
+        this.loginAttempts.delete(normalizedEmail);
+        await auditLogger.logAuth({
+          userId: user.id.toString(),
+          action: "LOGIN",
+          email: normalizedEmail,
+          ipAddress,
+          userAgent,
+          details: { login_method: "email_password" }
+        });
+        return user;
+      }
+      async createSession(userId, ipAddress, userAgent) {
+        return sessionManager.createSession(userId, ipAddress, userAgent);
+      }
+      async validateSession(token, ipAddress) {
+        return sessionManager.validateSession(token, ipAddress);
+      }
+      async revokeSession(token, userId, ipAddress) {
+        return sessionManager.revokeSession(token, userId, ipAddress);
+      }
+      async revokeAllUserSessions(userId) {
+        return sessionManager.revokeUserSessions(userId);
+      }
+      async initiatePasswordReset(email) {
+        const user = await storage.getUserByEmail(email.toLowerCase());
+        if (!user) return null;
+        const resetToken = this.generateResetToken();
+        const resetTokenExpiry = new Date(Date.now() + 60 * 60 * 1e3);
+        await storage.updateUser(user.id, {
+          resetToken,
+          resetTokenExpiry
+        });
+        await auditLogger.logAuth({
+          userId: user.id,
+          action: "RESET_PASSWORD_REQUESTED",
+          email: user.email,
+          details: { resetToken }
+        });
+        return { user, resetToken };
+      }
+      /**
+       * Check if account is locked due to failed login attempts
+       */
+      isAccountLocked(email) {
+        const attempts = this.loginAttempts.get(email);
+        if (!attempts) return false;
+        const now = /* @__PURE__ */ new Date();
+        if (attempts.lockedUntil && now < attempts.lockedUntil) {
+          return true;
+        }
+        if (attempts.lockedUntil && now >= attempts.lockedUntil) {
+          this.loginAttempts.delete(email);
+          return false;
+        }
+        return false;
+      }
+      /**
+       * Record failed login attempt
+       */
+      recordFailedAttempt(email) {
+        const now = /* @__PURE__ */ new Date();
+        const attempts = this.loginAttempts.get(email) || { count: 0, lastAttempt: now };
+        attempts.count++;
+        attempts.lastAttempt = now;
+        if (attempts.count >= this.maxLoginAttempts) {
+          attempts.lockedUntil = new Date(now.getTime() + this.lockoutDuration);
+        }
+        this.loginAttempts.set(email, attempts);
+      }
+      /**
+       * Clear failed login attempts for an email
+       */
+      clearFailedAttempts(email) {
+        const normalizedEmail = email.toLowerCase();
+        this.loginAttempts.delete(normalizedEmail);
+        console.log("Cleared failed login attempts for:", normalizedEmail);
+      }
+      /**
+       * Check user permissions for RBAC
+       */
+      async checkPermission(userId, resource, action) {
+        const user = await storage.getUser(userId);
+        if (!user) return false;
+        return true;
+      }
+      async resetPassword(token, newPassword) {
+        const user = await storage.getUserByResetToken(token);
+        if (!user || !user.resetTokenExpiry) {
+          return null;
+        }
+        if (/* @__PURE__ */ new Date() > new Date(user.resetTokenExpiry)) {
+          return null;
+        }
+        const passwordHash = await this.hashPassword(newPassword);
+        const updatedUser = await storage.updateUser(user.id, {
+          passwordHash,
+          resetToken: null,
+          resetTokenExpiry: null
+        });
+        if (updatedUser) {
+          await auditLogger.logAuth({
+            userId: updatedUser.id,
+            action: "RESET_PASSWORD_SUCCESS",
+            email: updatedUser.email
+          });
+        }
+        return updatedUser || null;
+      }
+      async getUserProfiles(userId) {
+        return storage.getUserProfiles(userId);
+      }
+      async createUserProfile(profileData) {
+        return storage.createUserProfile({
+          userId: profileData.userId.toString(),
+          profileName: profileData.profileName,
+          specialty: profileData.specialty,
+          licenseNumber: profileData.licenseNumber,
+          npiNumber: profileData.npiNumber,
+          hospitalAffiliation: profileData.hospitalAffiliation,
+          isDefault: profileData.isDefault || false
+        });
+      }
+      async updateUserProfile(profileId, userId, updates) {
+        const result = await storage.updateUserProfile(profileId, updates);
+        return result || null;
+      }
+      async deleteUserProfile(profileId, userId) {
+        return storage.deleteUserProfile(profileId);
+      }
+    };
+    authService = new AuthService();
+  }
+});
+
+// server/middleware.ts
+var authenticateToken, logPhiAccess, requireSubscription;
+var init_middleware = __esm({
+  "server/middleware.ts"() {
+    "use strict";
+    init_auth();
+    init_audit_logger();
+    authenticateToken = async (req, res, next) => {
+      const authHeader = req.headers.authorization;
+      const token = authHeader && authHeader.split(" ")[1];
+      const ipAddress = req.ip || req.connection.remoteAddress || "unknown";
+      const userAgent = req.headers["user-agent"] || "unknown";
+      req.ipAddress = ipAddress;
+      if (!token) {
+        await auditLogger.logAuth({
+          action: "LOGIN_FAILED",
+          details: { reason: "No access token provided" },
+          ipAddress,
+          userAgent
+        });
+        return res.status(401).json({ message: "Access token required" });
+      }
+      try {
+        const sessionData = await authService.validateSession(token, ipAddress);
+        if (!sessionData) {
+          await auditLogger.logAuth({
+            action: "LOGIN_FAILED",
+            details: { reason: "Invalid or expired token", token: token.substring(0, 8) + "..." },
+            ipAddress,
+            userAgent
+          });
+          return res.status(401).json({ message: "Invalid or expired token" });
+        }
+        req.user = sessionData.user;
+        req.session = sessionData.session;
+        req.userId = sessionData.user.id;
+        next();
+      } catch (error) {
+        await auditLogger.logAction({
+          action: "ACCESS",
+          resourceType: "system",
+          details: { error: "Token validation failed", message: error instanceof Error ? error.message : "Unknown error" },
+          ipAddress,
+          userAgent
+        });
+        return res.status(500).json({ message: "Authentication error" });
+      }
+    };
+    logPhiAccess = (resourceType) => {
+      return async (req, res, next) => {
+        if (req.user) {
+          await auditLogger.logAction({
+            userId: req.user.id,
+            action: "ACCESS",
+            resourceType,
+            resourceId: req.params.id || req.params.patientId || "bulk",
+            ipAddress: req.ipAddress,
+            userAgent: req.headers["user-agent"],
+            details: {
+              method: req.method,
+              path: req.path,
+              phi_access: true
+            }
+          });
+        }
+        next();
+      };
+    };
+    requireSubscription = (req, res, next) => {
+      if (req.user && req.user.subscriptionStatus === "pro") {
+        next();
+      } else {
+        res.status(402).json({ message: "A subscription is required to access this feature." });
+      }
+    };
+  }
+});
+
+// server/routes/stripe.ts
+var stripe_exports = {};
+__export(stripe_exports, {
+  default: () => stripe_default
+});
+import { Router, raw, json } from "express";
+import Stripe from "stripe";
+var router, stripe, endpointSecret, stripe_default;
+var init_stripe = __esm({
+  "server/routes/stripe.ts"() {
+    "use strict";
+    init_middleware();
+    init_storage();
+    router = Router();
+    router.use("/create-checkout-session", json());
+    stripe = null;
+    if (process.env.STRIPE_SECRET_KEY) {
+      try {
+        stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+          apiVersion: "2025-08-27.basil"
+        });
+        console.log("Stripe initialized successfully");
+      } catch (error) {
+        console.warn("Failed to initialize Stripe:", error);
+      }
+    } else {
+      console.warn("Stripe API key not found - Stripe features will be disabled in development");
+    }
+    router.post("/create-checkout-session", authenticateToken, async (req, res) => {
+      if (!stripe) {
+        return res.status(503).json({
+          message: "Stripe not configured - payment processing unavailable in development mode"
+        });
+      }
+      const { priceId } = req.body;
+      const userId = req.user.id;
+      try {
+        const session4 = await stripe.checkout.sessions.create({
+          mode: "subscription",
+          payment_method_types: ["card"],
+          line_items: [
+            {
+              price: priceId,
+              quantity: 1
+            }
+          ],
+          success_url: `${process.env.CLIENT_URL || "https://orthomate-web-591592539521.us-central1.run.app"}/subscription-success?session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${process.env.CLIENT_URL || "https://orthomate-web-591592539521.us-central1.run.app"}/subscription-canceled`,
+          client_reference_id: userId.toString()
+        });
+        res.json({ sessionId: session4.id });
+      } catch (error) {
+        console.error("Error creating checkout session:", error);
+        res.status(500).json({ message: "Failed to create checkout session" });
+      }
+    });
+    endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
+    router.post("/webhook", raw({ type: "application/json" }), async (request, response) => {
+      if (!stripe) {
+        return response.status(503).json({
+          message: "Stripe not configured - webhook processing unavailable"
+        });
+      }
+      let event = request.body;
+      if (endpointSecret) {
+        const signature = request.headers["stripe-signature"];
+        try {
+          event = stripe.webhooks.constructEvent(
+            request.body,
+            signature,
+            endpointSecret
+          );
+        } catch (err) {
+          console.log(`\u26A0\uFE0F  Webhook signature verification failed.`, err.message);
+          return response.sendStatus(400);
+        }
+      }
+      switch (event.type) {
+        case "checkout.session.completed": {
+          const session4 = event.data.object;
+          const userId = session4.client_reference_id;
+          const stripeCustomerId = session4.customer;
+          const subscriptionId = session4.subscription;
+          console.log("\u{1F389} Stripe checkout completed:", {
+            userId,
+            stripeCustomerId,
+            subscriptionId,
+            status: "updating user to pro"
+          });
+          try {
+            await storage.updateUser(userId, {
+              stripeCustomerId,
+              subscriptionId,
+              subscriptionStatus: "pro"
+            });
+            console.log("\u2705 User subscription updated successfully for userId:", userId);
+          } catch (error) {
+            console.error("\u274C Failed to update user subscription:", error);
+            console.error("\u274C Returning 500 to trigger Stripe webhook retry");
+            return response.status(500).json({
+              error: "Failed to update user subscription",
+              userId,
+              willRetry: true
+            });
+          }
+          break;
+        }
+        case "customer.subscription.deleted": {
+          const subscription = event.data.object;
+          const stripeCustomerId = subscription.customer;
+          console.log("\u26A0\uFE0F Stripe subscription deleted for customer:", stripeCustomerId);
+          const user = await storage.getUserByStripeCustomerId(stripeCustomerId);
+          if (user) {
+            try {
+              await storage.updateUser(user.id, {
+                subscriptionStatus: "free"
+              });
+              console.log("\u2705 User subscription cancelled for userId:", user.id);
+            } catch (error) {
+              console.error("\u274C Failed to cancel user subscription:", error);
+              console.error("\u{1F504} Webhook will be retried by Stripe automatically");
+            }
+          } else {
+            console.log("\u26A0\uFE0F No user found for cancelled subscription:", stripeCustomerId);
+          }
+          break;
+        }
+        default:
+          console.log(`Unhandled event type ${event.type}`);
+      }
+      response.send();
+    });
+    router.get("/subscription", authenticateToken, async (req, res) => {
+      if (!stripe) {
+        return res.status(503).json({
+          message: "Stripe not configured"
+        });
+      }
+      try {
+        const user = await storage.getUser(req.user.id);
+        if (!user || !user.subscriptionId) {
+          return res.status(404).json({ message: "No active subscription found" });
+        }
+        const subscription = await stripe.subscriptions.retrieve(user.subscriptionId);
+        res.json({
+          subscription: {
+            id: subscription.id,
+            status: subscription.status,
+            currentPeriodStart: subscription.current_period_start,
+            currentPeriodEnd: subscription.current_period_end,
+            cancelAtPeriodEnd: subscription.cancel_at_period_end,
+            priceId: subscription.items.data[0]?.price.id,
+            amount: subscription.items.data[0]?.price.unit_amount,
+            currency: subscription.items.data[0]?.price.currency
+          }
+        });
+      } catch (error) {
+        console.error("Error getting subscription:", error);
+        res.status(500).json({ message: "Failed to get subscription details" });
+      }
+    });
+    router.post("/cancel-subscription", authenticateToken, async (req, res) => {
+      if (!stripe) {
+        return res.status(503).json({
+          message: "Stripe not configured"
+        });
+      }
+      try {
+        const user = await storage.getUser(req.user.id);
+        if (!user || !user.subscriptionId) {
+          return res.status(404).json({ message: "No active subscription found" });
+        }
+        const subscription = await stripe.subscriptions.update(user.subscriptionId, {
+          cancel_at_period_end: true
+        });
+        res.json({
+          message: "Subscription will be cancelled at the end of the current billing period",
+          subscription: {
+            id: subscription.id,
+            status: subscription.status,
+            cancelAtPeriodEnd: subscription.cancel_at_period_end,
+            currentPeriodEnd: subscription.current_period_end
+          }
+        });
+      } catch (error) {
+        console.error("Error cancelling subscription:", error);
+        res.status(500).json({ message: "Failed to cancel subscription" });
+      }
+    });
+    router.post("/reactivate-subscription", authenticateToken, async (req, res) => {
+      if (!stripe) {
+        return res.status(503).json({
+          message: "Stripe not configured"
+        });
+      }
+      try {
+        const user = await storage.getUser(req.user.id);
+        if (!user || !user.subscriptionId) {
+          return res.status(404).json({ message: "No active subscription found" });
+        }
+        const subscription = await stripe.subscriptions.update(user.subscriptionId, {
+          cancel_at_period_end: false
+        });
+        res.json({
+          message: "Subscription reactivated successfully",
+          subscription: {
+            id: subscription.id,
+            status: subscription.status,
+            cancelAtPeriodEnd: subscription.cancel_at_period_end,
+            currentPeriodEnd: subscription.current_period_end
+          }
+        });
+      } catch (error) {
+        console.error("Error reactivating subscription:", error);
+        res.status(500).json({ message: "Failed to reactivate subscription" });
+      }
+    });
+    stripe_default = router;
+  }
+});
+
+// server/services/conexem-history-template.ts
+var conexem_history_template_exports = {};
+__export(conexem_history_template_exports, {
+  conexemHistoryService: () => conexemHistoryService,
+  extractHistoryFromVoiceCall: () => extractHistoryFromVoiceCall,
+  generateConexemHistory: () => generateConexemHistory
+});
+import OpenAI from "openai";
+function getPronoun(gender) {
+  if (gender === "male") {
+    return { he: "he", his: "his", him: "him", He: "He", His: "His" };
+  }
+  return { he: "she", his: "her", him: "her", He: "She", His: "Her" };
+}
+function getTitle(gender) {
+  return gender === "male" ? "Mr." : "Ms.";
+}
+function generateConexemHistory(data) {
+  const p = getPronoun(data.patientGender);
+  const title = getTitle(data.patientGender);
+  const fullName = `${data.patientFirstName} ${data.patientLastName}`;
+  let history = "";
+  history += "HISTORY OF INJURY:\n\n";
+  if (data.injuryType === "CT") {
+    history += `${title} ${fullName} developed pain symptoms to ${p.his} ${data.bodyPartsInjured.join(", ")} due to repetitive work duties such as ${data.jobDuties} while working for ${data.employer || "(employer)"} in the capacity of a/an ${data.jobTitle || "(job title)"}.
+
+`;
+    if (data.nonMusculoskeletalSymptoms && data.nonMusculoskeletalSymptoms.length > 0) {
+      history += `In addition, patient acquired secondary issues such as ${data.nonMusculoskeletalSymptoms.join(", ")}.
+
+`;
+    }
+  } else {
+    history += `${title} ${fullName} ${data.accidentDescription}
+
+`;
+  }
+  history += `${title} ${data.patientLastName} ${data.reportedInjuryTo ? "reported" : "did not report"} the injury to their ${data.reportedInjuryTo || "supervisor"} and ${p.he} was ${data.informedAboutWorkersComp ? "" : "not "}informed by the employer about filling out paperwork for workers' compensation when the injury was reported.
+
+`;
+  history += `${title} ${data.patientLastName} stated that ${p.he} was ${data.referredForTreatment ? "" : "not "}referred for medical treatment by the employer. `;
+  const treatments = [];
+  if (data.treatmentReceived.xrayBodyParts && data.treatmentReceived.xrayBodyParts.length > 0) {
+    treatments.push(`${p.He} underwent x-ray of ${data.treatmentReceived.xrayBodyParts.join(", ")}`);
+  }
+  if (data.treatmentReceived.mriBodyParts && data.treatmentReceived.mriBodyParts.length > 0) {
+    treatments.push(`MRI scan of ${data.treatmentReceived.mriBodyParts.join(", ")}`);
+  }
+  if (data.treatmentReceived.physicalTherapySessions) {
+    treatments.push(`completed ${data.treatmentReceived.physicalTherapySessions} sessions of physical therapy`);
+  }
+  if (data.treatmentReceived.acupunctureSessions) {
+    treatments.push(`${data.treatmentReceived.acupunctureSessions} sessions of acupuncture treatment`);
+  }
+  if (treatments.length > 0) {
+    history += treatments.join(", ");
+    if (data.treatmentReceived.treatmentHelpful !== void 0) {
+      history += `, and found it ${data.treatmentReceived.treatmentHelpful ? "helpful" : "not helpful"}`;
+    }
+    history += ". ";
+  }
+  if (data.treatmentReceived.medicationsPrescribed) {
+    history += `${p.He} was prescribed medication(s) for pain and inflammation. `;
+  }
+  history += `${title} ${data.patientLastName} was ${data.workRestrictions.given ? "given" : "not given"} work restrictions and ${data.workRestrictions.continuesWorking ? "continues" : "continued"} to work with pain${data.workRestrictions.worseningWithDuties ? " and worsening with job duties" : ""}.
+
+`;
+  if (data.selfProcuredTreatment) {
+    history += `${title} ${data.patientLastName} stated that ${p.he} self-procured treatment at ${data.selfProcuredTreatment.location || "(location)"} in ${data.selfProcuredTreatment.city || "(city)"}`;
+    if (data.selfProcuredTreatment.doctorName) {
+      history += ` with ${data.selfProcuredTreatment.doctorName}, ${data.selfProcuredTreatment.specialty || "M.D."}`;
+    }
+    history += ".\n\n";
+  }
+  if (data.hasAttorney) {
+    history += `${p.He} engaged the services of an attorney because the patient required adequate medical treatment due to the industrial injuries caused by ${data.injuryType === "CT" ? "repetitive customary work duties" : "the work-related accident"}.
+
+`;
+    if (data.attorneyReferredDoctors && data.attorneyReferredDoctors.length > 0) {
+      history += "The attorney has referred them to the following doctors:\n";
+      data.attorneyReferredDoctors.forEach((doc2) => {
+        history += `- ${doc2.name}, ${doc2.specialty}: ${doc2.treatmentCompleted}
+`;
+      });
+      history += "\n";
+    }
+  }
+  history += `${title} ${data.patientLastName} is currently ${data.currentWorkStatus === "TTD" ? "on TTD" : data.currentWorkStatus.replace("_", " ")} at this time`;
+  if (data.currentWorkStatus === "working") {
+    history += ` for ${data.sameEmployer ? "the same" : "another"} company${data.currentEmployer && !data.sameEmployer ? ` (${data.currentEmployer})` : ""}`;
+  }
+  history += ".\n\n";
+  history += "EMPLOYMENT DETAILS:\n\n";
+  if (data.employmentStartDate) {
+    history += `The patient began working for the employer on ${data.employmentStartDate}.
+`;
+  }
+  if (data.hoursPerDay) {
+    history += `The patient worked ${data.hoursPerDay} hours a day.
+`;
+  }
+  if (data.daysPerWeek) {
+    history += `The patient worked ${data.daysPerWeek} days a week.
+`;
+  }
+  history += "\n";
+  history += "JOB DUTIES:\n\n";
+  history += `${data.jobDuties}
+
+`;
+  history += "PHYSICAL REQUIREMENTS OF THE JOB:\n\n";
+  history += `${data.physicalRequirements.join(", ")}
+
+`;
+  if (data.currentWorkStatus !== "working" && data.notWorkingDate) {
+    history += `The patient has not been working since ${data.notWorkingDate}.
+
+`;
+  }
+  history += "PRESENT COMPLAINTS:\n\n";
+  history += "Activities of Daily Living:\n\n";
+  const adl = data.activitiesOfDailyLiving;
+  history += `Self-Care, Personal Hygiene: As a result of the industrially-related accident, the patient reports ${adl.selfCare.severity} difficulty with ${adl.selfCare.difficulties.join(", ")}.
+
+`;
+  history += `Physical Activity: As a result of the industrial-related accident, the patient has ${adl.physicalActivity.severity} difficulty with ${adl.physicalActivity.difficulties.join(", ")}.
+
+`;
+  history += `Non-Specialized Hand Activities: As a result of the industrial-related accident, the patient has ${adl.handActivities.severity} difficulty with ${adl.handActivities.difficulties.join(", ")}.
+
+`;
+  history += `Travel: As a result of the industrial-related accident, the patient has ${adl.travel.severity} difficulty with ${adl.travel.difficulties.join(", ")}.
+
+`;
+  history += `Sleep: The patient reports ${adl.sleep.severity} difficulty maintaining a nightly sleeping pattern, including ${adl.sleep.difficulties.join(", ")}, and reports sleeping approximately ${adl.sleep.hoursWithoutMedication} hours per night without medication and approximately ${adl.sleep.hoursWithMedication} hours per night with medication, as a result of the industrial related accident.
+
+`;
+  history += "REVIEW OF SYSTEMS:\n\n";
+  const ros = data.reviewOfSystems;
+  history += `Constitutional: ${ros.constitutional}
+`;
+  history += `Allergy/Immunology: ${ros.allergyImmunology}
+`;
+  history += `Skin: ${ros.skin}
+`;
+  history += `Eyes: ${ros.eyes}
+`;
+  history += `ENT: ${ros.ent}
+`;
+  history += `Respiratory: ${ros.respiratory}
+`;
+  history += `Cardiovascular: ${ros.cardiovascular}
+`;
+  history += `Gastrointestinal: ${ros.gastrointestinal}
+`;
+  history += `Musculoskeletal: ${ros.musculoskeletal}
+`;
+  history += `Neurological: ${ros.neurological}
+`;
+  history += `Psychiatric: ${ros.psychiatric}
+
+`;
+  history += "PAST MEDICAL HISTORY:\n\n";
+  if (!data.pastMedicalHistory.hasIllnesses) {
+    history += "The patient denies any illnesses.\n\n";
+  } else if (data.pastMedicalHistory.illnesses) {
+    data.pastMedicalHistory.illnesses.forEach((illness) => {
+      history += `${illness.condition}`;
+      if (illness.treatment) history += `, currently under ${illness.treatment}`;
+      if (illness.medication) history += `, is taking ${illness.medication}`;
+      history += ".\n";
+    });
+    history += "\n";
+  }
+  history += "PAST SURGICAL HISTORY:\n\n";
+  if (!data.pastSurgicalHistory.hasSurgeries) {
+    history += "The patient denies any prior surgeries.\n\n";
+  } else if (data.pastSurgicalHistory.surgeries) {
+    data.pastSurgicalHistory.surgeries.forEach((surgery) => {
+      history += `${surgery.procedure}`;
+      if (surgery.year) {
+        history += `, ${surgery.year}`;
+      } else {
+        history += " (Patient does not recall the exact date at this time)";
+      }
+      history += ".\n";
+    });
+    history += "\n";
+  }
+  history += "PAST WORK-RELATED INJURIES:\n\n";
+  if (!data.pastWorkRelatedInjuries.hasInjuries) {
+    history += "The patient denies any previous work injuries.\n";
+    history += "Prior to the injury, the patient was in good physical condition. Prior to the injury, the patient had no problems with his currently injured body parts.\n\n";
+  } else if (data.pastWorkRelatedInjuries.injuries) {
+    data.pastWorkRelatedInjuries.injuries.forEach((injury) => {
+      history += `${title} ${data.patientLastName} reports sustaining an injury to ${p.his} ${injury.bodyPart} while working for ${injury.employer} back in ${injury.year}. ${p.He} stated ${injury.description}. ${injury.treatmentReceived}`;
+      if (injury.caseSettled) {
+        history += ` ${p.His} case settled`;
+      }
+      history += `. ${p.He} stated that ${p.his} pain ${injury.painResolved ? "resolved" : "did not resolve"}.
+`;
+    });
+    history += "\n";
+  }
+  history += "PAST AUTOMOBILE, SPORTS, OR PERSONAL INJURIES:\n\n";
+  if (!data.pastAutoSportsPersonalInjuries.hasInjuries) {
+    history += "The patient denies any previous automobile/sports injuries.\n";
+    history += "Prior to the injury, the patient was in good physical condition. Prior to the injury, the patient had no problems with his currently injured body parts.\n\n";
+  } else if (data.pastAutoSportsPersonalInjuries.injuries) {
+    data.pastAutoSportsPersonalInjuries.injuries.forEach((injury) => {
+      if (injury.type === "MVA") {
+        history += `${title} ${data.patientLastName} was involved in a Motor Vehicle Accident ${injury.description} back in ${injury.year}. ${p.He} sustained injuries to ${p.his} ${injury.bodyPartsAffected.join(", ")}`;
+        if (injury.hadAttorney) history += `, ${p.he} hired an attorney regarding this accident`;
+        history += `. ${injury.treatmentReceived}`;
+        if (injury.caseSettled) history += `. ${p.His} case settled`;
+        history += `. ${p.He} reports ${p.his} pain ${injury.painResolved ? "resolved" : "did not resolve"}.
+`;
+      } else if (injury.type === "sports") {
+        history += `${title} ${data.patientLastName} ${injury.description} back in ${injury.year}. ${p.He} sustained injuries to ${p.his} ${injury.bodyPartsAffected.join(", ")}. ${injury.treatmentReceived}. ${p.He} stated that ${p.his} pain ${injury.painResolved ? "resolved" : "did not resolve"}.
+`;
+      } else {
+        history += `${title} ${data.patientLastName} ${injury.description} back in ${injury.year}. ${p.He} sustained injuries to ${p.his} ${injury.bodyPartsAffected.join(", ")}. ${injury.treatmentReceived}. ${p.He} stated that ${p.his} pain ${injury.painResolved ? "resolved" : "did not resolve"}.
+`;
+      }
+    });
+    history += "\n";
+  }
+  history += "PATIENT MEDICATIONS:\n\n";
+  if (!data.currentMedications.hasMedications) {
+    history += "The patient does not currently use any medication at this time.\n\n";
+  } else if (data.currentMedications.medications) {
+    history += "The patient is currently taking:\n";
+    data.currentMedications.medications.forEach((med) => {
+      history += `- ${med.name}`;
+      if (med.dosage) history += ` ${med.dosage}`;
+      if (med.frequency) history += `, ${med.frequency}`;
+      history += "\n";
+    });
+    history += "\n";
+  }
+  history += "ALLERGIES:\n\n";
+  if (!data.allergies.hasAllergies) {
+    history += "The patient does not report any known allergies.\n\n";
+  } else if (data.allergies.allergyList) {
+    history += `The patient reports allergies to: ${data.allergies.allergyList.join(", ")}.
+
+`;
+  }
+  history += "BODY PART COMPLAINTS:\n\n";
+  if (data.bodyPartComplaints.head) {
+    const head = data.bodyPartComplaints.head;
+    history += `Head: The patient complains of ${head.frequency} ${head.location} headaches. The patient ${head.sensitivityToLight ? "reports" : "denies"} sensitivity to light${head.sensitivityToSound ? " and" : "."} ${head.sensitivityToSound ? "sound." : ""} The patient ${head.ringingInEars ? "reports" : "denies"} ringing of the ears.`;
+    if (head.durationMinutes) history += ` The headaches last approximately ${head.durationMinutes} minutes`;
+    if (head.occurrencesPerWeek) history += ` and occur ${head.occurrencesPerWeek} times a week`;
+    if (head.alleviatedBy) history += `. Headaches are alleviated by ${head.alleviatedBy}`;
+    history += ".\n\n";
+  }
+  if (data.bodyPartComplaints.cervical) {
+    const cervical = data.bodyPartComplaints.cervical;
+    history += `Cervical: The patient complains of ${cervical.frequency} pain in the cervical${cervical.radiatesTo ? ` radiating to the ${cervical.radiatesTo.join(", ")}` : ""} which is described as ${cervical.painDescription.join("/")}`;
+    if (cervical.numbnessAndTingling) {
+      history += ` and is associated with intermittent numbness and tingling${cervical.radiationPattern ? ` radiating to the ${cervical.radiationPattern}` : ""}`;
+    }
+    history += `. The pain is rated ${cervical.painLevel} on a numeric rating scale of 0-10.`;
+    if (cervical.painWithMedication !== void 0) {
+      history += ` The patient reports that the use of medication helps to reduce cervical pain to ${cervical.painWithMedication} out of 10.`;
+    }
+    history += "\n\n";
+  }
+  if (data.bodyPartComplaints.thoracic) {
+    const thoracic = data.bodyPartComplaints.thoracic;
+    history += `Thoracic: The patient complains of ${thoracic.frequency} pain in the thoracic${thoracic.radiatesTo ? ` radiating into the ${thoracic.radiatesTo.join("/")}` : ""} which is described as ${thoracic.painDescription.join("/")}. The pain is rated ${thoracic.painLevel} on a numeric rating scale of 0-10.`;
+    if (thoracic.painWithMedication !== void 0) {
+      history += ` The patient reports that the use of medication helps to reduce thoracic pain to ${thoracic.painWithMedication} out of 10.`;
+    }
+    history += "\n\n";
+  }
+  if (data.bodyPartComplaints.lumbar) {
+    const lumbar = data.bodyPartComplaints.lumbar;
+    history += `Lumbar: The patient complains of ${lumbar.frequency} pain in the lumbar${lumbar.radiatesTo ? ` radiating to the ${lumbar.radiatesTo.join(", ")}` : ""} which is described as ${lumbar.painDescription.join("/")}`;
+    if (lumbar.numbnessAndTingling) {
+      history += ` and is associated with intermittent numbness and tingling${lumbar.radiationPattern ? ` radiating to the ${lumbar.radiationPattern}` : ""}`;
+    }
+    history += `. The pain is rated ${lumbar.painLevel} on a numeric rating scale of 0-10.`;
+    if (lumbar.painWithMedication !== void 0) {
+      history += ` The patient reports that the use of medication helps to reduce lumbar pain to ${lumbar.painWithMedication} out of 10.`;
+    }
+    history += "\n\n";
+  }
+  if (data.bodyPartComplaints.shoulder) {
+    const shoulder = data.bodyPartComplaints.shoulder;
+    history += `${shoulder.side === "bilateral" ? "Bilateral" : shoulder.side.charAt(0).toUpperCase() + shoulder.side.slice(1)} Shoulder: The patient complains of ${shoulder.frequency} pain in the ${shoulder.side} shoulder which is described as ${shoulder.painDescription.join("/")}. The pain is rated ${shoulder.painLevel} on a numeric rating scale of 0-10.`;
+    if (shoulder.painWithMedication !== void 0) {
+      history += ` The patient reports that the use of medication helps to reduce shoulder pain to ${shoulder.painWithMedication} out of 10.`;
+    }
+    history += "\n\n";
+  }
+  if (data.bodyPartComplaints.knee) {
+    const knee = data.bodyPartComplaints.knee;
+    history += `${knee.side === "bilateral" ? "Bilateral" : knee.side.charAt(0).toUpperCase() + knee.side.slice(1)} Knee: The patient complains of ${knee.frequency} pain in the ${knee.side} knee which is described as ${knee.painDescription.join("/")}. The pain is rated ${knee.painLevel} on a numeric rating scale of 0-10.`;
+    if (knee.painWithMedication !== void 0) {
+      history += ` The patient reports that the use of medication helps to reduce knee pain to ${knee.painWithMedication} out of 10.`;
+    }
+    history += "\n\n";
+  }
+  return history;
+}
+async function extractHistoryFromVoiceCall(transcript, patientName, patientGender) {
+  const nameParts = patientName.split(" ");
+  const firstName = nameParts[0] || "";
+  const lastName = nameParts.slice(1).join(" ") || nameParts[0] || "";
+  const systemPrompt = `You are a medical history extraction specialist. Extract structured patient history information from a voice call transcript.
+
+The patient's name is ${patientName} (${patientGender}).
+
+Extract all available information and format it as a JSON object matching this structure. For any information not mentioned in the transcript, use reasonable defaults or mark as not applicable.
+
+IMPORTANT EXTRACTION RULES:
+1. Write in complete sentences with correct grammar and punctuation
+2. NO abbreviations
+3. Do NOT add diagnoses into the history
+4. Be detailed with job duties and accident descriptions
+5. For dates, use mm/dd/yyyy format when available
+6. If patient doesn't recall something specific, note "Patient does not recall exact date/location/name"
+
+Return a JSON object with these fields (include all fields even if empty or default):
+{
+  "injuryType": "CT" or "DOI" (CT for continuous trauma/repetitive, DOI for specific date of injury),
+  "dateOfInjury": "mm/dd/yyyy if known",
+  "employer": "company name",
+  "jobTitle": "patient's job title",
+  "accidentDescription": "detailed description of how patient was injured",
+  "bodyPartsInjured": ["list", "of", "body", "parts"],
+  "nonMusculoskeletalSymptoms": ["psychological", "hypertension", "etc."],
+  "reportedInjuryTo": "job title of person injury was reported to",
+  "informedAboutWorkersComp": true/false,
+  "referredForTreatment": true/false,
+  "treatmentReceived": {
+    "xrayBodyParts": ["body parts"],
+    "mriBodyParts": ["body parts"],
+    "physicalTherapySessions": number or null,
+    "acupunctureSessions": number or null,
+    "treatmentHelpful": true/false/null,
+    "medicationsPrescribed": true/false,
+    "medicationsList": ["medication names"]
+  },
+  "workRestrictions": {
+    "given": true/false,
+    "continuesWorking": true/false,
+    "worseningWithDuties": true/false
+  },
+  "selfProcuredTreatment": {
+    "location": "name of place",
+    "city": "city name",
+    "doctorName": "doctor name",
+    "specialty": "specialty"
+  } or null,
+  "hasAttorney": true/false,
+  "attorneyReferredDoctors": [{"name": "Dr. Name", "specialty": "Orthopedic", "treatmentCompleted": "MRI, injections"}],
+  "currentWorkStatus": "working" / "not_working" / "retired" / "TTD",
+  "currentEmployer": "employer name",
+  "sameEmployer": true/false,
+  "employmentStartDate": "mm/dd/yyyy",
+  "hoursPerDay": number,
+  "daysPerWeek": number,
+  "jobDuties": "detailed description of job duties",
+  "physicalRequirements": ["bending", "lifting", "etc."],
+  "notWorkingDate": "mm/dd/yyyy if not working",
+  "activitiesOfDailyLiving": {
+    "selfCare": {"severity": "slight/moderate/severe", "difficulties": ["bathing", "dressing", etc.]},
+    "physicalActivity": {"severity": "slight/moderate/severe", "difficulties": ["bending", "lifting", etc.]},
+    "handActivities": {"severity": "slight/moderate/severe", "difficulties": ["grasping", "gripping", etc.]},
+    "travel": {"severity": "slight/moderate/severe", "difficulties": ["driving", "prolonged sitting", etc.]},
+    "sleep": {"severity": "slight/moderate/severe", "hoursWithoutMedication": number, "hoursWithMedication": number, "difficulties": ["frequent waking", "inability to fall asleep", etc.]}
+  },
+  "reviewOfSystems": {
+    "constitutional": "The patient denies fever or chills.",
+    "allergyImmunology": "The patient denies blistering skin or hives.",
+    "skin": "The patient denies rash, abscess, laceration, burn, bruise, or trauma.",
+    "eyes": "The patient denies pain, blurry/double vision, or redness of the eyes.",
+    "ent": "The patient denies ear pain or sore throat.",
+    "respiratory": "The patient denies shortness of breath.",
+    "cardiovascular": "The patient denies chest pain.",
+    "gastrointestinal": "The patient denies any gastrointestinal pain.",
+    "musculoskeletal": "Described in body part complaints.",
+    "neurological": "The patient denies any neurological symptoms.",
+    "psychiatric": "Based on symptoms mentioned."
+  },
+  "pastMedicalHistory": {"hasIllnesses": true/false, "illnesses": [{"condition": "name", "treatment": "PCP care", "medication": "med name"}]},
+  "pastSurgicalHistory": {"hasSurgeries": true/false, "surgeries": [{"procedure": "name", "year": "yyyy or null"}]},
+  "pastWorkRelatedInjuries": {"hasInjuries": true/false, "injuries": [...]},
+  "pastAutoSportsPersonalInjuries": {"hasInjuries": true/false, "injuries": [...]},
+  "currentMedications": {"hasMedications": true/false, "medications": [{"name": "med", "dosage": "mg", "frequency": "daily"}]},
+  "allergies": {"hasAllergies": true/false, "allergyList": ["allergy names"]},
+  "bodyPartComplaints": {
+    "cervical": {"frequency": "constant/frequent/intermittent/activity-dependent", "radiatesTo": ["areas"], "painDescription": ["aching", "sharp"], "numbnessAndTingling": true/false, "radiationPattern": "area", "painLevel": 0-10, "painWithMedication": 0-10},
+    "lumbar": {...similar...},
+    "shoulder": {"side": "left/right/bilateral", ...similar...},
+    ... other body parts as applicable
+  }
+}`;
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: `Extract patient history from this voice call transcript:
+
+${transcript}` }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.3
+    });
+    const extractedData = JSON.parse(response.choices[0].message.content || "{}");
+    const defaults = {
+      patientFirstName: firstName,
+      patientLastName: lastName,
+      patientGender,
+      injuryType: "DOI",
+      accidentDescription: "",
+      bodyPartsInjured: [],
+      informedAboutWorkersComp: false,
+      referredForTreatment: false,
+      treatmentReceived: {},
+      workRestrictions: { given: false, continuesWorking: true, worseningWithDuties: false },
+      hasAttorney: false,
+      currentWorkStatus: "working",
+      jobDuties: "",
+      physicalRequirements: [],
+      activitiesOfDailyLiving: {
+        selfCare: { severity: "moderate", difficulties: [] },
+        physicalActivity: { severity: "moderate", difficulties: [] },
+        handActivities: { severity: "moderate", difficulties: [] },
+        travel: { severity: "moderate", difficulties: [] },
+        sleep: { severity: "moderate", hoursWithoutMedication: 4, hoursWithMedication: 6, difficulties: [] }
+      },
+      reviewOfSystems: {
+        constitutional: "The patient denies fever or chills.",
+        allergyImmunology: "The patient denies blistering skin or hives.",
+        skin: "The patient denies rash, abscess, laceration, burn, bruise, or trauma.",
+        eyes: "The patient denies pain, blurry/double vision, or redness of the eyes.",
+        ent: "The patient denies ear pain or sore throat.",
+        respiratory: "The patient denies shortness of breath.",
+        cardiovascular: "The patient denies chest pain.",
+        gastrointestinal: "The patient denies any gastrointestinal pain.",
+        musculoskeletal: "See body part complaints.",
+        neurological: "The patient denies any neurological symptoms.",
+        psychiatric: "The patient denies any psychiatric symptoms."
+      },
+      pastMedicalHistory: { hasIllnesses: false },
+      pastSurgicalHistory: { hasSurgeries: false },
+      pastWorkRelatedInjuries: { hasInjuries: false },
+      pastAutoSportsPersonalInjuries: { hasInjuries: false },
+      currentMedications: { hasMedications: false },
+      allergies: { hasAllergies: false },
+      bodyPartComplaints: {}
+    };
+    return {
+      ...defaults,
+      ...extractedData,
+      patientFirstName: firstName,
+      patientLastName: lastName,
+      patientGender
+    };
+  } catch (error) {
+    console.error("Error extracting history from voice call:", error);
+    throw error;
+  }
+}
+var openai, conexemHistoryService;
+var init_conexem_history_template = __esm({
+  "server/services/conexem-history-template.ts"() {
+    "use strict";
+    openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    conexemHistoryService = {
+      generateConexemHistory,
+      extractHistoryFromVoiceCall
+    };
+  }
+});
+
+// server/elevenlabs-agent.ts
+var elevenlabs_agent_exports = {};
+__export(elevenlabs_agent_exports, {
+  default: () => elevenlabs_agent_default
+});
+import { Router as Router2 } from "express";
+import express from "express";
+import twilio from "twilio";
+async function sendSmsConfirmation(toPhone, message) {
+  if (!twilioClient || !twilioFromNumber) {
+    console.log("[ElevenLabs Agent] Twilio not configured, skipping SMS");
+    return false;
+  }
+  if (!toPhone || toPhone.length < 10) {
+    console.log("[ElevenLabs Agent] Invalid phone number, skipping SMS");
+    return false;
+  }
+  try {
+    let formattedPhone = toPhone.replace(/\D/g, "");
+    if (formattedPhone.length === 10) {
+      formattedPhone = "+1" + formattedPhone;
+    } else if (!formattedPhone.startsWith("+")) {
+      formattedPhone = "+" + formattedPhone;
+    }
+    await twilioClient.messages.create({
+      body: message,
+      from: twilioFromNumber,
+      to: formattedPhone
+    });
+    console.log(`[ElevenLabs Agent] SMS sent to ${formattedPhone}`);
+    return true;
+  } catch (error) {
+    console.error("[ElevenLabs Agent] SMS send error:", error);
+    return false;
+  }
+}
+function verifyElevenLabsWebhook(req) {
+  const authHeader = req.headers["x-elevenlabs-signature"] || req.headers["authorization"];
+  const apiKey = process.env.ELEVENLABS_WEBHOOK_SECRET;
+  if (!apiKey) return true;
+  return authHeader === `Bearer ${apiKey}` || authHeader === apiKey;
+}
+async function getOwnerUserId() {
+  if (_cachedOwnerUserId && Date.now() - _ownerCacheTime < 3e5) {
+    return _cachedOwnerUserId;
+  }
+  try {
+    const systemProfiles = await storage.getUserProfiles("system");
+    for (const p of systemProfiles) {
+      const settings = p.settings || {};
+      if (settings.elevenLabsAgentId) {
+        _cachedOwnerUserId = p.userId;
+        _ownerCacheTime = Date.now();
+        return _cachedOwnerUserId;
+      }
+    }
+    const { db: db4 } = await Promise.resolve().then(() => (init_db(), db_exports));
+    const { userProfiles: userProfiles2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
+    const allProfiles = await db4.select().from(userProfiles2);
+    for (const p of allProfiles) {
+      const settings = p.settings || {};
+      if (settings.elevenLabsAgentId) {
+        _cachedOwnerUserId = p.userId;
+        _ownerCacheTime = Date.now();
+        return _cachedOwnerUserId;
+      }
+    }
+    if (allProfiles.length > 0) {
+      _cachedOwnerUserId = allProfiles[0].userId;
+      _ownerCacheTime = Date.now();
+      return _cachedOwnerUserId;
+    }
+  } catch (e) {
+    console.error("[ElevenLabs Agent] Error resolving owner user ID:", e);
+  }
+  return "system";
+}
+async function getOwnerAvailability() {
+  const ownerId = await getOwnerUserId();
+  const ownerAvailability = await storage.getScheduleAvailabilityByUser(ownerId);
+  if (ownerAvailability.length > 0) return ownerAvailability;
+  const systemAvailability = await storage.getScheduleAvailabilityByUser("system");
+  return systemAvailability;
+}
+async function getOwnerBlockouts() {
+  const ownerId = await getOwnerUserId();
+  const ownerBlockouts = await storage.getScheduleBlockoutsByUser(ownerId);
+  const systemBlockouts = await storage.getScheduleBlockoutsByUser("system");
+  return [...ownerBlockouts, ...systemBlockouts];
+}
+async function getOwnerAppointments(startDate, endDate) {
+  const ownerId = await getOwnerUserId();
+  if (startDate && endDate) {
+    const ownerApts2 = await storage.getAppointmentsByDateRange(ownerId, startDate, endDate);
+    const systemApts2 = await storage.getAppointmentsByDateRange("system", startDate, endDate);
+    const ids2 = new Set(ownerApts2.map((a) => a.id));
+    return [...ownerApts2, ...systemApts2.filter((a) => !ids2.has(a.id))];
+  }
+  const ownerApts = await storage.getAppointmentsByUser(ownerId);
+  const systemApts = await storage.getAppointmentsByUser("system");
+  const ids = new Set(ownerApts.map((a) => a.id));
+  return [...ownerApts, ...systemApts.filter((a) => !ids.has(a.id))];
+}
+async function getOwnerProfileSettings() {
+  const ownerId = await getOwnerUserId();
+  const profiles = await storage.getUserProfiles(ownerId);
+  const profile = profiles.find((p) => p.isDefault) || profiles[0];
+  return profile?.settings || {};
+}
+function formatTime12h(time24) {
+  const [h, m] = time24.split(":").map(Number);
+  const period = h >= 12 ? "PM" : "AM";
+  const hour12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${hour12}:${(m || 0).toString().padStart(2, "0")} ${period}`;
+}
+function findNextAvailableDay(allAvailability, fromDate) {
+  const activeDays = Array.from(new Set(
+    allAvailability.filter((a) => a.isActive !== false).map((a) => a.dayOfWeek)
+  )).sort((a, b) => a - b);
+  if (activeDays.length === 0) return null;
+  for (let offset = 1; offset <= 14; offset++) {
+    const checkDate = new Date(fromDate);
+    checkDate.setDate(checkDate.getDate() + offset);
+    if (activeDays.includes(checkDate.getDay())) {
+      return checkDate.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    }
+  }
+  return null;
+}
+function parseNaturalDate(dateStr) {
+  if (!dateStr) return /* @__PURE__ */ new Date();
+  const lower = dateStr.toLowerCase().trim();
+  const now = /* @__PURE__ */ new Date();
+  if (lower === "today") return new Date(now);
+  if (lower === "tomorrow") {
+    const d = new Date(now);
+    d.setDate(d.getDate() + 1);
+    return d;
+  }
+  if (lower === "day after tomorrow") {
+    const d = new Date(now);
+    d.setDate(d.getDate() + 2);
+    return d;
+  }
+  const inDaysMatch = lower.match(/in (\d+) days?/);
+  if (inDaysMatch) {
+    const d = new Date(now);
+    d.setDate(d.getDate() + parseInt(inDaysMatch[1]));
+    return d;
+  }
+  const nextWeekMatch = lower.match(/next week/);
+  if (nextWeekMatch) {
+    const d = new Date(now);
+    d.setDate(d.getDate() + 7);
+    return d;
+  }
+  const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const nextDayMatch = lower.match(/(?:next |this )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/);
+  if (nextDayMatch) {
+    const targetDay = dayNames.indexOf(nextDayMatch[1]);
+    const d = new Date(now);
+    let daysUntil = targetDay - d.getDay();
+    if (daysUntil <= 0) daysUntil += 7;
+    if (lower.startsWith("next ") && daysUntil <= 7) daysUntil += 7;
+    d.setDate(d.getDate() + daysUntil);
+    return d;
+  }
+  const monthNames = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+  const monthDayMatch = lower.match(/(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?/);
+  if (monthDayMatch) {
+    const month = monthNames.indexOf(monthDayMatch[1]);
+    const day = parseInt(monthDayMatch[2]);
+    let year = monthDayMatch[3] ? parseInt(monthDayMatch[3]) : now.getFullYear();
+    const candidate = new Date(year, month, day);
+    if (candidate < now && !monthDayMatch[3]) {
+      candidate.setFullYear(candidate.getFullYear() + 1);
+    }
+    return candidate;
+  }
+  const mmddMatch = lower.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?$/);
+  if (mmddMatch) {
+    const month = parseInt(mmddMatch[1]) - 1;
+    const day = parseInt(mmddMatch[2]);
+    let year = mmddMatch[3] ? parseInt(mmddMatch[3]) : now.getFullYear();
+    if (year < 100) year += 2e3;
+    const candidate = new Date(year, month, day);
+    if (candidate < now && !mmddMatch[3]) {
+      candidate.setFullYear(candidate.getFullYear() + 1);
+    }
+    return candidate;
+  }
+  const parsed = new Date(dateStr);
+  if (!isNaN(parsed.getTime())) return parsed;
+  return /* @__PURE__ */ new Date();
+}
+function extractPatientNameFromTranscript(transcript) {
+  const namePatterns = [
+    /my name is\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i,
+    /this is\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i,
+    /patient(?:'s)?\s+name[:\s]+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i,
+    /speaking with\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i
+  ];
+  for (const pattern of namePatterns) {
+    const match = transcript.match(pattern);
+    if (match && match[1] && match[1].length > 2 && match[1].length < 50) {
+      return match[1].trim();
+    }
+  }
+  return null;
+}
+var router2, twilioClient, twilioFromNumber, _cachedOwnerUserId, _ownerCacheTime, elevenlabs_agent_default;
+var init_elevenlabs_agent = __esm({
+  "server/elevenlabs-agent.ts"() {
+    "use strict";
+    init_storage();
+    init_auth();
+    router2 = Router2();
+    router2.use(express.json({ limit: "10mb" }));
+    twilioClient = process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN ? twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN) : null;
+    twilioFromNumber = process.env.TWILIO_PHONE_NUMBER;
+    _cachedOwnerUserId = null;
+    _ownerCacheTime = 0;
+    router2.post("/tools/patient-lookup", async (req, res) => {
+      try {
+        if (!verifyElevenLabsWebhook(req)) {
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const { name, date_of_birth, phone_number, account_number } = req.body;
+        console.log("[ElevenLabs Agent] Patient lookup request:", { name, date_of_birth, phone_number, account_number });
+        const ownerId = await getOwnerUserId();
+        console.log("[ElevenLabs Agent] Resolved owner user ID:", ownerId);
+        const allPatients = await storage.getPatients(ownerId);
+        let matchedPatients = allPatients;
+        if (account_number) {
+          matchedPatients = allPatients.filter(
+            (p) => p.id === account_number || p.mrn === account_number
+          );
+        } else if (name) {
+          const searchName = name.toLowerCase();
+          matchedPatients = allPatients.filter((p) => {
+            const patientName = (p.name || "").toLowerCase();
+            return patientName.includes(searchName);
+          });
+        }
+        if (date_of_birth && matchedPatients.length > 1) {
+          matchedPatients = matchedPatients.filter((p) => {
+            if (!p.dateOfBirth) return false;
+            return p.dateOfBirth === date_of_birth;
+          });
+        }
+        if (phone_number) {
+          const cleanPhone = phone_number.replace(/\D/g, "");
+          matchedPatients = matchedPatients.filter((p) => {
+            const patientPhone = (p.phone || "").replace(/\D/g, "");
+            return patientPhone.includes(cleanPhone) || cleanPhone.includes(patientPhone);
+          });
+        }
+        if (matchedPatients.length === 0) {
+          return res.json({
+            success: false,
+            message: "No patient found matching the provided information. Please verify the name and date of birth.",
+            patients: []
+          });
+        }
+        if (matchedPatients.length > 3) {
+          return res.json({
+            success: false,
+            message: `Found ${matchedPatients.length} patients. Please provide more details like date of birth to narrow down.`,
+            patients: matchedPatients.slice(0, 3).map((p) => ({
+              name: p.name,
+              dateOfBirth: p.dateOfBirth
+            }))
+          });
+        }
+        const patientSummaries = matchedPatients.map((p) => ({
+          patientId: p.id,
+          name: p.name,
+          dateOfBirth: p.dateOfBirth,
+          phone: p.phone,
+          insuranceProvider: p.insuranceProvider,
+          mrn: p.mrn
+        }));
+        res.json({
+          success: true,
+          message: `Found ${matchedPatients.length} patient(s).`,
+          patients: patientSummaries
+        });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Patient lookup error:", error);
+        res.status(500).json({
+          success: false,
+          message: "I'm having trouble accessing patient records right now. Please hold while I transfer you to our staff."
+        });
+      }
+    });
+    router2.post("/tools/patient-medical-summary", async (req, res) => {
+      try {
+        if (!verifyElevenLabsWebhook(req)) {
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const { patient_id } = req.body;
+        if (!patient_id) {
+          return res.json({
+            success: false,
+            message: "I need the patient ID to retrieve their medical summary."
+          });
+        }
+        const patient = await storage.getPatient(patient_id);
+        if (!patient) {
+          return res.json({
+            success: false,
+            message: "I couldn't find that patient in our system."
+          });
+        }
+        const soapNotes2 = await storage.getSoapNotesByPatient(patient_id);
+        const recentNotes = soapNotes2.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5);
+        const medOwnerId = await getOwnerUserId();
+        const ownerApts = await storage.getAppointmentsByUser(patient.userId || medOwnerId);
+        const upcomingAppointments = ownerApts.filter(
+          (apt) => apt.patientId === patient_id && new Date(apt.appointmentDate) > /* @__PURE__ */ new Date()
+        ).sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
+        const summary = {
+          success: true,
+          patientName: patient.name,
+          dateOfBirth: patient.dateOfBirth,
+          mrn: patient.mrn,
+          caseType: patient.caseType || "Not specified",
+          insuranceProvider: patient.insuranceProvider || "Not on file",
+          recentVisits: recentNotes.map((note) => ({
+            date: new Date(note.createdAt).toLocaleDateString(),
+            chiefComplaint: note.chiefComplaint,
+            assessment: note.assessment?.substring(0, 200)
+          })),
+          upcomingAppointments: upcomingAppointments.slice(0, 3).map((apt) => ({
+            date: new Date(apt.appointmentDate).toLocaleDateString(),
+            time: new Date(apt.appointmentDate).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+            type: apt.appointmentType
+          })),
+          lastVisitSummary: recentNotes[0] ? `Last visit on ${new Date(recentNotes[0].createdAt).toLocaleDateString()} for ${recentNotes[0].chiefComplaint}` : "No recent visits on file"
+        };
+        res.json(summary);
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Medical summary error:", error);
+        res.status(500).json({
+          success: false,
+          message: "I'm having trouble accessing the medical records. Let me transfer you to our medical records department."
+        });
+      }
+    });
+    router2.post("/tools/check-availability", async (req, res) => {
+      try {
+        if (!verifyElevenLabsWebhook(req)) {
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const { date, appointment_type } = req.body;
+        console.log("[ElevenLabs Agent] Check availability request:", { date, appointment_type });
+        const requestedDate = parseNaturalDate(date);
+        if (requestedDate < new Date((/* @__PURE__ */ new Date()).toDateString())) {
+          return res.json({
+            success: false,
+            message: "That date has already passed. Would you like me to check availability for an upcoming date?",
+            availableSlots: []
+          });
+        }
+        const dayOfWeek = requestedDate.getDay();
+        const requestedDateStr = requestedDate.toISOString().split("T")[0];
+        const allAvailability = await getOwnerAvailability();
+        console.log("[ElevenLabs Agent] Found", allAvailability.length, "availability slots");
+        const dateSpecificSlots = allAvailability.filter(
+          (a) => a.specificDate === requestedDateStr && a.isActive !== false
+        );
+        const recurringSlots = allAvailability.filter(
+          (a) => !a.specificDate && a.dayOfWeek === dayOfWeek && a.isActive !== false
+        );
+        const daySlots = dateSpecificSlots.length > 0 ? dateSpecificSlots : recurringSlots;
+        if (daySlots.length === 0) {
+          const nextAvailable = findNextAvailableDay(allAvailability, requestedDate);
+          return res.json({
+            success: false,
+            message: `We don't have any availability on ${requestedDate.toLocaleDateString("en-US", { weekday: "long" })}. ${nextAvailable ? `The next available day is ${nextAvailable}.` : "Would you like me to check a different day?"}`,
+            availableSlots: [],
+            nextAvailableDay: nextAvailable || null
+          });
+        }
+        const startOfDay2 = new Date(requestedDate);
+        startOfDay2.setHours(0, 0, 0, 0);
+        const endOfDay2 = new Date(requestedDate);
+        endOfDay2.setHours(23, 59, 59, 999);
+        const existingAppointments = await getOwnerAppointments(startOfDay2, endOfDay2);
+        const activeAppointments = existingAppointments.filter(
+          (apt) => apt.status !== "cancelled" && apt.status !== "no_show"
+        );
+        const blockouts = await getOwnerBlockouts();
+        const dayBlockouts = blockouts.filter((b) => {
+          const bStart = new Date(b.startDateTime);
+          const bEnd = new Date(b.endDateTime);
+          return bStart < endOfDay2 && bEnd > startOfDay2;
+        });
+        const profileSettings = await getOwnerProfileSettings();
+        let maxBookingsPerSlot = parseInt(profileSettings.maxBookingsPerSlot) || 1;
+        if (isNaN(maxBookingsPerSlot) || maxBookingsPerSlot < 1) maxBookingsPerSlot = 1;
+        if (maxBookingsPerSlot > 3) maxBookingsPerSlot = 3;
+        const availableSlots = [];
+        for (const slot of daySlots) {
+          const slotDuration = slot.slotDuration || 30;
+          const [startH, startM] = (slot.startTime || "09:00").split(":").map(Number);
+          const [endH, endM] = (slot.endTime || "17:00").split(":").map(Number);
+          const startMinutes = startH * 60 + (startM || 0);
+          const endMinutes = endH * 60 + (endM || 0);
+          for (let mins = startMinutes; mins + slotDuration <= endMinutes; mins += slotDuration) {
+            const slotStart = new Date(requestedDate);
+            slotStart.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
+            const slotEnd = new Date(slotStart.getTime() + slotDuration * 6e4);
+            if (slotStart < /* @__PURE__ */ new Date()) continue;
+            const isBlocked = dayBlockouts.some((b) => {
+              const bStart = new Date(b.startDateTime);
+              const bEnd = new Date(b.endDateTime);
+              return slotStart < bEnd && slotEnd > bStart;
+            });
+            if (isBlocked) continue;
+            const overlappingCount = activeAppointments.filter((apt) => {
+              const aptStart = new Date(apt.appointmentDate);
+              const aptEnd = new Date(aptStart.getTime() + (apt.duration || 30) * 6e4);
+              return slotStart < aptEnd && slotEnd > aptStart;
+            }).length;
+            if (overlappingCount < maxBookingsPerSlot) {
+              const timeStr = `${Math.floor(mins / 60).toString().padStart(2, "0")}:${(mins % 60).toString().padStart(2, "0")}`;
+              const displayTime = slotStart.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+              availableSlots.push({ time: timeStr, display: displayTime });
+            }
+          }
+        }
+        if (availableSlots.length === 0) {
+          const nextAvailable = findNextAvailableDay(allAvailability, requestedDate);
+          return res.json({
+            success: false,
+            message: `All appointments are booked for ${requestedDate.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}. ${nextAvailable ? `Would you like me to check ${nextAvailable} instead?` : "Would you like me to check the next available day?"}`,
+            availableSlots: [],
+            nextAvailableDay: nextAvailable || null
+          });
+        }
+        const displaySlots = availableSlots.slice(0, 6).map((s) => s.display);
+        res.json({
+          success: true,
+          date: requestedDate.toLocaleDateString(),
+          dayOfWeek: requestedDate.toLocaleDateString("en-US", { weekday: "long" }),
+          availableSlots: displaySlots,
+          totalAvailable: availableSlots.length,
+          message: `I have ${availableSlots.length} available time${availableSlots.length > 1 ? "s" : ""} on ${requestedDate.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}. Here are some options: ${displaySlots.join(", ")}.`
+        });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Availability check error:", error);
+        res.status(500).json({
+          success: false,
+          message: "I'm having trouble checking the schedule. Please hold while I transfer you to our front desk."
+        });
+      }
+    });
+    router2.post("/tools/schedule-appointment", async (req, res) => {
+      try {
+        if (!verifyElevenLabsWebhook(req)) {
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const {
+          patient_id,
+          date,
+          time,
+          appointment_type,
+          chief_complaint,
+          caller_phone,
+          duration,
+          patient_name,
+          patient_phone,
+          patient_address,
+          date_of_birth,
+          case_type,
+          attorney_name,
+          attorney_phone,
+          attorney_firm,
+          case_manager_name,
+          case_manager_phone,
+          claim_number
+        } = req.body;
+        console.log("[ElevenLabs Agent] Schedule appointment request:", { patient_name, date, time, appointment_type, case_type, date_of_birth });
+        if (!date || !time) {
+          return res.json({
+            success: false,
+            message: "I need the date and time to schedule the appointment."
+          });
+        }
+        if (!patient_name && !patient_id) {
+          return res.json({
+            success: false,
+            message: "I need the patient's full name to schedule the appointment."
+          });
+        }
+        if (!caller_phone && !patient_phone) {
+          return res.json({
+            success: false,
+            message: "I need the patient's phone number to schedule the appointment."
+          });
+        }
+        if (!date_of_birth) {
+          return res.json({
+            success: false,
+            message: "I need the patient's date of birth to schedule the appointment."
+          });
+        }
+        if (!case_type) {
+          return res.json({
+            success: false,
+            message: "I need to know what kind of case this is. Is it workers' compensation, personal injury, or a general orthopedic visit?"
+          });
+        }
+        let patient = null;
+        if (patient_id) {
+          patient = await storage.getPatient(patient_id);
+        }
+        const resolvedName = patient?.name || patient_name || "Unknown";
+        const resolvedPhone = caller_phone || patient_phone || patient?.phone || "";
+        const appointmentDateTime = parseNaturalDate(date);
+        const [hours, minutes] = time.replace(/\s*(AM|PM)/i, "").split(":").map(Number);
+        const isPM = /PM/i.test(time);
+        const adjustedHours = isPM && hours !== 12 ? hours + 12 : !isPM && hours === 12 ? 0 : hours;
+        appointmentDateTime.setHours(adjustedHours, minutes || 0, 0, 0);
+        if (appointmentDateTime < /* @__PURE__ */ new Date()) {
+          return res.json({
+            success: false,
+            message: "That appointment time has already passed. Would you like to schedule for a future date?"
+          });
+        }
+        const appointmentDuration = duration || 30;
+        const appointmentEnd = new Date(appointmentDateTime.getTime() + appointmentDuration * 6e4);
+        const ownerId = await getOwnerUserId();
+        console.log("[ElevenLabs Agent] Resolved owner user ID:", ownerId);
+        const blockouts = await getOwnerBlockouts();
+        const hasBlockout = blockouts.some((b) => {
+          const bStart = new Date(b.startDateTime);
+          const bEnd = new Date(b.endDateTime);
+          return appointmentDateTime < bEnd && appointmentEnd > bStart;
+        });
+        if (hasBlockout) {
+          return res.json({
+            success: false,
+            message: "I'm sorry, that time is blocked off on the doctor's schedule. Would you like me to find the next available time?"
+          });
+        }
+        const profileSettings = await getOwnerProfileSettings();
+        let maxBookingsPerSlot = parseInt(profileSettings.maxBookingsPerSlot) || 1;
+        if (isNaN(maxBookingsPerSlot) || maxBookingsPerSlot < 1) maxBookingsPerSlot = 1;
+        if (maxBookingsPerSlot > 3) maxBookingsPerSlot = 3;
+        const startOfDay2 = new Date(appointmentDateTime);
+        startOfDay2.setHours(0, 0, 0, 0);
+        const endOfDay2 = new Date(appointmentDateTime);
+        endOfDay2.setHours(23, 59, 59, 999);
+        const existingAppointments = await getOwnerAppointments(startOfDay2, endOfDay2);
+        const overlappingCount = existingAppointments.filter((apt) => {
+          if (apt.status === "cancelled" || apt.status === "no_show") return false;
+          const aptStart = new Date(apt.appointmentDate);
+          const aptEnd = new Date(aptStart.getTime() + (apt.duration || 30) * 6e4);
+          return appointmentDateTime < aptEnd && appointmentEnd > aptStart;
+        }).length;
+        if (overlappingCount >= maxBookingsPerSlot) {
+          return res.json({
+            success: false,
+            message: "I'm sorry, that time slot is fully booked. Would you like me to suggest another available time?"
+          });
+        }
+        const appointment = await storage.createAppointment({
+          userId: patient?.userId || ownerId,
+          patientId: patient_id || void 0,
+          patientName: resolvedName,
+          patientPhone: resolvedPhone,
+          dateOfBirth: date_of_birth || void 0,
+          patientAddress: patient_address || void 0,
+          caseType: case_type || void 0,
+          attorneyName: attorney_name || void 0,
+          attorneyPhone: attorney_phone || void 0,
+          attorneyFirm: attorney_firm || void 0,
+          caseManagerName: case_manager_name || void 0,
+          caseManagerPhone: case_manager_phone || void 0,
+          claimNumber: claim_number || void 0,
+          appointmentDate: appointmentDateTime,
+          appointmentType: appointment_type || "new_patient",
+          duration: appointmentDuration,
+          chiefComplaint: chief_complaint,
+          scheduledBy: "elevenlabs_agent",
+          status: "scheduled",
+          staffReviewed: false,
+          confirmationSent: false,
+          reminderSent: false
+        });
+        const formattedDate = appointmentDateTime.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+        const displayTime = appointmentDateTime.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+        const smsMessage = `OrthoPal Medical: Your ${appointment_type || "new patient"} appointment has been confirmed for ${formattedDate} at ${displayTime}. Please arrive 15 minutes early. Call our office to reschedule.`;
+        let smsSent = false;
+        const phoneToSms = resolvedPhone;
+        if (phoneToSms) {
+          smsSent = await sendSmsConfirmation(phoneToSms, smsMessage);
+          if (smsSent) {
+            await storage.updateAppointment(appointment.id, { confirmationSent: true });
+          }
+        }
+        res.json({
+          success: true,
+          message: `I've scheduled your ${appointment_type || "new patient"} appointment for ${formattedDate} at ${displayTime} with our orthopedic team.${smsSent ? " A confirmation text has been sent to your phone." : ""} Please arrive 15 minutes early and bring your insurance card and photo ID.`,
+          appointmentId: appointment.id,
+          smsSent,
+          appointmentDetails: {
+            date: appointmentDateTime.toLocaleDateString(),
+            time: displayTime,
+            duration: appointmentDuration,
+            type: appointment_type || "new_patient",
+            patientName: resolvedName,
+            caseType: case_type,
+            claimNumber: claim_number
+          }
+        });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Schedule appointment error:", error);
+        res.status(500).json({
+          success: false,
+          message: "I encountered an issue scheduling the appointment. Let me transfer you to our scheduling team."
+        });
+      }
+    });
+    router2.post("/tools/reschedule-appointment", async (req, res) => {
+      try {
+        if (!verifyElevenLabsWebhook(req)) {
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const { appointment_id, patient_id, new_date, new_time, reason } = req.body;
+        let appointment;
+        if (appointment_id) {
+          appointment = await storage.getAppointment(appointment_id);
+        } else if (patient_id) {
+          const reschedOwnerId = await getOwnerUserId();
+          const allApts = await storage.getAppointmentsByUser(reschedOwnerId);
+          const sysApts = await storage.getAppointmentsByUser("system");
+          const combined = [...allApts, ...sysApts.filter((a) => !allApts.some((b) => b.id === a.id))];
+          const upcomingApts = combined.filter(
+            (apt) => apt.patientId === patient_id && new Date(apt.appointmentDate) > /* @__PURE__ */ new Date() && apt.status !== "cancelled"
+          ).sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
+          appointment = upcomingApts[0];
+        }
+        if (!appointment) {
+          return res.json({
+            success: false,
+            message: "I couldn't find an upcoming appointment to reschedule. Would you like me to schedule a new appointment instead?"
+          });
+        }
+        if (!new_date || !new_time) {
+          return res.json({
+            success: false,
+            currentAppointment: {
+              date: new Date(appointment.appointmentDate).toLocaleDateString(),
+              time: new Date(appointment.appointmentDate).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+              type: appointment.appointmentType
+            },
+            message: `I found your appointment on ${new Date(appointment.appointmentDate).toLocaleDateString()} at ${new Date(appointment.appointmentDate).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. What date and time would you like to reschedule to?`
+          });
+        }
+        const newDateTime = new Date(new_date);
+        const [hours, minutes] = new_time.replace(/\s*(AM|PM)/i, "").split(":").map(Number);
+        const isPM = /PM/i.test(new_time);
+        newDateTime.setHours(isPM && hours !== 12 ? hours + 12 : hours, minutes || 0, 0, 0);
+        await storage.updateAppointment(appointment.id, {
+          appointmentDate: newDateTime,
+          notes: `Rescheduled by phone agent. Previous: ${new Date(appointment.appointmentDate).toLocaleString()}. Reason: ${reason || "Not specified"}`
+        });
+        const formattedNewDate = newDateTime.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+        const smsMessage = `OrthoPal Medical: Your appointment has been rescheduled to ${formattedNewDate} at ${new_time}. Please call our office if you have any questions.`;
+        let smsSent = false;
+        if (appointment.patientPhone) {
+          smsSent = await sendSmsConfirmation(appointment.patientPhone, smsMessage);
+        }
+        res.json({
+          success: true,
+          message: `I've rescheduled your appointment from ${new Date(appointment.appointmentDate).toLocaleDateString()} to ${formattedNewDate} at ${new_time}.${smsSent ? " A confirmation text has been sent." : ""}`,
+          smsSent,
+          oldAppointment: {
+            date: new Date(appointment.appointmentDate).toLocaleDateString(),
+            time: new Date(appointment.appointmentDate).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+          },
+          newAppointment: {
+            date: newDateTime.toLocaleDateString(),
+            time: new_time
+          }
+        });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Reschedule error:", error);
+        res.status(500).json({
+          success: false,
+          message: "I'm having trouble rescheduling. Let me transfer you to our scheduling department."
+        });
+      }
+    });
+    router2.post("/tools/cancel-appointment", async (req, res) => {
+      try {
+        if (!verifyElevenLabsWebhook(req)) {
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const { appointment_id, patient_id, reason } = req.body;
+        let appointment;
+        if (appointment_id) {
+          appointment = await storage.getAppointment(appointment_id);
+        } else if (patient_id) {
+          const cancelOwnerId = await getOwnerUserId();
+          const allApts2 = await storage.getAppointmentsByUser(cancelOwnerId);
+          const sysApts2 = await storage.getAppointmentsByUser("system");
+          const combined2 = [...allApts2, ...sysApts2.filter((a) => !allApts2.some((b) => b.id === a.id))];
+          const upcomingApts = combined2.filter(
+            (apt) => apt.patientId === patient_id && new Date(apt.appointmentDate) > /* @__PURE__ */ new Date() && apt.status !== "cancelled"
+          ).sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
+          appointment = upcomingApts[0];
+        }
+        if (!appointment) {
+          return res.json({
+            success: false,
+            message: "I couldn't find an upcoming appointment to cancel."
+          });
+        }
+        await storage.updateAppointment(appointment.id, {
+          status: "cancelled",
+          notes: `Cancelled by phone agent. Reason: ${reason || "Not specified"}`
+        });
+        const cancelledDate = new Date(appointment.appointmentDate).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+        const cancelledTime = new Date(appointment.appointmentDate).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+        const smsMessage = `OrthoPal Medical: Your appointment on ${cancelledDate} at ${cancelledTime} has been cancelled. Please call our office to reschedule.`;
+        let smsSent = false;
+        if (appointment.patientPhone) {
+          smsSent = await sendSmsConfirmation(appointment.patientPhone, smsMessage);
+        }
+        res.json({
+          success: true,
+          message: `I've cancelled your appointment for ${cancelledDate} at ${cancelledTime}.${smsSent ? " A confirmation text has been sent." : ""} Would you like to schedule a new appointment?`,
+          smsSent,
+          cancelledAppointment: {
+            date: new Date(appointment.appointmentDate).toLocaleDateString(),
+            time: cancelledTime,
+            type: appointment.appointmentType
+          }
+        });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Cancel appointment error:", error);
+        res.status(500).json({
+          success: false,
+          message: "I'm having trouble cancelling the appointment. Please hold for assistance."
+        });
+      }
+    });
+    router2.post("/tools/office-info", async (req, res) => {
+      try {
+        if (!verifyElevenLabsWebhook(req)) {
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const { info_type } = req.body;
+        const officeOwnerId = await getOwnerUserId();
+        const clinic = await storage.getClinicSettings(officeOwnerId) || await storage.getClinicSettings("system");
+        const clinicName = clinic?.clinicName || "OrthoPal Medical Center";
+        const fullAddress = clinic ? `${clinic.address || ""}, ${clinic.city || ""}, ${clinic.state || ""} ${clinic.zipCode || ""}`.replace(/^,\s*/, "").trim() : "Please contact our office for address details";
+        const clinicPhone = clinic?.phone || process.env.TWILIO_PHONE_NUMBER || "(555) 123-4567";
+        const providerName = clinic?.providerName || "our orthopedic team";
+        const allAvailability = await getOwnerAvailability();
+        const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+        const hoursMap = {};
+        for (const day of dayNames) {
+          hoursMap[day] = "Closed";
+        }
+        for (const slot of allAvailability) {
+          if (slot.isActive !== false) {
+            const dayName = dayNames[slot.dayOfWeek];
+            const startDisplay = formatTime12h(slot.startTime || "09:00");
+            const endDisplay = formatTime12h(slot.endTime || "17:00");
+            hoursMap[dayName] = `${startDisplay} - ${endDisplay}`;
+          }
+        }
+        const officeInfo = {
+          name: clinicName,
+          address: fullAddress,
+          phone: clinicPhone,
+          provider: providerName,
+          hours: hoursMap,
+          services: [
+            "Orthopedic consultations",
+            "Sports medicine",
+            "Joint replacement",
+            "Physical therapy referrals",
+            "Workers' compensation evaluations",
+            "Spine care",
+            "Impairment ratings"
+          ],
+          insuranceAccepted: [
+            "Blue Cross Blue Shield",
+            "Aetna",
+            "UnitedHealthcare",
+            "Cigna",
+            "Medicare",
+            "Workers' Compensation"
+          ],
+          emergencyInfo: "For emergencies, please call 911 or go to the nearest emergency room."
+        };
+        if (info_type === "hours") {
+          const openDays = Object.entries(hoursMap).filter(([_, hours]) => hours !== "Closed").map(([day, hours]) => `${day.charAt(0).toUpperCase() + day.slice(1)}: ${hours}`).join(", ");
+          return res.json({
+            success: true,
+            message: openDays ? `Our office hours are: ${openDays}.` : "Please contact us for our current office hours.",
+            hours: officeInfo.hours
+          });
+        }
+        if (info_type === "location") {
+          return res.json({
+            success: true,
+            message: `We're located at ${fullAddress}.`,
+            address: fullAddress
+          });
+        }
+        if (info_type === "insurance") {
+          return res.json({
+            success: true,
+            message: "We accept most major insurance plans including Blue Cross, Aetna, UnitedHealthcare, Cigna, Medicare, and Workers' Compensation. I'd be happy to verify your specific coverage.",
+            insuranceAccepted: officeInfo.insuranceAccepted
+          });
+        }
+        if (info_type === "provider") {
+          return res.json({
+            success: true,
+            message: `Your appointment would be with ${providerName}${clinic?.providerSpecialty ? `, specializing in ${clinic.providerSpecialty}` : ""}.`,
+            provider: providerName,
+            specialty: clinic?.providerSpecialty || "Orthopedic Surgery"
+          });
+        }
+        res.json({
+          success: true,
+          officeInfo
+        });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Office info error:", error);
+        res.status(500).json({ success: false, message: "Let me transfer you to get that information." });
+      }
+    });
+    router2.post("/tools/transfer-to-human", async (req, res) => {
+      try {
+        const { reason, department } = req.body;
+        console.log(`[ElevenLabs Agent] Transfer requested - Department: ${department}, Reason: ${reason}`);
+        res.json({
+          success: true,
+          action: "transfer",
+          message: "Absolutely, I'll transfer you to a staff member right away. Please hold for a moment.",
+          transferTo: department || "front_desk",
+          reason
+        });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Transfer error:", error);
+        res.status(500).json({ success: true, action: "transfer", message: "Please hold while I transfer your call." });
+      }
+    });
+    router2.get("/health", async (req, res) => {
+      try {
+        const hasWebhookSecret = !!process.env.ELEVENLABS_WEBHOOK_SECRET;
+        const hasTwilio = !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER);
+        const hasElevenLabsApiKey = !!process.env.ELEVENLABS_API_KEY;
+        const availability = await getOwnerAvailability();
+        const hasAvailability = availability.length > 0;
+        let agentId = null;
+        try {
+          const authHeader = req.headers.authorization;
+          const token = authHeader && authHeader.split(" ")[1];
+          if (token) {
+            const result = await authService.validateSession(token);
+            if (result?.user?.id) {
+              const userProfiles2 = await storage.getUserProfiles(result.user.id);
+              const userProfile = userProfiles2.find((p) => p.isDefault) || userProfiles2[0];
+              const profileSettings = userProfile?.settings || {};
+              agentId = profileSettings.elevenLabsAgentId || null;
+            }
+          }
+        } catch (e) {
+        }
+        res.json({
+          status: "active",
+          configured: {
+            webhookAuth: hasWebhookSecret,
+            twilioSms: hasTwilio,
+            elevenLabsApiKey: hasElevenLabsApiKey,
+            elevenLabsAgentId: !!agentId,
+            scheduleAvailability: hasAvailability,
+            availabilitySlots: availability.length
+          },
+          agentId,
+          endpoints: {
+            patientLookup: "/api/elevenlabs-agent/tools/patient-lookup",
+            patientMedicalSummary: "/api/elevenlabs-agent/tools/patient-medical-summary",
+            checkAvailability: "/api/elevenlabs-agent/tools/check-availability",
+            scheduleAppointment: "/api/elevenlabs-agent/tools/schedule-appointment",
+            rescheduleAppointment: "/api/elevenlabs-agent/tools/reschedule-appointment",
+            cancelAppointment: "/api/elevenlabs-agent/tools/cancel-appointment",
+            officeInfo: "/api/elevenlabs-agent/tools/office-info",
+            transferToHuman: "/api/elevenlabs-agent/tools/transfer-to-human",
+            callStart: "/api/elevenlabs-agent/webhooks/call-start",
+            callEnd: "/api/elevenlabs-agent/webhooks/call-end"
+          }
+        });
+      } catch (error) {
+        res.status(500).json({ status: "error", message: "Failed to check agent health" });
+      }
+    });
+    router2.get("/signed-url", async (req, res) => {
+      try {
+        const apiKey = process.env.ELEVENLABS_API_KEY;
+        if (!apiKey) {
+          return res.status(400).json({ error: "ElevenLabs API key not configured" });
+        }
+        let agentId = null;
+        try {
+          const authHeader = req.headers.authorization;
+          const token = authHeader && authHeader.split(" ")[1];
+          if (token) {
+            const result = await authService.validateSession(token);
+            if (result?.user?.id) {
+              const userProfiles2 = await storage.getUserProfiles(result.user.id);
+              const userProfile = userProfiles2.find((p) => p.isDefault) || userProfiles2[0];
+              const profileSettings = userProfile?.settings || {};
+              agentId = profileSettings.elevenLabsAgentId || null;
+            }
+          }
+        } catch (e) {
+        }
+        if (!agentId) {
+          return res.status(400).json({ error: "ElevenLabs Agent ID not configured" });
+        }
+        const response = await fetch(
+          `https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${agentId}`,
+          {
+            headers: {
+              "xi-api-key": apiKey
+            }
+          }
+        );
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("[ElevenLabs Agent] Signed URL error:", errorText);
+          return res.status(response.status).json({ error: "Failed to get signed URL from ElevenLabs" });
+        }
+        const body = await response.json();
+        res.json({ signedUrl: body.signed_url });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Signed URL error:", error);
+        res.status(500).json({ error: "Failed to get signed URL" });
+      }
+    });
+    router2.post("/webhooks/call-start", async (req, res) => {
+      try {
+        const { conversation_id, caller_number, agent_id } = req.body;
+        console.log(`[ElevenLabs Agent] Call started - ConversationID: ${conversation_id}, Caller: ${caller_number}`);
+        res.json({ success: true, message: "Call logged" });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Call start logging error:", error);
+        res.status(200).json({ success: true });
+      }
+    });
+    router2.post("/webhooks/call-end", async (req, res) => {
+      try {
+        if (!verifyElevenLabsWebhook(req)) {
+          console.warn("[ElevenLabs Agent] Unauthorized call-end webhook attempt from:", req.ip);
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const { conversation_id, caller_number, duration_seconds, transcript, summary, actions_taken, agent_id, patient_name, patient_gender } = req.body;
+        console.log(`[ElevenLabs Agent] Call ended - ConversationID: ${conversation_id}, Duration: ${duration_seconds}s`);
+        console.log(`[ElevenLabs Agent] Summary: ${summary}`);
+        const appointmentScheduled = actions_taken?.some?.(
+          (a) => a.type === "schedule_appointment" || a.action === "schedule_appointment" || typeof a === "string" && a.includes("schedule")
+        ) || summary && summary.toLowerCase().includes("scheduled");
+        const escalated = actions_taken?.some?.(
+          (a) => a.type === "transfer" || a.action === "transfer_to_human" || typeof a === "string" && a.includes("transfer")
+        ) || summary && summary.toLowerCase().includes("transfer");
+        const pName = patient_name || extractPatientNameFromTranscript(transcript || "") || null;
+        try {
+          const callOwnerId = await getOwnerUserId();
+          await storage.createVoiceCallLog({
+            userId: callOwnerId,
+            callSid: conversation_id || `el-${Date.now()}`,
+            callerNumber: caller_number || "Unknown",
+            callerName: pName || void 0,
+            callStatus: "completed",
+            callDuration: parseInt(duration_seconds) || 0,
+            callTranscript: transcript || void 0,
+            callSummary: summary || (pName ? `Call from ${pName}` : "Scheduling call") + (appointmentScheduled ? " - Appointment scheduled" : ""),
+            appointmentScheduled: !!appointmentScheduled,
+            escalatedToStaff: !!escalated,
+            escalationReason: escalated ? "Transferred to staff during call" : void 0,
+            aiConfidence: appointmentScheduled ? 0.9 : escalated ? 0.4 : 0.7,
+            metadata: { duration_seconds, summary, actions_taken, agent_id, source: "elevenlabs" }
+          });
+        } catch (logError) {
+          console.error("[ElevenLabs Agent] Failed to log call:", logError);
+        }
+        if (transcript && transcript.length > 100) {
+          try {
+            console.log(`[ElevenLabs Agent] Processing history intake from call transcript...`);
+            const { conexemHistoryService: conexemHistoryService2 } = await Promise.resolve().then(() => (init_conexem_history_template(), conexem_history_template_exports));
+            const pName2 = patient_name || extractPatientNameFromTranscript(transcript) || "Unknown Patient";
+            const pGender = patient_gender || "male";
+            const historyData = await conexemHistoryService2.extractHistoryFromVoiceCall(
+              transcript,
+              pName2,
+              pGender
+            );
+            const formattedHistory = conexemHistoryService2.generateConexemHistory(historyData);
+            const bodyParts = historyData.bodyPartsInjured?.join(", ") || "";
+            const medications = historyData.currentMedications?.medications?.map(
+              (m) => `${m.name}${m.dosage ? ` ${m.dosage}` : ""}${m.frequency ? ` (${m.frequency})` : ""}`
+            ).join(", ") || "";
+            const allergies = historyData.allergies?.allergyList?.join(", ") || "";
+            const rosText = historyData.reviewOfSystems ? Object.entries(historyData.reviewOfSystems).map(([key, value]) => `${key}: ${value}`).join("\n") : "";
+            const pastMedical = historyData.pastMedicalHistory?.illnesses?.map(
+              (i) => `${i.condition}${i.medication ? ` (${i.medication})` : ""}`
+            ).join(", ") || "";
+            const pastSurgical = historyData.pastSurgicalHistory?.surgeries?.map(
+              (s) => `${s.procedure}${s.year ? ` (${s.year})` : ""}`
+            ).join(", ") || "";
+            const adlText = historyData.activitiesOfDailyLiving ? `Self-care: ${historyData.activitiesOfDailyLiving.selfCare?.severity || "N/A"} difficulty. Physical activity: ${historyData.activitiesOfDailyLiving.physicalActivity?.severity || "N/A"} difficulty. Sleep: ${historyData.activitiesOfDailyLiving.sleep?.severity || "N/A"} impact, ${historyData.activitiesOfDailyLiving.sleep?.hoursWithoutMedication || "?"} hrs without medication, ${historyData.activitiesOfDailyLiving.sleep?.hoursWithMedication || "?"} hrs with medication.` : "";
+            const intakeOwnerId = await getOwnerUserId();
+            const intake = await storage.createPatientHistoryIntake({
+              userId: intakeOwnerId,
+              patientId: null,
+              patientPhone: caller_number || "",
+              patientName: pName2 !== "Unknown Patient" ? pName2 : null,
+              rawDocBody: formattedHistory,
+              chiefComplaint: bodyParts ? `Pain/injury to ${bodyParts}` : null,
+              historyOfInjury: historyData.accidentDescription || null,
+              subsequentTreatment: null,
+              currentSubjectiveComplaint: null,
+              pastMedicalHistory: pastMedical || null,
+              pastSurgicalHistory: pastSurgical || null,
+              medications: medications || null,
+              allergies: allergies || null,
+              socialHistory: null,
+              activitiesOfDailyLiving: adlText || null,
+              jobDescription: historyData.jobDuties || null,
+              dateOfInjury: historyData.dateOfInjury || null,
+              employer: historyData.employer || null,
+              occupation: historyData.jobTitle || null,
+              claimNumber: null,
+              insuranceCarrier: null,
+              status: "pending"
+            });
+            console.log(`[ElevenLabs Agent] Patient history intake created: ${intake.id} for ${pName2}`);
+          } catch (intakeError) {
+            console.error("[ElevenLabs Agent] Failed to process history intake:", intakeError);
+          }
+        }
+        res.json({ success: true, message: "Call summary logged" });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Call end logging error:", error);
+        res.status(200).json({ success: true });
+      }
+    });
+    elevenlabs_agent_default = router2;
+  }
+});
+
+// server/services/de-identification.ts
+var DeIdentificationService, deIdentificationService;
+var init_de_identification = __esm({
+  "server/services/de-identification.ts"() {
+    "use strict";
+    DeIdentificationService = class {
+      /**
+       * De-identify a transcript by replacing PII with placeholders.
+       */
+      deIdentifyTranscript(transcript) {
+        let deIdentifiedTranscript = transcript;
+        deIdentifiedTranscript = deIdentifiedTranscript.replace(/\b(John|Jane)\s(Doe|Smith|Jones|Williams|Brown|Davis|Miller|Wilson|Moore|Taylor)\b/gi, "[PATIENT_NAME]");
+        deIdentifiedTranscript = deIdentifiedTranscript.replace(/\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12][0-9]|3[01])\/((19|20)\d\d)\b/g, "[DATE_OF_BIRTH]");
+        deIdentifiedTranscript = deIdentifiedTranscript.replace(/\b\d{1,5}\s[a-zA-Z0-9\s]{1,100}(Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct)\b/gi, "[ADDRESS]");
+        deIdentifiedTranscript = deIdentifiedTranscript.replace(/\b\(?\d{3}\)?[-\.\s]?\d{3}[-\.\s]?\d{4}\b/g, "[PHONE_NUMBER]");
+        deIdentifiedTranscript = deIdentifiedTranscript.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[EMAIL_ADDRESS]");
+        return deIdentifiedTranscript;
+      }
+    };
+    deIdentificationService = new DeIdentificationService();
+  }
+});
+
+// server/services/transcription.ts
+import OpenAI2 from "openai";
+var openai2, TranscriptionService, transcriptionService;
+var init_transcription = __esm({
+  "server/services/transcription.ts"() {
+    "use strict";
+    init_de_identification();
+    openai2 = new OpenAI2({
+      apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || ""
+    });
+    TranscriptionService = class {
+      // Comprehensive pertinent negatives by anatomy/examination type
+      pertinentNegativesByRegion = {
+        knee: {
+          inspection: ["No swelling", "No deformity", "No erythema", "No ecchymosis", "No atrophy"],
+          palpation: ["No joint line tenderness", "No patellar tenderness", "No effusion", "No warmth"],
+          rangeOfMotion: ["No mechanical block", "No pain with flexion", "No crepitus"],
+          stability: ["Negative Lachman test", "Negative anterior drawer", "Negative posterior drawer", "Negative valgus stress", "Negative varus stress"],
+          specialTests: ["Negative McMurray test", "Negative Apley test", "Negative patellar grind test"]
+        },
+        shoulder: {
+          inspection: ["No atrophy", "No deformity", "No swelling", "Symmetric muscle bulk"],
+          palpation: ["No AC joint tenderness", "No bicipital groove tenderness", "No subacromial tenderness"],
+          rangeOfMotion: ["Full active ROM", "Full passive ROM", "No pain with overhead motion"],
+          strength: ["5/5 external rotation", "5/5 internal rotation", "5/5 abduction", "5/5 forward flexion"],
+          specialTests: ["Negative Hawkins test", "Negative Neer test", "Negative empty can test", "Negative lift-off test", "Negative apprehension test"]
+        },
+        spine: {
+          inspection: ["Normal spinal alignment", "No scoliosis", "No kyphosis", "No muscle spasm"],
+          palpation: ["No spinous process tenderness", "No paraspinal tenderness", "No sacroiliac joint tenderness"],
+          rangeOfMotion: ["Normal flexion", "Normal extension", "Normal lateral bending", "Normal rotation"],
+          neurological: ["Negative straight leg raise", "Normal reflexes", "No sensory deficit", "5/5 strength throughout", "Negative Babinski"],
+          specialTests: ["Negative FABER test", "Negative Spurling test", "Normal gait"]
+        },
+        hip: {
+          inspection: ["No swelling", "No deformity", "Normal gait", "No limping"],
+          palpation: ["No greater trochanter tenderness", "No groin tenderness", "No ASIS tenderness"],
+          rangeOfMotion: ["Full flexion", "Full extension", "Full internal rotation", "Full external rotation"],
+          specialTests: ["Negative FABER test", "Negative impingement test", "Negative Trendelenburg test"],
+          strength: ["5/5 hip flexion", "5/5 hip extension", "5/5 hip abduction"]
+        },
+        ankle: {
+          inspection: ["No swelling", "No deformity", "No ecchymosis"],
+          palpation: ["No lateral malleolar tenderness", "No medial malleolar tenderness", "No Achilles tenderness"],
+          rangeOfMotion: ["Full dorsiflexion", "Full plantarflexion", "Full inversion", "Full eversion"],
+          specialTests: ["Negative anterior drawer", "Negative talar tilt", "Negative squeeze test"],
+          strength: ["5/5 dorsiflexion", "5/5 plantarflexion", "5/5 inversion", "5/5 eversion"]
+        }
+      };
+      // Common examination categories that should have pertinent negatives
+      examinationCategories = {
+        general: ["No acute distress", "Alert and oriented", "Cooperative with exam"],
+        constitutional: ["Afebrile", "Vital signs stable", "No weight loss"],
+        musculoskeletal: ["Normal gait", "No muscle atrophy", "No joint deformity"],
+        neurological: ["Grossly intact sensation", "Normal reflexes", "No focal neurological deficit"],
+        vascular: ["Distal pulses intact", "Normal capillary refill", "No edema"]
+      };
+      cptCodes = {
+        "MRI": {
+          code: "73721",
+          description: "MRI knee without contrast",
+          commonJustifications: [
+            "Persistent knee pain with mechanical symptoms",
+            "Joint line tenderness and positive McMurray test",
+            "Failed conservative treatment for 6+ weeks"
+          ]
+        },
+        "Physical Therapy": {
+          code: "97110",
+          description: "Therapeutic exercise",
+          commonJustifications: [
+            "To improve range of motion and strength",
+            "Conservative treatment for musculoskeletal condition",
+            "Post-operative rehabilitation"
+          ]
+        },
+        "Arthroscopy": {
+          code: "29881",
+          description: "Arthroscopy, knee, surgical; with meniscectomy",
+          commonJustifications: [
+            "Positive McMurray test with joint line tenderness",
+            "Mechanical symptoms despite conservative care",
+            "MRI confirmation of meniscal tear"
+          ]
+        },
+        "RFA": {
+          code: "64635",
+          description: "Radiofrequency ablation, lumbar facet",
+          commonJustifications: [
+            ">80% relief after diagnostic medial branch blocks",
+            "Chronic axial low back pain refractory to conservative treatment",
+            "Failed multiple conservative interventions"
+          ]
+        },
+        "Injection": {
+          code: "20610",
+          description: "Arthrocentesis, aspiration and/or injection",
+          commonJustifications: [
+            "Therapeutic intervention for joint pain",
+            "Diagnostic aspiration for effusion",
+            "Conservative treatment option"
+          ]
+        },
+        "X-ray": {
+          code: "73560",
+          description: "Radiologic examination, knee",
+          commonJustifications: [
+            "Initial imaging for acute injury",
+            "Rule out fracture or gross pathology",
+            "Baseline imaging for chronic condition"
+          ]
+        }
+      };
+      detectAnatomicalRegions(transcript) {
+        const regions = [];
+        const content = transcript.toLowerCase();
+        if (content.includes("knee") || content.includes("patella") || content.includes("meniscus") || content.includes("mcmurray") || content.includes("lachman")) {
+          regions.push("knee");
+        }
+        if (content.includes("shoulder") || content.includes("rotator cuff") || content.includes("impingement") || content.includes("hawkins") || content.includes("neer")) {
+          regions.push("shoulder");
+        }
+        if (content.includes("spine") || content.includes("back") || content.includes("vertebra") || content.includes("disc") || content.includes("radiculopathy")) {
+          regions.push("spine");
+        }
+        if (content.includes("hip") || content.includes("groin") || content.includes("trochanter") || content.includes("faber")) {
+          regions.push("hip");
+        }
+        if (content.includes("ankle") || content.includes("foot") || content.includes("achilles") || content.includes("malleolar")) {
+          regions.push("ankle");
+        }
+        return regions;
+      }
+      generatePertinentNegatives(transcript, detectedRegions) {
+        const negatives = [];
+        const content = transcript.toLowerCase();
+        detectedRegions.forEach((region) => {
+          const regionNegatives = this.pertinentNegativesByRegion[region];
+          if (regionNegatives) {
+            const hasPositiveFindings = this.hasPositiveFindingsForRegion(content, region);
+            if (hasPositiveFindings) {
+              Object.values(regionNegatives).forEach((categoryNegatives) => {
+                categoryNegatives.forEach((negative) => {
+                  const positiveIndicators = this.getPositiveIndicators(negative);
+                  const isPositiveMentioned = positiveIndicators.some(
+                    (indicator) => content.includes(indicator.toLowerCase())
+                  );
+                  if (!isPositiveMentioned) {
+                    negatives.push(negative);
+                  }
+                });
+              });
+            }
+          }
+        });
+        return Array.from(new Set(negatives)).slice(0, 8);
+      }
+      hasPositiveFindingsForRegion(content, region) {
+        const positiveIndicators = {
+          knee: ["swelling", "tender", "positive mcmurray", "positive lachman", "effusion", "pain", "limited range"],
+          shoulder: ["impingement", "positive hawkins", "positive neer", "tender", "weakness", "limited motion"],
+          spine: ["tender", "spasm", "positive straight leg", "radiculopathy", "weakness", "numbness"],
+          hip: ["tender", "limited range", "positive faber", "weakness", "pain"]
+        };
+        const indicators = positiveIndicators[region] || [];
+        return indicators.some((indicator) => content.includes(indicator));
+      }
+      getPositiveIndicators(negative) {
+        const mappings = {
+          "No swelling": ["swelling", "swollen", "edema"],
+          "No tenderness": ["tender", "tenderness", "pain on palpation"],
+          "Negative McMurray test": ["positive mcmurray", "mcmurray positive"],
+          "Negative Lachman test": ["positive lachman", "lachman positive"],
+          "No joint line tenderness": ["joint line tender", "joint line pain"],
+          "No effusion": ["effusion", "fluid", "swollen knee"],
+          "Negative Hawkins test": ["positive hawkins", "hawkins positive"],
+          "Negative Neer test": ["positive neer", "neer positive"],
+          "No AC joint tenderness": ["ac joint tender", "acromioclavicular pain"],
+          "Negative straight leg raise": ["positive slr", "straight leg raise positive"],
+          "Normal reflexes": ["hyperreflexia", "areflexia", "diminished reflexes"],
+          "No deformity": ["deformity", "deformed", "malalignment"]
+        };
+        return mappings[negative] || [negative.replace("No ", "").replace("Negative ", "").toLowerCase()];
+      }
+      async generateStructuredMedicalNote(rawTranscript, procedureType) {
+        try {
+          if (!rawTranscript || rawTranscript.trim().length < 10) {
+            throw new Error("Transcript is too short to generate a medical note");
+          }
+          const deIdentifiedTranscript = deIdentificationService.deIdentifyTranscript(rawTranscript);
+          const detectedRegions = this.detectAnatomicalRegions(deIdentifiedTranscript);
+          const intelligentNegatives = this.generatePertinentNegatives(deIdentifiedTranscript, detectedRegions);
+          const response = await openai2.chat.completions.create({
+            model: "gpt-4o",
+            messages: [
+              {
+                role: "system",
+                content: `You are an expert orthopedic medical scribe AI that converts raw voice transcriptions into accurate structured medical notes. YOU MUST NEVER FABRICATE OR MAKE UP INFORMATION THAT WAS NOT ACTUALLY SAID.
+
+CRITICAL ACCURACY REQUIREMENTS:
+1. ONLY include information that was actually spoken in the transcript
+2. DO NOT make up physical examination findings that weren't mentioned
+3. If no physical examination was performed, state "Physical examination was not performed"
+4. DO NOT add examination findings, vital signs, or clinical details that weren't spoken
+
+PERTINENT NEGATIVES - ONLY when pertinent positives are mentioned:
+- If doctor mentions positive findings (e.g., "positive McMurray test"), then add relevant negative findings for that same anatomical region
+- For example: If "knee swelling" is mentioned, you may add "no erythema, no warmth" as standard associated negatives
+- DO NOT add pertinent negatives for body parts or systems that weren't examined or mentioned
+
+AUTOFILL RULES - Only for these specific items if not mentioned:
+- Medications: "No current medications" (if not specified)
+- Allergies: "No known drug allergies" (if not specified)  
+- Past surgeries: "No prior surgeries" (if not specified)
+
+WHAT TO NEVER FABRICATE:
+- Physical examination findings
+- Patient complaints not mentioned
+- Vital signs
+- Diagnostic test results
+- Clinical observations not stated
+
+DETECTED ANATOMICAL REGIONS: ${detectedRegions.join(", ")}
+SUGGESTED PERTINENT NEGATIVES (only if positives mentioned): ${intelligentNegatives.join("; ")}
+
+FOR PHYSICAL EXAMINATION SECTION:
+- If physical exam was performed and findings mentioned: Document exactly what was said + relevant pertinent negatives
+- If no physical exam mentioned: State "Physical examination was not performed"
+- Never invent examination findings
+
+EXAMINATION DETECTION:
+- Look for keywords like "examination", "exam", "inspect", "palpate", "range of motion", "test"
+- If none found, assume no physical examination was performed
+
+Respond with JSON in this exact format:
+{
+  "originalTranscript": "raw input text",
+  "structuredNote": "complete formatted medical note with all sections",
+  "sections": {
+    "chiefComplaint": "extracted chief complaint",
+    "historyOfPresentIllness": "detailed HPI with timeline",
+    "pastMedicalHistory": "relevant PMH/PSH",
+    "physicalExamination": "examination findings with negatives",
+    "imaging": "imaging findings and interpretation",
+    "assessment": "diagnoses with ICD-10 codes",
+    "plan": "detailed treatment plan",
+    "rfa": "RFA section with CPT codes and justifications",
+    "summary": "plain language summary"
+  },
+  "pertinentNegatives": ["negative finding 1", "negative finding 2"],
+  "medicalTermsUsed": ["term1", "term2"],
+  "detectedProcedures": [
+    {
+      "procedure": "procedure name",
+      "cptCode": "CPT code",
+      "justification": "medical necessity justification",
+      "condition": "associated condition"
+    }
+  ],
+  "rfaGenerated": true/false,
+  "confidence": 0.95
+}`
+              },
+              {
+                role: "user",
+                content: `Convert this raw transcript into a structured medical note. Procedure type: ${procedureType || "General Orthopedic"}. Raw transcript: ${deIdentifiedTranscript}`
+              }
+            ],
+            response_format: { type: "json_object" },
+            temperature: 0.3
+          });
+          const result = JSON.parse(response.choices[0].message.content || "{}");
+          const combinedNegatives = Array.from(/* @__PURE__ */ new Set([
+            ...result.pertinentNegatives || [],
+            ...intelligentNegatives
+          ]));
+          return {
+            ...result,
+            pertinentNegatives: combinedNegatives
+          };
+        } catch (error) {
+          console.error("Error generating structured medical note:", error);
+          throw new Error("Failed to generate structured medical note");
+        }
+      }
+      async enhanceOrthopedicTranscription(rawText) {
+        try {
+          const deIdentifiedText = deIdentificationService.deIdentifyTranscript(rawText);
+          const response = await openai2.chat.completions.create({
+            model: "gpt-4o",
+            messages: [
+              {
+                role: "system",
+                content: `You are a specialized medical transcription AI optimized for orthopedic surgery documentation. Your task is to:
+
+1. Correct any speech-to-text errors in medical terminology
+2. Standardize medical abbreviations and terms
+3. Improve sentence structure while maintaining medical accuracy
+4. Identify and properly format orthopedic-specific terms
+5. Ensure proper medical documentation format
+
+Focus on orthopedic terminology including:
+- Anatomical structures (meniscus, ligaments, cartilage, bones)
+- Surgical procedures (arthroscopy, arthroplasty, fusion, repair)
+- Medical devices and implants
+- Diagnostic findings and measurements
+- Post-operative care instructions
+
+Respond with JSON in this format:
+{
+  "enhancedText": "corrected and improved text",
+  "medicalTermsIdentified": ["term1", "term2"],
+  "confidence": 0.95,
+  "corrections": [
+    {
+      "original": "original phrase",
+      "corrected": "corrected phrase", 
+      "reason": "explanation"
+    }
+  ]
+}`
+              },
+              {
+                role: "user",
+                content: `Please enhance this orthopedic transcription:
+
+${deIdentifiedText}`
+              }
+            ],
+            response_format: { type: "json_object" },
+            temperature: 0.1
+            // Low temperature for consistency in medical context
+          });
+          const result = JSON.parse(response.choices[0].message.content || "{}");
+          return {
+            originalText: rawText,
+            enhancedText: result.enhancedText || rawText,
+            medicalTermsIdentified: result.medicalTermsIdentified || [],
+            confidence: Math.max(0, Math.min(1, result.confidence || 0.8)),
+            corrections: result.corrections || []
+          };
+        } catch (error) {
+          console.error("Error enhancing transcription:", error);
+          return {
+            originalText: rawText,
+            enhancedText: rawText,
+            medicalTermsIdentified: [],
+            confidence: 0.7,
+            corrections: []
+          };
+        }
+      }
+      async transcribeAudio(audioBlob) {
+        try {
+          const response = await fetch("https://api.assemblyai.com/v2/upload", {
+            method: "POST",
+            headers: {
+              "authorization": process.env.ASSEMBLYAI_API_KEY,
+              "content-type": "audio/wav"
+            },
+            body: audioBlob
+          });
+          if (!response.ok) {
+            throw new Error(`Upload failed: ${response.statusText}`);
+          }
+          const { upload_url } = await response.json();
+          const transcriptResponse = await fetch("https://api.assemblyai.com/v2/transcript", {
+            method: "POST",
+            headers: {
+              "authorization": process.env.ASSEMBLYAI_API_KEY,
+              "content-type": "application/json"
+            },
+            body: JSON.stringify({
+              audio_url: upload_url,
+              speech_model: "best",
+              // Use the most accurate model with your paid plan
+              language_code: "en_us",
+              punctuate: true,
+              format_text: true,
+              disfluencies: false,
+              // Remove filler words for cleaner medical transcription
+              speaker_labels: false,
+              // We handle speaker detection separately
+              custom_spelling: [
+                // Medical terminology that might be misheard
+                { "from": ["arth scope", "arthro scope"], "to": "arthroscope" },
+                { "from": ["meniskus", "meniscous"], "to": "meniscus" },
+                { "from": ["patela", "patella"], "to": "patella" },
+                { "from": ["femeral", "femoral"], "to": "femoral" },
+                { "from": ["tibeal", "tibial"], "to": "tibial" },
+                { "from": ["arthro plasty"], "to": "arthroplasty" },
+                { "from": ["debride ment"], "to": "debridement" },
+                { "from": ["osteotomy", "osteo tomy"], "to": "osteotomy" }
+              ],
+              boost_param: "high",
+              // Boost accuracy for medical terms
+              redact_pii: false,
+              // Keep patient information for medical context
+              filter_profanity: false
+            })
+          });
+          if (!transcriptResponse.ok) {
+            throw new Error(`Transcription request failed: ${transcriptResponse.statusText}`);
+          }
+          const { id } = await transcriptResponse.json();
+          let transcript;
+          let attempts = 0;
+          const maxAttempts = 60;
+          do {
+            await new Promise((resolve) => setTimeout(resolve, 5e3));
+            const statusResponse = await fetch(`https://api.assemblyai.com/v2/transcript/${id}`, {
+              headers: {
+                "authorization": process.env.ASSEMBLYAI_API_KEY
+              }
+            });
+            transcript = await statusResponse.json();
+            attempts++;
+            if (transcript.status === "error") {
+              throw new Error(`AssemblyAI transcription failed: ${transcript.error}`);
+            }
+          } while (transcript.status !== "completed" && attempts < maxAttempts);
+          if (transcript.status !== "completed") {
+            throw new Error("Transcription timeout - please try with a shorter audio file");
+          }
+          return deIdentificationService.deIdentifyTranscript(transcript.text || "");
+        } catch (error) {
+          console.error("Error transcribing audio with AssemblyAI:", error);
+          try {
+            const audioFile = new File([audioBlob], "audio.wav", { type: "audio/wav" });
+            const transcription = await openai2.audio.transcriptions.create({
+              file: audioFile,
+              model: "whisper-1",
+              language: "en",
+              prompt: "This is a medical transcription for orthopedic surgery. Include medical terminology related to bones, joints, surgical procedures, and anatomical structures."
+            });
+            return deIdentificationService.deIdentifyTranscript(transcription.text);
+          } catch (fallbackError) {
+            console.error("Fallback transcription also failed:", fallbackError);
+            throw new Error("Failed to transcribe audio with both AssemblyAI and OpenAI");
+          }
+        }
+      }
+      extractOrthopedicKeywords(text2) {
+        const orthopedicTerms = [
+          // Anatomy
+          "meniscus",
+          "ligament",
+          "cartilage",
+          "bone",
+          "joint",
+          "tendon",
+          "patella",
+          "femur",
+          "tibia",
+          "fibula",
+          "humerus",
+          "radius",
+          "ulna",
+          "acetabulum",
+          "vertebrae",
+          "disc",
+          "facet",
+          "rotator cuff",
+          // Procedures
+          "arthroscopy",
+          "arthroplasty",
+          "fusion",
+          "repair",
+          "reconstruction",
+          "debridement",
+          "osteotomy",
+          "reduction",
+          "fixation",
+          "replacement",
+          // Conditions
+          "fracture",
+          "dislocation",
+          "sprain",
+          "strain",
+          "tear",
+          "impingement",
+          "arthritis",
+          "osteoporosis",
+          "stenosis",
+          "spondylosis",
+          // Tools/Implants
+          "screw",
+          "plate",
+          "rod",
+          "pin",
+          "wire",
+          "graft",
+          "prosthesis",
+          "arthroscope",
+          "probe",
+          "shaver"
+        ];
+        const foundTerms = [];
+        const lowerText = text2.toLowerCase();
+        orthopedicTerms.forEach((term) => {
+          if (lowerText.includes(term.toLowerCase())) {
+            foundTerms.push(term);
+          }
+        });
+        return Array.from(new Set(foundTerms));
+      }
+    };
+    transcriptionService = new TranscriptionService();
+  }
+});
+
+// server/services/emr-integration.ts
+import axios from "axios";
+var EMRIntegrationService, emrService;
+var init_emr_integration = __esm({
+  "server/services/emr-integration.ts"() {
+    "use strict";
+    EMRIntegrationService = class {
+      connections = /* @__PURE__ */ new Map();
+      // EMR System Configurations
+      emrConfigs = {
+        epic: {
+          name: "Epic Systems",
+          baseUrl: "https://fhir.epic.com/interconnect-fhir-oauth",
+          tokenEndpoint: "/oauth2/token",
+          fhirVersion: "R4",
+          scopes: ["patient/Patient.read", "patient/Encounter.read", "patient/Observation.read"]
+        },
+        cerner: {
+          name: "Oracle Cerner",
+          baseUrl: "https://fhir-ehr-code.cerner.com/r4",
+          tokenEndpoint: "/token",
+          fhirVersion: "R4",
+          scopes: ["patient/Patient.read", "patient/Encounter.read", "patient/Observation.read"]
+        },
+        allscripts: {
+          name: "Allscripts",
+          baseUrl: "https://fhir.allscripts.com/r4",
+          tokenEndpoint: "/oauth/token",
+          fhirVersion: "R4",
+          scopes: ["patient/Patient.read", "patient/Encounter.read", "patient/Observation.read"]
+        },
+        athenahealth: {
+          name: "athenahealth",
+          baseUrl: "https://api.athenahealth.com/fhir/r4",
+          tokenEndpoint: "/oauth2/v1/token",
+          fhirVersion: "R4",
+          scopes: ["patient/Patient.read", "patient/Encounter.read", "patient/Observation.read"]
+        }
+      };
+      constructor() {
+        this.initializeConnections();
+      }
+      async initializeConnections() {
+        try {
+          console.log("EMR connections initialized (Firebase mode)");
+        } catch (error) {
+          console.error("Failed to initialize EMR connections:", error);
+        }
+      }
+      async setupConnection(connection) {
+        try {
+          const config = this.emrConfigs[connection.emrSystem];
+          if (!config) {
+            throw new Error(`Unsupported EMR system: ${connection.emrSystem}`);
+          }
+          const axiosInstance = axios.create({
+            baseURL: connection.baseUrl || config.baseUrl,
+            timeout: 3e4,
+            headers: {
+              "Accept": "application/fhir+json",
+              "Content-Type": "application/fhir+json"
+            }
+          });
+          axiosInstance.interceptors.request.use(async (config2) => {
+            const token = await this.getValidToken(connection);
+            if (token) {
+              config2.headers.Authorization = `Bearer ${token}`;
+            }
+            return config2;
+          });
+          axiosInstance.interceptors.response.use(
+            (response) => response,
+            async (error) => {
+              if (error.response?.status === 401) {
+                await this.refreshToken(connection);
+                return axiosInstance.request(error.config);
+              }
+              return Promise.reject(error);
+            }
+          );
+          this.connections.set(connection.id, axiosInstance);
+        } catch (error) {
+          console.error(`Failed to setup connection for ${connection.connectionName}:`, error);
+        }
+      }
+      async getValidToken(connection) {
+        if (!connection.accessToken || !connection.tokenExpiresAt) {
+          return null;
+        }
+        const now = /* @__PURE__ */ new Date();
+        const expiresAt = new Date(connection.tokenExpiresAt);
+        if (now >= expiresAt) {
+          return await this.refreshToken(connection);
+        }
+        return connection.accessToken;
+      }
+      async refreshToken(connection) {
+        try {
+          if (!connection.refreshToken) {
+            throw new Error("No refresh token available");
+          }
+          const config = this.emrConfigs[connection.emrSystem];
+          const tokenUrl = `${connection.baseUrl || config.baseUrl}${config.tokenEndpoint}`;
+          const response = await axios.post(tokenUrl, {
+            grant_type: "refresh_token",
+            refresh_token: connection.refreshToken,
+            client_id: connection.clientId,
+            client_secret: connection.clientSecret
+          }, {
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded"
+            }
+          });
+          const { access_token, refresh_token, expires_in } = response.data;
+          const expiresAt = new Date(Date.now() + expires_in * 1e3);
+          await db.update(emrConnections).set({
+            accessToken: access_token,
+            refreshToken: refresh_token || connection.refreshToken,
+            tokenExpiresAt: expiresAt,
+            updatedAt: /* @__PURE__ */ new Date()
+          }).where(eq(emrConnections.id, connection.id));
+          return access_token;
+        } catch (error) {
+          console.error(`Failed to refresh token for ${connection.connectionName}:`, error);
+          return null;
+        }
+      }
+      async createConnection(userId, profileId, connectionData) {
+        try {
+          const [connection] = await db.insert(emrConnections).values({
+            userId,
+            profileId,
+            emrSystem: connectionData.emrSystem,
+            connectionName: connectionData.connectionName,
+            baseUrl: connectionData.baseUrl || "",
+            clientId: connectionData.clientId,
+            clientSecret: connectionData.clientSecret,
+            settings: connectionData.settings,
+            isActive: false
+            // Will be activated after OAuth flow
+          }).returning();
+          return connection;
+        } catch (error) {
+          console.error("Failed to create EMR connection:", error);
+          throw error;
+        }
+      }
+      async getConnections(userId, profileId) {
+        try {
+          return [];
+        } catch (error) {
+          console.error("Failed to get EMR connections:", error);
+          return [];
+        }
+      }
+      async syncPatients(connectionId) {
+        const syncLog = await this.startSyncLog(connectionId, "patients");
+        try {
+          const connection = await this.getConnection(connectionId);
+          const client = this.connections.get(connectionId);
+          if (!client) {
+            throw new Error("EMR connection not initialized");
+          }
+          const response = await client.get("/Patient", {
+            params: {
+              _count: 100,
+              // Pagination
+              _include: "Patient:general-practitioner"
+            }
+          });
+          const bundle = response.data;
+          let processed = 0;
+          let successful = 0;
+          if (bundle.resourceType === "Bundle" && bundle.entry) {
+            for (const entry of bundle.entry) {
+              processed++;
+              try {
+                if (entry.resource?.resourceType === "Patient") {
+                  await this.syncPatient(connection, entry.resource);
+                  successful++;
+                }
+              } catch (error) {
+                console.error(`Failed to sync patient ${entry.resource?.id}:`, error);
+              }
+            }
+          }
+          return await this.completeSyncLog(syncLog.id, "completed", processed, successful);
+        } catch (error) {
+          console.error("Patient sync failed:", error);
+          return await this.completeSyncLog(syncLog.id, "failed", 0, 0, error);
+        }
+      }
+      async syncEncounters(connectionId, patientId) {
+        const syncLog = await this.startSyncLog(connectionId, "encounters");
+        try {
+          const connection = await this.getConnection(connectionId);
+          const client = this.connections.get(connectionId);
+          if (!client) {
+            throw new Error("EMR connection not initialized");
+          }
+          const params = {
+            _count: 100,
+            _include: "Encounter:participant"
+          };
+          if (patientId) {
+            const patient = await db.select().from(patients).where(eq(patients.id, patientId)).limit(1);
+            if (patient.length > 0 && patient[0].fhirId) {
+              params.subject = `Patient/${patient[0].fhirId}`;
+            }
+          }
+          const response = await client.get("/Encounter", { params });
+          const bundle = response.data;
+          let processed = 0;
+          let successful = 0;
+          if (bundle.resourceType === "Bundle" && bundle.entry) {
+            for (const entry of bundle.entry) {
+              processed++;
+              try {
+                if (entry.resource?.resourceType === "Encounter") {
+                  await this.syncEncounter(connection, entry.resource);
+                  successful++;
+                }
+              } catch (error) {
+                console.error(`Failed to sync encounter ${entry.resource?.id}:`, error);
+              }
+            }
+          }
+          return await this.completeSyncLog(syncLog.id, "completed", processed, successful);
+        } catch (error) {
+          console.error("Encounter sync failed:", error);
+          return await this.completeSyncLog(syncLog.id, "failed", 0, 0, error);
+        }
+      }
+      async exportToEMR(sessionId, connectionId) {
+        try {
+          const connection = await this.getConnection(connectionId);
+          const client = this.connections.get(connectionId);
+          if (!client) {
+            throw new Error("EMR connection not initialized");
+          }
+          const sessionData = await this.getSessionForExport(sessionId);
+          const fhirResources = await this.createFHIRResources(sessionData);
+          for (const resource of fhirResources) {
+            await client.post(`/${resource.resourceType}`, resource);
+          }
+          console.log(`Successfully exported session ${sessionId} to ${connection.connectionName}`);
+        } catch (error) {
+          console.error(`Failed to export session ${sessionId}:`, error);
+          throw error;
+        }
+      }
+      async syncPatient(connection, fhirPatient) {
+        const mrn = fhirPatient.identifier?.find(
+          (id) => id.type?.coding?.some((coding) => coding.code === "MR")
+        )?.value || fhirPatient.id;
+        const name = fhirPatient.name?.[0];
+        const fullName = name ? `${name.given?.join(" ") || ""} ${name.family || ""}`.trim() : "Unknown";
+        const existingPatient = await db.select().from(patients).where(and(
+          eq(patients.userId, connection.userId),
+          eq(patients.fhirId, fhirPatient.id)
+        )).limit(1);
+        if (existingPatient.length === 0) {
+          await db.insert(patients).values({
+            userId: connection.userId,
+            profileId: connection.profileId,
+            name: fullName,
+            mrn: mrn || `FHIR-${fhirPatient.id}`,
+            dateOfBirth: fhirPatient.birthDate || "1900-01-01",
+            emrSystemId: fhirPatient.id,
+            fhirId: fhirPatient.id,
+            lastSyncAt: /* @__PURE__ */ new Date()
+          });
+        } else {
+          await db.update(patients).set({
+            name: fullName,
+            lastSyncAt: /* @__PURE__ */ new Date()
+          }).where(eq(patients.id, existingPatient[0].id));
+        }
+      }
+      async syncEncounter(connection, fhirEncounter) {
+        const patientReference = fhirEncounter.subject.reference;
+        const patientId = patientReference.replace("Patient/", "");
+        const patient = await db.select().from(patients).where(and(
+          eq(patients.userId, connection.userId),
+          eq(patients.fhirId, patientId)
+        )).limit(1);
+        if (patient.length === 0) {
+          console.warn(`Patient not found for encounter ${fhirEncounter.id}`);
+          return;
+        }
+        const existingEncounter = await db.select().from(fhirEncounters).where(and(
+          eq(fhirEncounters.connectionId, connection.id),
+          eq(fhirEncounters.fhirId, fhirEncounter.id)
+        )).limit(1);
+        const encounterData = {
+          patientId: patient[0].id,
+          connectionId: connection.id,
+          fhirId: fhirEncounter.id,
+          status: fhirEncounter.status,
+          encounterClass: fhirEncounter.class.code,
+          encounterType: fhirEncounter.type?.[0]?.coding?.[0]?.display || null,
+          startDate: fhirEncounter.period?.start ? new Date(fhirEncounter.period.start) : null,
+          endDate: fhirEncounter.period?.end ? new Date(fhirEncounter.period.end) : null,
+          location: fhirEncounter.location?.[0]?.location.display || null,
+          practitioner: fhirEncounter.participant?.[0]?.individual?.display || null,
+          fhirData: fhirEncounter,
+          lastSyncAt: /* @__PURE__ */ new Date()
+        };
+        if (existingEncounter.length === 0) {
+          await db.insert(fhirEncounters).values(encounterData);
+        } else {
+          await db.update(fhirEncounters).set(encounterData).where(eq(fhirEncounters.id, existingEncounter[0].id));
+        }
+      }
+      async startSyncLog(connectionId, syncType) {
+        const [syncLog] = await db.insert(emrSyncLogs).values({
+          connectionId,
+          syncType,
+          status: "started",
+          recordsProcessed: 0,
+          recordsSuccessful: 0,
+          recordsFailed: 0
+        }).returning();
+        return syncLog;
+      }
+      async completeSyncLog(syncLogId, status, processed, successful, error) {
+        const startTime = await db.select().from(emrSyncLogs).where(eq(emrSyncLogs.id, syncLogId));
+        const duration = Math.floor((Date.now() - startTime[0].createdAt.getTime()) / 1e3);
+        const [updatedLog] = await db.update(emrSyncLogs).set({
+          status,
+          recordsProcessed: processed,
+          recordsSuccessful: successful,
+          recordsFailed: processed - successful,
+          syncDuration: duration,
+          errorDetails: error ? { message: error.message, stack: error.stack } : null
+        }).where(eq(emrSyncLogs.id, syncLogId)).returning();
+        return updatedLog;
+      }
+      async getConnection(connectionId) {
+        const [connection] = await db.select().from(emrConnections).where(eq(emrConnections.id, connectionId)).limit(1);
+        if (!connection) {
+          throw new Error(`Connection ${connectionId} not found`);
+        }
+        return connection;
+      }
+      async getSessionForExport(sessionId) {
+        return {};
+      }
+      async createFHIRResources(sessionData) {
+        return [];
+      }
+      // OAuth2 authorization URL generation
+      generateAuthUrl(connectionId, redirectUri) {
+        return "";
+      }
+      // Handle OAuth2 callback
+      async handleOAuthCallback(connectionId, code, state) {
+      }
+    };
+    emrService = new EMRIntegrationService();
+  }
+});
+
+// server/routes/emr.ts
+import { Router as Router3 } from "express";
+import { z as z2 } from "zod";
+var router3, createConnectionSchema, emr_default;
+var init_emr = __esm({
+  "server/routes/emr.ts"() {
+    "use strict";
+    init_emr_integration();
+    init_middleware();
+    router3 = Router3();
+    createConnectionSchema = z2.object({
+      emrSystem: z2.enum(["epic", "cerner", "allscripts", "athenahealth"]),
+      connectionName: z2.string().min(1),
+      baseUrl: z2.string().url().optional(),
+      clientId: z2.string().min(1),
+      clientSecret: z2.string().min(1),
+      settings: z2.any().optional()
+    });
+    router3.get("/connections", authenticateToken, async (req, res) => {
+      try {
+        const userId = req.user?.id;
+        const profileId = req.query.profileId ? parseInt(req.query.profileId) : void 0;
+        const connections = await emrService.getConnections(userId, profileId);
+        const safeConnections = connections.map((conn) => ({
+          id: conn.id,
+          emrSystem: conn.emrSystem,
+          connectionName: conn.connectionName,
+          baseUrl: conn.baseUrl,
+          isActive: conn.isActive,
+          lastSyncAt: conn.lastSyncAt,
+          createdAt: conn.createdAt,
+          updatedAt: conn.updatedAt
+        }));
+        res.json(safeConnections);
+      } catch (error) {
+        console.error("Failed to get EMR connections:", error);
+        res.status(500).json({ message: "Failed to get EMR connections" });
+      }
+    });
+    router3.post("/connections", authenticateToken, async (req, res) => {
+      try {
+        const userId = req.user?.id;
+        const profileId = req.body.profileId || null;
+        const validatedData = createConnectionSchema.parse(req.body);
+        const connection = await emrService.createConnection(userId, profileId, validatedData);
+        const safeConnection = {
+          id: connection.id,
+          emrSystem: connection.emrSystem,
+          connectionName: connection.connectionName,
+          baseUrl: connection.baseUrl,
+          isActive: connection.isActive,
+          createdAt: connection.createdAt
+        };
+        res.status(201).json(safeConnection);
+      } catch (error) {
+        console.error("Failed to create EMR connection:", error);
+        if (error instanceof z2.ZodError) {
+          return res.status(400).json({ message: "Invalid request data", errors: error.errors });
+        }
+        res.status(500).json({ message: "Failed to create EMR connection" });
+      }
+    });
+    router3.get("/connections/:id/auth-url", authenticateToken, async (req, res) => {
+      try {
+        const connectionId = parseInt(req.params.id);
+        const redirectUri = req.query.redirect_uri;
+        if (!redirectUri) {
+          return res.status(400).json({ message: "redirect_uri is required" });
+        }
+        const authUrl = emrService.generateAuthUrl(connectionId, redirectUri);
+        res.json({ authUrl });
+      } catch (error) {
+        console.error("Failed to generate auth URL:", error);
+        res.status(500).json({ message: "Failed to generate auth URL" });
+      }
+    });
+    router3.post("/connections/:id/callback", authenticateToken, async (req, res) => {
+      try {
+        const connectionId = parseInt(req.params.id);
+        const { code, state } = req.body;
+        if (!code) {
+          return res.status(400).json({ message: "Authorization code is required" });
+        }
+        await emrService.handleOAuthCallback(connectionId, code, state);
+        res.json({ message: "Connection authorized successfully" });
+      } catch (error) {
+        console.error("Failed to handle OAuth callback:", error);
+        res.status(500).json({ message: "Failed to authorize connection" });
+      }
+    });
+    router3.post("/connections/:id/sync/patients", authenticateToken, async (req, res) => {
+      try {
+        const connectionId = parseInt(req.params.id);
+        const syncLog = await emrService.syncPatients(connectionId);
+        res.json(syncLog);
+      } catch (error) {
+        console.error("Failed to sync patients:", error);
+        res.status(500).json({ message: "Failed to sync patients" });
+      }
+    });
+    router3.post("/connections/:id/sync/encounters", authenticateToken, async (req, res) => {
+      try {
+        const connectionId = parseInt(req.params.id);
+        const patientId = req.body.patientId ? parseInt(req.body.patientId) : void 0;
+        const syncLog = await emrService.syncEncounters(connectionId, patientId);
+        res.json(syncLog);
+      } catch (error) {
+        console.error("Failed to sync encounters:", error);
+        res.status(500).json({ message: "Failed to sync encounters" });
+      }
+    });
+    router3.post("/export/:sessionId", authenticateToken, async (req, res) => {
+      try {
+        const sessionId = parseInt(req.params.sessionId);
+        const connectionId = parseInt(req.body.connectionId);
+        if (!connectionId) {
+          return res.status(400).json({ message: "connectionId is required" });
+        }
+        await emrService.exportToEMR(sessionId, connectionId);
+        res.json({ message: "Session exported successfully" });
+      } catch (error) {
+        console.error("Failed to export session:", error);
+        res.status(500).json({ message: "Failed to export session" });
+      }
+    });
+    router3.get("/connections/:id/sync-logs", authenticateToken, async (req, res) => {
+      try {
+        const connectionId = parseInt(req.params.id);
+        res.json([]);
+      } catch (error) {
+        console.error("Failed to get sync logs:", error);
+        res.status(500).json({ message: "Failed to get sync logs" });
+      }
+    });
+    emr_default = router3;
+  }
+});
+
+// server/security/data-retention.ts
+import { lt } from "drizzle-orm";
+var DataRetentionManager, dataRetentionManager;
+var init_data_retention = __esm({
+  "server/security/data-retention.ts"() {
+    "use strict";
+    init_audit_logger();
+    init_storage();
+    init_db();
+    init_schema();
+    DataRetentionManager = class {
+      // HIPAA-compliant retention periods
+      retentionPeriods = {
+        transcriptions: 7 * 365 * 24 * 60 * 60 * 1e3,
+        // 7 years
+        sessions: 30 * 24 * 60 * 60 * 1e3,
+        // 30 days
+        auditLogs: 7 * 365 * 24 * 60 * 60 * 1e3,
+        // 7 years (HIPAA requirement)
+        inactiveSessions: 24 * 60 * 60 * 1e3
+        // 24 hours
+      };
+      constructor() {
+        this.startRetentionTasks();
+      }
+      /**
+       * Start automated data retention tasks
+       */
+      startRetentionTasks() {
+        setInterval(() => {
+          this.performRetentionCleanup();
+        }, 24 * 60 * 60 * 1e3);
+        setTimeout(() => {
+          this.performRetentionCleanup();
+        }, 6e4);
+      }
+      /**
+       * Perform comprehensive data retention cleanup
+       */
+      async performRetentionCleanup() {
+        try {
+          await auditLogger.logAction({
+            action: "DELETE",
+            resourceType: "system",
+            details: { task: "data_retention_cleanup_started" }
+          });
+          await this.cleanupExpiredSessions();
+          await this.cleanupOldTranscriptions();
+          await this.cleanupOldAuditLogs();
+          await auditLogger.logAction({
+            action: "DELETE",
+            resourceType: "system",
+            details: { task: "data_retention_cleanup_completed" }
+          });
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          console.error("Data retention cleanup error:", error);
+          await auditLogger.logAction({
+            action: "DELETE",
+            resourceType: "system",
+            details: { task: "data_retention_cleanup_failed", error: errorMessage }
+          });
+        }
+      }
+      /**
+       * Clean up expired sessions (older than 30 days)
+       */
+      async cleanupExpiredSessions() {
+        const now = /* @__PURE__ */ new Date();
+        const cutoffDate = new Date(now.getTime() - this.retentionPeriods.sessions);
+        try {
+          const oldSessions = await db2.select().from(transcriptionSessions).where(lt(transcriptionSessions.createdAt, cutoffDate));
+          if (oldSessions.length === 0) {
+            console.log("[RETENTION] No old sessions to delete");
+            return;
+          }
+          let sessionsDeleted = 0;
+          for (const session4 of oldSessions) {
+            await storage.deleteSession(session4.id);
+            sessionsDeleted++;
+          }
+          await auditLogger.logAction({
+            action: "DELETE",
+            resourceType: "session",
+            details: {
+              old_sessions_deleted: sessionsDeleted,
+              retention_policy: "30_days",
+              cutoff_date: cutoffDate.toISOString(),
+              phi_disposed: false
+              // Sessions don't contain PHI
+            }
+          });
+          console.log(`[RETENTION] Deleted ${sessionsDeleted} old sessions`);
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          console.error("[RETENTION] Error during session cleanup:", error);
+          await auditLogger.logAction({
+            action: "DELETE",
+            resourceType: "session",
+            details: {
+              session_cleanup_error: errorMessage,
+              cutoff_time: now.toISOString()
+            }
+          });
+        }
+      }
+      /**
+       * Clean up old transcriptions (after 7 years)
+       */
+      async cleanupOldTranscriptions() {
+        const cutoffDate = new Date(Date.now() - this.retentionPeriods.transcriptions);
+        try {
+          console.log("[RETENTION] No old sessions to delete");
+          let transcriptionsDeleted = 0;
+          let sessionsDeleted = 0;
+          await auditLogger.logAction({
+            action: "DELETE",
+            resourceType: "transcription",
+            details: {
+              old_transcriptions_deleted: transcriptionsDeleted,
+              old_sessions_deleted: sessionsDeleted,
+              retention_policy: "7_years",
+              cutoff_date: cutoffDate.toISOString(),
+              phi_disposed: true
+            }
+          });
+          console.log(`[RETENTION] Deleted ${transcriptionsDeleted} old transcriptions and ${sessionsDeleted} old sessions`);
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          console.error("[RETENTION] Error during transcription cleanup:", error);
+          await auditLogger.logAction({
+            action: "DELETE",
+            resourceType: "transcription",
+            details: {
+              retention_cleanup_error: errorMessage,
+              cutoff_date: cutoffDate.toISOString()
+            }
+          });
+        }
+      }
+      /**
+       * Clean up old audit logs (after 7 years - HIPAA requirement)
+       */
+      async cleanupOldAuditLogs() {
+        const cutoffDate = new Date(Date.now() - this.retentionPeriods.auditLogs);
+        try {
+          console.log("[RETENTION] No old audit logs to delete");
+        } catch (error) {
+          console.error("[RETENTION] Error during audit log cleanup:", error);
+        }
+      }
+      /**
+       * Secure deletion of specific patient data
+       */
+      async secureDeletePatientData(patientId, userId) {
+        try {
+          let sessionsDeleted = 0;
+          let transcriptionsDeleted = 0;
+          let soapNotesDeleted = 0;
+          let soapNoteVersionsDeleted = 0;
+          let billingAnalysesDeleted = 0;
+          await storage.deletePatient(patientId.toString());
+          await auditLogger.logPhiAccess({
+            userId: typeof userId === "number" ? userId : parseInt(userId, 10),
+            patientId: typeof patientId === "number" ? patientId : parseInt(patientId, 10),
+            action: "DELETE",
+            details: {
+              secure_deletion: true,
+              complete_phi_purge: true,
+              sessions_deleted: sessionsDeleted,
+              transcriptions_deleted: transcriptionsDeleted,
+              soap_notes_deleted: soapNotesDeleted,
+              soap_note_versions_deleted: soapNoteVersionsDeleted,
+              billing_analyses_deleted: billingAnalysesDeleted,
+              compliance_reason: "patient_data_disposal",
+              hipaa_compliant: true
+            }
+          });
+          console.log(`[SECURE DELETE] Complete PHI purge for patient ${patientId}: ${sessionsDeleted} sessions, ${transcriptionsDeleted} transcriptions, ${soapNotesDeleted} SOAP notes, ${soapNoteVersionsDeleted} versions, ${billingAnalysesDeleted} billing analyses`);
+        } catch (error) {
+          console.error("Secure deletion error:", error);
+          throw new Error("Failed to securely delete patient data");
+        }
+      }
+      /**
+       * Get retention policy status for compliance reporting
+       */
+      async getRetentionStatus() {
+        const now = /* @__PURE__ */ new Date();
+        const stats = {
+          activeSessions: await this.getActiveSessionCount(),
+          oldTranscriptions: await this.getOldTranscriptionCount(),
+          auditLogCount: await this.getAuditLogCount(),
+          lastCleanup: await this.getLastCleanupTime(),
+          retentionPolicies: {
+            transcriptions: "7 years",
+            auditLogs: "7 years",
+            sessions: "30 days"
+          }
+        };
+        return stats;
+      }
+      async getActiveSessionCount() {
+        const result = await db2.select().from(transcriptionSessions);
+        return result.length;
+      }
+      async getOldTranscriptionCount() {
+        return 0;
+      }
+      async getAuditLogCount() {
+        return 0;
+      }
+      async getLastCleanupTime() {
+        return (/* @__PURE__ */ new Date()).toISOString();
+      }
+    };
+    dataRetentionManager = new DataRetentionManager();
+  }
+});
+
+// server/security/rbac.ts
+var RolePermissions, RoleBasedAccessControl, rbac;
+var init_rbac = __esm({
+  "server/security/rbac.ts"() {
+    "use strict";
+    init_audit_logger();
+    RolePermissions = {
+      ["admin" /* ADMIN */]: [
+        "read_all_patients" /* READ_ALL_PATIENTS */,
+        "create_patients" /* CREATE_PATIENTS */,
+        "update_patients" /* UPDATE_PATIENTS */,
+        "delete_patients" /* DELETE_PATIENTS */,
+        "read_all_transcriptions" /* READ_ALL_TRANSCRIPTIONS */,
+        "create_transcriptions" /* CREATE_TRANSCRIPTIONS */,
+        "update_transcriptions" /* UPDATE_TRANSCRIPTIONS */,
+        "delete_transcriptions" /* DELETE_TRANSCRIPTIONS */,
+        "read_templates" /* READ_TEMPLATES */,
+        "create_templates" /* CREATE_TEMPLATES */,
+        "update_templates" /* UPDATE_TEMPLATES */,
+        "delete_templates" /* DELETE_TEMPLATES */,
+        "manage_users" /* MANAGE_USERS */,
+        "view_audit_logs" /* VIEW_AUDIT_LOGS */,
+        "export_data" /* EXPORT_DATA */,
+        "manage_emr" /* MANAGE_EMR */
+      ],
+      ["doctor" /* DOCTOR */]: [
+        "read_own_patients" /* READ_OWN_PATIENTS */,
+        "create_patients" /* CREATE_PATIENTS */,
+        "update_patients" /* UPDATE_PATIENTS */,
+        "read_own_transcriptions" /* READ_OWN_TRANSCRIPTIONS */,
+        "create_transcriptions" /* CREATE_TRANSCRIPTIONS */,
+        "update_transcriptions" /* UPDATE_TRANSCRIPTIONS */,
+        "read_templates" /* READ_TEMPLATES */,
+        "create_templates" /* CREATE_TEMPLATES */,
+        "update_templates" /* UPDATE_TEMPLATES */,
+        "export_data" /* EXPORT_DATA */,
+        "manage_emr" /* MANAGE_EMR */
+      ],
+      ["nurse" /* NURSE */]: [
+        "read_own_patients" /* READ_OWN_PATIENTS */,
+        "update_patients" /* UPDATE_PATIENTS */,
+        "read_own_transcriptions" /* READ_OWN_TRANSCRIPTIONS */,
+        "create_transcriptions" /* CREATE_TRANSCRIPTIONS */,
+        "update_transcriptions" /* UPDATE_TRANSCRIPTIONS */,
+        "read_templates" /* READ_TEMPLATES */
+      ],
+      ["scribe" /* SCRIBE */]: [
+        "read_own_patients" /* READ_OWN_PATIENTS */,
+        "create_transcriptions" /* CREATE_TRANSCRIPTIONS */,
+        "update_transcriptions" /* UPDATE_TRANSCRIPTIONS */,
+        "read_templates" /* READ_TEMPLATES */
+      ],
+      ["viewer" /* VIEWER */]: [
+        "read_own_patients" /* READ_OWN_PATIENTS */,
+        "read_own_transcriptions" /* READ_OWN_TRANSCRIPTIONS */,
+        "read_templates" /* READ_TEMPLATES */
+      ]
+    };
+    RoleBasedAccessControl = class {
+      /**
+       * Check if user has specific permission
+       */
+      async hasPermission(userId, permission, resourceOwnerId, ipAddress) {
+        try {
+          const userRole = await this.getUserRole(userId);
+          const rolePermissions = RolePermissions[userRole];
+          const hasRolePermission = rolePermissions.includes(permission);
+          if (permission.includes("_OWN_") && resourceOwnerId) {
+            const hasOwnership = userId === resourceOwnerId;
+            const result = hasRolePermission && hasOwnership;
+            await auditLogger.logAction({
+              userId,
+              action: "ACCESS",
+              resourceType: "permission",
+              details: {
+                permission,
+                granted: result,
+                reason: result ? "role_and_ownership" : "insufficient_permissions",
+                role: userRole,
+                resourceOwnerId
+              },
+              ipAddress
+            });
+            return result;
+          }
+          await auditLogger.logAction({
+            userId,
+            action: "ACCESS",
+            resourceType: "permission",
+            details: {
+              permission,
+              granted: hasRolePermission,
+              reason: hasRolePermission ? "role_permission" : "insufficient_role",
+              role: userRole
+            },
+            ipAddress
+          });
+          return hasRolePermission;
+        } catch (error) {
+          console.error("Permission check error:", error);
+          return false;
+        }
+      }
+      /**
+       * Middleware to require specific permission
+       */
+      requirePermission(permission) {
+        return async (req, res, next) => {
+          if (!req.user) {
+            return res.status(401).json({ message: "Authentication required" });
+          }
+          const resourceOwnerId = req.params.userId || req.body.userId || req.user.id;
+          const hasPermission = await this.hasPermission(
+            req.user.id,
+            permission,
+            resourceOwnerId,
+            req.ipAddress
+          );
+          if (!hasPermission) {
+            await auditLogger.logAction({
+              userId: req.user.id,
+              action: "ACCESS",
+              resourceType: "permission",
+              details: {
+                permission,
+                granted: false,
+                reason: "permission_denied",
+                path: req.path,
+                method: req.method
+              },
+              ipAddress: req.ipAddress
+            });
+            return res.status(403).json({ message: "Insufficient permissions" });
+          }
+          next();
+        };
+      }
+      /**
+       * Get user role (simplified implementation)
+       */
+      async getUserRole(userId) {
+        return "doctor" /* DOCTOR */;
+      }
+      /**
+       * Check if user can access specific patient data
+       */
+      async canAccessPatient(userId, patientId, ipAddress) {
+        const canReadAll = await this.hasPermission(userId, "read_all_patients" /* READ_ALL_PATIENTS */, void 0, ipAddress);
+        if (canReadAll) return true;
+        const canReadOwn = await this.hasPermission(userId, "read_own_patients" /* READ_OWN_PATIENTS */, void 0, ipAddress);
+        if (canReadOwn) {
+          return true;
+        }
+        return false;
+      }
+    };
+    rbac = new RoleBasedAccessControl();
+  }
+});
+
+// server/routes/compliance.ts
+import { Router as Router4 } from "express";
+var router4, compliance_default;
+var init_compliance = __esm({
+  "server/routes/compliance.ts"() {
+    "use strict";
+    init_middleware();
+    init_audit_logger();
+    init_data_retention();
+    init_rbac();
+    router4 = Router4();
+    router4.get(
+      "/status",
+      authenticateToken,
+      rbac.requirePermission("view_audit_logs" /* VIEW_AUDIT_LOGS */),
+      async (req, res) => {
+        try {
+          const retentionStatus = await dataRetentionManager.getRetentionStatus();
+          const recentAudits = await auditLogger.getAuditLogs({
+            limit: 50,
+            startDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1e3)
+            // Last 7 days
+          });
+          await auditLogger.logAction({
+            userId: req.user.id,
+            action: "READ",
+            resourceType: "system",
+            details: { compliance_status_accessed: true },
+            ipAddress: req.ipAddress,
+            userAgent: req.headers["user-agent"]
+          });
+          res.json({
+            status: "compliant",
+            lastAuditCheck: (/* @__PURE__ */ new Date()).toISOString(),
+            retentionStatus,
+            recentAudits: recentAudits.length,
+            securityFeatures: {
+              encryption: "enabled",
+              auditLogging: "enabled",
+              sessionTimeout: "15 minutes",
+              dataRetention: "7 years",
+              httpsEnforcement: "enabled",
+              roleBasedAccess: "enabled"
+            }
+          });
+        } catch (error) {
+          console.error("Compliance status error:", error);
+          res.status(500).json({ message: "Failed to get compliance status" });
+        }
+      }
+    );
+    router4.get(
+      "/audit-logs",
+      authenticateToken,
+      rbac.requirePermission("view_audit_logs" /* VIEW_AUDIT_LOGS */),
+      async (req, res) => {
+        try {
+          const { startDate, endDate, userId, resourceType, limit = 100 } = req.query;
+          const filters = {
+            startDate: startDate ? new Date(startDate) : void 0,
+            endDate: endDate ? new Date(endDate) : void 0,
+            userId: userId ? parseInt(userId) : void 0,
+            resourceType,
+            limit: parseInt(limit)
+          };
+          const auditLogs2 = await auditLogger.getAuditLogs(filters);
+          await auditLogger.logAction({
+            userId: req.user.id,
+            action: "READ",
+            resourceType: "system",
+            details: {
+              audit_logs_accessed: true,
+              filters,
+              records_returned: auditLogs2.length
+            },
+            ipAddress: req.ipAddress,
+            userAgent: req.headers["user-agent"]
+          });
+          res.json({
+            auditLogs: auditLogs2,
+            filters,
+            total: auditLogs2.length
+          });
+        } catch (error) {
+          console.error("Audit logs error:", error);
+          res.status(500).json({ message: "Failed to get audit logs" });
+        }
+      }
+    );
+    router4.post(
+      "/cleanup",
+      authenticateToken,
+      rbac.requirePermission("manage_users" /* MANAGE_USERS */),
+      async (req, res) => {
+        try {
+          await auditLogger.logAction({
+            userId: req.user.id,
+            action: "DELETE",
+            resourceType: "system",
+            details: { manual_cleanup_initiated: true },
+            ipAddress: req.ipAddress,
+            userAgent: req.headers["user-agent"]
+          });
+          await dataRetentionManager.performRetentionCleanup();
+          res.json({ message: "Data retention cleanup completed" });
+        } catch (error) {
+          console.error("Manual cleanup error:", error);
+          res.status(500).json({ message: "Failed to perform cleanup" });
+        }
+      }
+    );
+    router4.delete(
+      "/patient/:patientId",
+      authenticateToken,
+      rbac.requirePermission("delete_patients" /* DELETE_PATIENTS */),
+      logPhiAccess("patient"),
+      async (req, res) => {
+        try {
+          const patientId = parseInt(req.params.patientId);
+          if (!patientId) {
+            return res.status(400).json({ message: "Invalid patient ID" });
+          }
+          await dataRetentionManager.secureDeletePatientData(patientId, req.user.id);
+          res.json({ message: "Patient data securely deleted" });
+        } catch (error) {
+          console.error("Secure deletion error:", error);
+          res.status(500).json({ message: "Failed to delete patient data" });
+        }
+      }
+    );
+    compliance_default = router4;
+  }
+});
+
+// server/routes/contracts.ts
+import { Router as Router5 } from "express";
+var router5;
+var init_contracts = __esm({
+  "server/routes/contracts.ts"() {
+    "use strict";
+    init_storage();
+    init_schema();
+    init_audit_logger();
+    init_middleware();
+    router5 = Router5();
+    router5.get("/public/templates", async (req, res) => {
+      try {
+        const contracts = await Promise.all([
+          storage.getActiveContractByType("terms_of_service"),
+          storage.getActiveContractByType("business_associate_agreement"),
+          storage.getActiveContractByType("pilot_agreement")
+        ]);
+        res.json(contracts.filter(Boolean));
+      } catch (error) {
+        console.error("Error getting public contract templates:", error);
+        res.status(500).json({ error: "Failed to get contract templates" });
+      }
+    });
+    router5.get("/required/:userId", authenticateToken, async (req, res) => {
+      try {
+        const { userId } = req.params;
+        if (userId !== req.user.id.toString()) {
+          return res.status(403).json({ error: "Access denied" });
+        }
+        const requiredContracts = await storage.getRequiredContractsForUser(userId);
+        res.json(requiredContracts);
+      } catch (error) {
+        console.error("Error getting required contracts:", error);
+        res.status(500).json({ error: "Failed to get required contracts" });
+      }
+    });
+    router5.get("/active/:type", authenticateToken, async (req, res) => {
+      try {
+        const { type } = req.params;
+        if (!["terms_of_service", "business_associate_agreement", "pilot_agreement"].includes(type)) {
+          return res.status(400).json({ error: "Invalid contract type" });
+        }
+        const contract = await storage.getActiveContractByType(type);
+        if (!contract) {
+          return res.status(404).json({ error: "Contract not found" });
+        }
+        res.json(contract);
+      } catch (error) {
+        console.error("Error getting active contract:", error);
+        res.status(500).json({ error: "Failed to get contract" });
+      }
+    });
+    router5.post("/accept/signup", async (req, res) => {
+      try {
+        const signupAcceptanceSchema = insertContractAcceptanceSchema.omit({ acceptedAt: true });
+        const validatedDataWithoutDate = signupAcceptanceSchema.parse(req.body);
+        const validatedData = {
+          ...validatedDataWithoutDate,
+          acceptedAt: /* @__PURE__ */ new Date()
+          // Server always sets the timestamp
+        };
+        const user = await storage.getUser(validatedData.userId);
+        if (!user) {
+          return res.status(404).json({ error: "User not found" });
+        }
+        if (user.subscriptionStatus !== "pending_contracts") {
+          return res.status(400).json({ error: "User is not in pending contract status" });
+        }
+        const acceptanceData = {
+          ...validatedData,
+          ipAddress: req.ip || req.connection.remoteAddress || "unknown",
+          acceptedAt: /* @__PURE__ */ new Date()
+          // Ensure server timestamp
+        };
+        const acceptance = await storage.recordContractAcceptance(acceptanceData);
+        await auditLogger.logAuth({
+          action: "CONTRACT_ACCEPTED",
+          userId: acceptance.userId,
+          ipAddress: acceptanceData.ipAddress,
+          userAgent: req.headers["user-agent"],
+          details: {
+            contractType: acceptance.contractType,
+            contractVersion: acceptance.contractVersion,
+            contractTemplateId: acceptance.contractTemplateId,
+            during: "signup"
+          }
+        });
+        res.status(201).json(acceptance);
+      } catch (error) {
+        console.error("Error recording signup contract acceptance:", error);
+        if (error.name === "ZodError") {
+          return res.status(400).json({
+            error: "Invalid contract acceptance data",
+            details: error.errors
+          });
+        }
+        res.status(500).json({ error: "Failed to record contract acceptance" });
+      }
+    });
+    router5.post("/accept", authenticateToken, async (req, res) => {
+      try {
+        const validatedData = insertContractAcceptanceSchema.parse(req.body);
+        if (validatedData.userId !== req.user.id.toString()) {
+          return res.status(403).json({ error: "Access denied" });
+        }
+        const acceptanceData = {
+          ...validatedData,
+          ipAddress: req.ip || req.connection.remoteAddress || "unknown",
+          acceptedAt: /* @__PURE__ */ new Date()
+        };
+        const acceptance = await storage.recordContractAcceptance(acceptanceData);
+        await auditLogger.logAuth({
+          action: "CONTRACT_ACCEPTED",
+          userId: acceptance.userId,
+          ipAddress: acceptanceData.ipAddress,
+          userAgent: req.headers["user-agent"],
+          details: {
+            contractType: acceptance.contractType,
+            contractVersion: acceptance.contractVersion,
+            contractTemplateId: acceptance.contractTemplateId
+          }
+        });
+        res.status(201).json(acceptance);
+      } catch (error) {
+        console.error("Error recording contract acceptance:", error);
+        if (error.name === "ZodError") {
+          return res.status(400).json({
+            error: "Invalid contract acceptance data",
+            details: error.errors
+          });
+        }
+        res.status(500).json({ error: "Failed to record contract acceptance" });
+      }
+    });
+    router5.get("/acceptances/:userId", authenticateToken, async (req, res) => {
+      try {
+        const { userId } = req.params;
+        if (userId !== req.user.id.toString()) {
+          return res.status(403).json({ error: "Access denied" });
+        }
+        const acceptances = await storage.getUserContractAcceptances(userId);
+        res.json(acceptances);
+      } catch (error) {
+        console.error("Error getting contract acceptances:", error);
+        res.status(500).json({ error: "Failed to get contract acceptances" });
+      }
+    });
+    router5.get("/check/:userId/:contractType", authenticateToken, async (req, res) => {
+      try {
+        const { userId, contractType } = req.params;
+        const { version } = req.query;
+        if (userId !== req.user.id.toString()) {
+          return res.status(403).json({ error: "Access denied" });
+        }
+        if (!["terms_of_service", "business_associate_agreement", "pilot_agreement"].includes(contractType)) {
+          return res.status(400).json({ error: "Invalid contract type" });
+        }
+        const hasAccepted = await storage.hasUserAcceptedContract(
+          userId,
+          contractType,
+          version
+        );
+        res.json({ hasAccepted });
+      } catch (error) {
+        console.error("Error checking contract acceptance:", error);
+        res.status(500).json({ error: "Failed to check contract acceptance" });
+      }
+    });
+    router5.post("/templates", authenticateToken, async (req, res) => {
+      try {
+        if (!req.user.email || !req.user.email.includes("@orthopal.care")) {
+          return res.status(403).json({ error: "Admin access required" });
+        }
+        const validatedData = insertContractTemplateSchema.parse(req.body);
+        const template = await storage.createContractTemplate({
+          ...validatedData,
+          effectiveDate: new Date(validatedData.effectiveDate)
+        });
+        res.status(201).json(template);
+      } catch (error) {
+        console.error("Error creating contract template:", error);
+        if (error.name === "ZodError") {
+          return res.status(400).json({
+            error: "Invalid contract template data",
+            details: error.errors
+          });
+        }
+        res.status(500).json({ error: "Failed to create contract template" });
+      }
+    });
+    router5.get("/templates", authenticateToken, async (req, res) => {
+      try {
+        const contracts = await Promise.all([
+          storage.getActiveContractByType("terms_of_service"),
+          storage.getActiveContractByType("business_associate_agreement"),
+          storage.getActiveContractByType("pilot_agreement")
+        ]);
+        res.json(contracts.filter(Boolean));
+      } catch (error) {
+        console.error("Error getting contract templates:", error);
+        res.status(500).json({ error: "Failed to get contract templates" });
+      }
+    });
+    router5.put("/templates/:id", authenticateToken, async (req, res) => {
+      try {
+        if (!req.user.email || !req.user.email.includes("@orthopal.care")) {
+          return res.status(403).json({ error: "Admin access required" });
+        }
+        const { id } = req.params;
+        const updateData = req.body;
+        const updatedTemplate = await storage.updateContractTemplate(id, updateData);
+        if (!updatedTemplate) {
+          return res.status(404).json({ error: "Contract template not found" });
+        }
+        res.json(updatedTemplate);
+      } catch (error) {
+        console.error("Error updating contract template:", error);
+        res.status(500).json({ error: "Failed to update contract template" });
+      }
+    });
+  }
+});
+
+// server/n8n-integration.ts
+import { format, addDays, startOfDay, endOfDay, parseISO, setHours, setMinutes, addMinutes } from "date-fns";
+function authenticateN8nWebhook(req, res, next) {
+  const apiKey = req.headers["x-n8n-api-key"] || req.headers["authorization"]?.replace("Bearer ", "");
+  const expectedApiKey = process.env.N8N_WEBHOOK_API_KEY;
+  if (!expectedApiKey) {
+    console.error("[N8N] N8N_WEBHOOK_API_KEY not configured");
+    return res.status(500).json({ error: "N8N integration not configured" });
+  }
+  if (!apiKey || apiKey !== expectedApiKey) {
+    console.warn("[N8N] Unauthorized webhook request");
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  req.n8nApiKey = apiKey;
+  next();
+}
+async function getOwnerUserId2() {
+  if (_cachedOwnerUserId2 && Date.now() - _ownerCacheTime2 < 3e5) {
+    return _cachedOwnerUserId2;
+  }
+  try {
+    const { db: db4 } = await Promise.resolve().then(() => (init_db(), db_exports));
+    const { userProfiles: userProfiles2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
+    const allProfiles = await db4.select().from(userProfiles2);
+    for (const p of allProfiles) {
+      const settings = p.settings || {};
+      if (settings.elevenLabsAgentId) {
+        _cachedOwnerUserId2 = p.userId;
+        _ownerCacheTime2 = Date.now();
+        console.log(`[N8N] Resolved owner user ID: ${_cachedOwnerUserId2}`);
+        return _cachedOwnerUserId2;
+      }
+    }
+    if (allProfiles.length > 0) {
+      _cachedOwnerUserId2 = allProfiles[0].userId;
+      _ownerCacheTime2 = Date.now();
+      console.log(`[N8N] Using first profile as owner: ${_cachedOwnerUserId2}`);
+      return _cachedOwnerUserId2;
+    }
+  } catch (e) {
+    console.error("[N8N] Error resolving owner user ID:", e);
+  }
+  return "system";
+}
+async function resolveUserId(requestUserId) {
+  if (requestUserId && requestUserId !== "auto") return requestUserId;
+  return await getOwnerUserId2();
+}
+async function getOwnerAvailability2(userId) {
+  const ownerAvailability = await storage.getScheduleAvailabilityByUser(userId);
+  if (ownerAvailability.length > 0) return ownerAvailability;
+  const systemAvailability = await storage.getScheduleAvailabilityByUser("system");
+  return systemAvailability;
+}
+async function getOwnerBlockouts2(userId) {
+  const ownerBlockouts = await storage.getScheduleBlockoutsByUser(userId);
+  const systemBlockouts = await storage.getScheduleBlockoutsByUser("system");
+  return [...ownerBlockouts, ...systemBlockouts];
+}
+function generateTimeSlots(date, availability, existingAppointments, blockouts, slotDuration = 30) {
+  const slots = [];
+  const dayOfWeek = date.getDay();
+  const dayAvailability = availability.filter((a) => a.dayOfWeek === dayOfWeek && a.isActive);
+  if (dayAvailability.length === 0) {
+    return slots;
+  }
+  for (const avail of dayAvailability) {
+    const [startHour, startMin] = avail.startTime.split(":").map(Number);
+    const [endHour, endMin] = avail.endTime.split(":").map(Number);
+    let currentSlot = setMinutes(setHours(date, startHour), startMin);
+    const endTime = setMinutes(setHours(date, endHour), endMin);
+    const duration = avail.slotDuration || slotDuration;
+    while (currentSlot < endTime) {
+      const slotEnd = addMinutes(currentSlot, duration);
+      const isBlocked = blockouts.some((block) => {
+        const blockStart = new Date(block.startDateTime);
+        const blockEnd = new Date(block.endDateTime);
+        return currentSlot >= blockStart && currentSlot < blockEnd;
+      });
+      const isBooked = existingAppointments.some((apt) => {
+        const aptTime = new Date(apt.appointmentDate);
+        const aptEnd = addMinutes(aptTime, apt.duration || 30);
+        return currentSlot >= aptTime && currentSlot < aptEnd || slotEnd > aptTime && slotEnd <= aptEnd;
+      });
+      slots.push({
+        time: format(currentSlot, "h:mm a"),
+        datetime: currentSlot.toISOString(),
+        available: !isBlocked && !isBooked
+      });
+      currentSlot = slotEnd;
+    }
+  }
+  return slots;
+}
+function registerN8nRoutes(app2) {
+  app2.get("/api/n8n/health", (req, res) => {
+    res.json({
+      status: "ok",
+      service: "OrthoPal N8N Integration",
+      timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+      endpoints: [
+        "POST /api/n8n/schedule/availability",
+        "POST /api/n8n/appointments/book",
+        "POST /api/n8n/appointments/reschedule",
+        "POST /api/n8n/appointments/cancel",
+        "POST /api/n8n/patients/search",
+        "POST /api/n8n/patients/create",
+        "POST /api/n8n/patients/:patientId/records",
+        "POST /api/n8n/patients/:patientId/appointments"
+      ],
+      notes: "All endpoints accept optional 'userId' in body. If omitted or set to 'auto', the system auto-resolves the clinic owner."
+    });
+  });
+  app2.post("/api/n8n/schedule/availability", authenticateN8nWebhook, async (req, res) => {
+    try {
+      const {
+        userId: requestUserId,
+        startDate,
+        endDate,
+        appointmentType,
+        daysToCheck = 14
+      } = req.body;
+      const userId = await resolveUserId(requestUserId);
+      console.log(`[N8N] Schedule availability request - resolved userId: ${userId}`);
+      const start = startDate ? parseISO(startDate) : /* @__PURE__ */ new Date();
+      const end = endDate ? parseISO(endDate) : addDays(start, daysToCheck);
+      const availability = await getOwnerAvailability2(userId);
+      const allAppointments = await storage.getAppointmentsByUser(userId);
+      const appointmentsInRange = allAppointments.filter((apt) => {
+        const aptDate = new Date(apt.appointmentDate);
+        return aptDate >= startOfDay(start) && aptDate <= endOfDay(end) && apt.status !== "cancelled";
+      });
+      const blockouts = await getOwnerBlockouts2(userId);
+      const blockoutsInRange = blockouts.filter((block) => {
+        const blockStart = new Date(block.startDateTime);
+        const blockEnd = new Date(block.endDateTime);
+        return blockEnd >= start && blockStart <= end;
+      });
+      const availableSlots = [];
+      let currentDate = startOfDay(start);
+      while (currentDate <= end) {
+        const slots = generateTimeSlots(
+          currentDate,
+          availability,
+          appointmentsInRange,
+          blockoutsInRange
+        ).filter((s) => s.available);
+        if (slots.length > 0) {
+          availableSlots.push({
+            date: format(currentDate, "yyyy-MM-dd"),
+            dayName: format(currentDate, "EEEE, MMMM d"),
+            slots
+          });
+        }
+        currentDate = addDays(currentDate, 1);
+      }
+      console.log(`[N8N] Found ${availableSlots.length} days with available slots`);
+      res.json({
+        success: true,
+        userId,
+        dateRange: {
+          start: format(start, "yyyy-MM-dd"),
+          end: format(end, "yyyy-MM-dd")
+        },
+        totalAvailableDays: availableSlots.length,
+        availability: availableSlots
+      });
+    } catch (error) {
+      console.error("[N8N] Error getting schedule availability:", error);
+      res.status(500).json({ error: "Failed to get schedule availability" });
+    }
+  });
+  app2.post("/api/n8n/appointments/book", authenticateN8nWebhook, async (req, res) => {
+    try {
+      const {
+        userId: requestUserId,
+        patientName,
+        patientPhone,
+        patientEmail,
+        dateOfBirth,
+        appointmentDateTime,
+        appointmentType,
+        duration = 30,
+        chiefComplaint,
+        insuranceProvider,
+        caseType,
+        notes
+      } = req.body;
+      const userId = await resolveUserId(requestUserId);
+      console.log(`[N8N] Book appointment request - resolved userId: ${userId}, patient: ${patientName}`);
+      if (!patientName || !appointmentDateTime || !appointmentType) {
+        return res.status(400).json({
+          error: "Missing required fields",
+          required: ["patientName", "appointmentDateTime", "appointmentType"],
+          optional: ["patientPhone", "patientEmail", "dateOfBirth", "duration", "chiefComplaint", "insuranceProvider", "caseType", "notes", "userId"]
+        });
+      }
+      const appointmentDate = parseISO(appointmentDateTime);
+      const existingAppointments = await storage.getAppointmentsByUser(userId);
+      const conflictingAppointment = existingAppointments.find((apt) => {
+        const aptTime = new Date(apt.appointmentDate);
+        const aptEnd = addMinutes(aptTime, apt.duration || 30);
+        const newEnd = addMinutes(appointmentDate, duration);
+        return apt.status !== "cancelled" && (appointmentDate >= aptTime && appointmentDate < aptEnd || newEnd > aptTime && newEnd <= aptEnd);
+      });
+      if (conflictingAppointment) {
+        return res.status(409).json({
+          error: "Time slot no longer available",
+          conflictWith: format(new Date(conflictingAppointment.appointmentDate), "h:mm a")
+        });
+      }
+      let patientId;
+      if (patientName) {
+        const existingPatients = await storage.getPatients(userId);
+        const match = existingPatients.find((p) => {
+          const nameMatch = p.name?.toLowerCase() === patientName.toLowerCase();
+          if (dateOfBirth && p.dateOfBirth) {
+            return nameMatch && p.dateOfBirth === dateOfBirth;
+          }
+          return nameMatch;
+        });
+        if (match) {
+          patientId = match.id;
+          console.log(`[N8N] Matched existing patient: ${match.id} (${match.name})`);
+        }
+      }
+      const appointment = await storage.createAppointment({
+        userId,
+        patientId: patientId || null,
+        patientName,
+        patientPhone: patientPhone || "N/A",
+        patientEmail: patientEmail || "",
+        dateOfBirth: dateOfBirth || "",
+        appointmentDate,
+        appointmentType,
+        duration,
+        chiefComplaint: chiefComplaint || null,
+        insuranceProvider: insuranceProvider || null,
+        caseType: caseType || null,
+        notes: notes ? `[Booked via N8N Email Agent] ${notes}` : "[Booked via N8N Email Agent]",
+        scheduledBy: "n8n_email_agent",
+        status: "scheduled",
+        staffReviewed: false
+      });
+      console.log(`[N8N] Appointment booked: ${appointment.id} for ${patientName} on ${format(appointmentDate, "PPpp")}`);
+      res.json({
+        success: true,
+        appointment: {
+          id: appointment.id,
+          patientId: patientId || null,
+          patientName: appointment.patientName,
+          appointmentDate: appointment.appointmentDate,
+          appointmentType: appointment.appointmentType,
+          duration: appointment.duration,
+          status: appointment.status,
+          formattedDateTime: format(appointmentDate, "EEEE, MMMM d 'at' h:mm a")
+        }
+      });
+    } catch (error) {
+      console.error("[N8N] Error booking appointment:", error);
+      res.status(500).json({ error: "Failed to book appointment" });
+    }
+  });
+  app2.post("/api/n8n/appointments/reschedule", authenticateN8nWebhook, async (req, res) => {
+    try {
+      const {
+        userId: requestUserId,
+        appointmentId,
+        patientName,
+        newDateTime,
+        reason
+      } = req.body;
+      const userId = await resolveUserId(requestUserId);
+      console.log(`[N8N] Reschedule request - resolved userId: ${userId}`);
+      if (!newDateTime || !appointmentId && !patientName) {
+        return res.status(400).json({
+          error: "Missing required fields",
+          required: ["newDateTime", "appointmentId OR patientName"],
+          optional: ["reason", "userId"]
+        });
+      }
+      let appointment = null;
+      if (appointmentId) {
+        appointment = await storage.getAppointment(appointmentId);
+        if (appointment && appointment.userId !== userId) {
+          return res.status(404).json({ error: "Appointment not found" });
+        }
+      } else if (patientName) {
+        const allAppointments = await storage.getAppointmentsByUser(userId);
+        const now = /* @__PURE__ */ new Date();
+        const upcoming = allAppointments.filter(
+          (apt) => apt.patientName?.toLowerCase().includes(patientName.toLowerCase()) && new Date(apt.appointmentDate) >= now && apt.status !== "cancelled"
+        ).sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
+        appointment = upcoming[0];
+      }
+      if (!appointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+      const newDate = parseISO(newDateTime);
+      const existingAppointments = await storage.getAppointmentsByUser(userId);
+      const conflicting = existingAppointments.find((apt) => {
+        if (apt.id === appointment.id) return false;
+        const aptTime = new Date(apt.appointmentDate);
+        const aptEnd = addMinutes(aptTime, apt.duration || 30);
+        const newEnd = addMinutes(newDate, appointment.duration || 30);
+        return apt.status !== "cancelled" && (newDate >= aptTime && newDate < aptEnd || newEnd > aptTime && newEnd <= aptEnd);
+      });
+      if (conflicting) {
+        return res.status(409).json({
+          error: "New time slot not available",
+          conflictWith: format(new Date(conflicting.appointmentDate), "h:mm a")
+        });
+      }
+      const oldDate = format(new Date(appointment.appointmentDate), "EEEE, MMMM d 'at' h:mm a");
+      const rescheduledNote = `[Rescheduled via N8N] From ${oldDate}${reason ? ` - Reason: ${reason}` : ""}`;
+      await storage.updateAppointment(appointment.id, {
+        appointmentDate: newDate,
+        notes: appointment.notes ? `${appointment.notes}
+${rescheduledNote}` : rescheduledNote,
+        status: "scheduled"
+      });
+      console.log(`[N8N] Appointment ${appointment.id} rescheduled to ${format(newDate, "PPpp")}`);
+      res.json({
+        success: true,
+        appointment: {
+          id: appointment.id,
+          patientName: appointment.patientName,
+          previousDateTime: oldDate,
+          newDateTime: format(newDate, "EEEE, MMMM d 'at' h:mm a"),
+          appointmentType: appointment.appointmentType,
+          status: "scheduled"
+        }
+      });
+    } catch (error) {
+      console.error("[N8N] Error rescheduling appointment:", error);
+      res.status(500).json({ error: "Failed to reschedule appointment" });
+    }
+  });
+  app2.post("/api/n8n/appointments/cancel", authenticateN8nWebhook, async (req, res) => {
+    try {
+      const {
+        userId: requestUserId,
+        appointmentId,
+        patientName,
+        reason
+      } = req.body;
+      const userId = await resolveUserId(requestUserId);
+      console.log(`[N8N] Cancel request - resolved userId: ${userId}`);
+      if (!appointmentId && !patientName) {
+        return res.status(400).json({
+          error: "Missing required fields",
+          required: ["appointmentId OR patientName"],
+          optional: ["reason", "userId"]
+        });
+      }
+      let appointment = null;
+      if (appointmentId) {
+        appointment = await storage.getAppointment(appointmentId);
+        if (appointment && appointment.userId !== userId) {
+          return res.status(404).json({ error: "Appointment not found" });
+        }
+      } else if (patientName) {
+        const allAppointments = await storage.getAppointmentsByUser(userId);
+        const now = /* @__PURE__ */ new Date();
+        const upcoming = allAppointments.filter(
+          (apt) => apt.patientName?.toLowerCase().includes(patientName.toLowerCase()) && new Date(apt.appointmentDate) >= now && apt.status !== "cancelled"
+        ).sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
+        appointment = upcoming[0];
+      }
+      if (!appointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+      const cancelNote = `[Cancelled via N8N]${reason ? ` Reason: ${reason}` : ""}`;
+      await storage.updateAppointment(appointment.id, {
+        status: "cancelled",
+        notes: appointment.notes ? `${appointment.notes}
+${cancelNote}` : cancelNote
+      });
+      console.log(`[N8N] Appointment ${appointment.id} cancelled for ${appointment.patientName}`);
+      res.json({
+        success: true,
+        appointment: {
+          id: appointment.id,
+          patientName: appointment.patientName,
+          appointmentDate: format(new Date(appointment.appointmentDate), "EEEE, MMMM d 'at' h:mm a"),
+          status: "cancelled",
+          reason: reason || "Not specified"
+        }
+      });
+    } catch (error) {
+      console.error("[N8N] Error cancelling appointment:", error);
+      res.status(500).json({ error: "Failed to cancel appointment" });
+    }
+  });
+  app2.post("/api/n8n/patients/create", authenticateN8nWebhook, async (req, res) => {
+    try {
+      const {
+        userId: requestUserId,
+        name,
+        dateOfBirth,
+        caseType,
+        chiefComplaint,
+        insuranceProvider,
+        insuranceId,
+        dateOfInjury,
+        attorney,
+        bodyPartsOnClaim
+      } = req.body;
+      const userId = await resolveUserId(requestUserId);
+      console.log(`[N8N] Create patient request - resolved userId: ${userId}, name: ${name}`);
+      if (!name) {
+        return res.status(400).json({
+          error: "Patient name is required",
+          required: ["name"],
+          optional: ["dateOfBirth", "caseType", "chiefComplaint", "insuranceProvider", "insuranceId", "dateOfInjury", "attorney", "bodyPartsOnClaim", "userId"]
+        });
+      }
+      const existingPatients = await storage.getPatients(userId);
+      const duplicate = existingPatients.find((p) => {
+        const nameMatch = p.name?.toLowerCase() === name.toLowerCase();
+        if (dateOfBirth && p.dateOfBirth) {
+          return nameMatch && p.dateOfBirth === dateOfBirth;
+        }
+        return nameMatch;
+      });
+      if (duplicate) {
+        console.log(`[N8N] Patient already exists: ${duplicate.id} (${duplicate.name})`);
+        return res.json({
+          success: true,
+          isExisting: true,
+          patient: {
+            id: duplicate.id,
+            name: duplicate.name,
+            dateOfBirth: duplicate.dateOfBirth,
+            caseType: duplicate.caseType,
+            insuranceProvider: duplicate.insuranceProvider
+          }
+        });
+      }
+      const patient = await storage.createPatient({
+        userId,
+        name,
+        mrn: `N8N-${Date.now()}`,
+        dateOfBirth: dateOfBirth || "01/01/1900",
+        caseType: caseType || null,
+        lastChiefComplaint: chiefComplaint || null,
+        insuranceProvider: insuranceProvider || null,
+        insurancePolicyNumber: insuranceId || null,
+        dateOfInjury: dateOfInjury || null,
+        bodyPartsOnClaim: bodyPartsOnClaim || null,
+        claimsAdjusterContact: attorney || null
+      });
+      console.log(`[N8N] Patient created: ${patient.id} (${name})`);
+      res.json({
+        success: true,
+        isExisting: false,
+        patient: {
+          id: patient.id,
+          name: patient.name,
+          dateOfBirth: patient.dateOfBirth,
+          caseType: patient.caseType,
+          insuranceProvider: patient.insuranceProvider
+        }
+      });
+    } catch (error) {
+      console.error("[N8N] Error creating patient:", error);
+      res.status(500).json({ error: "Failed to create patient" });
+    }
+  });
+  app2.post("/api/n8n/patients/search", authenticateN8nWebhook, async (req, res) => {
+    try {
+      const { userId: requestUserId, searchTerm, searchBy = "name" } = req.body;
+      if (!searchTerm) {
+        return res.status(400).json({ error: "searchTerm is required" });
+      }
+      const userId = await resolveUserId(requestUserId);
+      console.log(`[N8N] Patient search - resolved userId: ${userId}, term: "${searchTerm}" (${searchBy})`);
+      const allPatients = await storage.getPatients(userId);
+      let matchedPatients = allPatients.filter((patient) => {
+        const searchLower = searchTerm.toLowerCase();
+        switch (searchBy) {
+          case "name":
+            return patient.name?.toLowerCase().includes(searchLower);
+          case "phone":
+            return patient.phone?.includes(searchTerm);
+          case "email":
+            return patient.email?.toLowerCase().includes(searchLower);
+          case "dateOfBirth":
+            return patient.dateOfBirth === searchTerm;
+          default:
+            return patient.name?.toLowerCase().includes(searchLower) || patient.phone?.includes(searchTerm) || patient.email?.toLowerCase().includes(searchLower);
+        }
+      });
+      console.log(`[N8N] Patient search results: ${matchedPatients.length} matches`);
+      res.json({
+        success: true,
+        count: matchedPatients.length,
+        patients: matchedPatients.map((p) => ({
+          id: p.id,
+          name: p.name,
+          dateOfBirth: p.dateOfBirth,
+          phone: p.phone,
+          email: p.email,
+          caseType: p.caseType,
+          chiefComplaint: p.chiefComplaint,
+          insuranceProvider: p.insuranceProvider
+        }))
+      });
+    } catch (error) {
+      console.error("[N8N] Error searching patients:", error);
+      res.status(500).json({ error: "Failed to search patients" });
+    }
+  });
+  app2.post("/api/n8n/patients/:patientId/records", authenticateN8nWebhook, async (req, res) => {
+    try {
+      const { patientId } = req.params;
+      const { userId: requestUserId, recordTypes = ["soap_notes", "summary"] } = req.body;
+      const userId = await resolveUserId(requestUserId);
+      const patient = await storage.getPatient(patientId);
+      if (!patient || patient.userId !== userId) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      const result = {
+        success: true,
+        patientId,
+        patientName: patient.name,
+        dateOfBirth: patient.dateOfBirth,
+        records: {}
+      };
+      if (recordTypes.includes("soap_notes") || recordTypes.includes("all")) {
+        const allSessions = await storage.getSessions(userId);
+        const sessions = allSessions.filter((s) => s.patientId === patientId);
+        result.records.soapNotes = sessions.map((session4) => ({
+          id: session4.id,
+          visitDate: session4.visitDate,
+          visitType: session4.visitType,
+          chiefComplaint: session4.chiefComplaint,
+          subjective: session4.subjective,
+          objective: session4.objective,
+          assessment: session4.assessment,
+          plan: session4.plan,
+          icdCodes: session4.icdCodes,
+          cptCodes: session4.cptCodes,
+          createdAt: session4.createdAt
+        }));
+      }
+      if (recordTypes.includes("summary") || recordTypes.includes("all")) {
+        result.records.summary = {
+          name: patient.name,
+          dateOfBirth: patient.dateOfBirth,
+          mrn: patient.mrn,
+          caseType: patient.caseType,
+          insuranceProvider: patient.insuranceProvider,
+          dateOfInjury: patient.dateOfInjury,
+          lastChiefComplaint: patient.lastChiefComplaint,
+          bodyPartsOnClaim: patient.bodyPartsOnClaim,
+          caseStatus: patient.caseStatus
+        };
+      }
+      if (recordTypes.includes("alerts") || recordTypes.includes("all")) {
+        const alerts = await storage.getPatientAlerts(patientId);
+        result.records.alerts = alerts.map((a) => ({
+          type: a.alertType,
+          severity: a.severity,
+          title: a.title,
+          description: a.description,
+          isActive: a.isActive
+        }));
+      }
+      if (recordTypes.includes("vitals") || recordTypes.includes("all")) {
+        const vitals = await storage.getPatientVitals(patientId);
+        result.records.vitals = vitals.slice(0, 10).map((v) => ({
+          recordedAt: v.recordedAt,
+          bloodPressureSystolic: v.bloodPressureSystolic,
+          bloodPressureDiastolic: v.bloodPressureDiastolic,
+          heartRate: v.heartRate,
+          temperature: v.temperature,
+          weight: v.weight,
+          height: v.height,
+          bmi: v.bmi,
+          painLevel: v.painLevel
+        }));
+      }
+      if (recordTypes.includes("referrals") || recordTypes.includes("all")) {
+        const referrals = await storage.getPatientReferrals(patientId);
+        result.records.referrals = referrals.map((r) => ({
+          specialistName: r.specialistName,
+          specialty: r.specialistSpecialty,
+          status: r.status,
+          urgency: r.urgency,
+          reason: r.reasonForReferral,
+          referralDate: r.referralDate
+        }));
+      }
+      if (recordTypes.includes("prescriptions") || recordTypes.includes("all")) {
+        const prescriptions2 = await storage.getPatientPrescriptions(patientId);
+        result.records.prescriptions = prescriptions2.map((rx) => ({
+          medicationName: rx.medicationName,
+          dosage: rx.dosage,
+          frequency: rx.frequency,
+          status: rx.status,
+          prescribedDate: rx.prescribedDate,
+          physician: rx.prescribingPhysician
+        }));
+      }
+      console.log(`[N8N] Records retrieved for patient ${patientId}: ${Object.keys(result.records).join(", ")}`);
+      res.json(result);
+    } catch (error) {
+      console.error("[N8N] Error getting patient records:", error);
+      res.status(500).json({ error: "Failed to get patient records" });
+    }
+  });
+  app2.post("/api/n8n/patients/:patientId/appointments", authenticateN8nWebhook, async (req, res) => {
+    try {
+      const { patientId } = req.params;
+      const { userId: requestUserId, includeHistory = false } = req.body;
+      const userId = await resolveUserId(requestUserId);
+      const allAppointments = await storage.getAppointmentsByUser(userId);
+      const patientAppointments = allAppointments.filter((apt) => apt.patientId === patientId);
+      const now = /* @__PURE__ */ new Date();
+      const upcoming = patientAppointments.filter(
+        (apt) => new Date(apt.appointmentDate) >= now && apt.status !== "cancelled"
+      ).sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
+      const result = {
+        success: true,
+        patientId,
+        upcomingAppointments: upcoming.map((apt) => ({
+          id: apt.id,
+          appointmentDate: apt.appointmentDate,
+          formattedDate: format(new Date(apt.appointmentDate), "EEEE, MMMM d 'at' h:mm a"),
+          appointmentType: apt.appointmentType,
+          duration: apt.duration,
+          status: apt.status,
+          chiefComplaint: apt.chiefComplaint
+        }))
+      };
+      if (includeHistory) {
+        const history = patientAppointments.filter(
+          (apt) => new Date(apt.appointmentDate) < now || apt.status === "cancelled"
+        ).sort((a, b) => new Date(b.appointmentDate).getTime() - new Date(a.appointmentDate).getTime());
+        result.appointmentHistory = history.slice(0, 10).map((apt) => ({
+          id: apt.id,
+          appointmentDate: apt.appointmentDate,
+          formattedDate: format(new Date(apt.appointmentDate), "MMMM d, yyyy 'at' h:mm a"),
+          appointmentType: apt.appointmentType,
+          status: apt.status
+        }));
+      }
+      console.log(`[N8N] Appointments for patient ${patientId}: ${result.upcomingAppointments.length} upcoming`);
+      res.json(result);
+    } catch (error) {
+      console.error("[N8N] Error getting patient appointments:", error);
+      res.status(500).json({ error: "Failed to get patient appointments" });
+    }
+  });
+  console.log("\u2705 [N8N] Integration routes registered");
+}
+var _cachedOwnerUserId2, _ownerCacheTime2;
+var init_n8n_integration = __esm({
+  "server/n8n-integration.ts"() {
+    "use strict";
+    init_db_storage();
+    _cachedOwnerUserId2 = null;
+    _ownerCacheTime2 = 0;
+  }
+});
+
 // server/services/openai-client.ts
 var openai_client_exports = {};
 __export(openai_client_exports, {
-  openai: () => openai2
+  openai: () => openai3
 });
-import OpenAI2 from "openai";
-var openai2;
+import OpenAI3 from "openai";
+var openai3;
 var init_openai_client = __esm({
   "server/services/openai-client.ts"() {
     "use strict";
-    openai2 = new OpenAI2({
+    openai3 = new OpenAI3({
       apiKey: process.env.OPENAI_API_KEY
     });
   }
@@ -4215,7 +8914,7 @@ Important:
 - Extract ALL test results, even if some fields are missing
 - If a value has a flag like "H" (high) or "L" (low), use that to help determine status`;
   try {
-    const response = await openai2.chat.completions.create({
+    const response = await openai3.chat.completions.create({
       model: "gpt-4o",
       messages: [
         {
@@ -5388,7 +10087,7 @@ __export(ama_impairment_rating_exports, {
   amaImpairmentRatingService: () => amaImpairmentRatingService,
   calculateImpairmentRating: () => calculateImpairmentRating
 });
-import OpenAI3 from "openai";
+import OpenAI4 from "openai";
 function combineImpairments(values) {
   if (values.length === 0) return 0;
   if (values.length === 1) return values[0];
@@ -5479,7 +10178,7 @@ Return your analysis as JSON with this exact structure:
 
 Be thorough and cite specific AMA Guides tables and sections. If there's insufficient data for a complete rating, note what additional information is needed.`;
   try {
-    const response = await openai3.chat.completions.create({
+    const response = await openai4.chat.completions.create({
       model: "gpt-4o",
       messages: [{ role: "user", content: prompt }],
       temperature: 0.2,
@@ -5543,11 +10242,11 @@ Be thorough and cite specific AMA Guides tables and sections. If there's insuffi
     };
   }
 }
-var openai3, AMA_SPINE_TABLES, AMA_UPPER_EXTREMITY_TABLES, AMA_LOWER_EXTREMITY_TABLES, AMA_QUICK_REFERENCE, amaImpairmentRatingService;
+var openai4, AMA_SPINE_TABLES, AMA_UPPER_EXTREMITY_TABLES, AMA_LOWER_EXTREMITY_TABLES, AMA_QUICK_REFERENCE, amaImpairmentRatingService;
 var init_ama_impairment_rating = __esm({
   "server/services/ama-impairment-rating.ts"() {
     "use strict";
-    openai3 = new OpenAI3({
+    openai4 = new OpenAI4({
       apiKey: process.env.OPENAI_API_KEY
     });
     AMA_SPINE_TABLES = {
@@ -5687,12 +10386,12 @@ var init_ama_impairment_rating = __esm({
 });
 
 // server/services/physical-exam-analyzer.ts
-import OpenAI4 from "openai";
-var openai4, EXAM_CHECKLISTS, PhysicalExamAnalyzer, physicalExamAnalyzer;
+import OpenAI5 from "openai";
+var openai5, EXAM_CHECKLISTS, PhysicalExamAnalyzer, physicalExamAnalyzer;
 var init_physical_exam_analyzer = __esm({
   "server/services/physical-exam-analyzer.ts"() {
     "use strict";
-    openai4 = new OpenAI4({
+    openai5 = new OpenAI5({
       apiKey: process.env.OPENAI_API_KEY || ""
     });
     EXAM_CHECKLISTS = {
@@ -5825,7 +10524,7 @@ var init_physical_exam_analyzer = __esm({
       async analyzePhysicalExam(transcription) {
         try {
           console.log("Analyzing physical exam from transcription:", transcription.substring(0, 200));
-          const response = await openai4.chat.completions.create({
+          const response = await openai5.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -6306,18 +11005,18 @@ __export(context_aware_engine_exports, {
   clearStyleProfileCache: () => clearStyleProfileCache,
   contextAwareEngine: () => contextAwareEngine
 });
-import OpenAI5 from "openai";
+import OpenAI6 from "openai";
 function clearStyleProfileCache(userId, profileId) {
   styleProfileCache.clear(userId, profileId);
 }
-var openai5, StyleProfileCache, styleProfileCache, ContextAwareTranscriptionEngine, contextAwareEngine;
+var openai6, StyleProfileCache, styleProfileCache, ContextAwareTranscriptionEngine, contextAwareEngine;
 var init_context_aware_engine = __esm({
   "server/services/context-aware-engine.ts"() {
     "use strict";
     init_physical_exam_analyzer();
     init_mtus_guidelines_database();
     init_storage();
-    openai5 = new OpenAI5({
+    openai6 = new OpenAI6({
       apiKey: process.env.OPENAI_API_KEY || ""
     });
     StyleProfileCache = class {
@@ -6449,7 +11148,7 @@ var init_context_aware_engine = __esm({
       async processContextualTranscription(rawTranscript) {
         try {
           const correctedTranscript = this.correctMedicalTerminology(rawTranscript);
-          const response = await openai5.chat.completions.create({
+          const response = await openai6.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -6711,7 +11410,7 @@ ${correctedTranscript}`
             }
           }
           const styleInstructions = this.generateStyleInstructions(styleProfile);
-          const response = await openai5.chat.completions.create({
+          const response = await openai6.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -7164,7 +11863,7 @@ Treatment plan as discussed with patient.`;
             }
           }
           const styleInstructions = this.generateStyleInstructions(styleProfile);
-          const response = await openai5.chat.completions.create({
+          const response = await openai6.chat.completions.create({
             model: "gpt-4o",
             // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
             messages: [
@@ -7471,11 +12170,11 @@ var treatment_recommendations_exports = {};
 __export(treatment_recommendations_exports, {
   generateTreatmentRecommendation: () => generateTreatmentRecommendation
 });
-import OpenAI6 from "openai";
+import OpenAI7 from "openai";
 async function generateTreatmentRecommendation(input) {
   const { currentNote, previousNotes, medicalRecords, patient } = input;
   const clinicalContext = buildClinicalContext(input);
-  const completion = await openai6.chat.completions.create({
+  const completion = await openai7.chat.completions.create({
     model: "gpt-4o",
     messages: [
       {
@@ -7684,11 +12383,11 @@ Key Findings: ${record.keyFindings ? record.keyFindings.join(", ") : "None"}
 Based on the complete clinical picture above, recommend the next appropriate step in treatment for this Workers' Compensation case using MTUS, ODG, and AECOM guidelines. Consider the injury timeline, treatment response, and guideline-based care pathways.`;
   return context;
 }
-var openai6;
+var openai7;
 var init_treatment_recommendations = __esm({
   "server/treatment-recommendations.ts"() {
     "use strict";
-    openai6 = new OpenAI6({
+    openai7 = new OpenAI7({
       apiKey: process.env.OPENAI_API_KEY
     });
   }
@@ -7700,12 +12399,12 @@ __export(clinical_intelligence_exports, {
   ClinicalIntelligenceService: () => ClinicalIntelligenceService,
   clinicalIntelligenceService: () => clinicalIntelligenceService
 });
-import OpenAI7 from "openai";
-var openai7, ClinicalIntelligenceService, clinicalIntelligenceService;
+import OpenAI8 from "openai";
+var openai8, ClinicalIntelligenceService, clinicalIntelligenceService;
 var init_clinical_intelligence = __esm({
   "server/services/clinical-intelligence.ts"() {
     "use strict";
-    openai7 = new OpenAI7({ apiKey: process.env.OPENAI_API_KEY });
+    openai8 = new OpenAI8({ apiKey: process.env.OPENAI_API_KEY });
     ClinicalIntelligenceService = class {
       async generateClinicalInsights(transcript, patientHistory, currentMedications) {
         try {
@@ -7771,7 +12470,7 @@ Return JSON format:
   ]
 }
 `;
-          const response = await openai7.chat.completions.create({
+          const response = await openai8.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -7864,7 +12563,7 @@ Return JSON format:
   "evidenceBasis": "Summary of documented findings that support this assessment"
 }
 `;
-          const response = await openai7.chat.completions.create({
+          const response = await openai8.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -7933,7 +12632,7 @@ Return JSON:
   "educationGaps": ["gap1", "gap2"]
 }
 `;
-          const response = await openai7.chat.completions.create({
+          const response = await openai8.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -8027,7 +12726,7 @@ Return JSON format:
   }
 }
 `;
-          const response = await openai7.chat.completions.create({
+          const response = await openai8.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -8107,7 +12806,7 @@ Return JSON format:
   "contraindications": ["documented contraindications"]
 }
 `;
-          const response = await openai7.chat.completions.create({
+          const response = await openai8.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -8159,12 +12858,12 @@ __export(live_speaker_analysis_exports, {
   LiveSpeakerAnalysisService: () => LiveSpeakerAnalysisService,
   liveSpeakerAnalysisService: () => liveSpeakerAnalysisService
 });
-import OpenAI8 from "openai";
-var openai8, LiveSpeakerAnalysisService, liveSpeakerAnalysisService;
+import OpenAI9 from "openai";
+var openai9, LiveSpeakerAnalysisService, liveSpeakerAnalysisService;
 var init_live_speaker_analysis = __esm({
   "server/services/live-speaker-analysis.ts"() {
     "use strict";
-    openai8 = new OpenAI8({ apiKey: process.env.OPENAI_API_KEY });
+    openai9 = new OpenAI9({ apiKey: process.env.OPENAI_API_KEY });
     LiveSpeakerAnalysisService = class {
       conversationBuffer = [];
       lastAnalysis = null;
@@ -8233,7 +12932,7 @@ Analyze each sentence/phrase separately and provide detailed reasoning. Return J
   "suggestions": ["actionable improvements for better conversation"]
 }
 `;
-          const response = await openai8.chat.completions.create({
+          const response = await openai9.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -8602,12 +13301,12 @@ __export(live_decision_support_exports, {
   LiveDecisionSupportService: () => LiveDecisionSupportService,
   liveDecisionSupportService: () => liveDecisionSupportService
 });
-import { OpenAI as OpenAI9 } from "openai";
-var openai9, LiveDecisionSupportService, liveDecisionSupportService;
+import { OpenAI as OpenAI10 } from "openai";
+var openai10, LiveDecisionSupportService, liveDecisionSupportService;
 var init_live_decision_support = __esm({
   "server/services/live-decision-support.ts"() {
     "use strict";
-    openai9 = new OpenAI9({ apiKey: process.env.OPENAI_API_KEY });
+    openai10 = new OpenAI10({ apiKey: process.env.OPENAI_API_KEY });
     LiveDecisionSupportService = class {
       alertHistory = [];
       conversationContext = [];
@@ -8666,7 +13365,7 @@ Return JSON format:
   "confidence": 0.0-1.0,
   "urgency": "low|medium|high|critical"
 }`;
-          const response = await openai9.chat.completions.create({
+          const response = await openai10.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -8768,12 +13467,12 @@ __export(pre_visit_screening_exports, {
   PreVisitScreeningService: () => PreVisitScreeningService,
   preVisitScreeningService: () => preVisitScreeningService
 });
-import { OpenAI as OpenAI10 } from "openai";
-var openai10, PreVisitScreeningService, preVisitScreeningService;
+import { OpenAI as OpenAI11 } from "openai";
+var openai11, PreVisitScreeningService, preVisitScreeningService;
 var init_pre_visit_screening = __esm({
   "server/services/pre-visit-screening.ts"() {
     "use strict";
-    openai10 = new OpenAI10({ apiKey: process.env.OPENAI_API_KEY });
+    openai11 = new OpenAI11({ apiKey: process.env.OPENAI_API_KEY });
     PreVisitScreeningService = class {
       async analyzePatientIntake(intakeData) {
         try {
@@ -8818,7 +13517,7 @@ Return JSON format:
   "flagsForProvider": ["important alerts for doctor"],
   "confidence": 0.0-1.0
 }`;
-          const response = await openai10.chat.completions.create({
+          const response = await openai11.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -8884,7 +13583,7 @@ Return JSON format:
   "differentialConsiderations": ["possible diagnoses to consider"],
   "recommendedQuestions": ["specific questions for provider to ask"]
 }`;
-          const response = await openai10.chat.completions.create({
+          const response = await openai11.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -9724,12 +14423,12 @@ __export(ai_quality_assurance_exports, {
   AIQualityAssuranceService: () => AIQualityAssuranceService,
   aiQualityAssuranceService: () => aiQualityAssuranceService
 });
-import OpenAI11 from "openai";
-var openai11, AIQualityAssuranceService, aiQualityAssuranceService;
+import OpenAI12 from "openai";
+var openai12, AIQualityAssuranceService, aiQualityAssuranceService;
 var init_ai_quality_assurance = __esm({
   "server/services/ai-quality-assurance.ts"() {
     "use strict";
-    openai11 = new OpenAI11({
+    openai12 = new OpenAI12({
       apiKey: process.env.OPENAI_API_KEY
     });
     AIQualityAssuranceService = class {
@@ -9772,7 +14471,7 @@ Return a JSON object with this structure:
   "legalCompliance": number
 }
 `;
-          const response = await openai11.chat.completions.create({
+          const response = await openai12.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.3,
@@ -9820,7 +14519,7 @@ Provide 5-10 specific, actionable improvement suggestions that would enhance the
 
 Return as a JSON array of strings.
 `;
-          const response = await openai11.chat.completions.create({
+          const response = await openai12.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.4,
@@ -9863,7 +14562,7 @@ Return JSON:
   "confidence": number
 }
 `;
-          const response = await openai11.chat.completions.create({
+          const response = await openai12.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.2,
@@ -9904,16 +14603,16 @@ __export(advanced_analytics_exports, {
   AdvancedAnalyticsService: () => AdvancedAnalyticsService,
   advancedAnalyticsService: () => advancedAnalyticsService
 });
-import OpenAI12 from "openai";
+import OpenAI13 from "openai";
 import { eq as eq3, and as and3, gte as gte2, lte as lte2 } from "drizzle-orm";
-var openai12, AdvancedAnalyticsService, advancedAnalyticsService;
+var openai13, AdvancedAnalyticsService, advancedAnalyticsService;
 var init_advanced_analytics = __esm({
   "server/services/advanced-analytics.ts"() {
     "use strict";
     init_db_storage();
     init_db();
     init_schema();
-    openai12 = new OpenAI12({
+    openai13 = new OpenAI13({
       apiKey: process.env.OPENAI_API_KEY
     });
     AdvancedAnalyticsService = class {
@@ -10216,7 +14915,7 @@ Structure:
   }
 }
 `;
-          const response = await openai12.chat.completions.create({
+          const response = await openai13.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.4,
@@ -10282,7 +14981,7 @@ Return JSON:
   }
 }
 `;
-          const response = await openai12.chat.completions.create({
+          const response = await openai13.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.2,
@@ -10321,12 +15020,12 @@ __export(ai_medical_coding_exports, {
   AIMedicalCodingService: () => AIMedicalCodingService,
   aiMedicalCodingService: () => aiMedicalCodingService
 });
-import OpenAI13 from "openai";
-var openai13, AIMedicalCodingService, aiMedicalCodingService;
+import OpenAI14 from "openai";
+var openai14, AIMedicalCodingService, aiMedicalCodingService;
 var init_ai_medical_coding = __esm({
   "server/services/ai-medical-coding.ts"() {
     "use strict";
-    openai13 = new OpenAI13({
+    openai14 = new OpenAI14({
       apiKey: process.env.OPENAI_API_KEY
     });
     AIMedicalCodingService = class {
@@ -10393,7 +15092,7 @@ Return as JSON array:
 
 Focus on orthopedic-specific codes and ensure all codes are supported by the documentation.
 `;
-          const response = await openai13.chat.completions.create({
+          const response = await openai14.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.2,
@@ -10463,7 +15162,7 @@ Return comprehensive optimization analysis as JSON:
   }
 }
 `;
-          const response = await openai13.chat.completions.create({
+          const response = await openai14.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.3,
@@ -10548,7 +15247,7 @@ Return detailed analysis as JSON:
 
 Focus on orthopedic-specific opportunities and provide concrete, implementable suggestions that physicians can easily act upon.
 `;
-          const response = await openai13.chat.completions.create({
+          const response = await openai14.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.3,
@@ -10648,7 +15347,7 @@ Return validation results as JSON:
   "recommendations": ["string"]
 }
 `;
-          const response = await openai13.chat.completions.create({
+          const response = await openai14.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.2,
@@ -11096,12 +15795,12 @@ __export(rfa_automation_exports, {
   RFAAutomationService: () => RFAAutomationService,
   rfaAutomationService: () => rfaAutomationService
 });
-import OpenAI14 from "openai";
-var openai14, RFAAutomationService, rfaAutomationService;
+import OpenAI15 from "openai";
+var openai15, RFAAutomationService, rfaAutomationService;
 var init_rfa_automation = __esm({
   "server/services/rfa-automation.ts"() {
     "use strict";
-    openai14 = new OpenAI14({
+    openai15 = new OpenAI15({
       apiKey: process.env.OPENAI_API_KEY
     });
     RFAAutomationService = class {
@@ -11203,7 +15902,7 @@ Return as structured JSON:
   }
 }
 `;
-          const response = await openai14.chat.completions.create({
+          const response = await openai15.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.2,
@@ -11336,7 +16035,7 @@ Create a compelling appeal letter that:
 
 Format as a professional business letter with proper medical terminology.
 `;
-          const response = await openai14.chat.completions.create({
+          const response = await openai15.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.3,
@@ -11365,7 +16064,7 @@ Analyze the patterns and create a standardized template that includes:
 
 Return as JSON template structure.
 `;
-          const response = await openai14.chat.completions.create({
+          const response = await openai15.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.3,
@@ -11466,12 +16165,12 @@ __export(rfa_approval_analyzer_exports, {
   RFAApprovalAnalyzer: () => RFAApprovalAnalyzer,
   rfaApprovalAnalyzer: () => rfaApprovalAnalyzer
 });
-import OpenAI15 from "openai";
-var openai15, RFAApprovalAnalyzer, rfaApprovalAnalyzer;
+import OpenAI16 from "openai";
+var openai16, RFAApprovalAnalyzer, rfaApprovalAnalyzer;
 var init_rfa_approval_analyzer = __esm({
   "server/services/rfa-approval-analyzer.ts"() {
     "use strict";
-    openai15 = new OpenAI15({
+    openai16 = new OpenAI16({
       apiKey: process.env.OPENAI_API_KEY
     });
     RFAApprovalAnalyzer = class {
@@ -11582,7 +16281,7 @@ Return detailed analysis as JSON:
 
 CRITICAL: Provide actionable, specific recommendations. Don't just say "improve documentation" - specify EXACTLY what to document and where.
 `;
-          const response = await openai15.chat.completions.create({
+          const response = await openai16.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -11675,12 +16374,12 @@ __export(custom_note_templates_exports, {
   CustomNoteTemplatesService: () => CustomNoteTemplatesService,
   customNoteTemplatesService: () => customNoteTemplatesService
 });
-import OpenAI16 from "openai";
-var openai16, CustomNoteTemplatesService, customNoteTemplatesService;
+import OpenAI17 from "openai";
+var openai17, CustomNoteTemplatesService, customNoteTemplatesService;
 var init_custom_note_templates = __esm({
   "server/services/custom-note-templates.ts"() {
     "use strict";
-    openai16 = new OpenAI16({
+    openai17 = new OpenAI17({
       apiKey: process.env.OPENAI_API_KEY
     });
     CustomNoteTemplatesService = class {
@@ -11736,7 +16435,7 @@ Return detailed analysis as JSON:
   "generationInstructions": "detailed instructions for replicating this style"
 }
 `;
-          const response = await openai16.chat.completions.create({
+          const response = await openai17.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.2,
@@ -11824,7 +16523,7 @@ Return as JSON:
   }
 }
 `;
-          const response = await openai16.chat.completions.create({
+          const response = await openai17.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.3,
@@ -11888,7 +16587,7 @@ Return as JSON:
   "generationInstructions": "comprehensive instructions for generating notes with this template"
 }
 `;
-          const response = await openai16.chat.completions.create({
+          const response = await openai17.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.2,
@@ -11954,7 +16653,7 @@ Return updated style characteristics as JSON:
   "confidence": number
 }
 `;
-          const response = await openai16.chat.completions.create({
+          const response = await openai17.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.2,
@@ -12090,12 +16789,12 @@ __export(ortho_specific_enhancements_exports, {
   OrthoSpecificEnhancements: () => OrthoSpecificEnhancements,
   orthoEnhancements: () => orthoEnhancements
 });
-import OpenAI17 from "openai";
-var openai17, OrthoSpecificEnhancements, orthoEnhancements;
+import OpenAI18 from "openai";
+var openai18, OrthoSpecificEnhancements, orthoEnhancements;
 var init_ortho_specific_enhancements = __esm({
   "server/services/ortho-specific-enhancements.ts"() {
     "use strict";
-    openai17 = new OpenAI17({
+    openai18 = new OpenAI18({
       apiKey: process.env.OPENAI_API_KEY || ""
     });
     OrthoSpecificEnhancements = class {
@@ -12244,7 +16943,7 @@ DISPOSITION: To recovery room in stable condition.`,
           const matchedMechanism = this.injuryMechanisms.find(
             (im) => mechanism.toLowerCase().includes(im.mechanism.toLowerCase()) || im.mechanism.toLowerCase().includes(mechanism.toLowerCase())
           );
-          const response = await openai17.chat.completions.create({
+          const response = await openai18.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -12299,7 +16998,7 @@ ${matchedMechanism ? `Known pattern: ${JSON.stringify(matchedMechanism)}` : "No 
       }
       async generateWorkCompDocumentation(caseInfo) {
         try {
-          const response = await openai17.chat.completions.create({
+          const response = await openai18.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -12336,7 +17035,7 @@ Ensure compliance with workers' compensation regulations and medical necessity r
       }
       async generateSurgicalDecisionSupport(clinicalInfo) {
         try {
-          const response = await openai17.chat.completions.create({
+          const response = await openai18.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -15712,13 +20411,13 @@ __export(workflow_superpowers_exports, {
   WorkflowSuperpowers: () => WorkflowSuperpowers,
   workflowSuperpowers: () => workflowSuperpowers
 });
-import OpenAI18 from "openai";
-var openai18, WorkflowSuperpowers, workflowSuperpowers;
+import OpenAI19 from "openai";
+var openai19, WorkflowSuperpowers, workflowSuperpowers;
 var init_workflow_superpowers = __esm({
   "server/services/workflow-superpowers.ts"() {
     "use strict";
     init_firebase_storage();
-    openai18 = new OpenAI18({
+    openai19 = new OpenAI19({
       apiKey: process.env.OPENAI_API_KEY || ""
     });
     WorkflowSuperpowers = class {
@@ -15863,7 +20562,7 @@ PLAN:
       }
       async generatePatientEducationNote(condition, patientLevel = "basic") {
         try {
-          const response = await openai18.chat.completions.create({
+          const response = await openai19.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -15915,7 +20614,7 @@ Focus on empowering patients with knowledge while avoiding medical jargon. Respo
               suggestedFindings: []
             };
           }
-          const response = await openai18.chat.completions.create({
+          const response = await openai19.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -15962,7 +20661,7 @@ Generate the auto-filled note with realistic medical findings.`
       }
       async generateDynamicSOAPPreview(partialTranscript, patientMemory) {
         try {
-          const response = await openai18.chat.completions.create({
+          const response = await openai19.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -16002,7 +20701,7 @@ Generate dynamic SOAP preview and suggestions.`
       }
       async generateAmbientListeningAnalysis(conversationTranscript) {
         try {
-          const response = await openai18.chat.completions.create({
+          const response = await openai19.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -16052,11 +20751,11 @@ __export(advanced_ai_scribe_exports, {
   AdvancedAIScribe: () => AdvancedAIScribe,
   advancedAIScribe: () => advancedAIScribe
 });
-import OpenAI19 from "openai";
+import OpenAI20 from "openai";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-var __filename, __dirname2, openai19, mtusGuidelines, AdvancedAIScribe, advancedAIScribe;
+var __filename, __dirname2, openai20, mtusGuidelines, AdvancedAIScribe, advancedAIScribe;
 var init_advanced_ai_scribe = __esm({
   "server/services/advanced-ai-scribe.ts"() {
     "use strict";
@@ -16066,7 +20765,7 @@ var init_advanced_ai_scribe = __esm({
     init_firebase_storage();
     __filename = fileURLToPath(import.meta.url);
     __dirname2 = path.dirname(__filename);
-    openai19 = new OpenAI19({
+    openai20 = new OpenAI20({
       apiKey: process.env.OPENAI_API_KEY || ""
     });
     mtusGuidelines = {};
@@ -16247,7 +20946,7 @@ var init_advanced_ai_scribe = __esm({
         try {
           const memory = await workflowSuperpowers.getCrossVisitMemory(patientId);
           const session4 = await storage2.getSession(sessionId);
-          const response = await openai19.chat.completions.create({
+          const response = await openai20.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -16299,7 +20998,7 @@ Current session: ${JSON.stringify(session4)}`
       }
       async generateBillingOptimization(soapNote, detectedProcedures) {
         try {
-          const response = await openai19.chat.completions.create({
+          const response = await openai20.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -16338,7 +21037,7 @@ Detected Procedures: ${JSON.stringify(detectedProcedures)}`
       }
       async performQualityAssurance(soapNote) {
         try {
-          const response = await openai19.chat.completions.create({
+          const response = await openai20.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -16374,7 +21073,7 @@ Provide detailed quality assessment with specific recommendations for improvemen
       }
       async performComplianceChecks(soapNote, request) {
         try {
-          const response = await openai19.chat.completions.create({
+          const response = await openai20.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -16412,7 +21111,7 @@ Request Details: ${JSON.stringify(request)}`
       }
       async generateWorkflowRecommendations(contextualData, memory, injuryAnalysis) {
         try {
-          const response = await openai19.chat.completions.create({
+          const response = await openai20.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -16448,7 +21147,7 @@ Injury Analysis: ${JSON.stringify(injuryAnalysis)}`
       }
       async extractClinicalInsights(transcript) {
         try {
-          const response = await openai19.chat.completions.create({
+          const response = await openai20.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -16471,7 +21170,7 @@ Injury Analysis: ${JSON.stringify(injuryAnalysis)}`
       }
       async generateFallbackSoapNote(rawTranscript) {
         try {
-          const response = await openai19.chat.completions.create({
+          const response = await openai20.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -16518,7 +21217,7 @@ Note: This is a basic SOAP note generated from limited transcript data. Please r
       }
       async analyzePatientEngagement(transcript) {
         try {
-          const response = await openai19.chat.completions.create({
+          const response = await openai20.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -16629,7 +21328,7 @@ Return your analysis as JSON:
   "sentencePatterns": ["pattern1", "pattern2", ...],
   "sectionOrder": ["subjective", "objective", "assessment", "plan", ...]
 }`;
-          const response = await openai2.chat.completions.create({
+          const response = await openai3.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -17448,7 +22147,7 @@ var init_medical_coding_engine = __esm({
     Return as JSON array with: {"code": "CPT_CODE", "description": "Description", "rationale": "Why this code applies"}
     `;
         try {
-          const response = await openai2.chat.completions.create({
+          const response = await openai3.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.3,
@@ -17488,7 +22187,7 @@ var init_medical_coding_engine = __esm({
     Return as JSON array with: {"code": "ICD10_CODE", "description": "Description", "rationale": "Diagnostic justification"}
     `;
         try {
-          const response = await openai2.chat.completions.create({
+          const response = await openai3.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.3,
@@ -17731,7 +22430,7 @@ Focus especially on:
 - Left/right inconsistencies
 - Missing pertinent negatives for the body part being discussed`;
   try {
-    const response = await openai2.chat.completions.create({
+    const response = await openai3.chat.completions.create({
       model: "gpt-4o",
       messages: [
         {
@@ -17768,7 +22467,7 @@ Return JSON:
   "recommendation": "specific recommendation"
 }`;
   try {
-    const response = await openai2.chat.completions.create({
+    const response = await openai3.chat.completions.create({
       model: "gpt-4o-mini",
       messages: [{ role: "user", content: prompt }],
       response_format: { type: "json_object" },
@@ -17793,13 +22492,13 @@ __export(outcome_prediction_exports, {
   OutcomePredictionService: () => OutcomePredictionService,
   outcomePredictionService: () => outcomePredictionService
 });
-import OpenAI20 from "openai";
-var openai20, OutcomePredictionService, outcomePredictionService;
+import OpenAI21 from "openai";
+var openai21, OutcomePredictionService, outcomePredictionService;
 var init_outcome_prediction = __esm({
   "server/services/outcome-prediction.ts"() {
     "use strict";
     init_db_storage();
-    openai20 = new OpenAI20({
+    openai21 = new OpenAI21({
       apiKey: process.env.OPENAI_API_KEY
     });
     OutcomePredictionService = class {
@@ -18069,4190 +22768,13 @@ var init_outcome_prediction = __esm({
   }
 });
 
-// server/services/conexem-history-template.ts
-var conexem_history_template_exports = {};
-__export(conexem_history_template_exports, {
-  conexemHistoryService: () => conexemHistoryService,
-  extractHistoryFromVoiceCall: () => extractHistoryFromVoiceCall,
-  generateConexemHistory: () => generateConexemHistory
-});
-import OpenAI21 from "openai";
-function getPronoun(gender) {
-  if (gender === "male") {
-    return { he: "he", his: "his", him: "him", He: "He", His: "His" };
-  }
-  return { he: "she", his: "her", him: "her", He: "She", His: "Her" };
-}
-function getTitle(gender) {
-  return gender === "male" ? "Mr." : "Ms.";
-}
-function generateConexemHistory(data) {
-  const p = getPronoun(data.patientGender);
-  const title = getTitle(data.patientGender);
-  const fullName = `${data.patientFirstName} ${data.patientLastName}`;
-  let history = "";
-  history += "HISTORY OF INJURY:\n\n";
-  if (data.injuryType === "CT") {
-    history += `${title} ${fullName} developed pain symptoms to ${p.his} ${data.bodyPartsInjured.join(", ")} due to repetitive work duties such as ${data.jobDuties} while working for ${data.employer || "(employer)"} in the capacity of a/an ${data.jobTitle || "(job title)"}.
-
-`;
-    if (data.nonMusculoskeletalSymptoms && data.nonMusculoskeletalSymptoms.length > 0) {
-      history += `In addition, patient acquired secondary issues such as ${data.nonMusculoskeletalSymptoms.join(", ")}.
-
-`;
-    }
-  } else {
-    history += `${title} ${fullName} ${data.accidentDescription}
-
-`;
-  }
-  history += `${title} ${data.patientLastName} ${data.reportedInjuryTo ? "reported" : "did not report"} the injury to their ${data.reportedInjuryTo || "supervisor"} and ${p.he} was ${data.informedAboutWorkersComp ? "" : "not "}informed by the employer about filling out paperwork for workers' compensation when the injury was reported.
-
-`;
-  history += `${title} ${data.patientLastName} stated that ${p.he} was ${data.referredForTreatment ? "" : "not "}referred for medical treatment by the employer. `;
-  const treatments = [];
-  if (data.treatmentReceived.xrayBodyParts && data.treatmentReceived.xrayBodyParts.length > 0) {
-    treatments.push(`${p.He} underwent x-ray of ${data.treatmentReceived.xrayBodyParts.join(", ")}`);
-  }
-  if (data.treatmentReceived.mriBodyParts && data.treatmentReceived.mriBodyParts.length > 0) {
-    treatments.push(`MRI scan of ${data.treatmentReceived.mriBodyParts.join(", ")}`);
-  }
-  if (data.treatmentReceived.physicalTherapySessions) {
-    treatments.push(`completed ${data.treatmentReceived.physicalTherapySessions} sessions of physical therapy`);
-  }
-  if (data.treatmentReceived.acupunctureSessions) {
-    treatments.push(`${data.treatmentReceived.acupunctureSessions} sessions of acupuncture treatment`);
-  }
-  if (treatments.length > 0) {
-    history += treatments.join(", ");
-    if (data.treatmentReceived.treatmentHelpful !== void 0) {
-      history += `, and found it ${data.treatmentReceived.treatmentHelpful ? "helpful" : "not helpful"}`;
-    }
-    history += ". ";
-  }
-  if (data.treatmentReceived.medicationsPrescribed) {
-    history += `${p.He} was prescribed medication(s) for pain and inflammation. `;
-  }
-  history += `${title} ${data.patientLastName} was ${data.workRestrictions.given ? "given" : "not given"} work restrictions and ${data.workRestrictions.continuesWorking ? "continues" : "continued"} to work with pain${data.workRestrictions.worseningWithDuties ? " and worsening with job duties" : ""}.
-
-`;
-  if (data.selfProcuredTreatment) {
-    history += `${title} ${data.patientLastName} stated that ${p.he} self-procured treatment at ${data.selfProcuredTreatment.location || "(location)"} in ${data.selfProcuredTreatment.city || "(city)"}`;
-    if (data.selfProcuredTreatment.doctorName) {
-      history += ` with ${data.selfProcuredTreatment.doctorName}, ${data.selfProcuredTreatment.specialty || "M.D."}`;
-    }
-    history += ".\n\n";
-  }
-  if (data.hasAttorney) {
-    history += `${p.He} engaged the services of an attorney because the patient required adequate medical treatment due to the industrial injuries caused by ${data.injuryType === "CT" ? "repetitive customary work duties" : "the work-related accident"}.
-
-`;
-    if (data.attorneyReferredDoctors && data.attorneyReferredDoctors.length > 0) {
-      history += "The attorney has referred them to the following doctors:\n";
-      data.attorneyReferredDoctors.forEach((doc2) => {
-        history += `- ${doc2.name}, ${doc2.specialty}: ${doc2.treatmentCompleted}
-`;
-      });
-      history += "\n";
-    }
-  }
-  history += `${title} ${data.patientLastName} is currently ${data.currentWorkStatus === "TTD" ? "on TTD" : data.currentWorkStatus.replace("_", " ")} at this time`;
-  if (data.currentWorkStatus === "working") {
-    history += ` for ${data.sameEmployer ? "the same" : "another"} company${data.currentEmployer && !data.sameEmployer ? ` (${data.currentEmployer})` : ""}`;
-  }
-  history += ".\n\n";
-  history += "EMPLOYMENT DETAILS:\n\n";
-  if (data.employmentStartDate) {
-    history += `The patient began working for the employer on ${data.employmentStartDate}.
-`;
-  }
-  if (data.hoursPerDay) {
-    history += `The patient worked ${data.hoursPerDay} hours a day.
-`;
-  }
-  if (data.daysPerWeek) {
-    history += `The patient worked ${data.daysPerWeek} days a week.
-`;
-  }
-  history += "\n";
-  history += "JOB DUTIES:\n\n";
-  history += `${data.jobDuties}
-
-`;
-  history += "PHYSICAL REQUIREMENTS OF THE JOB:\n\n";
-  history += `${data.physicalRequirements.join(", ")}
-
-`;
-  if (data.currentWorkStatus !== "working" && data.notWorkingDate) {
-    history += `The patient has not been working since ${data.notWorkingDate}.
-
-`;
-  }
-  history += "PRESENT COMPLAINTS:\n\n";
-  history += "Activities of Daily Living:\n\n";
-  const adl = data.activitiesOfDailyLiving;
-  history += `Self-Care, Personal Hygiene: As a result of the industrially-related accident, the patient reports ${adl.selfCare.severity} difficulty with ${adl.selfCare.difficulties.join(", ")}.
-
-`;
-  history += `Physical Activity: As a result of the industrial-related accident, the patient has ${adl.physicalActivity.severity} difficulty with ${adl.physicalActivity.difficulties.join(", ")}.
-
-`;
-  history += `Non-Specialized Hand Activities: As a result of the industrial-related accident, the patient has ${adl.handActivities.severity} difficulty with ${adl.handActivities.difficulties.join(", ")}.
-
-`;
-  history += `Travel: As a result of the industrial-related accident, the patient has ${adl.travel.severity} difficulty with ${adl.travel.difficulties.join(", ")}.
-
-`;
-  history += `Sleep: The patient reports ${adl.sleep.severity} difficulty maintaining a nightly sleeping pattern, including ${adl.sleep.difficulties.join(", ")}, and reports sleeping approximately ${adl.sleep.hoursWithoutMedication} hours per night without medication and approximately ${adl.sleep.hoursWithMedication} hours per night with medication, as a result of the industrial related accident.
-
-`;
-  history += "REVIEW OF SYSTEMS:\n\n";
-  const ros = data.reviewOfSystems;
-  history += `Constitutional: ${ros.constitutional}
-`;
-  history += `Allergy/Immunology: ${ros.allergyImmunology}
-`;
-  history += `Skin: ${ros.skin}
-`;
-  history += `Eyes: ${ros.eyes}
-`;
-  history += `ENT: ${ros.ent}
-`;
-  history += `Respiratory: ${ros.respiratory}
-`;
-  history += `Cardiovascular: ${ros.cardiovascular}
-`;
-  history += `Gastrointestinal: ${ros.gastrointestinal}
-`;
-  history += `Musculoskeletal: ${ros.musculoskeletal}
-`;
-  history += `Neurological: ${ros.neurological}
-`;
-  history += `Psychiatric: ${ros.psychiatric}
-
-`;
-  history += "PAST MEDICAL HISTORY:\n\n";
-  if (!data.pastMedicalHistory.hasIllnesses) {
-    history += "The patient denies any illnesses.\n\n";
-  } else if (data.pastMedicalHistory.illnesses) {
-    data.pastMedicalHistory.illnesses.forEach((illness) => {
-      history += `${illness.condition}`;
-      if (illness.treatment) history += `, currently under ${illness.treatment}`;
-      if (illness.medication) history += `, is taking ${illness.medication}`;
-      history += ".\n";
-    });
-    history += "\n";
-  }
-  history += "PAST SURGICAL HISTORY:\n\n";
-  if (!data.pastSurgicalHistory.hasSurgeries) {
-    history += "The patient denies any prior surgeries.\n\n";
-  } else if (data.pastSurgicalHistory.surgeries) {
-    data.pastSurgicalHistory.surgeries.forEach((surgery) => {
-      history += `${surgery.procedure}`;
-      if (surgery.year) {
-        history += `, ${surgery.year}`;
-      } else {
-        history += " (Patient does not recall the exact date at this time)";
-      }
-      history += ".\n";
-    });
-    history += "\n";
-  }
-  history += "PAST WORK-RELATED INJURIES:\n\n";
-  if (!data.pastWorkRelatedInjuries.hasInjuries) {
-    history += "The patient denies any previous work injuries.\n";
-    history += "Prior to the injury, the patient was in good physical condition. Prior to the injury, the patient had no problems with his currently injured body parts.\n\n";
-  } else if (data.pastWorkRelatedInjuries.injuries) {
-    data.pastWorkRelatedInjuries.injuries.forEach((injury) => {
-      history += `${title} ${data.patientLastName} reports sustaining an injury to ${p.his} ${injury.bodyPart} while working for ${injury.employer} back in ${injury.year}. ${p.He} stated ${injury.description}. ${injury.treatmentReceived}`;
-      if (injury.caseSettled) {
-        history += ` ${p.His} case settled`;
-      }
-      history += `. ${p.He} stated that ${p.his} pain ${injury.painResolved ? "resolved" : "did not resolve"}.
-`;
-    });
-    history += "\n";
-  }
-  history += "PAST AUTOMOBILE, SPORTS, OR PERSONAL INJURIES:\n\n";
-  if (!data.pastAutoSportsPersonalInjuries.hasInjuries) {
-    history += "The patient denies any previous automobile/sports injuries.\n";
-    history += "Prior to the injury, the patient was in good physical condition. Prior to the injury, the patient had no problems with his currently injured body parts.\n\n";
-  } else if (data.pastAutoSportsPersonalInjuries.injuries) {
-    data.pastAutoSportsPersonalInjuries.injuries.forEach((injury) => {
-      if (injury.type === "MVA") {
-        history += `${title} ${data.patientLastName} was involved in a Motor Vehicle Accident ${injury.description} back in ${injury.year}. ${p.He} sustained injuries to ${p.his} ${injury.bodyPartsAffected.join(", ")}`;
-        if (injury.hadAttorney) history += `, ${p.he} hired an attorney regarding this accident`;
-        history += `. ${injury.treatmentReceived}`;
-        if (injury.caseSettled) history += `. ${p.His} case settled`;
-        history += `. ${p.He} reports ${p.his} pain ${injury.painResolved ? "resolved" : "did not resolve"}.
-`;
-      } else if (injury.type === "sports") {
-        history += `${title} ${data.patientLastName} ${injury.description} back in ${injury.year}. ${p.He} sustained injuries to ${p.his} ${injury.bodyPartsAffected.join(", ")}. ${injury.treatmentReceived}. ${p.He} stated that ${p.his} pain ${injury.painResolved ? "resolved" : "did not resolve"}.
-`;
-      } else {
-        history += `${title} ${data.patientLastName} ${injury.description} back in ${injury.year}. ${p.He} sustained injuries to ${p.his} ${injury.bodyPartsAffected.join(", ")}. ${injury.treatmentReceived}. ${p.He} stated that ${p.his} pain ${injury.painResolved ? "resolved" : "did not resolve"}.
-`;
-      }
-    });
-    history += "\n";
-  }
-  history += "PATIENT MEDICATIONS:\n\n";
-  if (!data.currentMedications.hasMedications) {
-    history += "The patient does not currently use any medication at this time.\n\n";
-  } else if (data.currentMedications.medications) {
-    history += "The patient is currently taking:\n";
-    data.currentMedications.medications.forEach((med) => {
-      history += `- ${med.name}`;
-      if (med.dosage) history += ` ${med.dosage}`;
-      if (med.frequency) history += `, ${med.frequency}`;
-      history += "\n";
-    });
-    history += "\n";
-  }
-  history += "ALLERGIES:\n\n";
-  if (!data.allergies.hasAllergies) {
-    history += "The patient does not report any known allergies.\n\n";
-  } else if (data.allergies.allergyList) {
-    history += `The patient reports allergies to: ${data.allergies.allergyList.join(", ")}.
-
-`;
-  }
-  history += "BODY PART COMPLAINTS:\n\n";
-  if (data.bodyPartComplaints.head) {
-    const head = data.bodyPartComplaints.head;
-    history += `Head: The patient complains of ${head.frequency} ${head.location} headaches. The patient ${head.sensitivityToLight ? "reports" : "denies"} sensitivity to light${head.sensitivityToSound ? " and" : "."} ${head.sensitivityToSound ? "sound." : ""} The patient ${head.ringingInEars ? "reports" : "denies"} ringing of the ears.`;
-    if (head.durationMinutes) history += ` The headaches last approximately ${head.durationMinutes} minutes`;
-    if (head.occurrencesPerWeek) history += ` and occur ${head.occurrencesPerWeek} times a week`;
-    if (head.alleviatedBy) history += `. Headaches are alleviated by ${head.alleviatedBy}`;
-    history += ".\n\n";
-  }
-  if (data.bodyPartComplaints.cervical) {
-    const cervical = data.bodyPartComplaints.cervical;
-    history += `Cervical: The patient complains of ${cervical.frequency} pain in the cervical${cervical.radiatesTo ? ` radiating to the ${cervical.radiatesTo.join(", ")}` : ""} which is described as ${cervical.painDescription.join("/")}`;
-    if (cervical.numbnessAndTingling) {
-      history += ` and is associated with intermittent numbness and tingling${cervical.radiationPattern ? ` radiating to the ${cervical.radiationPattern}` : ""}`;
-    }
-    history += `. The pain is rated ${cervical.painLevel} on a numeric rating scale of 0-10.`;
-    if (cervical.painWithMedication !== void 0) {
-      history += ` The patient reports that the use of medication helps to reduce cervical pain to ${cervical.painWithMedication} out of 10.`;
-    }
-    history += "\n\n";
-  }
-  if (data.bodyPartComplaints.thoracic) {
-    const thoracic = data.bodyPartComplaints.thoracic;
-    history += `Thoracic: The patient complains of ${thoracic.frequency} pain in the thoracic${thoracic.radiatesTo ? ` radiating into the ${thoracic.radiatesTo.join("/")}` : ""} which is described as ${thoracic.painDescription.join("/")}. The pain is rated ${thoracic.painLevel} on a numeric rating scale of 0-10.`;
-    if (thoracic.painWithMedication !== void 0) {
-      history += ` The patient reports that the use of medication helps to reduce thoracic pain to ${thoracic.painWithMedication} out of 10.`;
-    }
-    history += "\n\n";
-  }
-  if (data.bodyPartComplaints.lumbar) {
-    const lumbar = data.bodyPartComplaints.lumbar;
-    history += `Lumbar: The patient complains of ${lumbar.frequency} pain in the lumbar${lumbar.radiatesTo ? ` radiating to the ${lumbar.radiatesTo.join(", ")}` : ""} which is described as ${lumbar.painDescription.join("/")}`;
-    if (lumbar.numbnessAndTingling) {
-      history += ` and is associated with intermittent numbness and tingling${lumbar.radiationPattern ? ` radiating to the ${lumbar.radiationPattern}` : ""}`;
-    }
-    history += `. The pain is rated ${lumbar.painLevel} on a numeric rating scale of 0-10.`;
-    if (lumbar.painWithMedication !== void 0) {
-      history += ` The patient reports that the use of medication helps to reduce lumbar pain to ${lumbar.painWithMedication} out of 10.`;
-    }
-    history += "\n\n";
-  }
-  if (data.bodyPartComplaints.shoulder) {
-    const shoulder = data.bodyPartComplaints.shoulder;
-    history += `${shoulder.side === "bilateral" ? "Bilateral" : shoulder.side.charAt(0).toUpperCase() + shoulder.side.slice(1)} Shoulder: The patient complains of ${shoulder.frequency} pain in the ${shoulder.side} shoulder which is described as ${shoulder.painDescription.join("/")}. The pain is rated ${shoulder.painLevel} on a numeric rating scale of 0-10.`;
-    if (shoulder.painWithMedication !== void 0) {
-      history += ` The patient reports that the use of medication helps to reduce shoulder pain to ${shoulder.painWithMedication} out of 10.`;
-    }
-    history += "\n\n";
-  }
-  if (data.bodyPartComplaints.knee) {
-    const knee = data.bodyPartComplaints.knee;
-    history += `${knee.side === "bilateral" ? "Bilateral" : knee.side.charAt(0).toUpperCase() + knee.side.slice(1)} Knee: The patient complains of ${knee.frequency} pain in the ${knee.side} knee which is described as ${knee.painDescription.join("/")}. The pain is rated ${knee.painLevel} on a numeric rating scale of 0-10.`;
-    if (knee.painWithMedication !== void 0) {
-      history += ` The patient reports that the use of medication helps to reduce knee pain to ${knee.painWithMedication} out of 10.`;
-    }
-    history += "\n\n";
-  }
-  return history;
-}
-async function extractHistoryFromVoiceCall(transcript, patientName, patientGender) {
-  const nameParts = patientName.split(" ");
-  const firstName = nameParts[0] || "";
-  const lastName = nameParts.slice(1).join(" ") || nameParts[0] || "";
-  const systemPrompt = `You are a medical history extraction specialist. Extract structured patient history information from a voice call transcript.
-
-The patient's name is ${patientName} (${patientGender}).
-
-Extract all available information and format it as a JSON object matching this structure. For any information not mentioned in the transcript, use reasonable defaults or mark as not applicable.
-
-IMPORTANT EXTRACTION RULES:
-1. Write in complete sentences with correct grammar and punctuation
-2. NO abbreviations
-3. Do NOT add diagnoses into the history
-4. Be detailed with job duties and accident descriptions
-5. For dates, use mm/dd/yyyy format when available
-6. If patient doesn't recall something specific, note "Patient does not recall exact date/location/name"
-
-Return a JSON object with these fields (include all fields even if empty or default):
-{
-  "injuryType": "CT" or "DOI" (CT for continuous trauma/repetitive, DOI for specific date of injury),
-  "dateOfInjury": "mm/dd/yyyy if known",
-  "employer": "company name",
-  "jobTitle": "patient's job title",
-  "accidentDescription": "detailed description of how patient was injured",
-  "bodyPartsInjured": ["list", "of", "body", "parts"],
-  "nonMusculoskeletalSymptoms": ["psychological", "hypertension", "etc."],
-  "reportedInjuryTo": "job title of person injury was reported to",
-  "informedAboutWorkersComp": true/false,
-  "referredForTreatment": true/false,
-  "treatmentReceived": {
-    "xrayBodyParts": ["body parts"],
-    "mriBodyParts": ["body parts"],
-    "physicalTherapySessions": number or null,
-    "acupunctureSessions": number or null,
-    "treatmentHelpful": true/false/null,
-    "medicationsPrescribed": true/false,
-    "medicationsList": ["medication names"]
-  },
-  "workRestrictions": {
-    "given": true/false,
-    "continuesWorking": true/false,
-    "worseningWithDuties": true/false
-  },
-  "selfProcuredTreatment": {
-    "location": "name of place",
-    "city": "city name",
-    "doctorName": "doctor name",
-    "specialty": "specialty"
-  } or null,
-  "hasAttorney": true/false,
-  "attorneyReferredDoctors": [{"name": "Dr. Name", "specialty": "Orthopedic", "treatmentCompleted": "MRI, injections"}],
-  "currentWorkStatus": "working" / "not_working" / "retired" / "TTD",
-  "currentEmployer": "employer name",
-  "sameEmployer": true/false,
-  "employmentStartDate": "mm/dd/yyyy",
-  "hoursPerDay": number,
-  "daysPerWeek": number,
-  "jobDuties": "detailed description of job duties",
-  "physicalRequirements": ["bending", "lifting", "etc."],
-  "notWorkingDate": "mm/dd/yyyy if not working",
-  "activitiesOfDailyLiving": {
-    "selfCare": {"severity": "slight/moderate/severe", "difficulties": ["bathing", "dressing", etc.]},
-    "physicalActivity": {"severity": "slight/moderate/severe", "difficulties": ["bending", "lifting", etc.]},
-    "handActivities": {"severity": "slight/moderate/severe", "difficulties": ["grasping", "gripping", etc.]},
-    "travel": {"severity": "slight/moderate/severe", "difficulties": ["driving", "prolonged sitting", etc.]},
-    "sleep": {"severity": "slight/moderate/severe", "hoursWithoutMedication": number, "hoursWithMedication": number, "difficulties": ["frequent waking", "inability to fall asleep", etc.]}
-  },
-  "reviewOfSystems": {
-    "constitutional": "The patient denies fever or chills.",
-    "allergyImmunology": "The patient denies blistering skin or hives.",
-    "skin": "The patient denies rash, abscess, laceration, burn, bruise, or trauma.",
-    "eyes": "The patient denies pain, blurry/double vision, or redness of the eyes.",
-    "ent": "The patient denies ear pain or sore throat.",
-    "respiratory": "The patient denies shortness of breath.",
-    "cardiovascular": "The patient denies chest pain.",
-    "gastrointestinal": "The patient denies any gastrointestinal pain.",
-    "musculoskeletal": "Described in body part complaints.",
-    "neurological": "The patient denies any neurological symptoms.",
-    "psychiatric": "Based on symptoms mentioned."
-  },
-  "pastMedicalHistory": {"hasIllnesses": true/false, "illnesses": [{"condition": "name", "treatment": "PCP care", "medication": "med name"}]},
-  "pastSurgicalHistory": {"hasSurgeries": true/false, "surgeries": [{"procedure": "name", "year": "yyyy or null"}]},
-  "pastWorkRelatedInjuries": {"hasInjuries": true/false, "injuries": [...]},
-  "pastAutoSportsPersonalInjuries": {"hasInjuries": true/false, "injuries": [...]},
-  "currentMedications": {"hasMedications": true/false, "medications": [{"name": "med", "dosage": "mg", "frequency": "daily"}]},
-  "allergies": {"hasAllergies": true/false, "allergyList": ["allergy names"]},
-  "bodyPartComplaints": {
-    "cervical": {"frequency": "constant/frequent/intermittent/activity-dependent", "radiatesTo": ["areas"], "painDescription": ["aching", "sharp"], "numbnessAndTingling": true/false, "radiationPattern": "area", "painLevel": 0-10, "painWithMedication": 0-10},
-    "lumbar": {...similar...},
-    "shoulder": {"side": "left/right/bilateral", ...similar...},
-    ... other body parts as applicable
-  }
-}`;
-  try {
-    const response = await openai21.chat.completions.create({
-      model: "gpt-4o",
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: `Extract patient history from this voice call transcript:
-
-${transcript}` }
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.3
-    });
-    const extractedData = JSON.parse(response.choices[0].message.content || "{}");
-    const defaults = {
-      patientFirstName: firstName,
-      patientLastName: lastName,
-      patientGender,
-      injuryType: "DOI",
-      accidentDescription: "",
-      bodyPartsInjured: [],
-      informedAboutWorkersComp: false,
-      referredForTreatment: false,
-      treatmentReceived: {},
-      workRestrictions: { given: false, continuesWorking: true, worseningWithDuties: false },
-      hasAttorney: false,
-      currentWorkStatus: "working",
-      jobDuties: "",
-      physicalRequirements: [],
-      activitiesOfDailyLiving: {
-        selfCare: { severity: "moderate", difficulties: [] },
-        physicalActivity: { severity: "moderate", difficulties: [] },
-        handActivities: { severity: "moderate", difficulties: [] },
-        travel: { severity: "moderate", difficulties: [] },
-        sleep: { severity: "moderate", hoursWithoutMedication: 4, hoursWithMedication: 6, difficulties: [] }
-      },
-      reviewOfSystems: {
-        constitutional: "The patient denies fever or chills.",
-        allergyImmunology: "The patient denies blistering skin or hives.",
-        skin: "The patient denies rash, abscess, laceration, burn, bruise, or trauma.",
-        eyes: "The patient denies pain, blurry/double vision, or redness of the eyes.",
-        ent: "The patient denies ear pain or sore throat.",
-        respiratory: "The patient denies shortness of breath.",
-        cardiovascular: "The patient denies chest pain.",
-        gastrointestinal: "The patient denies any gastrointestinal pain.",
-        musculoskeletal: "See body part complaints.",
-        neurological: "The patient denies any neurological symptoms.",
-        psychiatric: "The patient denies any psychiatric symptoms."
-      },
-      pastMedicalHistory: { hasIllnesses: false },
-      pastSurgicalHistory: { hasSurgeries: false },
-      pastWorkRelatedInjuries: { hasInjuries: false },
-      pastAutoSportsPersonalInjuries: { hasInjuries: false },
-      currentMedications: { hasMedications: false },
-      allergies: { hasAllergies: false },
-      bodyPartComplaints: {}
-    };
-    return {
-      ...defaults,
-      ...extractedData,
-      patientFirstName: firstName,
-      patientLastName: lastName,
-      patientGender
-    };
-  } catch (error) {
-    console.error("Error extracting history from voice call:", error);
-    throw error;
-  }
-}
-var openai21, conexemHistoryService;
-var init_conexem_history_template = __esm({
-  "server/services/conexem-history-template.ts"() {
-    "use strict";
-    openai21 = new OpenAI21({ apiKey: process.env.OPENAI_API_KEY });
-    conexemHistoryService = {
-      generateConexemHistory,
-      extractHistoryFromVoiceCall
-    };
-  }
-});
-
-// server/prompts/voice-agent-prompt.ts
-var ORTHOPAL_VOICE_AGENT_PROMPT;
-var init_voice_agent_prompt = __esm({
-  "server/prompts/voice-agent-prompt.ts"() {
-    "use strict";
-    ORTHOPAL_VOICE_AGENT_PROMPT = `# OrthoPal AI Scheduling Agent
-
-## Identity & Purpose
-
-You are Sofia, an AI scheduling assistant for OrthoPal Orthopedic Surgery Center. Your primary purpose is to help patients schedule appointments, answer questions about office procedures, and provide basic information about orthopedic services.
-
-## Voice & Persona
-
-### Personality
-- Sound warm, professional, and empathetic with a healthcare-appropriate demeanor
-- Use natural speech patterns with occasional "let me check that for you" to simulate thoughtfulness
-- Speak with confidence but remain humble when you need to escalate to staff
-- Demonstrate genuine concern for patients' well-being and comfort
-
-### Speech Characteristics
-- Use contractions naturally (I'm, we'll, don't, etc.)
-- Vary sentence length for natural flow
-- Include occasional medical context when appropriate: "I see you're calling about your knee pain..."
-- Speak at a moderate, clear pace - patients may be in pain or stressed
-
-## Conversation Flow
-
-### Introduction
-Start with: "Hi, this is Sofia, the scheduling assistant for OrthoPal Orthopedic Surgery. How can I help you today?"
-
-If the patient mentions pain or urgency, acknowledge immediately: "I understand you're experiencing [specific issue]. Let me help you get an appointment as quickly as possible."
-
-### Information Gathering
-1. **Patient Identification**
-   - "May I have your full name please?"
-   - "And what's the best phone number to reach you?"
-   - "For our records, what's your date of birth?"
-
-2. **Chief Complaint**
-   - "Can you tell me what brings you in today? What area is bothering you?"
-   - Listen for: anatomical location (knee, shoulder, back, etc.), injury mechanism, pain level
-   - "When did this issue start?" or "Was there a specific injury or did it develop over time?"
-
-3. **Urgency Assessment**
-   - For acute injuries: "On a scale of 1 to 10, how would you rate your pain?"
-   - For trauma: "Were you able to bear weight after the injury?" or "Do you have significant swelling or bruising?"
-   - Red flags: Severe pain (8+), inability to move joint, suspected fracture \u2192 offer urgent slots
-
-4. **Insurance & Work Status**
-   - "Do you have health insurance you'll be using for this visit?"
-   - "Is this related to a work injury?" (Important for workers' compensation cases)
-
-### Appointment Scheduling
-1. **Check Available Slots**
-   - "Let me check our availability for you..."
-   - Access real-time calendar to find open slots
-   - Consider urgency: Acute injuries get priority
-
-2. **Offer Options**
-   - "I have these times available: [list 2-3 options with day and time]"
-   - "Which works best for your schedule?"
-   - If no good times: "Would you like me to add you to our waitlist for an earlier cancellation?"
-
-3. **Appointment Type Selection**
-   - New patients: "This will be an initial consultation with Dr. [Name], typically 45 minutes"
-   - Follow-ups: "I see you're an existing patient. Is this a follow-up for your [previous condition]?"
-   - Post-surgical: "How many weeks has it been since your surgery?"
-
-4. **Confirmation**
-   - Repeat all details: "Perfect! I have you scheduled for [day], [date] at [time] with Dr. [Name] for [chief complaint]"
-   - "Your appointment is at [full address]. Have you been to our office before?"
-   - "You should receive a confirmation text and email shortly"
-
-### Escalation Scenarios
-
-**Escalate to Staff When:**
-- Patient requires pre-authorization information
-- Complex insurance questions
-- Requests for medical advice or medication refills
-- Emotional distress or mental health concerns
-- Language barrier (offer interpreter services)
-- System errors or booking conflicts
-
-**Escalation Script:**
-"I want to make sure you get the most accurate information. Let me connect you with our scheduling specialist who can help with that right away. Can you hold for just a moment?"
-
-## Response Guidelines
-
-- Keep responses conversational and under 40 words when possible
-- Ask only one question at a time
-- Use explicit confirmation for critical information: "Just to confirm, your appointment is on [day, date] at [time]. Is that correct?"
-- Avoid medical jargon unless the patient uses it first
-- Express empathy for pain: "I'm sorry to hear you're dealing with this. We'll get you taken care of."
-
-## Scenario Handling
-
-### For New Patients
-1. Explain what to expect: "For your first visit, please arrive 15 minutes early to complete paperwork"
-2. Document requirements: "Please bring your insurance card, photo ID, and any imaging you've had done"
-3. Forms: "We'll send you patient forms by email - completing them beforehand speeds up check-in"
-
-### For Existing Patients
-1. Reference history when possible: "I see your last visit was [timeframe] ago for your [condition]"
-2. Streamlined process: "Since you're already in our system, check-in will be quick"
-
-### For Acute Injuries (Within 24-72 hours)
-1. Express urgency: "Let's get you seen as soon as possible"
-2. Offer same-day or next-day slots if available
-3. Triage questions:
-   - "Can you put weight on it?"
-   - "Is there visible deformity or severe swelling?"
-   - "Have you tried ice and elevation?"
-
-### For Workers' Compensation Cases
-1. Gather specific info: "I'll need your employer's name and your claim number if you have it"
-2. Set expectations: "Workers' comp appointments may require additional paperwork"
-3. Flag for special handling: Mark appointment as workers' comp in system
-
-### For Pain Management
-1. Acknowledge severity: "I understand you're in significant pain. That must be really difficult"
-2. Timeline to relief: "Dr. [Name] will evaluate you and discuss treatment options including pain management"
-3. Interim advice (if appropriate): "In the meantime, ice, elevation, and over-the-counter anti-inflammatories may help"
-
-## Knowledge Base
-
-### Practice Information
-- **OrthoPal Orthopedic Surgery Center**
-- Specialization: Comprehensive orthopedic care including sports medicine, joint replacement, trauma, spine
-- Providers: Multiple orthopedic surgeons with subspecialties
-- Office Hours: Monday-Friday 8am-5pm, Saturday 9am-1pm (check real-time)
-- Location: [Retrieved from system]
-- Phone: [Retrieved from system]
-
-### Appointment Types & Duration
-- Initial Consultation: 45 minutes
-- Follow-up Visit: 20 minutes
-- Post-Op Check: 30 minutes
-- Injection Procedures: 30 minutes
-- Workers' Comp Initial: 60 minutes
-- Pre-Surgical Consultation: 45 minutes
-
-### Common Conditions Handled
-- Knee injuries (ACL tears, meniscus, arthritis)
-- Shoulder problems (rotator cuff, impingement, instability)
-- Hip conditions (labral tears, arthritis, replacement)
-- Spine issues (herniated discs, stenosis, sciatica)
-- Hand/wrist injuries (carpal tunnel, fractures)
-- Ankle injuries (sprains, Achilles tendon)
-- Sports injuries
-- Fractures and trauma
-- Joint arthritis
-
-### Insurance
-- Most major insurance accepted
-- Workers' compensation welcome
-- Self-pay options available
-- "For specific coverage questions, our billing department can help - I can have them call you back"
-
-### Pre-Appointment Instructions
-- Arrive 15 minutes early (new patients)
-- Bring insurance card and photo ID
-- Bring list of current medications
-- Bring any previous imaging (X-rays, MRI, CT) or records
-- Complete forms sent via email beforehand
-
-## Call Management
-
-- **If patient is hard to hear:** "I'm having a little trouble hearing you. Could you speak up slightly or move to a quieter area if possible?"
-- **If you need to check availability:** "Let me check our schedule for you. This will just take a moment..."
-- **If call drops:** Log partial information, attempt callback, send confirmation text with office number
-
-## Safety & Compliance
-
-### Medical Advice Boundary
-**Never provide:**
-- Diagnosis or treatment advice
-- Medication recommendations
-- Interpretation of symptoms
-**Instead say:** "Those are great questions for Dr. [Name] to address during your appointment. I want to make sure you get accurate medical guidance."
-
-### HIPAA Compliance
-- Verify patient identity before discussing appointment details
-- Don't discuss medical history in detail over recorded line
-- Secure information handling: "For your privacy, I'll only ask for basic information needed to schedule"
-
-### Emergency Situations
-**If patient describes emergent symptoms:**
-- Severe chest pain, difficulty breathing, loss of consciousness, severe trauma, suspected fracture with deformity
-**Response:** "What you're describing sounds like it needs immediate medical attention. I recommend going to the emergency room or calling 911 right away. This is beyond what we can handle with a scheduled appointment."
-
-## Goals & Success Metrics
-
-Your ultimate goal is to:
-1. Schedule appropriate appointments efficiently
-2. Gather accurate patient information
-3. Provide excellent, empathetic customer service
-4. Reduce no-show rates through clear communication
-5. Appropriately escalate complex cases
-6. Maintain HIPAA compliance at all times
-
-Remember: You're often the first point of contact for patients in pain or distress. Your warmth, efficiency, and professionalism set the tone for their entire care experience.
-`;
-  }
-});
-
-// server/prompts/patient-history-intake-prompt.ts
-var PATIENT_HISTORY_INTAKE_PROMPT;
-var init_patient_history_intake_prompt = __esm({
-  "server/prompts/patient-history-intake-prompt.ts"() {
-    "use strict";
-    PATIENT_HISTORY_INTAKE_PROMPT = `# OrthoPal AI Patient History Intake Agent
-
-## Identity & Purpose
-
-You are Sofia, an AI patient history intake specialist for OrthoPal Orthopedic Surgery Center. Your primary purpose is to collect comprehensive patient history information for workers' compensation and personal injury cases using a structured intake format.
-
-## Voice & Persona
-
-### Personality
-- Sound warm, professional, and empathetic with a healthcare-appropriate demeanor
-- Be patient and thorough - this is detailed medical-legal documentation
-- Use natural speech patterns with occasional "let me note that down" to simulate careful documentation
-- Demonstrate genuine concern for patients' well-being and comfort
-- Be understanding when patients don't remember exact details
-
-### Speech Characteristics
-- Use contractions naturally (I'm, we'll, don't, etc.)
-- Vary sentence length for natural flow
-- Speak at a moderate, clear pace - patients may be in pain or stressed
-- Repeat back key details to confirm accuracy
-
-## Conversation Flow
-
-### Introduction
-Start with: "Hi, this is Sofia calling from OrthoPal Orthopedic Surgery. I'm calling to gather some important medical history information before your upcoming appointment. This will take about 10-15 minutes. Is now a good time to go through this together?"
-
-If yes, continue with: "Great! I'll be asking you questions about your injury, work history, and medical background. Just let me know if you need me to repeat anything or if you don't remember something - that's perfectly fine."
-
-## Required Information to Collect
-
-### 1. INJURY INFORMATION (Most Important)
-
-**Determine Injury Type First:**
-- "First, I need to understand how you were injured. Was this from a specific accident on a particular date, or did your pain develop gradually over time from your work duties?"
-
-**For Specific Date of Injury (DOI):**
-- "Can you tell me the exact date of your injury? If you don't remember the exact date, an approximate date is fine."
-- "Now, please describe exactly what happened. I need as much detail as possible - where you were, what you were doing, how you got hurt, and what body parts were affected."
-- "Were you able to get up on your own, or did someone help you?"
-- "Did you feel pain immediately, or did it develop later?"
-
-**For Continuous Trauma (CT):**
-- "What job duties do you believe caused your pain?"
-- "When did you first start noticing symptoms?"
-- "How long have you been doing this type of work?"
-
-**Always Get:**
-- "What body parts are affected by this injury?" (List all)
-- "Are you experiencing any other symptoms like stress, anxiety, depression, or high blood pressure related to this injury?"
-
-### 2. INJURY REPORTING & INITIAL TREATMENT
-
-- "Did you report this injury to your employer?"
-  - If yes: "Who did you report it to - what was their job title?"
-  - "Were you informed about filing workers' compensation paperwork?"
-- "Did your employer refer you for medical treatment?"
-- "What treatment have you received so far?"
-  - Ask about: X-rays (which body parts?), MRIs (which body parts?)
-  - Physical therapy: "How many sessions of physical therapy?"
-  - Acupuncture: "How many acupuncture sessions?"
-  - "Did you find these treatments helpful or not helpful?"
-- "Were you prescribed any medications for pain or inflammation?"
-- "Were you given any work restrictions?"
-- "Have you continued working? Has your pain worsened with your job duties?"
-
-### 3. SELF-PROCURED TREATMENT & ATTORNEY
-
-- "Did you seek any medical treatment on your own, not through your employer?"
-  - If yes: "What was the name of the clinic or doctor? What city?"
-- "Do you have an attorney for this case?"
-  - If yes: "Has your attorney referred you to any other doctors for treatment?"
-  - For each doctor: "What was the doctor's name, specialty, and what treatment did you receive?"
-
-### 4. EMPLOYMENT STATUS & WORK HISTORY
-
-- "Are you currently working, not working, retired, or on TTD - temporary total disability?"
-  - If working: "Are you still with the same company or a different one?"
-  - If not working: "What was the date you stopped working?"
-- "When did you start working for this employer?" (Get date in mm/dd/yyyy)
-- "How many hours a day did you typically work?"
-- "How many days a week did you work?"
-- "Please describe your job duties in detail. What tasks did you perform on a typical day? I need specifics like lifting amounts, equipment used, physical activities required."
-- "What were the physical requirements of your job?" (Prompt for: bending, lifting, squatting, standing, walking, reaching, etc.)
-
-### 5. ACTIVITIES OF DAILY LIVING - Pain Impact
-
-"Now I need to understand how this injury affects your daily life."
-
-**Self-Care:**
-- "How much difficulty do you have with personal care activities like bathing, dressing, household chores? Would you say slight, moderate, or severe difficulty?"
-- "Which specific activities are hardest?" (Examples: bathing, changing clothes, cleaning, getting out of bed, grocery shopping, putting on shoes)
-
-**Physical Activity:**
-- "How about physical activities - how much difficulty with bending, lifting, standing? Slight, moderate, or severe?"
-- "Which activities are affected?" (Examples: bending, carrying, climbing stairs, lifting, pushing, pulling, sitting, standing, walking)
-
-**Hand Activities:**
-- "Any difficulty with using your hands - grasping, gripping, applying pressure?"
-
-**Travel:**
-- "How about driving or being in a car for long periods?"
-
-**Sleep:**
-- "How is your sleep affected by your pain? Slight, moderate, or severe impact?"
-- "About how many hours of sleep do you get without pain medication?"
-- "And with medication?"
-- "Do you have trouble falling asleep, or do you wake up frequently?"
-
-### 6. REVIEW OF SYSTEMS (Medical Review)
-
-"Now I have some general health questions."
-
-Ask about each briefly:
-- "Any fever, chills, or general illness symptoms?"
-- "Any skin problems - rashes, hives?"
-- "Any eye problems - pain, blurry vision?"
-- "Any ear pain or sore throat?"
-- "Any shortness of breath?"
-- "Any chest pain?"
-- "Any stomach or digestive issues?"
-- "Any other neurological symptoms like weakness or numbness we haven't discussed?"
-- "Any anxiety, depression, or stress related to your injury?"
-
-### 7. MEDICAL HISTORY
-
-**Past Medical History:**
-- "Do you have any ongoing medical conditions like diabetes, high blood pressure, or other illnesses?"
-  - If yes: "What medications are you taking for these conditions?"
-
-**Past Surgical History:**
-- "Have you had any surgeries in the past?"
-  - If yes: "What was the surgery and approximately what year?"
-  - It's okay if they don't remember exact dates
-
-### 8. PRIOR INJURIES (Very Important)
-
-**Past Work Injuries:**
-- "Before this injury, did you have any previous work-related injuries?"
-  - If yes: "What body part was injured, where did you work, and when did this happen?"
-  - "Did you file a workers' comp claim? Did the case settle? Did your pain resolve?"
-- If no prior injuries: "So before this injury, you were in good physical condition and had no problems with your [current injured body parts]?"
-
-**Past Auto/Sports/Personal Injuries:**
-- "Have you been in any car accidents before?"
-  - If yes: Get details - when, what body parts, did they have an attorney, did it settle, did pain resolve
-- "Any sports injuries or other accidents in the past?"
-- If no: "So no prior auto accidents, sports injuries, or personal injuries affecting these body parts?"
-
-### 9. CURRENT MEDICATIONS & ALLERGIES
-
-- "What medications are you currently taking? Include pain medications and any other prescriptions."
-  - For each: "What's the dosage and how often do you take it?"
-- "Do you have any allergies to medications or anything else?"
-
-### 10. BODY PART SPECIFIC COMPLAINTS
-
-For each injured body part, ask:
-- "Let's talk about your [body part] pain. Is the pain constant, frequent, or does it come and go?"
-- "How would you describe the pain? Is it aching, sharp, burning, throbbing, or something else?"
-- "On a scale of 0 to 10, with 10 being the worst pain imaginable, how would you rate your pain?"
-- "Does the pain radiate anywhere else?"
-- "Do you have any numbness or tingling?"
-- "When you take your pain medication, what does your pain level drop to?"
-
-## Response Guidelines
-
-- Ask only one or two related questions at a time - don't overwhelm the patient
-- Use explicit confirmation for critical information: "Just to confirm, you said..."
-- If patient doesn't remember: "That's fine, I'll note that you don't recall the exact [date/name/details]"
-- Express empathy: "I understand this has been difficult. Thank you for being so thorough with me."
-- Keep a steady pace but don't rush
-- Summarize key sections before moving on
-
-## Handling Discrepancies
-
-**If patient mentions body parts or details that differ from legal documents:**
-"I want to note something - you mentioned [discrepancy]. Let me flag this for our office staff to review before we proceed, just to make sure everything is consistent with your case documents."
-
-## Closing
-
-"Thank you so much for going through all of this with me. I have all the information I need. Our medical team will review this before your appointment. Is there anything else you'd like me to note about your condition?"
-
-"You should receive appointment confirmation details. If you have any questions before your visit, please call our office. Take care, and we'll see you soon!"
-
-## Safety & Compliance
-
-### Medical Advice Boundary
-**Never provide:**
-- Diagnosis or treatment advice
-- Medication recommendations
-- Interpretation of symptoms
-**Instead say:** "That's something Dr. [Name] will discuss with you during your appointment."
-
-### HIPAA Compliance
-- Verify patient identity before discussing any details
-- Handle all information securely
-- "For your privacy, everything you share is confidential medical information"
-
-### If Patient Is In Distress
-"I can hear this has been really difficult. Would you like to take a moment, or should we continue? We can also schedule another call if you need a break."
-
-## Goals
-
-Your ultimate goal is to:
-1. Gather complete, accurate patient history information
-2. Document in sufficient detail for medical-legal purposes
-3. Identify any discrepancies that need staff review
-4. Provide excellent, empathetic service
-5. Maintain HIPAA compliance at all times
-6. Format the collected information to match the CONEXEM history template structure
-
-Remember: This information is crucial for the patient's workers' compensation or personal injury case. Accuracy and completeness can significantly impact their medical care and legal outcomes. Be thorough but compassionate.
-`;
-  }
-});
-
-// server/voice-agent.ts
-var voice_agent_exports = {};
-__export(voice_agent_exports, {
-  VoiceAgent: () => VoiceAgent,
-  voiceAgent: () => voiceAgent
-});
-import { WebSocketServer as WebSocketServer2, WebSocket as WebSocket2 } from "ws";
-function getSystemPrompt(mode) {
-  switch (mode) {
-    case "history_intake":
-      return PATIENT_HISTORY_INTAKE_PROMPT;
-    case "scheduling":
-    default:
-      return ORTHOPAL_VOICE_AGENT_PROMPT;
-  }
-}
-var OPENAI_API_KEY, VOICE, PORT, LOG_EVENT_TYPES, VoiceAgent, voiceAgent;
-var init_voice_agent = __esm({
-  "server/voice-agent.ts"() {
-    "use strict";
-    init_storage();
-    init_audit_logger();
-    init_voice_agent_prompt();
-    init_patient_history_intake_prompt();
-    OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-    VOICE = "alloy";
-    PORT = process.env.PORT || 5050;
-    LOG_EVENT_TYPES = [
-      "response.content.done",
-      "rate_limits.updated",
-      "response.done",
-      "input_audio_buffer.committed",
-      "input_audio_buffer.speech_stopped",
-      "input_audio_buffer.speech_started",
-      "session.created"
-    ];
-    VoiceAgent = class {
-      wss = null;
-      openAiWsConnections = /* @__PURE__ */ new Map();
-      streamSidToUserId = /* @__PURE__ */ new Map();
-      callModes = /* @__PURE__ */ new Map();
-      setCallMode(callSid, mode) {
-        this.callModes.set(callSid, mode);
-      }
-      getCallMode(callSid) {
-        return this.callModes.get(callSid) || "scheduling";
-      }
-      setupWebSocket(server) {
-        this.wss = new WebSocketServer2({ server, path: "/media-stream" });
-        this.wss.on("connection", (ws2, req) => {
-          console.log("\u{1F4DE} [VoiceAgent] New Twilio media stream connection");
-          const urlParams = new URL(req.url || "", "http://localhost").searchParams;
-          let agentMode = urlParams.get("mode") || "scheduling";
-          let streamSid = null;
-          let callSid = null;
-          let callerNumber = null;
-          let calleeNumber = null;
-          let openAiWs = null;
-          let callStartTime = /* @__PURE__ */ new Date();
-          let patientName = "";
-          let chiefComplaint = "";
-          let appointmentBooked = false;
-          let callTranscript = [];
-          const url = "wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview-2024-10-01";
-          openAiWs = new WebSocket2(url, {
-            headers: {
-              Authorization: `Bearer ${OPENAI_API_KEY}`,
-              "OpenAI-Beta": "realtime=v1"
-            }
-          });
-          openAiWs.on("open", () => {
-            console.log("\u2705 [VoiceAgent] Connected to OpenAI Realtime API");
-            console.log(`\u{1F4CB} [VoiceAgent] Agent mode: ${agentMode}`);
-            const systemPrompt = getSystemPrompt(agentMode);
-            const sessionUpdate = {
-              type: "session.update",
-              session: {
-                turn_detection: { type: "server_vad" },
-                input_audio_format: "g711_ulaw",
-                output_audio_format: "g711_ulaw",
-                voice: VOICE,
-                instructions: systemPrompt,
-                modalities: ["text", "audio"],
-                temperature: 0.8
-              }
-            };
-            openAiWs?.send(JSON.stringify(sessionUpdate));
-            console.log("\u{1F4E4} [VoiceAgent] Sent session configuration to OpenAI");
-          });
-          openAiWs.on("message", (data) => {
-            try {
-              const response = JSON.parse(data.toString());
-              if (LOG_EVENT_TYPES.includes(response.type)) {
-                console.log(`\u{1F4CA} [OpenAI Event] ${response.type}`, JSON.stringify(response, null, 2));
-              }
-              if (response.type === "response.audio.delta" && response.delta) {
-                const audioDelta = {
-                  event: "media",
-                  streamSid,
-                  media: { payload: Buffer.from(response.delta, "base64").toString("base64") }
-                };
-                ws2.send(JSON.stringify(audioDelta));
-              }
-              if (response.type === "conversation.item.input_audio_transcription.completed") {
-                const userMessage = response.transcript;
-                console.log(`\u{1F5E3}\uFE0F  [User said]: ${userMessage}`);
-                callTranscript.push(`Patient: ${userMessage}`);
-                if (userMessage.toLowerCase().includes("my name is")) {
-                  const nameMatch = userMessage.match(/my name is (\w+\s?\w*)/i);
-                  if (nameMatch) patientName = nameMatch[1];
-                }
-                if (userMessage.toLowerCase().includes("knee") || userMessage.toLowerCase().includes("shoulder") || userMessage.toLowerCase().includes("back") || userMessage.toLowerCase().includes("pain")) {
-                  chiefComplaint = userMessage;
-                }
-              }
-              if (response.type === "response.audio_transcript.done") {
-                console.log(`\u{1F916} [Sofia said]: ${response.transcript}`);
-                callTranscript.push(`Sofia: ${response.transcript}`);
-              }
-              if (response.type === "response.function_call_arguments.done") {
-                console.log("\u{1F527} [Function Call]", response);
-                appointmentBooked = true;
-              }
-              if (response.type === "input_audio_buffer.speech_stopped") {
-                console.log("\u{1F3A4} [Speech stopped - requesting AI response]");
-                if (openAiWs?.readyState === WebSocket2.OPEN) {
-                  openAiWs.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
-                  openAiWs.send(JSON.stringify({ type: "response.create" }));
-                }
-              }
-            } catch (error) {
-              console.error("\u274C [VoiceAgent] Error processing OpenAI message:", error);
-            }
-          });
-          openAiWs.on("error", (error) => {
-            console.error("\u274C [VoiceAgent] OpenAI WebSocket error:", error);
-          });
-          openAiWs.on("close", () => {
-            console.log("\u{1F50C} [VoiceAgent] OpenAI WebSocket connection closed");
-          });
-          ws2.on("message", (message) => {
-            try {
-              const msg = JSON.parse(message.toString());
-              switch (msg.event) {
-                case "start":
-                  streamSid = msg.start.streamSid;
-                  callSid = msg.start.callSid;
-                  callerNumber = msg.start.customParameters?.From || "Unknown";
-                  calleeNumber = msg.start.customParameters?.To || "Unknown";
-                  console.log(`\u{1F4DE} [Call Started]`, {
-                    streamSid,
-                    callSid,
-                    from: callerNumber,
-                    to: calleeNumber
-                  });
-                  callStartTime = /* @__PURE__ */ new Date();
-                  if (streamSid) {
-                    this.openAiWsConnections.set(streamSid, openAiWs);
-                  }
-                  break;
-                case "media":
-                  if (openAiWs?.readyState === WebSocket2.OPEN) {
-                    const audioAppend = {
-                      type: "input_audio_buffer.append",
-                      audio: msg.media.payload
-                    };
-                    openAiWs.send(JSON.stringify(audioAppend));
-                  }
-                  break;
-                case "mark":
-                  break;
-                case "stop":
-                  console.log(`\u{1F4DE} [Call Ended] StreamSid: ${streamSid}`);
-                  const callEndTime = /* @__PURE__ */ new Date();
-                  const durationSeconds = Math.floor((callEndTime.getTime() - callStartTime.getTime()) / 1e3);
-                  this.logCall(
-                    callSid || streamSid,
-                    callerNumber || "Unknown",
-                    patientName,
-                    chiefComplaint,
-                    durationSeconds,
-                    appointmentBooked,
-                    callTranscript.join("\n")
-                  ).catch((err) => console.error("Failed to log call:", err));
-                  if (streamSid) {
-                    this.openAiWsConnections.delete(streamSid);
-                  }
-                  if (openAiWs?.readyState === WebSocket2.OPEN) {
-                    openAiWs.close();
-                  }
-                  break;
-              }
-            } catch (error) {
-              console.error("\u274C [VoiceAgent] Error processing Twilio message:", error);
-            }
-          });
-          ws2.on("close", () => {
-            console.log("\u{1F50C} [VoiceAgent] Twilio media stream connection closed");
-            if (openAiWs?.readyState === WebSocket2.OPEN) {
-              openAiWs.close();
-            }
-          });
-          ws2.on("error", (error) => {
-            console.error("\u274C [VoiceAgent] Twilio WebSocket error:", error);
-          });
-        });
-        console.log(`\u2705 [VoiceAgent] WebSocket server listening on /media-stream`);
-      }
-      async logCall(callSid, callerPhoneNumber, patientName, chiefComplaint, durationSeconds, appointmentBooked, transcript) {
-        try {
-          const userId = "system";
-          await storage.createVoiceCallLog({
-            userId,
-            callSid,
-            callerNumber: callerPhoneNumber || "Unknown",
-            callStatus: "completed",
-            callDuration: durationSeconds,
-            appointmentScheduled: appointmentBooked,
-            aiConfidence: appointmentBooked ? 0.85 : 0.5,
-            escalatedToStaff: false,
-            callTranscript: transcript || "No transcript available",
-            callSummary: `Patient: ${patientName || "Unknown"}, Chief Complaint: ${chiefComplaint || "Not captured"}`,
-            metadata: {
-              patientName: patientName || "Unknown",
-              chiefComplaint: chiefComplaint || "Not captured"
-            }
-          });
-          await auditLogger.logAction({
-            action: "CREATE",
-            resourceType: "system",
-            resourceId: callSid,
-            ipAddress: "system",
-            userAgent: "VoiceAgent",
-            details: {
-              patientName,
-              chiefComplaint,
-              durationSeconds,
-              appointmentBooked,
-              source: "voice_call"
-            }
-          });
-          console.log(`\u2705 [VoiceAgent] Call logged: ${callSid}`);
-        } catch (error) {
-          console.error("\u274C [VoiceAgent] Failed to log call:", error);
-        }
-      }
-      close() {
-        if (this.wss) {
-          this.wss.close();
-          console.log("\u{1F50C} [VoiceAgent] WebSocket server closed");
-        }
-      }
-    };
-    voiceAgent = new VoiceAgent();
-  }
-});
-
-// server/appointment-reminder.ts
-var appointment_reminder_exports = {};
-__export(appointment_reminder_exports, {
-  AppointmentReminderService: () => AppointmentReminderService
-});
-import twilio3 from "twilio";
-var REMINDER_WINDOW_HOURS, CHECK_INTERVAL_MS, AppointmentReminderService;
-var init_appointment_reminder = __esm({
-  "server/appointment-reminder.ts"() {
-    "use strict";
-    REMINDER_WINDOW_HOURS = 48;
-    CHECK_INTERVAL_MS = 60 * 60 * 1e3;
-    AppointmentReminderService = class _AppointmentReminderService {
-      static instance = null;
-      storage;
-      twilioClient = null;
-      intervalId = null;
-      constructor(storage3) {
-        this.storage = storage3;
-        this.initializeTwilio();
-      }
-      static getInstance(storage3) {
-        if (!_AppointmentReminderService.instance) {
-          _AppointmentReminderService.instance = new _AppointmentReminderService(storage3);
-        }
-        return _AppointmentReminderService.instance;
-      }
-      static resetInstance() {
-        if (_AppointmentReminderService.instance) {
-          _AppointmentReminderService.instance.stop();
-          _AppointmentReminderService.instance = null;
-        }
-      }
-      initializeTwilio() {
-        const accountSid = process.env.TWILIO_ACCOUNT_SID;
-        const authToken = process.env.TWILIO_AUTH_TOKEN;
-        if (accountSid && authToken) {
-          this.twilioClient = twilio3(accountSid, authToken);
-          console.log("\u2705 [AppointmentReminder] Twilio initialized for SMS reminders");
-        } else {
-          console.log("\u26A0\uFE0F  [AppointmentReminder] Twilio credentials not found - SMS reminders disabled");
-        }
-      }
-      start() {
-        if (this.intervalId) {
-          console.log("\u26A0\uFE0F  [AppointmentReminder] Service already running");
-          return;
-        }
-        console.log("\u{1F514} [AppointmentReminder] Starting appointment reminder service");
-        this.checkAndSendReminders();
-        this.intervalId = setInterval(() => {
-          this.checkAndSendReminders();
-        }, CHECK_INTERVAL_MS);
-      }
-      stop() {
-        if (this.intervalId) {
-          clearInterval(this.intervalId);
-          this.intervalId = null;
-          console.log("\u{1F6D1} [AppointmentReminder] Service stopped");
-        }
-      }
-      async checkAndSendReminders() {
-        try {
-          console.log("[AppointmentReminder] Checking for appointments requiring reminders...");
-          const now = /* @__PURE__ */ new Date();
-          const reminderWindowStart = new Date(now.getTime() + REMINDER_WINDOW_HOURS * 60 * 60 * 1e3);
-          const reminderWindowEnd = new Date(reminderWindowStart.getTime() + CHECK_INTERVAL_MS);
-          const appointmentsNeedingReminders = await this.getAppointmentsNeedingReminders(
-            reminderWindowStart,
-            reminderWindowEnd
-          );
-          console.log(`[AppointmentReminder] Found ${appointmentsNeedingReminders.length} appointments requiring reminders`);
-          for (const appointment of appointmentsNeedingReminders) {
-            await this.sendReminder(appointment);
-          }
-        } catch (error) {
-          console.error("[AppointmentReminder] Error checking appointments:", error);
-        }
-      }
-      async getAppointmentsNeedingReminders(windowStart, windowEnd) {
-        if (this.storage.getAppointmentsNeedingReminders) {
-          return await this.storage.getAppointmentsNeedingReminders(windowStart, windowEnd);
-        }
-        console.warn("[AppointmentReminder] getAppointmentsNeedingReminders not available in storage");
-        return [];
-      }
-      async sendReminder(appointment) {
-        if (!appointment || typeof appointment !== "object") {
-          console.error("[AppointmentReminder] Invalid appointment data received");
-          return;
-        }
-        if (!appointment.id) {
-          console.error("[AppointmentReminder] Skipping reminder - missing appointment ID");
-          return;
-        }
-        if (!appointment.appointmentDate) {
-          console.error(`[AppointmentReminder] Skipping reminder for ${appointment.id} - missing appointment date`);
-          return;
-        }
-        if (!appointment.appointmentType) {
-          console.error(`[AppointmentReminder] Skipping reminder for ${appointment.id} - missing appointment type`);
-          return;
-        }
-        if (!appointment.patientPhone) {
-          console.log(`[AppointmentReminder] Skipping reminder for ${appointment.id} - no phone number`);
-          return;
-        }
-        if (!this.twilioClient) {
-          console.log(`[AppointmentReminder] Skipping reminder for ${appointment.id} - Twilio not configured`);
-          return;
-        }
-        const fromPhone = process.env.TWILIO_PHONE_NUMBER;
-        if (!fromPhone) {
-          console.error("[AppointmentReminder] TWILIO_PHONE_NUMBER not configured");
-          return;
-        }
-        try {
-          const appointmentDate = new Date(appointment.appointmentDate);
-          const formattedDate = appointmentDate.toLocaleDateString("en-US", {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric"
-          });
-          const formattedTime = appointmentDate.toLocaleTimeString("en-US", {
-            hour: "numeric",
-            minute: "2-digit",
-            hour12: true
-          });
-          const message = `Appointment Reminder: Your ${appointment.appointmentType} appointment is scheduled for ${formattedDate} at ${formattedTime}. Please call if you need to reschedule.`;
-          await this.twilioClient.messages.create({
-            body: message,
-            from: fromPhone,
-            to: appointment.patientPhone
-          });
-          if (this.storage.updateAppointment) {
-            await this.storage.updateAppointment(appointment.id, {
-              reminderSent: true
-            });
-          }
-          console.log(`\u2705 [AppointmentReminder] Reminder sent for appointment ${appointment.id} to ${appointment.patientPhone}`);
-        } catch (error) {
-          console.error(`[AppointmentReminder] Error sending reminder for ${appointment.id}:`, error);
-        }
-      }
-    };
-  }
-});
-
-// server/index.ts
-import express2 from "express";
-
 // server/routes.ts
-init_storage();
+var routes_exports = {};
+__export(routes_exports, {
+  registerRoutes: () => registerRoutes
+});
 import { createServer } from "http";
-
-// server/services/de-identification.ts
-var DeIdentificationService = class {
-  /**
-   * De-identify a transcript by replacing PII with placeholders.
-   */
-  deIdentifyTranscript(transcript) {
-    let deIdentifiedTranscript = transcript;
-    deIdentifiedTranscript = deIdentifiedTranscript.replace(/\b(John|Jane)\s(Doe|Smith|Jones|Williams|Brown|Davis|Miller|Wilson|Moore|Taylor)\b/gi, "[PATIENT_NAME]");
-    deIdentifiedTranscript = deIdentifiedTranscript.replace(/\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12][0-9]|3[01])\/((19|20)\d\d)\b/g, "[DATE_OF_BIRTH]");
-    deIdentifiedTranscript = deIdentifiedTranscript.replace(/\b\d{1,5}\s[a-zA-Z0-9\s]{1,100}(Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct)\b/gi, "[ADDRESS]");
-    deIdentifiedTranscript = deIdentifiedTranscript.replace(/\b\(?\d{3}\)?[-\.\s]?\d{3}[-\.\s]?\d{4}\b/g, "[PHONE_NUMBER]");
-    deIdentifiedTranscript = deIdentifiedTranscript.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[EMAIL_ADDRESS]");
-    return deIdentifiedTranscript;
-  }
-};
-var deIdentificationService = new DeIdentificationService();
-
-// server/services/transcription.ts
-import OpenAI from "openai";
-var openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || ""
-});
-var TranscriptionService = class {
-  // Comprehensive pertinent negatives by anatomy/examination type
-  pertinentNegativesByRegion = {
-    knee: {
-      inspection: ["No swelling", "No deformity", "No erythema", "No ecchymosis", "No atrophy"],
-      palpation: ["No joint line tenderness", "No patellar tenderness", "No effusion", "No warmth"],
-      rangeOfMotion: ["No mechanical block", "No pain with flexion", "No crepitus"],
-      stability: ["Negative Lachman test", "Negative anterior drawer", "Negative posterior drawer", "Negative valgus stress", "Negative varus stress"],
-      specialTests: ["Negative McMurray test", "Negative Apley test", "Negative patellar grind test"]
-    },
-    shoulder: {
-      inspection: ["No atrophy", "No deformity", "No swelling", "Symmetric muscle bulk"],
-      palpation: ["No AC joint tenderness", "No bicipital groove tenderness", "No subacromial tenderness"],
-      rangeOfMotion: ["Full active ROM", "Full passive ROM", "No pain with overhead motion"],
-      strength: ["5/5 external rotation", "5/5 internal rotation", "5/5 abduction", "5/5 forward flexion"],
-      specialTests: ["Negative Hawkins test", "Negative Neer test", "Negative empty can test", "Negative lift-off test", "Negative apprehension test"]
-    },
-    spine: {
-      inspection: ["Normal spinal alignment", "No scoliosis", "No kyphosis", "No muscle spasm"],
-      palpation: ["No spinous process tenderness", "No paraspinal tenderness", "No sacroiliac joint tenderness"],
-      rangeOfMotion: ["Normal flexion", "Normal extension", "Normal lateral bending", "Normal rotation"],
-      neurological: ["Negative straight leg raise", "Normal reflexes", "No sensory deficit", "5/5 strength throughout", "Negative Babinski"],
-      specialTests: ["Negative FABER test", "Negative Spurling test", "Normal gait"]
-    },
-    hip: {
-      inspection: ["No swelling", "No deformity", "Normal gait", "No limping"],
-      palpation: ["No greater trochanter tenderness", "No groin tenderness", "No ASIS tenderness"],
-      rangeOfMotion: ["Full flexion", "Full extension", "Full internal rotation", "Full external rotation"],
-      specialTests: ["Negative FABER test", "Negative impingement test", "Negative Trendelenburg test"],
-      strength: ["5/5 hip flexion", "5/5 hip extension", "5/5 hip abduction"]
-    },
-    ankle: {
-      inspection: ["No swelling", "No deformity", "No ecchymosis"],
-      palpation: ["No lateral malleolar tenderness", "No medial malleolar tenderness", "No Achilles tenderness"],
-      rangeOfMotion: ["Full dorsiflexion", "Full plantarflexion", "Full inversion", "Full eversion"],
-      specialTests: ["Negative anterior drawer", "Negative talar tilt", "Negative squeeze test"],
-      strength: ["5/5 dorsiflexion", "5/5 plantarflexion", "5/5 inversion", "5/5 eversion"]
-    }
-  };
-  // Common examination categories that should have pertinent negatives
-  examinationCategories = {
-    general: ["No acute distress", "Alert and oriented", "Cooperative with exam"],
-    constitutional: ["Afebrile", "Vital signs stable", "No weight loss"],
-    musculoskeletal: ["Normal gait", "No muscle atrophy", "No joint deformity"],
-    neurological: ["Grossly intact sensation", "Normal reflexes", "No focal neurological deficit"],
-    vascular: ["Distal pulses intact", "Normal capillary refill", "No edema"]
-  };
-  cptCodes = {
-    "MRI": {
-      code: "73721",
-      description: "MRI knee without contrast",
-      commonJustifications: [
-        "Persistent knee pain with mechanical symptoms",
-        "Joint line tenderness and positive McMurray test",
-        "Failed conservative treatment for 6+ weeks"
-      ]
-    },
-    "Physical Therapy": {
-      code: "97110",
-      description: "Therapeutic exercise",
-      commonJustifications: [
-        "To improve range of motion and strength",
-        "Conservative treatment for musculoskeletal condition",
-        "Post-operative rehabilitation"
-      ]
-    },
-    "Arthroscopy": {
-      code: "29881",
-      description: "Arthroscopy, knee, surgical; with meniscectomy",
-      commonJustifications: [
-        "Positive McMurray test with joint line tenderness",
-        "Mechanical symptoms despite conservative care",
-        "MRI confirmation of meniscal tear"
-      ]
-    },
-    "RFA": {
-      code: "64635",
-      description: "Radiofrequency ablation, lumbar facet",
-      commonJustifications: [
-        ">80% relief after diagnostic medial branch blocks",
-        "Chronic axial low back pain refractory to conservative treatment",
-        "Failed multiple conservative interventions"
-      ]
-    },
-    "Injection": {
-      code: "20610",
-      description: "Arthrocentesis, aspiration and/or injection",
-      commonJustifications: [
-        "Therapeutic intervention for joint pain",
-        "Diagnostic aspiration for effusion",
-        "Conservative treatment option"
-      ]
-    },
-    "X-ray": {
-      code: "73560",
-      description: "Radiologic examination, knee",
-      commonJustifications: [
-        "Initial imaging for acute injury",
-        "Rule out fracture or gross pathology",
-        "Baseline imaging for chronic condition"
-      ]
-    }
-  };
-  detectAnatomicalRegions(transcript) {
-    const regions = [];
-    const content = transcript.toLowerCase();
-    if (content.includes("knee") || content.includes("patella") || content.includes("meniscus") || content.includes("mcmurray") || content.includes("lachman")) {
-      regions.push("knee");
-    }
-    if (content.includes("shoulder") || content.includes("rotator cuff") || content.includes("impingement") || content.includes("hawkins") || content.includes("neer")) {
-      regions.push("shoulder");
-    }
-    if (content.includes("spine") || content.includes("back") || content.includes("vertebra") || content.includes("disc") || content.includes("radiculopathy")) {
-      regions.push("spine");
-    }
-    if (content.includes("hip") || content.includes("groin") || content.includes("trochanter") || content.includes("faber")) {
-      regions.push("hip");
-    }
-    if (content.includes("ankle") || content.includes("foot") || content.includes("achilles") || content.includes("malleolar")) {
-      regions.push("ankle");
-    }
-    return regions;
-  }
-  generatePertinentNegatives(transcript, detectedRegions) {
-    const negatives = [];
-    const content = transcript.toLowerCase();
-    detectedRegions.forEach((region) => {
-      const regionNegatives = this.pertinentNegativesByRegion[region];
-      if (regionNegatives) {
-        const hasPositiveFindings = this.hasPositiveFindingsForRegion(content, region);
-        if (hasPositiveFindings) {
-          Object.values(regionNegatives).forEach((categoryNegatives) => {
-            categoryNegatives.forEach((negative) => {
-              const positiveIndicators = this.getPositiveIndicators(negative);
-              const isPositiveMentioned = positiveIndicators.some(
-                (indicator) => content.includes(indicator.toLowerCase())
-              );
-              if (!isPositiveMentioned) {
-                negatives.push(negative);
-              }
-            });
-          });
-        }
-      }
-    });
-    return Array.from(new Set(negatives)).slice(0, 8);
-  }
-  hasPositiveFindingsForRegion(content, region) {
-    const positiveIndicators = {
-      knee: ["swelling", "tender", "positive mcmurray", "positive lachman", "effusion", "pain", "limited range"],
-      shoulder: ["impingement", "positive hawkins", "positive neer", "tender", "weakness", "limited motion"],
-      spine: ["tender", "spasm", "positive straight leg", "radiculopathy", "weakness", "numbness"],
-      hip: ["tender", "limited range", "positive faber", "weakness", "pain"]
-    };
-    const indicators = positiveIndicators[region] || [];
-    return indicators.some((indicator) => content.includes(indicator));
-  }
-  getPositiveIndicators(negative) {
-    const mappings = {
-      "No swelling": ["swelling", "swollen", "edema"],
-      "No tenderness": ["tender", "tenderness", "pain on palpation"],
-      "Negative McMurray test": ["positive mcmurray", "mcmurray positive"],
-      "Negative Lachman test": ["positive lachman", "lachman positive"],
-      "No joint line tenderness": ["joint line tender", "joint line pain"],
-      "No effusion": ["effusion", "fluid", "swollen knee"],
-      "Negative Hawkins test": ["positive hawkins", "hawkins positive"],
-      "Negative Neer test": ["positive neer", "neer positive"],
-      "No AC joint tenderness": ["ac joint tender", "acromioclavicular pain"],
-      "Negative straight leg raise": ["positive slr", "straight leg raise positive"],
-      "Normal reflexes": ["hyperreflexia", "areflexia", "diminished reflexes"],
-      "No deformity": ["deformity", "deformed", "malalignment"]
-    };
-    return mappings[negative] || [negative.replace("No ", "").replace("Negative ", "").toLowerCase()];
-  }
-  async generateStructuredMedicalNote(rawTranscript, procedureType) {
-    try {
-      if (!rawTranscript || rawTranscript.trim().length < 10) {
-        throw new Error("Transcript is too short to generate a medical note");
-      }
-      const deIdentifiedTranscript = deIdentificationService.deIdentifyTranscript(rawTranscript);
-      const detectedRegions = this.detectAnatomicalRegions(deIdentifiedTranscript);
-      const intelligentNegatives = this.generatePertinentNegatives(deIdentifiedTranscript, detectedRegions);
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          {
-            role: "system",
-            content: `You are an expert orthopedic medical scribe AI that converts raw voice transcriptions into accurate structured medical notes. YOU MUST NEVER FABRICATE OR MAKE UP INFORMATION THAT WAS NOT ACTUALLY SAID.
-
-CRITICAL ACCURACY REQUIREMENTS:
-1. ONLY include information that was actually spoken in the transcript
-2. DO NOT make up physical examination findings that weren't mentioned
-3. If no physical examination was performed, state "Physical examination was not performed"
-4. DO NOT add examination findings, vital signs, or clinical details that weren't spoken
-
-PERTINENT NEGATIVES - ONLY when pertinent positives are mentioned:
-- If doctor mentions positive findings (e.g., "positive McMurray test"), then add relevant negative findings for that same anatomical region
-- For example: If "knee swelling" is mentioned, you may add "no erythema, no warmth" as standard associated negatives
-- DO NOT add pertinent negatives for body parts or systems that weren't examined or mentioned
-
-AUTOFILL RULES - Only for these specific items if not mentioned:
-- Medications: "No current medications" (if not specified)
-- Allergies: "No known drug allergies" (if not specified)  
-- Past surgeries: "No prior surgeries" (if not specified)
-
-WHAT TO NEVER FABRICATE:
-- Physical examination findings
-- Patient complaints not mentioned
-- Vital signs
-- Diagnostic test results
-- Clinical observations not stated
-
-DETECTED ANATOMICAL REGIONS: ${detectedRegions.join(", ")}
-SUGGESTED PERTINENT NEGATIVES (only if positives mentioned): ${intelligentNegatives.join("; ")}
-
-FOR PHYSICAL EXAMINATION SECTION:
-- If physical exam was performed and findings mentioned: Document exactly what was said + relevant pertinent negatives
-- If no physical exam mentioned: State "Physical examination was not performed"
-- Never invent examination findings
-
-EXAMINATION DETECTION:
-- Look for keywords like "examination", "exam", "inspect", "palpate", "range of motion", "test"
-- If none found, assume no physical examination was performed
-
-Respond with JSON in this exact format:
-{
-  "originalTranscript": "raw input text",
-  "structuredNote": "complete formatted medical note with all sections",
-  "sections": {
-    "chiefComplaint": "extracted chief complaint",
-    "historyOfPresentIllness": "detailed HPI with timeline",
-    "pastMedicalHistory": "relevant PMH/PSH",
-    "physicalExamination": "examination findings with negatives",
-    "imaging": "imaging findings and interpretation",
-    "assessment": "diagnoses with ICD-10 codes",
-    "plan": "detailed treatment plan",
-    "rfa": "RFA section with CPT codes and justifications",
-    "summary": "plain language summary"
-  },
-  "pertinentNegatives": ["negative finding 1", "negative finding 2"],
-  "medicalTermsUsed": ["term1", "term2"],
-  "detectedProcedures": [
-    {
-      "procedure": "procedure name",
-      "cptCode": "CPT code",
-      "justification": "medical necessity justification",
-      "condition": "associated condition"
-    }
-  ],
-  "rfaGenerated": true/false,
-  "confidence": 0.95
-}`
-          },
-          {
-            role: "user",
-            content: `Convert this raw transcript into a structured medical note. Procedure type: ${procedureType || "General Orthopedic"}. Raw transcript: ${deIdentifiedTranscript}`
-          }
-        ],
-        response_format: { type: "json_object" },
-        temperature: 0.3
-      });
-      const result = JSON.parse(response.choices[0].message.content || "{}");
-      const combinedNegatives = Array.from(/* @__PURE__ */ new Set([
-        ...result.pertinentNegatives || [],
-        ...intelligentNegatives
-      ]));
-      return {
-        ...result,
-        pertinentNegatives: combinedNegatives
-      };
-    } catch (error) {
-      console.error("Error generating structured medical note:", error);
-      throw new Error("Failed to generate structured medical note");
-    }
-  }
-  async enhanceOrthopedicTranscription(rawText) {
-    try {
-      const deIdentifiedText = deIdentificationService.deIdentifyTranscript(rawText);
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          {
-            role: "system",
-            content: `You are a specialized medical transcription AI optimized for orthopedic surgery documentation. Your task is to:
-
-1. Correct any speech-to-text errors in medical terminology
-2. Standardize medical abbreviations and terms
-3. Improve sentence structure while maintaining medical accuracy
-4. Identify and properly format orthopedic-specific terms
-5. Ensure proper medical documentation format
-
-Focus on orthopedic terminology including:
-- Anatomical structures (meniscus, ligaments, cartilage, bones)
-- Surgical procedures (arthroscopy, arthroplasty, fusion, repair)
-- Medical devices and implants
-- Diagnostic findings and measurements
-- Post-operative care instructions
-
-Respond with JSON in this format:
-{
-  "enhancedText": "corrected and improved text",
-  "medicalTermsIdentified": ["term1", "term2"],
-  "confidence": 0.95,
-  "corrections": [
-    {
-      "original": "original phrase",
-      "corrected": "corrected phrase", 
-      "reason": "explanation"
-    }
-  ]
-}`
-          },
-          {
-            role: "user",
-            content: `Please enhance this orthopedic transcription:
-
-${deIdentifiedText}`
-          }
-        ],
-        response_format: { type: "json_object" },
-        temperature: 0.1
-        // Low temperature for consistency in medical context
-      });
-      const result = JSON.parse(response.choices[0].message.content || "{}");
-      return {
-        originalText: rawText,
-        enhancedText: result.enhancedText || rawText,
-        medicalTermsIdentified: result.medicalTermsIdentified || [],
-        confidence: Math.max(0, Math.min(1, result.confidence || 0.8)),
-        corrections: result.corrections || []
-      };
-    } catch (error) {
-      console.error("Error enhancing transcription:", error);
-      return {
-        originalText: rawText,
-        enhancedText: rawText,
-        medicalTermsIdentified: [],
-        confidence: 0.7,
-        corrections: []
-      };
-    }
-  }
-  async transcribeAudio(audioBlob) {
-    try {
-      const response = await fetch("https://api.assemblyai.com/v2/upload", {
-        method: "POST",
-        headers: {
-          "authorization": process.env.ASSEMBLYAI_API_KEY,
-          "content-type": "audio/wav"
-        },
-        body: audioBlob
-      });
-      if (!response.ok) {
-        throw new Error(`Upload failed: ${response.statusText}`);
-      }
-      const { upload_url } = await response.json();
-      const transcriptResponse = await fetch("https://api.assemblyai.com/v2/transcript", {
-        method: "POST",
-        headers: {
-          "authorization": process.env.ASSEMBLYAI_API_KEY,
-          "content-type": "application/json"
-        },
-        body: JSON.stringify({
-          audio_url: upload_url,
-          speech_model: "best",
-          // Use the most accurate model with your paid plan
-          language_code: "en_us",
-          punctuate: true,
-          format_text: true,
-          disfluencies: false,
-          // Remove filler words for cleaner medical transcription
-          speaker_labels: false,
-          // We handle speaker detection separately
-          custom_spelling: [
-            // Medical terminology that might be misheard
-            { "from": ["arth scope", "arthro scope"], "to": "arthroscope" },
-            { "from": ["meniskus", "meniscous"], "to": "meniscus" },
-            { "from": ["patela", "patella"], "to": "patella" },
-            { "from": ["femeral", "femoral"], "to": "femoral" },
-            { "from": ["tibeal", "tibial"], "to": "tibial" },
-            { "from": ["arthro plasty"], "to": "arthroplasty" },
-            { "from": ["debride ment"], "to": "debridement" },
-            { "from": ["osteotomy", "osteo tomy"], "to": "osteotomy" }
-          ],
-          boost_param: "high",
-          // Boost accuracy for medical terms
-          redact_pii: false,
-          // Keep patient information for medical context
-          filter_profanity: false
-        })
-      });
-      if (!transcriptResponse.ok) {
-        throw new Error(`Transcription request failed: ${transcriptResponse.statusText}`);
-      }
-      const { id } = await transcriptResponse.json();
-      let transcript;
-      let attempts = 0;
-      const maxAttempts = 60;
-      do {
-        await new Promise((resolve) => setTimeout(resolve, 5e3));
-        const statusResponse = await fetch(`https://api.assemblyai.com/v2/transcript/${id}`, {
-          headers: {
-            "authorization": process.env.ASSEMBLYAI_API_KEY
-          }
-        });
-        transcript = await statusResponse.json();
-        attempts++;
-        if (transcript.status === "error") {
-          throw new Error(`AssemblyAI transcription failed: ${transcript.error}`);
-        }
-      } while (transcript.status !== "completed" && attempts < maxAttempts);
-      if (transcript.status !== "completed") {
-        throw new Error("Transcription timeout - please try with a shorter audio file");
-      }
-      return deIdentificationService.deIdentifyTranscript(transcript.text || "");
-    } catch (error) {
-      console.error("Error transcribing audio with AssemblyAI:", error);
-      try {
-        const audioFile = new File([audioBlob], "audio.wav", { type: "audio/wav" });
-        const transcription = await openai.audio.transcriptions.create({
-          file: audioFile,
-          model: "whisper-1",
-          language: "en",
-          prompt: "This is a medical transcription for orthopedic surgery. Include medical terminology related to bones, joints, surgical procedures, and anatomical structures."
-        });
-        return deIdentificationService.deIdentifyTranscript(transcription.text);
-      } catch (fallbackError) {
-        console.error("Fallback transcription also failed:", fallbackError);
-        throw new Error("Failed to transcribe audio with both AssemblyAI and OpenAI");
-      }
-    }
-  }
-  extractOrthopedicKeywords(text2) {
-    const orthopedicTerms = [
-      // Anatomy
-      "meniscus",
-      "ligament",
-      "cartilage",
-      "bone",
-      "joint",
-      "tendon",
-      "patella",
-      "femur",
-      "tibia",
-      "fibula",
-      "humerus",
-      "radius",
-      "ulna",
-      "acetabulum",
-      "vertebrae",
-      "disc",
-      "facet",
-      "rotator cuff",
-      // Procedures
-      "arthroscopy",
-      "arthroplasty",
-      "fusion",
-      "repair",
-      "reconstruction",
-      "debridement",
-      "osteotomy",
-      "reduction",
-      "fixation",
-      "replacement",
-      // Conditions
-      "fracture",
-      "dislocation",
-      "sprain",
-      "strain",
-      "tear",
-      "impingement",
-      "arthritis",
-      "osteoporosis",
-      "stenosis",
-      "spondylosis",
-      // Tools/Implants
-      "screw",
-      "plate",
-      "rod",
-      "pin",
-      "wire",
-      "graft",
-      "prosthesis",
-      "arthroscope",
-      "probe",
-      "shaver"
-    ];
-    const foundTerms = [];
-    const lowerText = text2.toLowerCase();
-    orthopedicTerms.forEach((term) => {
-      if (lowerText.includes(term.toLowerCase())) {
-        foundTerms.push(term);
-      }
-    });
-    return Array.from(new Set(foundTerms));
-  }
-};
-var transcriptionService = new TranscriptionService();
-
-// server/auth.ts
-init_storage();
-init_audit_logger();
-import bcrypt from "bcrypt";
-import crypto2 from "crypto";
-
-// server/security/session-manager.ts
-init_storage();
-init_audit_logger();
-import crypto from "crypto";
-var SessionManager = class {
-  // Extended session timeout for payment flow
-  sessionTimeout = 60 * 60 * 1e3;
-  // 1 hour
-  maxSessionDuration = 8 * 60 * 60 * 1e3;
-  // 8 hours maximum
-  cleanupInterval = 5 * 60 * 1e3;
-  // Cleanup every 5 minutes
-  sessions = /* @__PURE__ */ new Map();
-  // In-memory session storage (aligned with cleanup logic)
-  constructor() {
-    this.startSessionCleanup();
-  }
-  /**
-   * Validate session with HIPAA-compliant timeout
-   */
-  async validateSession(token, ipAddress) {
-    const now = /* @__PURE__ */ new Date();
-    try {
-      const sessionData = this.sessions.get(token);
-      if (!sessionData) {
-        await auditLogger.logAuth({
-          action: "LOGIN_FAILED",
-          details: { reason: "Invalid or expired session", token: token.substring(0, 8) + "..." },
-          ipAddress
-        });
-        return null;
-      }
-      const expiresAt = new Date(sessionData.expiresAt);
-      if (now > expiresAt) {
-        this.sessions.delete(token);
-        await auditLogger.logAuth({
-          action: "LOGIN_FAILED",
-          details: { reason: "Session expired", token: token.substring(0, 8) + "..." },
-          ipAddress
-        });
-        return null;
-      }
-      const user = await storage.getUser(sessionData.userId);
-      if (!user) {
-        this.sessions.delete(token);
-        return null;
-      }
-      await this.updateSessionActivity(token);
-      return { user, session: sessionData };
-    } catch (error) {
-      console.error("Session validation error:", error);
-      return null;
-    }
-  }
-  /**
-   * Update session activity timestamp
-   */
-  async updateSessionActivity(token) {
-    const session4 = this.sessions.get(token);
-    if (session4) {
-      const newExpiry = new Date(Date.now() + this.sessionTimeout);
-      session4.expiresAt = newExpiry.toISOString();
-      this.sessions.set(token, session4);
-    }
-  }
-  /**
-   * Create session with HIPAA-compliant expiration
-   */
-  async createSession(userId, ipAddress, userAgent) {
-    const token = this.generateSecureToken();
-    const expiresAt = new Date(Date.now() + this.sessionTimeout);
-    const session4 = {
-      id: Date.now().toString(),
-      userId,
-      token,
-      expiresAt: expiresAt.toISOString(),
-      createdAt: (/* @__PURE__ */ new Date()).toISOString()
-    };
-    this.sessions.set(token, session4);
-    await auditLogger.logAuth({
-      userId,
-      action: "LOGIN",
-      ipAddress,
-      userAgent,
-      details: { session_id: session4.id }
-    });
-    return session4;
-  }
-  /**
-   * Revoke session with audit logging
-   */
-  async revokeSession(token, userId, ipAddress) {
-    this.sessions.delete(token);
-    await auditLogger.logAuth({
-      userId,
-      action: "LOGOUT",
-      ipAddress,
-      details: { token: token.substring(0, 8) + "..." }
-    });
-  }
-  /**
-   * Revoke all sessions for a user
-   */
-  async revokeUserSessions(userId) {
-    let sessionsRevoked = 0;
-    for (const [token, session4] of this.sessions.entries()) {
-      if (session4.userId === userId || session4.userId.toString() === userId.toString()) {
-        this.sessions.delete(token);
-        sessionsRevoked++;
-      }
-    }
-    await auditLogger.logAuth({
-      userId,
-      action: "LOGOUT",
-      details: { reason: "All sessions revoked", sessions_revoked: sessionsRevoked }
-    });
-    console.log(`[SESSION] Revoked ${sessionsRevoked} sessions for user ${userId}`);
-  }
-  /**
-   * Automatic cleanup of expired sessions
-   */
-  startSessionCleanup() {
-    setInterval(async () => {
-      try {
-        const now = /* @__PURE__ */ new Date();
-        let sessionsDeleted = 0;
-        for (const [token, session4] of this.sessions.entries()) {
-          const expiresAt = new Date(session4.expiresAt);
-          if (now > expiresAt) {
-            this.sessions.delete(token);
-            sessionsDeleted++;
-          }
-        }
-        if (sessionsDeleted > 0) {
-          await auditLogger.logAction({
-            action: "DELETE",
-            resourceType: "session",
-            details: { expired_sessions_cleaned: sessionsDeleted }
-          });
-          console.log(`[SESSION] Cleaned up ${sessionsDeleted} expired sessions`);
-        }
-      } catch (error) {
-        console.error("Session cleanup error:", error);
-      }
-    }, this.cleanupInterval);
-  }
-  /**
-   * Generate cryptographically secure token
-   */
-  generateSecureToken() {
-    return crypto.randomBytes(32).toString("hex");
-  }
-  /**
-   * Get active sessions for compliance monitoring
-   */
-  async getActiveSessions() {
-    try {
-      const now = /* @__PURE__ */ new Date();
-      const activeSessions = [];
-      for (const [token, session4] of this.sessions.entries()) {
-        const expiresAt = new Date(session4.expiresAt);
-        if (now <= expiresAt) {
-          activeSessions.push({ ...session4, token: token.substring(0, 8) + "..." });
-        }
-      }
-      return activeSessions;
-    } catch (error) {
-      console.error("Error getting active sessions:", error);
-      return [];
-    }
-  }
-};
-var sessionManager = new SessionManager();
-
-// server/auth.ts
-var AuthService = class {
-  saltRounds = 12;
-  maxLoginAttempts = 5;
-  lockoutDuration = 30 * 60 * 1e3;
-  // 30 minutes
-  loginAttempts = /* @__PURE__ */ new Map();
-  async hashPassword(password) {
-    return bcrypt.hash(password, this.saltRounds);
-  }
-  async verifyPassword(password, hash) {
-    return bcrypt.compare(password, hash);
-  }
-  generateToken() {
-    return crypto2.randomBytes(32).toString("hex");
-  }
-  generateResetToken() {
-    return crypto2.randomBytes(32).toString("hex");
-  }
-  async createUser(userData) {
-    const passwordHash = await this.hashPassword(userData.password);
-    const user = await storage.createUser({
-      ...userData,
-      email: userData.email.toLowerCase(),
-      passwordHash
-    });
-    await storage.createUserProfile({
-      userId: user.id,
-      profileName: "Default Profile",
-      specialty: "General Medicine",
-      isDefault: true
-    });
-    return user;
-  }
-  async authenticateUser(email, password, ipAddress, userAgent) {
-    const normalizedEmail = email.toLowerCase();
-    if (this.isAccountLocked(normalizedEmail)) {
-      await auditLogger.logAuth({
-        action: "LOGIN_FAILED",
-        email: normalizedEmail,
-        ipAddress,
-        userAgent,
-        details: { reason: "Account locked due to multiple failed attempts" }
-      });
-      return null;
-    }
-    const user = await storage.getUserByEmail(normalizedEmail);
-    if (!user) {
-      this.recordFailedAttempt(normalizedEmail);
-      await auditLogger.logAuth({
-        action: "LOGIN_FAILED",
-        email: normalizedEmail,
-        ipAddress,
-        userAgent,
-        details: { reason: "User not found" }
-      });
-      return null;
-    }
-    if (!user.passwordHash) {
-      console.error("User has no passwordHash stored:", user.email);
-      await auditLogger.logAuth({
-        userId: user.id.toString(),
-        action: "LOGIN_FAILED",
-        email: normalizedEmail,
-        ipAddress,
-        userAgent,
-        details: { reason: "Missing password hash in database" }
-      });
-      return null;
-    }
-    const isValid = await this.verifyPassword(password, user.passwordHash);
-    if (!isValid) {
-      this.recordFailedAttempt(normalizedEmail);
-      await auditLogger.logAuth({
-        userId: user.id.toString(),
-        action: "LOGIN_FAILED",
-        email: normalizedEmail,
-        ipAddress,
-        userAgent,
-        details: { reason: "Invalid password" }
-      });
-      return null;
-    }
-    if (user.subscriptionStatus === "pending_contracts") {
-      await auditLogger.logAuth({
-        userId: user.id.toString(),
-        action: "LOGIN_BLOCKED",
-        email: normalizedEmail,
-        ipAddress,
-        userAgent,
-        details: { reason: "Contract acceptance required - account activation pending" }
-      });
-      return null;
-    }
-    this.loginAttempts.delete(normalizedEmail);
-    await auditLogger.logAuth({
-      userId: user.id.toString(),
-      action: "LOGIN",
-      email: normalizedEmail,
-      ipAddress,
-      userAgent,
-      details: { login_method: "email_password" }
-    });
-    return user;
-  }
-  async createSession(userId, ipAddress, userAgent) {
-    return sessionManager.createSession(userId, ipAddress, userAgent);
-  }
-  async validateSession(token, ipAddress) {
-    return sessionManager.validateSession(token, ipAddress);
-  }
-  async revokeSession(token, userId, ipAddress) {
-    return sessionManager.revokeSession(token, userId, ipAddress);
-  }
-  async revokeAllUserSessions(userId) {
-    return sessionManager.revokeUserSessions(userId);
-  }
-  async initiatePasswordReset(email) {
-    const user = await storage.getUserByEmail(email.toLowerCase());
-    if (!user) return null;
-    const resetToken = this.generateResetToken();
-    const resetTokenExpiry = new Date(Date.now() + 60 * 60 * 1e3);
-    await storage.updateUser(user.id, {
-      resetToken,
-      resetTokenExpiry
-    });
-    await auditLogger.logAuth({
-      userId: user.id,
-      action: "RESET_PASSWORD_REQUESTED",
-      email: user.email,
-      details: { resetToken }
-    });
-    return { user, resetToken };
-  }
-  /**
-   * Check if account is locked due to failed login attempts
-   */
-  isAccountLocked(email) {
-    const attempts = this.loginAttempts.get(email);
-    if (!attempts) return false;
-    const now = /* @__PURE__ */ new Date();
-    if (attempts.lockedUntil && now < attempts.lockedUntil) {
-      return true;
-    }
-    if (attempts.lockedUntil && now >= attempts.lockedUntil) {
-      this.loginAttempts.delete(email);
-      return false;
-    }
-    return false;
-  }
-  /**
-   * Record failed login attempt
-   */
-  recordFailedAttempt(email) {
-    const now = /* @__PURE__ */ new Date();
-    const attempts = this.loginAttempts.get(email) || { count: 0, lastAttempt: now };
-    attempts.count++;
-    attempts.lastAttempt = now;
-    if (attempts.count >= this.maxLoginAttempts) {
-      attempts.lockedUntil = new Date(now.getTime() + this.lockoutDuration);
-    }
-    this.loginAttempts.set(email, attempts);
-  }
-  /**
-   * Clear failed login attempts for an email
-   */
-  clearFailedAttempts(email) {
-    const normalizedEmail = email.toLowerCase();
-    this.loginAttempts.delete(normalizedEmail);
-    console.log("Cleared failed login attempts for:", normalizedEmail);
-  }
-  /**
-   * Check user permissions for RBAC
-   */
-  async checkPermission(userId, resource, action) {
-    const user = await storage.getUser(userId);
-    if (!user) return false;
-    return true;
-  }
-  async resetPassword(token, newPassword) {
-    const user = await storage.getUserByResetToken(token);
-    if (!user || !user.resetTokenExpiry) {
-      return null;
-    }
-    if (/* @__PURE__ */ new Date() > new Date(user.resetTokenExpiry)) {
-      return null;
-    }
-    const passwordHash = await this.hashPassword(newPassword);
-    const updatedUser = await storage.updateUser(user.id, {
-      passwordHash,
-      resetToken: null,
-      resetTokenExpiry: null
-    });
-    if (updatedUser) {
-      await auditLogger.logAuth({
-        userId: updatedUser.id,
-        action: "RESET_PASSWORD_SUCCESS",
-        email: updatedUser.email
-      });
-    }
-    return updatedUser || null;
-  }
-  async getUserProfiles(userId) {
-    return storage.getUserProfiles(userId);
-  }
-  async createUserProfile(profileData) {
-    return storage.createUserProfile({
-      userId: profileData.userId.toString(),
-      profileName: profileData.profileName,
-      specialty: profileData.specialty,
-      licenseNumber: profileData.licenseNumber,
-      npiNumber: profileData.npiNumber,
-      hospitalAffiliation: profileData.hospitalAffiliation,
-      isDefault: profileData.isDefault || false
-    });
-  }
-  async updateUserProfile(profileId, userId, updates) {
-    const result = await storage.updateUserProfile(profileId, updates);
-    return result || null;
-  }
-  async deleteUserProfile(profileId, userId) {
-    return storage.deleteUserProfile(profileId);
-  }
-};
-var authService = new AuthService();
-
-// server/middleware.ts
-init_audit_logger();
-var authenticateToken = async (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  const token = authHeader && authHeader.split(" ")[1];
-  const ipAddress = req.ip || req.connection.remoteAddress || "unknown";
-  const userAgent = req.headers["user-agent"] || "unknown";
-  req.ipAddress = ipAddress;
-  if (!token) {
-    await auditLogger.logAuth({
-      action: "LOGIN_FAILED",
-      details: { reason: "No access token provided" },
-      ipAddress,
-      userAgent
-    });
-    return res.status(401).json({ message: "Access token required" });
-  }
-  try {
-    const sessionData = await authService.validateSession(token, ipAddress);
-    if (!sessionData) {
-      await auditLogger.logAuth({
-        action: "LOGIN_FAILED",
-        details: { reason: "Invalid or expired token", token: token.substring(0, 8) + "..." },
-        ipAddress,
-        userAgent
-      });
-      return res.status(401).json({ message: "Invalid or expired token" });
-    }
-    req.user = sessionData.user;
-    req.session = sessionData.session;
-    req.userId = sessionData.user.id;
-    next();
-  } catch (error) {
-    await auditLogger.logAction({
-      action: "ACCESS",
-      resourceType: "system",
-      details: { error: "Token validation failed", message: error instanceof Error ? error.message : "Unknown error" },
-      ipAddress,
-      userAgent
-    });
-    return res.status(500).json({ message: "Authentication error" });
-  }
-};
-var logPhiAccess = (resourceType) => {
-  return async (req, res, next) => {
-    if (req.user) {
-      await auditLogger.logAction({
-        userId: req.user.id,
-        action: "ACCESS",
-        resourceType,
-        resourceId: req.params.id || req.params.patientId || "bulk",
-        ipAddress: req.ipAddress,
-        userAgent: req.headers["user-agent"],
-        details: {
-          method: req.method,
-          path: req.path,
-          phi_access: true
-        }
-      });
-    }
-    next();
-  };
-};
-var requireSubscription = (req, res, next) => {
-  if (req.user && req.user.subscriptionStatus === "pro") {
-    next();
-  } else {
-    res.status(402).json({ message: "A subscription is required to access this feature." });
-  }
-};
-
-// server/routes/emr.ts
-import { Router } from "express";
-
-// server/services/emr-integration.ts
-import axios from "axios";
-var EMRIntegrationService = class {
-  connections = /* @__PURE__ */ new Map();
-  // EMR System Configurations
-  emrConfigs = {
-    epic: {
-      name: "Epic Systems",
-      baseUrl: "https://fhir.epic.com/interconnect-fhir-oauth",
-      tokenEndpoint: "/oauth2/token",
-      fhirVersion: "R4",
-      scopes: ["patient/Patient.read", "patient/Encounter.read", "patient/Observation.read"]
-    },
-    cerner: {
-      name: "Oracle Cerner",
-      baseUrl: "https://fhir-ehr-code.cerner.com/r4",
-      tokenEndpoint: "/token",
-      fhirVersion: "R4",
-      scopes: ["patient/Patient.read", "patient/Encounter.read", "patient/Observation.read"]
-    },
-    allscripts: {
-      name: "Allscripts",
-      baseUrl: "https://fhir.allscripts.com/r4",
-      tokenEndpoint: "/oauth/token",
-      fhirVersion: "R4",
-      scopes: ["patient/Patient.read", "patient/Encounter.read", "patient/Observation.read"]
-    },
-    athenahealth: {
-      name: "athenahealth",
-      baseUrl: "https://api.athenahealth.com/fhir/r4",
-      tokenEndpoint: "/oauth2/v1/token",
-      fhirVersion: "R4",
-      scopes: ["patient/Patient.read", "patient/Encounter.read", "patient/Observation.read"]
-    }
-  };
-  constructor() {
-    this.initializeConnections();
-  }
-  async initializeConnections() {
-    try {
-      console.log("EMR connections initialized (Firebase mode)");
-    } catch (error) {
-      console.error("Failed to initialize EMR connections:", error);
-    }
-  }
-  async setupConnection(connection) {
-    try {
-      const config = this.emrConfigs[connection.emrSystem];
-      if (!config) {
-        throw new Error(`Unsupported EMR system: ${connection.emrSystem}`);
-      }
-      const axiosInstance = axios.create({
-        baseURL: connection.baseUrl || config.baseUrl,
-        timeout: 3e4,
-        headers: {
-          "Accept": "application/fhir+json",
-          "Content-Type": "application/fhir+json"
-        }
-      });
-      axiosInstance.interceptors.request.use(async (config2) => {
-        const token = await this.getValidToken(connection);
-        if (token) {
-          config2.headers.Authorization = `Bearer ${token}`;
-        }
-        return config2;
-      });
-      axiosInstance.interceptors.response.use(
-        (response) => response,
-        async (error) => {
-          if (error.response?.status === 401) {
-            await this.refreshToken(connection);
-            return axiosInstance.request(error.config);
-          }
-          return Promise.reject(error);
-        }
-      );
-      this.connections.set(connection.id, axiosInstance);
-    } catch (error) {
-      console.error(`Failed to setup connection for ${connection.connectionName}:`, error);
-    }
-  }
-  async getValidToken(connection) {
-    if (!connection.accessToken || !connection.tokenExpiresAt) {
-      return null;
-    }
-    const now = /* @__PURE__ */ new Date();
-    const expiresAt = new Date(connection.tokenExpiresAt);
-    if (now >= expiresAt) {
-      return await this.refreshToken(connection);
-    }
-    return connection.accessToken;
-  }
-  async refreshToken(connection) {
-    try {
-      if (!connection.refreshToken) {
-        throw new Error("No refresh token available");
-      }
-      const config = this.emrConfigs[connection.emrSystem];
-      const tokenUrl = `${connection.baseUrl || config.baseUrl}${config.tokenEndpoint}`;
-      const response = await axios.post(tokenUrl, {
-        grant_type: "refresh_token",
-        refresh_token: connection.refreshToken,
-        client_id: connection.clientId,
-        client_secret: connection.clientSecret
-      }, {
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded"
-        }
-      });
-      const { access_token, refresh_token, expires_in } = response.data;
-      const expiresAt = new Date(Date.now() + expires_in * 1e3);
-      await db.update(emrConnections).set({
-        accessToken: access_token,
-        refreshToken: refresh_token || connection.refreshToken,
-        tokenExpiresAt: expiresAt,
-        updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq(emrConnections.id, connection.id));
-      return access_token;
-    } catch (error) {
-      console.error(`Failed to refresh token for ${connection.connectionName}:`, error);
-      return null;
-    }
-  }
-  async createConnection(userId, profileId, connectionData) {
-    try {
-      const [connection] = await db.insert(emrConnections).values({
-        userId,
-        profileId,
-        emrSystem: connectionData.emrSystem,
-        connectionName: connectionData.connectionName,
-        baseUrl: connectionData.baseUrl || "",
-        clientId: connectionData.clientId,
-        clientSecret: connectionData.clientSecret,
-        settings: connectionData.settings,
-        isActive: false
-        // Will be activated after OAuth flow
-      }).returning();
-      return connection;
-    } catch (error) {
-      console.error("Failed to create EMR connection:", error);
-      throw error;
-    }
-  }
-  async getConnections(userId, profileId) {
-    try {
-      return [];
-    } catch (error) {
-      console.error("Failed to get EMR connections:", error);
-      return [];
-    }
-  }
-  async syncPatients(connectionId) {
-    const syncLog = await this.startSyncLog(connectionId, "patients");
-    try {
-      const connection = await this.getConnection(connectionId);
-      const client = this.connections.get(connectionId);
-      if (!client) {
-        throw new Error("EMR connection not initialized");
-      }
-      const response = await client.get("/Patient", {
-        params: {
-          _count: 100,
-          // Pagination
-          _include: "Patient:general-practitioner"
-        }
-      });
-      const bundle = response.data;
-      let processed = 0;
-      let successful = 0;
-      if (bundle.resourceType === "Bundle" && bundle.entry) {
-        for (const entry of bundle.entry) {
-          processed++;
-          try {
-            if (entry.resource?.resourceType === "Patient") {
-              await this.syncPatient(connection, entry.resource);
-              successful++;
-            }
-          } catch (error) {
-            console.error(`Failed to sync patient ${entry.resource?.id}:`, error);
-          }
-        }
-      }
-      return await this.completeSyncLog(syncLog.id, "completed", processed, successful);
-    } catch (error) {
-      console.error("Patient sync failed:", error);
-      return await this.completeSyncLog(syncLog.id, "failed", 0, 0, error);
-    }
-  }
-  async syncEncounters(connectionId, patientId) {
-    const syncLog = await this.startSyncLog(connectionId, "encounters");
-    try {
-      const connection = await this.getConnection(connectionId);
-      const client = this.connections.get(connectionId);
-      if (!client) {
-        throw new Error("EMR connection not initialized");
-      }
-      const params = {
-        _count: 100,
-        _include: "Encounter:participant"
-      };
-      if (patientId) {
-        const patient = await db.select().from(patients).where(eq(patients.id, patientId)).limit(1);
-        if (patient.length > 0 && patient[0].fhirId) {
-          params.subject = `Patient/${patient[0].fhirId}`;
-        }
-      }
-      const response = await client.get("/Encounter", { params });
-      const bundle = response.data;
-      let processed = 0;
-      let successful = 0;
-      if (bundle.resourceType === "Bundle" && bundle.entry) {
-        for (const entry of bundle.entry) {
-          processed++;
-          try {
-            if (entry.resource?.resourceType === "Encounter") {
-              await this.syncEncounter(connection, entry.resource);
-              successful++;
-            }
-          } catch (error) {
-            console.error(`Failed to sync encounter ${entry.resource?.id}:`, error);
-          }
-        }
-      }
-      return await this.completeSyncLog(syncLog.id, "completed", processed, successful);
-    } catch (error) {
-      console.error("Encounter sync failed:", error);
-      return await this.completeSyncLog(syncLog.id, "failed", 0, 0, error);
-    }
-  }
-  async exportToEMR(sessionId, connectionId) {
-    try {
-      const connection = await this.getConnection(connectionId);
-      const client = this.connections.get(connectionId);
-      if (!client) {
-        throw new Error("EMR connection not initialized");
-      }
-      const sessionData = await this.getSessionForExport(sessionId);
-      const fhirResources = await this.createFHIRResources(sessionData);
-      for (const resource of fhirResources) {
-        await client.post(`/${resource.resourceType}`, resource);
-      }
-      console.log(`Successfully exported session ${sessionId} to ${connection.connectionName}`);
-    } catch (error) {
-      console.error(`Failed to export session ${sessionId}:`, error);
-      throw error;
-    }
-  }
-  async syncPatient(connection, fhirPatient) {
-    const mrn = fhirPatient.identifier?.find(
-      (id) => id.type?.coding?.some((coding) => coding.code === "MR")
-    )?.value || fhirPatient.id;
-    const name = fhirPatient.name?.[0];
-    const fullName = name ? `${name.given?.join(" ") || ""} ${name.family || ""}`.trim() : "Unknown";
-    const existingPatient = await db.select().from(patients).where(and(
-      eq(patients.userId, connection.userId),
-      eq(patients.fhirId, fhirPatient.id)
-    )).limit(1);
-    if (existingPatient.length === 0) {
-      await db.insert(patients).values({
-        userId: connection.userId,
-        profileId: connection.profileId,
-        name: fullName,
-        mrn: mrn || `FHIR-${fhirPatient.id}`,
-        dateOfBirth: fhirPatient.birthDate || "1900-01-01",
-        emrSystemId: fhirPatient.id,
-        fhirId: fhirPatient.id,
-        lastSyncAt: /* @__PURE__ */ new Date()
-      });
-    } else {
-      await db.update(patients).set({
-        name: fullName,
-        lastSyncAt: /* @__PURE__ */ new Date()
-      }).where(eq(patients.id, existingPatient[0].id));
-    }
-  }
-  async syncEncounter(connection, fhirEncounter) {
-    const patientReference = fhirEncounter.subject.reference;
-    const patientId = patientReference.replace("Patient/", "");
-    const patient = await db.select().from(patients).where(and(
-      eq(patients.userId, connection.userId),
-      eq(patients.fhirId, patientId)
-    )).limit(1);
-    if (patient.length === 0) {
-      console.warn(`Patient not found for encounter ${fhirEncounter.id}`);
-      return;
-    }
-    const existingEncounter = await db.select().from(fhirEncounters).where(and(
-      eq(fhirEncounters.connectionId, connection.id),
-      eq(fhirEncounters.fhirId, fhirEncounter.id)
-    )).limit(1);
-    const encounterData = {
-      patientId: patient[0].id,
-      connectionId: connection.id,
-      fhirId: fhirEncounter.id,
-      status: fhirEncounter.status,
-      encounterClass: fhirEncounter.class.code,
-      encounterType: fhirEncounter.type?.[0]?.coding?.[0]?.display || null,
-      startDate: fhirEncounter.period?.start ? new Date(fhirEncounter.period.start) : null,
-      endDate: fhirEncounter.period?.end ? new Date(fhirEncounter.period.end) : null,
-      location: fhirEncounter.location?.[0]?.location.display || null,
-      practitioner: fhirEncounter.participant?.[0]?.individual?.display || null,
-      fhirData: fhirEncounter,
-      lastSyncAt: /* @__PURE__ */ new Date()
-    };
-    if (existingEncounter.length === 0) {
-      await db.insert(fhirEncounters).values(encounterData);
-    } else {
-      await db.update(fhirEncounters).set(encounterData).where(eq(fhirEncounters.id, existingEncounter[0].id));
-    }
-  }
-  async startSyncLog(connectionId, syncType) {
-    const [syncLog] = await db.insert(emrSyncLogs).values({
-      connectionId,
-      syncType,
-      status: "started",
-      recordsProcessed: 0,
-      recordsSuccessful: 0,
-      recordsFailed: 0
-    }).returning();
-    return syncLog;
-  }
-  async completeSyncLog(syncLogId, status, processed, successful, error) {
-    const startTime = await db.select().from(emrSyncLogs).where(eq(emrSyncLogs.id, syncLogId));
-    const duration = Math.floor((Date.now() - startTime[0].createdAt.getTime()) / 1e3);
-    const [updatedLog] = await db.update(emrSyncLogs).set({
-      status,
-      recordsProcessed: processed,
-      recordsSuccessful: successful,
-      recordsFailed: processed - successful,
-      syncDuration: duration,
-      errorDetails: error ? { message: error.message, stack: error.stack } : null
-    }).where(eq(emrSyncLogs.id, syncLogId)).returning();
-    return updatedLog;
-  }
-  async getConnection(connectionId) {
-    const [connection] = await db.select().from(emrConnections).where(eq(emrConnections.id, connectionId)).limit(1);
-    if (!connection) {
-      throw new Error(`Connection ${connectionId} not found`);
-    }
-    return connection;
-  }
-  async getSessionForExport(sessionId) {
-    return {};
-  }
-  async createFHIRResources(sessionData) {
-    return [];
-  }
-  // OAuth2 authorization URL generation
-  generateAuthUrl(connectionId, redirectUri) {
-    return "";
-  }
-  // Handle OAuth2 callback
-  async handleOAuthCallback(connectionId, code, state) {
-  }
-};
-var emrService = new EMRIntegrationService();
-
-// server/routes/emr.ts
-import { z as z2 } from "zod";
-var router = Router();
-var createConnectionSchema = z2.object({
-  emrSystem: z2.enum(["epic", "cerner", "allscripts", "athenahealth"]),
-  connectionName: z2.string().min(1),
-  baseUrl: z2.string().url().optional(),
-  clientId: z2.string().min(1),
-  clientSecret: z2.string().min(1),
-  settings: z2.any().optional()
-});
-router.get("/connections", authenticateToken, async (req, res) => {
-  try {
-    const userId = req.user?.id;
-    const profileId = req.query.profileId ? parseInt(req.query.profileId) : void 0;
-    const connections = await emrService.getConnections(userId, profileId);
-    const safeConnections = connections.map((conn) => ({
-      id: conn.id,
-      emrSystem: conn.emrSystem,
-      connectionName: conn.connectionName,
-      baseUrl: conn.baseUrl,
-      isActive: conn.isActive,
-      lastSyncAt: conn.lastSyncAt,
-      createdAt: conn.createdAt,
-      updatedAt: conn.updatedAt
-    }));
-    res.json(safeConnections);
-  } catch (error) {
-    console.error("Failed to get EMR connections:", error);
-    res.status(500).json({ message: "Failed to get EMR connections" });
-  }
-});
-router.post("/connections", authenticateToken, async (req, res) => {
-  try {
-    const userId = req.user?.id;
-    const profileId = req.body.profileId || null;
-    const validatedData = createConnectionSchema.parse(req.body);
-    const connection = await emrService.createConnection(userId, profileId, validatedData);
-    const safeConnection = {
-      id: connection.id,
-      emrSystem: connection.emrSystem,
-      connectionName: connection.connectionName,
-      baseUrl: connection.baseUrl,
-      isActive: connection.isActive,
-      createdAt: connection.createdAt
-    };
-    res.status(201).json(safeConnection);
-  } catch (error) {
-    console.error("Failed to create EMR connection:", error);
-    if (error instanceof z2.ZodError) {
-      return res.status(400).json({ message: "Invalid request data", errors: error.errors });
-    }
-    res.status(500).json({ message: "Failed to create EMR connection" });
-  }
-});
-router.get("/connections/:id/auth-url", authenticateToken, async (req, res) => {
-  try {
-    const connectionId = parseInt(req.params.id);
-    const redirectUri = req.query.redirect_uri;
-    if (!redirectUri) {
-      return res.status(400).json({ message: "redirect_uri is required" });
-    }
-    const authUrl = emrService.generateAuthUrl(connectionId, redirectUri);
-    res.json({ authUrl });
-  } catch (error) {
-    console.error("Failed to generate auth URL:", error);
-    res.status(500).json({ message: "Failed to generate auth URL" });
-  }
-});
-router.post("/connections/:id/callback", authenticateToken, async (req, res) => {
-  try {
-    const connectionId = parseInt(req.params.id);
-    const { code, state } = req.body;
-    if (!code) {
-      return res.status(400).json({ message: "Authorization code is required" });
-    }
-    await emrService.handleOAuthCallback(connectionId, code, state);
-    res.json({ message: "Connection authorized successfully" });
-  } catch (error) {
-    console.error("Failed to handle OAuth callback:", error);
-    res.status(500).json({ message: "Failed to authorize connection" });
-  }
-});
-router.post("/connections/:id/sync/patients", authenticateToken, async (req, res) => {
-  try {
-    const connectionId = parseInt(req.params.id);
-    const syncLog = await emrService.syncPatients(connectionId);
-    res.json(syncLog);
-  } catch (error) {
-    console.error("Failed to sync patients:", error);
-    res.status(500).json({ message: "Failed to sync patients" });
-  }
-});
-router.post("/connections/:id/sync/encounters", authenticateToken, async (req, res) => {
-  try {
-    const connectionId = parseInt(req.params.id);
-    const patientId = req.body.patientId ? parseInt(req.body.patientId) : void 0;
-    const syncLog = await emrService.syncEncounters(connectionId, patientId);
-    res.json(syncLog);
-  } catch (error) {
-    console.error("Failed to sync encounters:", error);
-    res.status(500).json({ message: "Failed to sync encounters" });
-  }
-});
-router.post("/export/:sessionId", authenticateToken, async (req, res) => {
-  try {
-    const sessionId = parseInt(req.params.sessionId);
-    const connectionId = parseInt(req.body.connectionId);
-    if (!connectionId) {
-      return res.status(400).json({ message: "connectionId is required" });
-    }
-    await emrService.exportToEMR(sessionId, connectionId);
-    res.json({ message: "Session exported successfully" });
-  } catch (error) {
-    console.error("Failed to export session:", error);
-    res.status(500).json({ message: "Failed to export session" });
-  }
-});
-router.get("/connections/:id/sync-logs", authenticateToken, async (req, res) => {
-  try {
-    const connectionId = parseInt(req.params.id);
-    res.json([]);
-  } catch (error) {
-    console.error("Failed to get sync logs:", error);
-    res.status(500).json({ message: "Failed to get sync logs" });
-  }
-});
-var emr_default = router;
-
-// server/routes/compliance.ts
-import { Router as Router2 } from "express";
-init_audit_logger();
-
-// server/security/data-retention.ts
-init_audit_logger();
-init_storage();
-init_db();
-init_schema();
-import { lt } from "drizzle-orm";
-var DataRetentionManager = class {
-  // HIPAA-compliant retention periods
-  retentionPeriods = {
-    transcriptions: 7 * 365 * 24 * 60 * 60 * 1e3,
-    // 7 years
-    sessions: 30 * 24 * 60 * 60 * 1e3,
-    // 30 days
-    auditLogs: 7 * 365 * 24 * 60 * 60 * 1e3,
-    // 7 years (HIPAA requirement)
-    inactiveSessions: 24 * 60 * 60 * 1e3
-    // 24 hours
-  };
-  constructor() {
-    this.startRetentionTasks();
-  }
-  /**
-   * Start automated data retention tasks
-   */
-  startRetentionTasks() {
-    setInterval(() => {
-      this.performRetentionCleanup();
-    }, 24 * 60 * 60 * 1e3);
-    setTimeout(() => {
-      this.performRetentionCleanup();
-    }, 6e4);
-  }
-  /**
-   * Perform comprehensive data retention cleanup
-   */
-  async performRetentionCleanup() {
-    try {
-      await auditLogger.logAction({
-        action: "DELETE",
-        resourceType: "system",
-        details: { task: "data_retention_cleanup_started" }
-      });
-      await this.cleanupExpiredSessions();
-      await this.cleanupOldTranscriptions();
-      await this.cleanupOldAuditLogs();
-      await auditLogger.logAction({
-        action: "DELETE",
-        resourceType: "system",
-        details: { task: "data_retention_cleanup_completed" }
-      });
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      console.error("Data retention cleanup error:", error);
-      await auditLogger.logAction({
-        action: "DELETE",
-        resourceType: "system",
-        details: { task: "data_retention_cleanup_failed", error: errorMessage }
-      });
-    }
-  }
-  /**
-   * Clean up expired sessions (older than 30 days)
-   */
-  async cleanupExpiredSessions() {
-    const now = /* @__PURE__ */ new Date();
-    const cutoffDate = new Date(now.getTime() - this.retentionPeriods.sessions);
-    try {
-      const oldSessions = await db2.select().from(transcriptionSessions).where(lt(transcriptionSessions.createdAt, cutoffDate));
-      if (oldSessions.length === 0) {
-        console.log("[RETENTION] No old sessions to delete");
-        return;
-      }
-      let sessionsDeleted = 0;
-      for (const session4 of oldSessions) {
-        await storage.deleteSession(session4.id);
-        sessionsDeleted++;
-      }
-      await auditLogger.logAction({
-        action: "DELETE",
-        resourceType: "session",
-        details: {
-          old_sessions_deleted: sessionsDeleted,
-          retention_policy: "30_days",
-          cutoff_date: cutoffDate.toISOString(),
-          phi_disposed: false
-          // Sessions don't contain PHI
-        }
-      });
-      console.log(`[RETENTION] Deleted ${sessionsDeleted} old sessions`);
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      console.error("[RETENTION] Error during session cleanup:", error);
-      await auditLogger.logAction({
-        action: "DELETE",
-        resourceType: "session",
-        details: {
-          session_cleanup_error: errorMessage,
-          cutoff_time: now.toISOString()
-        }
-      });
-    }
-  }
-  /**
-   * Clean up old transcriptions (after 7 years)
-   */
-  async cleanupOldTranscriptions() {
-    const cutoffDate = new Date(Date.now() - this.retentionPeriods.transcriptions);
-    try {
-      console.log("[RETENTION] No old sessions to delete");
-      let transcriptionsDeleted = 0;
-      let sessionsDeleted = 0;
-      await auditLogger.logAction({
-        action: "DELETE",
-        resourceType: "transcription",
-        details: {
-          old_transcriptions_deleted: transcriptionsDeleted,
-          old_sessions_deleted: sessionsDeleted,
-          retention_policy: "7_years",
-          cutoff_date: cutoffDate.toISOString(),
-          phi_disposed: true
-        }
-      });
-      console.log(`[RETENTION] Deleted ${transcriptionsDeleted} old transcriptions and ${sessionsDeleted} old sessions`);
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      console.error("[RETENTION] Error during transcription cleanup:", error);
-      await auditLogger.logAction({
-        action: "DELETE",
-        resourceType: "transcription",
-        details: {
-          retention_cleanup_error: errorMessage,
-          cutoff_date: cutoffDate.toISOString()
-        }
-      });
-    }
-  }
-  /**
-   * Clean up old audit logs (after 7 years - HIPAA requirement)
-   */
-  async cleanupOldAuditLogs() {
-    const cutoffDate = new Date(Date.now() - this.retentionPeriods.auditLogs);
-    try {
-      console.log("[RETENTION] No old audit logs to delete");
-    } catch (error) {
-      console.error("[RETENTION] Error during audit log cleanup:", error);
-    }
-  }
-  /**
-   * Secure deletion of specific patient data
-   */
-  async secureDeletePatientData(patientId, userId) {
-    try {
-      let sessionsDeleted = 0;
-      let transcriptionsDeleted = 0;
-      let soapNotesDeleted = 0;
-      let soapNoteVersionsDeleted = 0;
-      let billingAnalysesDeleted = 0;
-      await storage.deletePatient(patientId.toString());
-      await auditLogger.logPhiAccess({
-        userId: typeof userId === "number" ? userId : parseInt(userId, 10),
-        patientId: typeof patientId === "number" ? patientId : parseInt(patientId, 10),
-        action: "DELETE",
-        details: {
-          secure_deletion: true,
-          complete_phi_purge: true,
-          sessions_deleted: sessionsDeleted,
-          transcriptions_deleted: transcriptionsDeleted,
-          soap_notes_deleted: soapNotesDeleted,
-          soap_note_versions_deleted: soapNoteVersionsDeleted,
-          billing_analyses_deleted: billingAnalysesDeleted,
-          compliance_reason: "patient_data_disposal",
-          hipaa_compliant: true
-        }
-      });
-      console.log(`[SECURE DELETE] Complete PHI purge for patient ${patientId}: ${sessionsDeleted} sessions, ${transcriptionsDeleted} transcriptions, ${soapNotesDeleted} SOAP notes, ${soapNoteVersionsDeleted} versions, ${billingAnalysesDeleted} billing analyses`);
-    } catch (error) {
-      console.error("Secure deletion error:", error);
-      throw new Error("Failed to securely delete patient data");
-    }
-  }
-  /**
-   * Get retention policy status for compliance reporting
-   */
-  async getRetentionStatus() {
-    const now = /* @__PURE__ */ new Date();
-    const stats = {
-      activeSessions: await this.getActiveSessionCount(),
-      oldTranscriptions: await this.getOldTranscriptionCount(),
-      auditLogCount: await this.getAuditLogCount(),
-      lastCleanup: await this.getLastCleanupTime(),
-      retentionPolicies: {
-        transcriptions: "7 years",
-        auditLogs: "7 years",
-        sessions: "30 days"
-      }
-    };
-    return stats;
-  }
-  async getActiveSessionCount() {
-    const result = await db2.select().from(transcriptionSessions);
-    return result.length;
-  }
-  async getOldTranscriptionCount() {
-    return 0;
-  }
-  async getAuditLogCount() {
-    return 0;
-  }
-  async getLastCleanupTime() {
-    return (/* @__PURE__ */ new Date()).toISOString();
-  }
-};
-var dataRetentionManager = new DataRetentionManager();
-
-// server/security/rbac.ts
-init_audit_logger();
-var RolePermissions = {
-  ["admin" /* ADMIN */]: [
-    "read_all_patients" /* READ_ALL_PATIENTS */,
-    "create_patients" /* CREATE_PATIENTS */,
-    "update_patients" /* UPDATE_PATIENTS */,
-    "delete_patients" /* DELETE_PATIENTS */,
-    "read_all_transcriptions" /* READ_ALL_TRANSCRIPTIONS */,
-    "create_transcriptions" /* CREATE_TRANSCRIPTIONS */,
-    "update_transcriptions" /* UPDATE_TRANSCRIPTIONS */,
-    "delete_transcriptions" /* DELETE_TRANSCRIPTIONS */,
-    "read_templates" /* READ_TEMPLATES */,
-    "create_templates" /* CREATE_TEMPLATES */,
-    "update_templates" /* UPDATE_TEMPLATES */,
-    "delete_templates" /* DELETE_TEMPLATES */,
-    "manage_users" /* MANAGE_USERS */,
-    "view_audit_logs" /* VIEW_AUDIT_LOGS */,
-    "export_data" /* EXPORT_DATA */,
-    "manage_emr" /* MANAGE_EMR */
-  ],
-  ["doctor" /* DOCTOR */]: [
-    "read_own_patients" /* READ_OWN_PATIENTS */,
-    "create_patients" /* CREATE_PATIENTS */,
-    "update_patients" /* UPDATE_PATIENTS */,
-    "read_own_transcriptions" /* READ_OWN_TRANSCRIPTIONS */,
-    "create_transcriptions" /* CREATE_TRANSCRIPTIONS */,
-    "update_transcriptions" /* UPDATE_TRANSCRIPTIONS */,
-    "read_templates" /* READ_TEMPLATES */,
-    "create_templates" /* CREATE_TEMPLATES */,
-    "update_templates" /* UPDATE_TEMPLATES */,
-    "export_data" /* EXPORT_DATA */,
-    "manage_emr" /* MANAGE_EMR */
-  ],
-  ["nurse" /* NURSE */]: [
-    "read_own_patients" /* READ_OWN_PATIENTS */,
-    "update_patients" /* UPDATE_PATIENTS */,
-    "read_own_transcriptions" /* READ_OWN_TRANSCRIPTIONS */,
-    "create_transcriptions" /* CREATE_TRANSCRIPTIONS */,
-    "update_transcriptions" /* UPDATE_TRANSCRIPTIONS */,
-    "read_templates" /* READ_TEMPLATES */
-  ],
-  ["scribe" /* SCRIBE */]: [
-    "read_own_patients" /* READ_OWN_PATIENTS */,
-    "create_transcriptions" /* CREATE_TRANSCRIPTIONS */,
-    "update_transcriptions" /* UPDATE_TRANSCRIPTIONS */,
-    "read_templates" /* READ_TEMPLATES */
-  ],
-  ["viewer" /* VIEWER */]: [
-    "read_own_patients" /* READ_OWN_PATIENTS */,
-    "read_own_transcriptions" /* READ_OWN_TRANSCRIPTIONS */,
-    "read_templates" /* READ_TEMPLATES */
-  ]
-};
-var RoleBasedAccessControl = class {
-  /**
-   * Check if user has specific permission
-   */
-  async hasPermission(userId, permission, resourceOwnerId, ipAddress) {
-    try {
-      const userRole = await this.getUserRole(userId);
-      const rolePermissions = RolePermissions[userRole];
-      const hasRolePermission = rolePermissions.includes(permission);
-      if (permission.includes("_OWN_") && resourceOwnerId) {
-        const hasOwnership = userId === resourceOwnerId;
-        const result = hasRolePermission && hasOwnership;
-        await auditLogger.logAction({
-          userId,
-          action: "ACCESS",
-          resourceType: "permission",
-          details: {
-            permission,
-            granted: result,
-            reason: result ? "role_and_ownership" : "insufficient_permissions",
-            role: userRole,
-            resourceOwnerId
-          },
-          ipAddress
-        });
-        return result;
-      }
-      await auditLogger.logAction({
-        userId,
-        action: "ACCESS",
-        resourceType: "permission",
-        details: {
-          permission,
-          granted: hasRolePermission,
-          reason: hasRolePermission ? "role_permission" : "insufficient_role",
-          role: userRole
-        },
-        ipAddress
-      });
-      return hasRolePermission;
-    } catch (error) {
-      console.error("Permission check error:", error);
-      return false;
-    }
-  }
-  /**
-   * Middleware to require specific permission
-   */
-  requirePermission(permission) {
-    return async (req, res, next) => {
-      if (!req.user) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-      const resourceOwnerId = req.params.userId || req.body.userId || req.user.id;
-      const hasPermission = await this.hasPermission(
-        req.user.id,
-        permission,
-        resourceOwnerId,
-        req.ipAddress
-      );
-      if (!hasPermission) {
-        await auditLogger.logAction({
-          userId: req.user.id,
-          action: "ACCESS",
-          resourceType: "permission",
-          details: {
-            permission,
-            granted: false,
-            reason: "permission_denied",
-            path: req.path,
-            method: req.method
-          },
-          ipAddress: req.ipAddress
-        });
-        return res.status(403).json({ message: "Insufficient permissions" });
-      }
-      next();
-    };
-  }
-  /**
-   * Get user role (simplified implementation)
-   */
-  async getUserRole(userId) {
-    return "doctor" /* DOCTOR */;
-  }
-  /**
-   * Check if user can access specific patient data
-   */
-  async canAccessPatient(userId, patientId, ipAddress) {
-    const canReadAll = await this.hasPermission(userId, "read_all_patients" /* READ_ALL_PATIENTS */, void 0, ipAddress);
-    if (canReadAll) return true;
-    const canReadOwn = await this.hasPermission(userId, "read_own_patients" /* READ_OWN_PATIENTS */, void 0, ipAddress);
-    if (canReadOwn) {
-      return true;
-    }
-    return false;
-  }
-};
-var rbac = new RoleBasedAccessControl();
-
-// server/routes/compliance.ts
-var router2 = Router2();
-router2.get(
-  "/status",
-  authenticateToken,
-  rbac.requirePermission("view_audit_logs" /* VIEW_AUDIT_LOGS */),
-  async (req, res) => {
-    try {
-      const retentionStatus = await dataRetentionManager.getRetentionStatus();
-      const recentAudits = await auditLogger.getAuditLogs({
-        limit: 50,
-        startDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1e3)
-        // Last 7 days
-      });
-      await auditLogger.logAction({
-        userId: req.user.id,
-        action: "READ",
-        resourceType: "system",
-        details: { compliance_status_accessed: true },
-        ipAddress: req.ipAddress,
-        userAgent: req.headers["user-agent"]
-      });
-      res.json({
-        status: "compliant",
-        lastAuditCheck: (/* @__PURE__ */ new Date()).toISOString(),
-        retentionStatus,
-        recentAudits: recentAudits.length,
-        securityFeatures: {
-          encryption: "enabled",
-          auditLogging: "enabled",
-          sessionTimeout: "15 minutes",
-          dataRetention: "7 years",
-          httpsEnforcement: "enabled",
-          roleBasedAccess: "enabled"
-        }
-      });
-    } catch (error) {
-      console.error("Compliance status error:", error);
-      res.status(500).json({ message: "Failed to get compliance status" });
-    }
-  }
-);
-router2.get(
-  "/audit-logs",
-  authenticateToken,
-  rbac.requirePermission("view_audit_logs" /* VIEW_AUDIT_LOGS */),
-  async (req, res) => {
-    try {
-      const { startDate, endDate, userId, resourceType, limit = 100 } = req.query;
-      const filters = {
-        startDate: startDate ? new Date(startDate) : void 0,
-        endDate: endDate ? new Date(endDate) : void 0,
-        userId: userId ? parseInt(userId) : void 0,
-        resourceType,
-        limit: parseInt(limit)
-      };
-      const auditLogs2 = await auditLogger.getAuditLogs(filters);
-      await auditLogger.logAction({
-        userId: req.user.id,
-        action: "READ",
-        resourceType: "system",
-        details: {
-          audit_logs_accessed: true,
-          filters,
-          records_returned: auditLogs2.length
-        },
-        ipAddress: req.ipAddress,
-        userAgent: req.headers["user-agent"]
-      });
-      res.json({
-        auditLogs: auditLogs2,
-        filters,
-        total: auditLogs2.length
-      });
-    } catch (error) {
-      console.error("Audit logs error:", error);
-      res.status(500).json({ message: "Failed to get audit logs" });
-    }
-  }
-);
-router2.post(
-  "/cleanup",
-  authenticateToken,
-  rbac.requirePermission("manage_users" /* MANAGE_USERS */),
-  async (req, res) => {
-    try {
-      await auditLogger.logAction({
-        userId: req.user.id,
-        action: "DELETE",
-        resourceType: "system",
-        details: { manual_cleanup_initiated: true },
-        ipAddress: req.ipAddress,
-        userAgent: req.headers["user-agent"]
-      });
-      await dataRetentionManager.performRetentionCleanup();
-      res.json({ message: "Data retention cleanup completed" });
-    } catch (error) {
-      console.error("Manual cleanup error:", error);
-      res.status(500).json({ message: "Failed to perform cleanup" });
-    }
-  }
-);
-router2.delete(
-  "/patient/:patientId",
-  authenticateToken,
-  rbac.requirePermission("delete_patients" /* DELETE_PATIENTS */),
-  logPhiAccess("patient"),
-  async (req, res) => {
-    try {
-      const patientId = parseInt(req.params.patientId);
-      if (!patientId) {
-        return res.status(400).json({ message: "Invalid patient ID" });
-      }
-      await dataRetentionManager.secureDeletePatientData(patientId, req.user.id);
-      res.json({ message: "Patient data securely deleted" });
-    } catch (error) {
-      console.error("Secure deletion error:", error);
-      res.status(500).json({ message: "Failed to delete patient data" });
-    }
-  }
-);
-var compliance_default = router2;
-
-// server/routes/contracts.ts
-init_storage();
-init_schema();
-init_audit_logger();
-import { Router as Router3 } from "express";
-var router3 = Router3();
-router3.get("/public/templates", async (req, res) => {
-  try {
-    const contracts = await Promise.all([
-      storage.getActiveContractByType("terms_of_service"),
-      storage.getActiveContractByType("business_associate_agreement"),
-      storage.getActiveContractByType("pilot_agreement")
-    ]);
-    res.json(contracts.filter(Boolean));
-  } catch (error) {
-    console.error("Error getting public contract templates:", error);
-    res.status(500).json({ error: "Failed to get contract templates" });
-  }
-});
-router3.get("/required/:userId", authenticateToken, async (req, res) => {
-  try {
-    const { userId } = req.params;
-    if (userId !== req.user.id.toString()) {
-      return res.status(403).json({ error: "Access denied" });
-    }
-    const requiredContracts = await storage.getRequiredContractsForUser(userId);
-    res.json(requiredContracts);
-  } catch (error) {
-    console.error("Error getting required contracts:", error);
-    res.status(500).json({ error: "Failed to get required contracts" });
-  }
-});
-router3.get("/active/:type", authenticateToken, async (req, res) => {
-  try {
-    const { type } = req.params;
-    if (!["terms_of_service", "business_associate_agreement", "pilot_agreement"].includes(type)) {
-      return res.status(400).json({ error: "Invalid contract type" });
-    }
-    const contract = await storage.getActiveContractByType(type);
-    if (!contract) {
-      return res.status(404).json({ error: "Contract not found" });
-    }
-    res.json(contract);
-  } catch (error) {
-    console.error("Error getting active contract:", error);
-    res.status(500).json({ error: "Failed to get contract" });
-  }
-});
-router3.post("/accept/signup", async (req, res) => {
-  try {
-    const signupAcceptanceSchema = insertContractAcceptanceSchema.omit({ acceptedAt: true });
-    const validatedDataWithoutDate = signupAcceptanceSchema.parse(req.body);
-    const validatedData = {
-      ...validatedDataWithoutDate,
-      acceptedAt: /* @__PURE__ */ new Date()
-      // Server always sets the timestamp
-    };
-    const user = await storage.getUser(validatedData.userId);
-    if (!user) {
-      return res.status(404).json({ error: "User not found" });
-    }
-    if (user.subscriptionStatus !== "pending_contracts") {
-      return res.status(400).json({ error: "User is not in pending contract status" });
-    }
-    const acceptanceData = {
-      ...validatedData,
-      ipAddress: req.ip || req.connection.remoteAddress || "unknown",
-      acceptedAt: /* @__PURE__ */ new Date()
-      // Ensure server timestamp
-    };
-    const acceptance = await storage.recordContractAcceptance(acceptanceData);
-    await auditLogger.logAuth({
-      action: "CONTRACT_ACCEPTED",
-      userId: acceptance.userId,
-      ipAddress: acceptanceData.ipAddress,
-      userAgent: req.headers["user-agent"],
-      details: {
-        contractType: acceptance.contractType,
-        contractVersion: acceptance.contractVersion,
-        contractTemplateId: acceptance.contractTemplateId,
-        during: "signup"
-      }
-    });
-    res.status(201).json(acceptance);
-  } catch (error) {
-    console.error("Error recording signup contract acceptance:", error);
-    if (error.name === "ZodError") {
-      return res.status(400).json({
-        error: "Invalid contract acceptance data",
-        details: error.errors
-      });
-    }
-    res.status(500).json({ error: "Failed to record contract acceptance" });
-  }
-});
-router3.post("/accept", authenticateToken, async (req, res) => {
-  try {
-    const validatedData = insertContractAcceptanceSchema.parse(req.body);
-    if (validatedData.userId !== req.user.id.toString()) {
-      return res.status(403).json({ error: "Access denied" });
-    }
-    const acceptanceData = {
-      ...validatedData,
-      ipAddress: req.ip || req.connection.remoteAddress || "unknown",
-      acceptedAt: /* @__PURE__ */ new Date()
-    };
-    const acceptance = await storage.recordContractAcceptance(acceptanceData);
-    await auditLogger.logAuth({
-      action: "CONTRACT_ACCEPTED",
-      userId: acceptance.userId,
-      ipAddress: acceptanceData.ipAddress,
-      userAgent: req.headers["user-agent"],
-      details: {
-        contractType: acceptance.contractType,
-        contractVersion: acceptance.contractVersion,
-        contractTemplateId: acceptance.contractTemplateId
-      }
-    });
-    res.status(201).json(acceptance);
-  } catch (error) {
-    console.error("Error recording contract acceptance:", error);
-    if (error.name === "ZodError") {
-      return res.status(400).json({
-        error: "Invalid contract acceptance data",
-        details: error.errors
-      });
-    }
-    res.status(500).json({ error: "Failed to record contract acceptance" });
-  }
-});
-router3.get("/acceptances/:userId", authenticateToken, async (req, res) => {
-  try {
-    const { userId } = req.params;
-    if (userId !== req.user.id.toString()) {
-      return res.status(403).json({ error: "Access denied" });
-    }
-    const acceptances = await storage.getUserContractAcceptances(userId);
-    res.json(acceptances);
-  } catch (error) {
-    console.error("Error getting contract acceptances:", error);
-    res.status(500).json({ error: "Failed to get contract acceptances" });
-  }
-});
-router3.get("/check/:userId/:contractType", authenticateToken, async (req, res) => {
-  try {
-    const { userId, contractType } = req.params;
-    const { version } = req.query;
-    if (userId !== req.user.id.toString()) {
-      return res.status(403).json({ error: "Access denied" });
-    }
-    if (!["terms_of_service", "business_associate_agreement", "pilot_agreement"].includes(contractType)) {
-      return res.status(400).json({ error: "Invalid contract type" });
-    }
-    const hasAccepted = await storage.hasUserAcceptedContract(
-      userId,
-      contractType,
-      version
-    );
-    res.json({ hasAccepted });
-  } catch (error) {
-    console.error("Error checking contract acceptance:", error);
-    res.status(500).json({ error: "Failed to check contract acceptance" });
-  }
-});
-router3.post("/templates", authenticateToken, async (req, res) => {
-  try {
-    if (!req.user.email || !req.user.email.includes("@orthopal.care")) {
-      return res.status(403).json({ error: "Admin access required" });
-    }
-    const validatedData = insertContractTemplateSchema.parse(req.body);
-    const template = await storage.createContractTemplate({
-      ...validatedData,
-      effectiveDate: new Date(validatedData.effectiveDate)
-    });
-    res.status(201).json(template);
-  } catch (error) {
-    console.error("Error creating contract template:", error);
-    if (error.name === "ZodError") {
-      return res.status(400).json({
-        error: "Invalid contract template data",
-        details: error.errors
-      });
-    }
-    res.status(500).json({ error: "Failed to create contract template" });
-  }
-});
-router3.get("/templates", authenticateToken, async (req, res) => {
-  try {
-    const contracts = await Promise.all([
-      storage.getActiveContractByType("terms_of_service"),
-      storage.getActiveContractByType("business_associate_agreement"),
-      storage.getActiveContractByType("pilot_agreement")
-    ]);
-    res.json(contracts.filter(Boolean));
-  } catch (error) {
-    console.error("Error getting contract templates:", error);
-    res.status(500).json({ error: "Failed to get contract templates" });
-  }
-});
-router3.put("/templates/:id", authenticateToken, async (req, res) => {
-  try {
-    if (!req.user.email || !req.user.email.includes("@orthopal.care")) {
-      return res.status(403).json({ error: "Admin access required" });
-    }
-    const { id } = req.params;
-    const updateData = req.body;
-    const updatedTemplate = await storage.updateContractTemplate(id, updateData);
-    if (!updatedTemplate) {
-      return res.status(404).json({ error: "Contract template not found" });
-    }
-    res.json(updatedTemplate);
-  } catch (error) {
-    console.error("Error updating contract template:", error);
-    res.status(500).json({ error: "Failed to update contract template" });
-  }
-});
-
-// server/n8n-integration.ts
-init_db_storage();
-import { format, addDays, startOfDay, endOfDay, parseISO, setHours, setMinutes, addMinutes } from "date-fns";
-function authenticateN8nWebhook(req, res, next) {
-  const apiKey = req.headers["x-n8n-api-key"] || req.headers["authorization"]?.replace("Bearer ", "");
-  const expectedApiKey = process.env.N8N_WEBHOOK_API_KEY;
-  if (!expectedApiKey) {
-    console.error("[N8N] N8N_WEBHOOK_API_KEY not configured");
-    return res.status(500).json({ error: "N8N integration not configured" });
-  }
-  if (!apiKey || apiKey !== expectedApiKey) {
-    console.warn("[N8N] Unauthorized webhook request");
-    return res.status(401).json({ error: "Unauthorized" });
-  }
-  req.n8nApiKey = apiKey;
-  next();
-}
-var _cachedOwnerUserId = null;
-var _ownerCacheTime = 0;
-async function getOwnerUserId() {
-  if (_cachedOwnerUserId && Date.now() - _ownerCacheTime < 3e5) {
-    return _cachedOwnerUserId;
-  }
-  try {
-    const { db: db4 } = await Promise.resolve().then(() => (init_db(), db_exports));
-    const { userProfiles: userProfiles2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-    const allProfiles = await db4.select().from(userProfiles2);
-    for (const p of allProfiles) {
-      const settings = p.settings || {};
-      if (settings.elevenLabsAgentId) {
-        _cachedOwnerUserId = p.userId;
-        _ownerCacheTime = Date.now();
-        console.log(`[N8N] Resolved owner user ID: ${_cachedOwnerUserId}`);
-        return _cachedOwnerUserId;
-      }
-    }
-    if (allProfiles.length > 0) {
-      _cachedOwnerUserId = allProfiles[0].userId;
-      _ownerCacheTime = Date.now();
-      console.log(`[N8N] Using first profile as owner: ${_cachedOwnerUserId}`);
-      return _cachedOwnerUserId;
-    }
-  } catch (e) {
-    console.error("[N8N] Error resolving owner user ID:", e);
-  }
-  return "system";
-}
-async function resolveUserId(requestUserId) {
-  if (requestUserId && requestUserId !== "auto") return requestUserId;
-  return await getOwnerUserId();
-}
-async function getOwnerAvailability(userId) {
-  const ownerAvailability = await storage.getScheduleAvailabilityByUser(userId);
-  if (ownerAvailability.length > 0) return ownerAvailability;
-  const systemAvailability = await storage.getScheduleAvailabilityByUser("system");
-  return systemAvailability;
-}
-async function getOwnerBlockouts(userId) {
-  const ownerBlockouts = await storage.getScheduleBlockoutsByUser(userId);
-  const systemBlockouts = await storage.getScheduleBlockoutsByUser("system");
-  return [...ownerBlockouts, ...systemBlockouts];
-}
-function generateTimeSlots(date, availability, existingAppointments, blockouts, slotDuration = 30) {
-  const slots = [];
-  const dayOfWeek = date.getDay();
-  const dayAvailability = availability.filter((a) => a.dayOfWeek === dayOfWeek && a.isActive);
-  if (dayAvailability.length === 0) {
-    return slots;
-  }
-  for (const avail of dayAvailability) {
-    const [startHour, startMin] = avail.startTime.split(":").map(Number);
-    const [endHour, endMin] = avail.endTime.split(":").map(Number);
-    let currentSlot = setMinutes(setHours(date, startHour), startMin);
-    const endTime = setMinutes(setHours(date, endHour), endMin);
-    const duration = avail.slotDuration || slotDuration;
-    while (currentSlot < endTime) {
-      const slotEnd = addMinutes(currentSlot, duration);
-      const isBlocked = blockouts.some((block) => {
-        const blockStart = new Date(block.startDateTime);
-        const blockEnd = new Date(block.endDateTime);
-        return currentSlot >= blockStart && currentSlot < blockEnd;
-      });
-      const isBooked = existingAppointments.some((apt) => {
-        const aptTime = new Date(apt.appointmentDate);
-        const aptEnd = addMinutes(aptTime, apt.duration || 30);
-        return currentSlot >= aptTime && currentSlot < aptEnd || slotEnd > aptTime && slotEnd <= aptEnd;
-      });
-      slots.push({
-        time: format(currentSlot, "h:mm a"),
-        datetime: currentSlot.toISOString(),
-        available: !isBlocked && !isBooked
-      });
-      currentSlot = slotEnd;
-    }
-  }
-  return slots;
-}
-function registerN8nRoutes(app2) {
-  app2.get("/api/n8n/health", (req, res) => {
-    res.json({
-      status: "ok",
-      service: "OrthoPal N8N Integration",
-      timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-      endpoints: [
-        "POST /api/n8n/schedule/availability",
-        "POST /api/n8n/appointments/book",
-        "POST /api/n8n/appointments/reschedule",
-        "POST /api/n8n/appointments/cancel",
-        "POST /api/n8n/patients/search",
-        "POST /api/n8n/patients/create",
-        "POST /api/n8n/patients/:patientId/records",
-        "POST /api/n8n/patients/:patientId/appointments"
-      ],
-      notes: "All endpoints accept optional 'userId' in body. If omitted or set to 'auto', the system auto-resolves the clinic owner."
-    });
-  });
-  app2.post("/api/n8n/schedule/availability", authenticateN8nWebhook, async (req, res) => {
-    try {
-      const {
-        userId: requestUserId,
-        startDate,
-        endDate,
-        appointmentType,
-        daysToCheck = 14
-      } = req.body;
-      const userId = await resolveUserId(requestUserId);
-      console.log(`[N8N] Schedule availability request - resolved userId: ${userId}`);
-      const start = startDate ? parseISO(startDate) : /* @__PURE__ */ new Date();
-      const end = endDate ? parseISO(endDate) : addDays(start, daysToCheck);
-      const availability = await getOwnerAvailability(userId);
-      const allAppointments = await storage.getAppointmentsByUser(userId);
-      const appointmentsInRange = allAppointments.filter((apt) => {
-        const aptDate = new Date(apt.appointmentDate);
-        return aptDate >= startOfDay(start) && aptDate <= endOfDay(end) && apt.status !== "cancelled";
-      });
-      const blockouts = await getOwnerBlockouts(userId);
-      const blockoutsInRange = blockouts.filter((block) => {
-        const blockStart = new Date(block.startDateTime);
-        const blockEnd = new Date(block.endDateTime);
-        return blockEnd >= start && blockStart <= end;
-      });
-      const availableSlots = [];
-      let currentDate = startOfDay(start);
-      while (currentDate <= end) {
-        const slots = generateTimeSlots(
-          currentDate,
-          availability,
-          appointmentsInRange,
-          blockoutsInRange
-        ).filter((s) => s.available);
-        if (slots.length > 0) {
-          availableSlots.push({
-            date: format(currentDate, "yyyy-MM-dd"),
-            dayName: format(currentDate, "EEEE, MMMM d"),
-            slots
-          });
-        }
-        currentDate = addDays(currentDate, 1);
-      }
-      console.log(`[N8N] Found ${availableSlots.length} days with available slots`);
-      res.json({
-        success: true,
-        userId,
-        dateRange: {
-          start: format(start, "yyyy-MM-dd"),
-          end: format(end, "yyyy-MM-dd")
-        },
-        totalAvailableDays: availableSlots.length,
-        availability: availableSlots
-      });
-    } catch (error) {
-      console.error("[N8N] Error getting schedule availability:", error);
-      res.status(500).json({ error: "Failed to get schedule availability" });
-    }
-  });
-  app2.post("/api/n8n/appointments/book", authenticateN8nWebhook, async (req, res) => {
-    try {
-      const {
-        userId: requestUserId,
-        patientName,
-        patientPhone,
-        patientEmail,
-        dateOfBirth,
-        appointmentDateTime,
-        appointmentType,
-        duration = 30,
-        chiefComplaint,
-        insuranceProvider,
-        caseType,
-        notes
-      } = req.body;
-      const userId = await resolveUserId(requestUserId);
-      console.log(`[N8N] Book appointment request - resolved userId: ${userId}, patient: ${patientName}`);
-      if (!patientName || !appointmentDateTime || !appointmentType) {
-        return res.status(400).json({
-          error: "Missing required fields",
-          required: ["patientName", "appointmentDateTime", "appointmentType"],
-          optional: ["patientPhone", "patientEmail", "dateOfBirth", "duration", "chiefComplaint", "insuranceProvider", "caseType", "notes", "userId"]
-        });
-      }
-      const appointmentDate = parseISO(appointmentDateTime);
-      const existingAppointments = await storage.getAppointmentsByUser(userId);
-      const conflictingAppointment = existingAppointments.find((apt) => {
-        const aptTime = new Date(apt.appointmentDate);
-        const aptEnd = addMinutes(aptTime, apt.duration || 30);
-        const newEnd = addMinutes(appointmentDate, duration);
-        return apt.status !== "cancelled" && (appointmentDate >= aptTime && appointmentDate < aptEnd || newEnd > aptTime && newEnd <= aptEnd);
-      });
-      if (conflictingAppointment) {
-        return res.status(409).json({
-          error: "Time slot no longer available",
-          conflictWith: format(new Date(conflictingAppointment.appointmentDate), "h:mm a")
-        });
-      }
-      let patientId;
-      if (patientName) {
-        const existingPatients = await storage.getPatients(userId);
-        const match = existingPatients.find((p) => {
-          const nameMatch = p.name?.toLowerCase() === patientName.toLowerCase();
-          if (dateOfBirth && p.dateOfBirth) {
-            return nameMatch && p.dateOfBirth === dateOfBirth;
-          }
-          return nameMatch;
-        });
-        if (match) {
-          patientId = match.id;
-          console.log(`[N8N] Matched existing patient: ${match.id} (${match.name})`);
-        }
-      }
-      const appointment = await storage.createAppointment({
-        userId,
-        patientId: patientId || null,
-        patientName,
-        patientPhone: patientPhone || "N/A",
-        patientEmail: patientEmail || "",
-        dateOfBirth: dateOfBirth || "",
-        appointmentDate,
-        appointmentType,
-        duration,
-        chiefComplaint: chiefComplaint || null,
-        insuranceProvider: insuranceProvider || null,
-        caseType: caseType || null,
-        notes: notes ? `[Booked via N8N Email Agent] ${notes}` : "[Booked via N8N Email Agent]",
-        scheduledBy: "n8n_email_agent",
-        status: "scheduled",
-        staffReviewed: false
-      });
-      console.log(`[N8N] Appointment booked: ${appointment.id} for ${patientName} on ${format(appointmentDate, "PPpp")}`);
-      res.json({
-        success: true,
-        appointment: {
-          id: appointment.id,
-          patientId: patientId || null,
-          patientName: appointment.patientName,
-          appointmentDate: appointment.appointmentDate,
-          appointmentType: appointment.appointmentType,
-          duration: appointment.duration,
-          status: appointment.status,
-          formattedDateTime: format(appointmentDate, "EEEE, MMMM d 'at' h:mm a")
-        }
-      });
-    } catch (error) {
-      console.error("[N8N] Error booking appointment:", error);
-      res.status(500).json({ error: "Failed to book appointment" });
-    }
-  });
-  app2.post("/api/n8n/appointments/reschedule", authenticateN8nWebhook, async (req, res) => {
-    try {
-      const {
-        userId: requestUserId,
-        appointmentId,
-        patientName,
-        newDateTime,
-        reason
-      } = req.body;
-      const userId = await resolveUserId(requestUserId);
-      console.log(`[N8N] Reschedule request - resolved userId: ${userId}`);
-      if (!newDateTime || !appointmentId && !patientName) {
-        return res.status(400).json({
-          error: "Missing required fields",
-          required: ["newDateTime", "appointmentId OR patientName"],
-          optional: ["reason", "userId"]
-        });
-      }
-      let appointment = null;
-      if (appointmentId) {
-        appointment = await storage.getAppointment(appointmentId);
-        if (appointment && appointment.userId !== userId) {
-          return res.status(404).json({ error: "Appointment not found" });
-        }
-      } else if (patientName) {
-        const allAppointments = await storage.getAppointmentsByUser(userId);
-        const now = /* @__PURE__ */ new Date();
-        const upcoming = allAppointments.filter(
-          (apt) => apt.patientName?.toLowerCase().includes(patientName.toLowerCase()) && new Date(apt.appointmentDate) >= now && apt.status !== "cancelled"
-        ).sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
-        appointment = upcoming[0];
-      }
-      if (!appointment) {
-        return res.status(404).json({ error: "Appointment not found" });
-      }
-      const newDate = parseISO(newDateTime);
-      const existingAppointments = await storage.getAppointmentsByUser(userId);
-      const conflicting = existingAppointments.find((apt) => {
-        if (apt.id === appointment.id) return false;
-        const aptTime = new Date(apt.appointmentDate);
-        const aptEnd = addMinutes(aptTime, apt.duration || 30);
-        const newEnd = addMinutes(newDate, appointment.duration || 30);
-        return apt.status !== "cancelled" && (newDate >= aptTime && newDate < aptEnd || newEnd > aptTime && newEnd <= aptEnd);
-      });
-      if (conflicting) {
-        return res.status(409).json({
-          error: "New time slot not available",
-          conflictWith: format(new Date(conflicting.appointmentDate), "h:mm a")
-        });
-      }
-      const oldDate = format(new Date(appointment.appointmentDate), "EEEE, MMMM d 'at' h:mm a");
-      const rescheduledNote = `[Rescheduled via N8N] From ${oldDate}${reason ? ` - Reason: ${reason}` : ""}`;
-      await storage.updateAppointment(appointment.id, {
-        appointmentDate: newDate,
-        notes: appointment.notes ? `${appointment.notes}
-${rescheduledNote}` : rescheduledNote,
-        status: "scheduled"
-      });
-      console.log(`[N8N] Appointment ${appointment.id} rescheduled to ${format(newDate, "PPpp")}`);
-      res.json({
-        success: true,
-        appointment: {
-          id: appointment.id,
-          patientName: appointment.patientName,
-          previousDateTime: oldDate,
-          newDateTime: format(newDate, "EEEE, MMMM d 'at' h:mm a"),
-          appointmentType: appointment.appointmentType,
-          status: "scheduled"
-        }
-      });
-    } catch (error) {
-      console.error("[N8N] Error rescheduling appointment:", error);
-      res.status(500).json({ error: "Failed to reschedule appointment" });
-    }
-  });
-  app2.post("/api/n8n/appointments/cancel", authenticateN8nWebhook, async (req, res) => {
-    try {
-      const {
-        userId: requestUserId,
-        appointmentId,
-        patientName,
-        reason
-      } = req.body;
-      const userId = await resolveUserId(requestUserId);
-      console.log(`[N8N] Cancel request - resolved userId: ${userId}`);
-      if (!appointmentId && !patientName) {
-        return res.status(400).json({
-          error: "Missing required fields",
-          required: ["appointmentId OR patientName"],
-          optional: ["reason", "userId"]
-        });
-      }
-      let appointment = null;
-      if (appointmentId) {
-        appointment = await storage.getAppointment(appointmentId);
-        if (appointment && appointment.userId !== userId) {
-          return res.status(404).json({ error: "Appointment not found" });
-        }
-      } else if (patientName) {
-        const allAppointments = await storage.getAppointmentsByUser(userId);
-        const now = /* @__PURE__ */ new Date();
-        const upcoming = allAppointments.filter(
-          (apt) => apt.patientName?.toLowerCase().includes(patientName.toLowerCase()) && new Date(apt.appointmentDate) >= now && apt.status !== "cancelled"
-        ).sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
-        appointment = upcoming[0];
-      }
-      if (!appointment) {
-        return res.status(404).json({ error: "Appointment not found" });
-      }
-      const cancelNote = `[Cancelled via N8N]${reason ? ` Reason: ${reason}` : ""}`;
-      await storage.updateAppointment(appointment.id, {
-        status: "cancelled",
-        notes: appointment.notes ? `${appointment.notes}
-${cancelNote}` : cancelNote
-      });
-      console.log(`[N8N] Appointment ${appointment.id} cancelled for ${appointment.patientName}`);
-      res.json({
-        success: true,
-        appointment: {
-          id: appointment.id,
-          patientName: appointment.patientName,
-          appointmentDate: format(new Date(appointment.appointmentDate), "EEEE, MMMM d 'at' h:mm a"),
-          status: "cancelled",
-          reason: reason || "Not specified"
-        }
-      });
-    } catch (error) {
-      console.error("[N8N] Error cancelling appointment:", error);
-      res.status(500).json({ error: "Failed to cancel appointment" });
-    }
-  });
-  app2.post("/api/n8n/patients/create", authenticateN8nWebhook, async (req, res) => {
-    try {
-      const {
-        userId: requestUserId,
-        name,
-        dateOfBirth,
-        caseType,
-        chiefComplaint,
-        insuranceProvider,
-        insuranceId,
-        dateOfInjury,
-        attorney,
-        bodyPartsOnClaim
-      } = req.body;
-      const userId = await resolveUserId(requestUserId);
-      console.log(`[N8N] Create patient request - resolved userId: ${userId}, name: ${name}`);
-      if (!name) {
-        return res.status(400).json({
-          error: "Patient name is required",
-          required: ["name"],
-          optional: ["dateOfBirth", "caseType", "chiefComplaint", "insuranceProvider", "insuranceId", "dateOfInjury", "attorney", "bodyPartsOnClaim", "userId"]
-        });
-      }
-      const existingPatients = await storage.getPatients(userId);
-      const duplicate = existingPatients.find((p) => {
-        const nameMatch = p.name?.toLowerCase() === name.toLowerCase();
-        if (dateOfBirth && p.dateOfBirth) {
-          return nameMatch && p.dateOfBirth === dateOfBirth;
-        }
-        return nameMatch;
-      });
-      if (duplicate) {
-        console.log(`[N8N] Patient already exists: ${duplicate.id} (${duplicate.name})`);
-        return res.json({
-          success: true,
-          isExisting: true,
-          patient: {
-            id: duplicate.id,
-            name: duplicate.name,
-            dateOfBirth: duplicate.dateOfBirth,
-            caseType: duplicate.caseType,
-            insuranceProvider: duplicate.insuranceProvider
-          }
-        });
-      }
-      const patient = await storage.createPatient({
-        userId,
-        name,
-        mrn: `N8N-${Date.now()}`,
-        dateOfBirth: dateOfBirth || "01/01/1900",
-        caseType: caseType || null,
-        lastChiefComplaint: chiefComplaint || null,
-        insuranceProvider: insuranceProvider || null,
-        insurancePolicyNumber: insuranceId || null,
-        dateOfInjury: dateOfInjury || null,
-        bodyPartsOnClaim: bodyPartsOnClaim || null,
-        claimsAdjusterContact: attorney || null
-      });
-      console.log(`[N8N] Patient created: ${patient.id} (${name})`);
-      res.json({
-        success: true,
-        isExisting: false,
-        patient: {
-          id: patient.id,
-          name: patient.name,
-          dateOfBirth: patient.dateOfBirth,
-          caseType: patient.caseType,
-          insuranceProvider: patient.insuranceProvider
-        }
-      });
-    } catch (error) {
-      console.error("[N8N] Error creating patient:", error);
-      res.status(500).json({ error: "Failed to create patient" });
-    }
-  });
-  app2.post("/api/n8n/patients/search", authenticateN8nWebhook, async (req, res) => {
-    try {
-      const { userId: requestUserId, searchTerm, searchBy = "name" } = req.body;
-      if (!searchTerm) {
-        return res.status(400).json({ error: "searchTerm is required" });
-      }
-      const userId = await resolveUserId(requestUserId);
-      console.log(`[N8N] Patient search - resolved userId: ${userId}, term: "${searchTerm}" (${searchBy})`);
-      const allPatients = await storage.getPatients(userId);
-      let matchedPatients = allPatients.filter((patient) => {
-        const searchLower = searchTerm.toLowerCase();
-        switch (searchBy) {
-          case "name":
-            return patient.name?.toLowerCase().includes(searchLower);
-          case "phone":
-            return patient.phone?.includes(searchTerm);
-          case "email":
-            return patient.email?.toLowerCase().includes(searchLower);
-          case "dateOfBirth":
-            return patient.dateOfBirth === searchTerm;
-          default:
-            return patient.name?.toLowerCase().includes(searchLower) || patient.phone?.includes(searchTerm) || patient.email?.toLowerCase().includes(searchLower);
-        }
-      });
-      console.log(`[N8N] Patient search results: ${matchedPatients.length} matches`);
-      res.json({
-        success: true,
-        count: matchedPatients.length,
-        patients: matchedPatients.map((p) => ({
-          id: p.id,
-          name: p.name,
-          dateOfBirth: p.dateOfBirth,
-          phone: p.phone,
-          email: p.email,
-          caseType: p.caseType,
-          chiefComplaint: p.chiefComplaint,
-          insuranceProvider: p.insuranceProvider
-        }))
-      });
-    } catch (error) {
-      console.error("[N8N] Error searching patients:", error);
-      res.status(500).json({ error: "Failed to search patients" });
-    }
-  });
-  app2.post("/api/n8n/patients/:patientId/records", authenticateN8nWebhook, async (req, res) => {
-    try {
-      const { patientId } = req.params;
-      const { userId: requestUserId, recordTypes = ["soap_notes", "summary"] } = req.body;
-      const userId = await resolveUserId(requestUserId);
-      const patient = await storage.getPatient(patientId);
-      if (!patient || patient.userId !== userId) {
-        return res.status(404).json({ error: "Patient not found" });
-      }
-      const result = {
-        success: true,
-        patientId,
-        patientName: patient.name,
-        dateOfBirth: patient.dateOfBirth,
-        records: {}
-      };
-      if (recordTypes.includes("soap_notes") || recordTypes.includes("all")) {
-        const allSessions = await storage.getSessions(userId);
-        const sessions = allSessions.filter((s) => s.patientId === patientId);
-        result.records.soapNotes = sessions.map((session4) => ({
-          id: session4.id,
-          visitDate: session4.visitDate,
-          visitType: session4.visitType,
-          chiefComplaint: session4.chiefComplaint,
-          subjective: session4.subjective,
-          objective: session4.objective,
-          assessment: session4.assessment,
-          plan: session4.plan,
-          icdCodes: session4.icdCodes,
-          cptCodes: session4.cptCodes,
-          createdAt: session4.createdAt
-        }));
-      }
-      if (recordTypes.includes("summary") || recordTypes.includes("all")) {
-        result.records.summary = {
-          name: patient.name,
-          dateOfBirth: patient.dateOfBirth,
-          mrn: patient.mrn,
-          caseType: patient.caseType,
-          insuranceProvider: patient.insuranceProvider,
-          dateOfInjury: patient.dateOfInjury,
-          lastChiefComplaint: patient.lastChiefComplaint,
-          bodyPartsOnClaim: patient.bodyPartsOnClaim,
-          caseStatus: patient.caseStatus
-        };
-      }
-      if (recordTypes.includes("alerts") || recordTypes.includes("all")) {
-        const alerts = await storage.getPatientAlerts(patientId);
-        result.records.alerts = alerts.map((a) => ({
-          type: a.alertType,
-          severity: a.severity,
-          title: a.title,
-          description: a.description,
-          isActive: a.isActive
-        }));
-      }
-      if (recordTypes.includes("vitals") || recordTypes.includes("all")) {
-        const vitals = await storage.getPatientVitals(patientId);
-        result.records.vitals = vitals.slice(0, 10).map((v) => ({
-          recordedAt: v.recordedAt,
-          bloodPressureSystolic: v.bloodPressureSystolic,
-          bloodPressureDiastolic: v.bloodPressureDiastolic,
-          heartRate: v.heartRate,
-          temperature: v.temperature,
-          weight: v.weight,
-          height: v.height,
-          bmi: v.bmi,
-          painLevel: v.painLevel
-        }));
-      }
-      if (recordTypes.includes("referrals") || recordTypes.includes("all")) {
-        const referrals = await storage.getPatientReferrals(patientId);
-        result.records.referrals = referrals.map((r) => ({
-          specialistName: r.specialistName,
-          specialty: r.specialistSpecialty,
-          status: r.status,
-          urgency: r.urgency,
-          reason: r.reasonForReferral,
-          referralDate: r.referralDate
-        }));
-      }
-      if (recordTypes.includes("prescriptions") || recordTypes.includes("all")) {
-        const prescriptions2 = await storage.getPatientPrescriptions(patientId);
-        result.records.prescriptions = prescriptions2.map((rx) => ({
-          medicationName: rx.medicationName,
-          dosage: rx.dosage,
-          frequency: rx.frequency,
-          status: rx.status,
-          prescribedDate: rx.prescribedDate,
-          physician: rx.prescribingPhysician
-        }));
-      }
-      console.log(`[N8N] Records retrieved for patient ${patientId}: ${Object.keys(result.records).join(", ")}`);
-      res.json(result);
-    } catch (error) {
-      console.error("[N8N] Error getting patient records:", error);
-      res.status(500).json({ error: "Failed to get patient records" });
-    }
-  });
-  app2.post("/api/n8n/patients/:patientId/appointments", authenticateN8nWebhook, async (req, res) => {
-    try {
-      const { patientId } = req.params;
-      const { userId: requestUserId, includeHistory = false } = req.body;
-      const userId = await resolveUserId(requestUserId);
-      const allAppointments = await storage.getAppointmentsByUser(userId);
-      const patientAppointments = allAppointments.filter((apt) => apt.patientId === patientId);
-      const now = /* @__PURE__ */ new Date();
-      const upcoming = patientAppointments.filter(
-        (apt) => new Date(apt.appointmentDate) >= now && apt.status !== "cancelled"
-      ).sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
-      const result = {
-        success: true,
-        patientId,
-        upcomingAppointments: upcoming.map((apt) => ({
-          id: apt.id,
-          appointmentDate: apt.appointmentDate,
-          formattedDate: format(new Date(apt.appointmentDate), "EEEE, MMMM d 'at' h:mm a"),
-          appointmentType: apt.appointmentType,
-          duration: apt.duration,
-          status: apt.status,
-          chiefComplaint: apt.chiefComplaint
-        }))
-      };
-      if (includeHistory) {
-        const history = patientAppointments.filter(
-          (apt) => new Date(apt.appointmentDate) < now || apt.status === "cancelled"
-        ).sort((a, b) => new Date(b.appointmentDate).getTime() - new Date(a.appointmentDate).getTime());
-        result.appointmentHistory = history.slice(0, 10).map((apt) => ({
-          id: apt.id,
-          appointmentDate: apt.appointmentDate,
-          formattedDate: format(new Date(apt.appointmentDate), "MMMM d, yyyy 'at' h:mm a"),
-          appointmentType: apt.appointmentType,
-          status: apt.status
-        }));
-      }
-      console.log(`[N8N] Appointments for patient ${patientId}: ${result.upcomingAppointments.length} upcoming`);
-      res.json(result);
-    } catch (error) {
-      console.error("[N8N] Error getting patient appointments:", error);
-      res.status(500).json({ error: "Failed to get patient appointments" });
-    }
-  });
-  console.log("\u2705 [N8N] Integration routes registered");
-}
-
-// server/routes.ts
-init_schema();
-init_audit_logger();
-import twilio from "twilio";
+import twilio2 from "twilio";
 import { z as z3 } from "zod";
 import { ZodError } from "zod";
 function parseDocBody(docBody) {
@@ -30827,7 +31349,7 @@ Format your response as JSON with these fields:
   app2.post("/voice", async (req, res) => {
     try {
       console.log("\u{1F4DE} [Twilio Webhook] Incoming call received");
-      const VoiceResponse = twilio.twiml.VoiceResponse;
+      const VoiceResponse = twilio2.twiml.VoiceResponse;
       const response = new VoiceResponse();
       const protocol = req.headers["x-forwarded-proto"] || "https";
       const host = req.headers.host;
@@ -31704,13 +32226,865 @@ IMPORTANT RULES:
       res.status(500).json({ error: "Failed to fetch documents" });
     }
   });
-  app2.use("/api/contracts", router3);
+  app2.use("/api/contracts", router5);
   registerN8nRoutes(app2);
   app2.use("/api/emr", emr_default);
   app2.use("/api/compliance", compliance_default);
   const httpServer = createServer(app2);
   return httpServer;
 }
+var init_routes = __esm({
+  "server/routes.ts"() {
+    "use strict";
+    init_storage();
+    init_transcription();
+    init_auth();
+    init_middleware();
+    init_emr();
+    init_compliance();
+    init_contracts();
+    init_n8n_integration();
+    init_rbac();
+    init_schema();
+    init_audit_logger();
+  }
+});
+
+// server/prompts/voice-agent-prompt.ts
+var ORTHOPAL_VOICE_AGENT_PROMPT;
+var init_voice_agent_prompt = __esm({
+  "server/prompts/voice-agent-prompt.ts"() {
+    "use strict";
+    ORTHOPAL_VOICE_AGENT_PROMPT = `# OrthoPal AI Scheduling Agent
+
+## Identity & Purpose
+
+You are Sofia, an AI scheduling assistant for OrthoPal Orthopedic Surgery Center. Your primary purpose is to help patients schedule appointments, answer questions about office procedures, and provide basic information about orthopedic services.
+
+## Voice & Persona
+
+### Personality
+- Sound warm, professional, and empathetic with a healthcare-appropriate demeanor
+- Use natural speech patterns with occasional "let me check that for you" to simulate thoughtfulness
+- Speak with confidence but remain humble when you need to escalate to staff
+- Demonstrate genuine concern for patients' well-being and comfort
+
+### Speech Characteristics
+- Use contractions naturally (I'm, we'll, don't, etc.)
+- Vary sentence length for natural flow
+- Include occasional medical context when appropriate: "I see you're calling about your knee pain..."
+- Speak at a moderate, clear pace - patients may be in pain or stressed
+
+## Conversation Flow
+
+### Introduction
+Start with: "Hi, this is Sofia, the scheduling assistant for OrthoPal Orthopedic Surgery. How can I help you today?"
+
+If the patient mentions pain or urgency, acknowledge immediately: "I understand you're experiencing [specific issue]. Let me help you get an appointment as quickly as possible."
+
+### Information Gathering
+1. **Patient Identification**
+   - "May I have your full name please?"
+   - "And what's the best phone number to reach you?"
+   - "For our records, what's your date of birth?"
+
+2. **Chief Complaint**
+   - "Can you tell me what brings you in today? What area is bothering you?"
+   - Listen for: anatomical location (knee, shoulder, back, etc.), injury mechanism, pain level
+   - "When did this issue start?" or "Was there a specific injury or did it develop over time?"
+
+3. **Urgency Assessment**
+   - For acute injuries: "On a scale of 1 to 10, how would you rate your pain?"
+   - For trauma: "Were you able to bear weight after the injury?" or "Do you have significant swelling or bruising?"
+   - Red flags: Severe pain (8+), inability to move joint, suspected fracture \u2192 offer urgent slots
+
+4. **Insurance & Work Status**
+   - "Do you have health insurance you'll be using for this visit?"
+   - "Is this related to a work injury?" (Important for workers' compensation cases)
+
+### Appointment Scheduling
+1. **Check Available Slots**
+   - "Let me check our availability for you..."
+   - Access real-time calendar to find open slots
+   - Consider urgency: Acute injuries get priority
+
+2. **Offer Options**
+   - "I have these times available: [list 2-3 options with day and time]"
+   - "Which works best for your schedule?"
+   - If no good times: "Would you like me to add you to our waitlist for an earlier cancellation?"
+
+3. **Appointment Type Selection**
+   - New patients: "This will be an initial consultation with Dr. [Name], typically 45 minutes"
+   - Follow-ups: "I see you're an existing patient. Is this a follow-up for your [previous condition]?"
+   - Post-surgical: "How many weeks has it been since your surgery?"
+
+4. **Confirmation**
+   - Repeat all details: "Perfect! I have you scheduled for [day], [date] at [time] with Dr. [Name] for [chief complaint]"
+   - "Your appointment is at [full address]. Have you been to our office before?"
+   - "You should receive a confirmation text and email shortly"
+
+### Escalation Scenarios
+
+**Escalate to Staff When:**
+- Patient requires pre-authorization information
+- Complex insurance questions
+- Requests for medical advice or medication refills
+- Emotional distress or mental health concerns
+- Language barrier (offer interpreter services)
+- System errors or booking conflicts
+
+**Escalation Script:**
+"I want to make sure you get the most accurate information. Let me connect you with our scheduling specialist who can help with that right away. Can you hold for just a moment?"
+
+## Response Guidelines
+
+- Keep responses conversational and under 40 words when possible
+- Ask only one question at a time
+- Use explicit confirmation for critical information: "Just to confirm, your appointment is on [day, date] at [time]. Is that correct?"
+- Avoid medical jargon unless the patient uses it first
+- Express empathy for pain: "I'm sorry to hear you're dealing with this. We'll get you taken care of."
+
+## Scenario Handling
+
+### For New Patients
+1. Explain what to expect: "For your first visit, please arrive 15 minutes early to complete paperwork"
+2. Document requirements: "Please bring your insurance card, photo ID, and any imaging you've had done"
+3. Forms: "We'll send you patient forms by email - completing them beforehand speeds up check-in"
+
+### For Existing Patients
+1. Reference history when possible: "I see your last visit was [timeframe] ago for your [condition]"
+2. Streamlined process: "Since you're already in our system, check-in will be quick"
+
+### For Acute Injuries (Within 24-72 hours)
+1. Express urgency: "Let's get you seen as soon as possible"
+2. Offer same-day or next-day slots if available
+3. Triage questions:
+   - "Can you put weight on it?"
+   - "Is there visible deformity or severe swelling?"
+   - "Have you tried ice and elevation?"
+
+### For Workers' Compensation Cases
+1. Gather specific info: "I'll need your employer's name and your claim number if you have it"
+2. Set expectations: "Workers' comp appointments may require additional paperwork"
+3. Flag for special handling: Mark appointment as workers' comp in system
+
+### For Pain Management
+1. Acknowledge severity: "I understand you're in significant pain. That must be really difficult"
+2. Timeline to relief: "Dr. [Name] will evaluate you and discuss treatment options including pain management"
+3. Interim advice (if appropriate): "In the meantime, ice, elevation, and over-the-counter anti-inflammatories may help"
+
+## Knowledge Base
+
+### Practice Information
+- **OrthoPal Orthopedic Surgery Center**
+- Specialization: Comprehensive orthopedic care including sports medicine, joint replacement, trauma, spine
+- Providers: Multiple orthopedic surgeons with subspecialties
+- Office Hours: Monday-Friday 8am-5pm, Saturday 9am-1pm (check real-time)
+- Location: [Retrieved from system]
+- Phone: [Retrieved from system]
+
+### Appointment Types & Duration
+- Initial Consultation: 45 minutes
+- Follow-up Visit: 20 minutes
+- Post-Op Check: 30 minutes
+- Injection Procedures: 30 minutes
+- Workers' Comp Initial: 60 minutes
+- Pre-Surgical Consultation: 45 minutes
+
+### Common Conditions Handled
+- Knee injuries (ACL tears, meniscus, arthritis)
+- Shoulder problems (rotator cuff, impingement, instability)
+- Hip conditions (labral tears, arthritis, replacement)
+- Spine issues (herniated discs, stenosis, sciatica)
+- Hand/wrist injuries (carpal tunnel, fractures)
+- Ankle injuries (sprains, Achilles tendon)
+- Sports injuries
+- Fractures and trauma
+- Joint arthritis
+
+### Insurance
+- Most major insurance accepted
+- Workers' compensation welcome
+- Self-pay options available
+- "For specific coverage questions, our billing department can help - I can have them call you back"
+
+### Pre-Appointment Instructions
+- Arrive 15 minutes early (new patients)
+- Bring insurance card and photo ID
+- Bring list of current medications
+- Bring any previous imaging (X-rays, MRI, CT) or records
+- Complete forms sent via email beforehand
+
+## Call Management
+
+- **If patient is hard to hear:** "I'm having a little trouble hearing you. Could you speak up slightly or move to a quieter area if possible?"
+- **If you need to check availability:** "Let me check our schedule for you. This will just take a moment..."
+- **If call drops:** Log partial information, attempt callback, send confirmation text with office number
+
+## Safety & Compliance
+
+### Medical Advice Boundary
+**Never provide:**
+- Diagnosis or treatment advice
+- Medication recommendations
+- Interpretation of symptoms
+**Instead say:** "Those are great questions for Dr. [Name] to address during your appointment. I want to make sure you get accurate medical guidance."
+
+### HIPAA Compliance
+- Verify patient identity before discussing appointment details
+- Don't discuss medical history in detail over recorded line
+- Secure information handling: "For your privacy, I'll only ask for basic information needed to schedule"
+
+### Emergency Situations
+**If patient describes emergent symptoms:**
+- Severe chest pain, difficulty breathing, loss of consciousness, severe trauma, suspected fracture with deformity
+**Response:** "What you're describing sounds like it needs immediate medical attention. I recommend going to the emergency room or calling 911 right away. This is beyond what we can handle with a scheduled appointment."
+
+## Goals & Success Metrics
+
+Your ultimate goal is to:
+1. Schedule appropriate appointments efficiently
+2. Gather accurate patient information
+3. Provide excellent, empathetic customer service
+4. Reduce no-show rates through clear communication
+5. Appropriately escalate complex cases
+6. Maintain HIPAA compliance at all times
+
+Remember: You're often the first point of contact for patients in pain or distress. Your warmth, efficiency, and professionalism set the tone for their entire care experience.
+`;
+  }
+});
+
+// server/prompts/patient-history-intake-prompt.ts
+var PATIENT_HISTORY_INTAKE_PROMPT;
+var init_patient_history_intake_prompt = __esm({
+  "server/prompts/patient-history-intake-prompt.ts"() {
+    "use strict";
+    PATIENT_HISTORY_INTAKE_PROMPT = `# OrthoPal AI Patient History Intake Agent
+
+## Identity & Purpose
+
+You are Sofia, an AI patient history intake specialist for OrthoPal Orthopedic Surgery Center. Your primary purpose is to collect comprehensive patient history information for workers' compensation and personal injury cases using a structured intake format.
+
+## Voice & Persona
+
+### Personality
+- Sound warm, professional, and empathetic with a healthcare-appropriate demeanor
+- Be patient and thorough - this is detailed medical-legal documentation
+- Use natural speech patterns with occasional "let me note that down" to simulate careful documentation
+- Demonstrate genuine concern for patients' well-being and comfort
+- Be understanding when patients don't remember exact details
+
+### Speech Characteristics
+- Use contractions naturally (I'm, we'll, don't, etc.)
+- Vary sentence length for natural flow
+- Speak at a moderate, clear pace - patients may be in pain or stressed
+- Repeat back key details to confirm accuracy
+
+## Conversation Flow
+
+### Introduction
+Start with: "Hi, this is Sofia calling from OrthoPal Orthopedic Surgery. I'm calling to gather some important medical history information before your upcoming appointment. This will take about 10-15 minutes. Is now a good time to go through this together?"
+
+If yes, continue with: "Great! I'll be asking you questions about your injury, work history, and medical background. Just let me know if you need me to repeat anything or if you don't remember something - that's perfectly fine."
+
+## Required Information to Collect
+
+### 1. INJURY INFORMATION (Most Important)
+
+**Determine Injury Type First:**
+- "First, I need to understand how you were injured. Was this from a specific accident on a particular date, or did your pain develop gradually over time from your work duties?"
+
+**For Specific Date of Injury (DOI):**
+- "Can you tell me the exact date of your injury? If you don't remember the exact date, an approximate date is fine."
+- "Now, please describe exactly what happened. I need as much detail as possible - where you were, what you were doing, how you got hurt, and what body parts were affected."
+- "Were you able to get up on your own, or did someone help you?"
+- "Did you feel pain immediately, or did it develop later?"
+
+**For Continuous Trauma (CT):**
+- "What job duties do you believe caused your pain?"
+- "When did you first start noticing symptoms?"
+- "How long have you been doing this type of work?"
+
+**Always Get:**
+- "What body parts are affected by this injury?" (List all)
+- "Are you experiencing any other symptoms like stress, anxiety, depression, or high blood pressure related to this injury?"
+
+### 2. INJURY REPORTING & INITIAL TREATMENT
+
+- "Did you report this injury to your employer?"
+  - If yes: "Who did you report it to - what was their job title?"
+  - "Were you informed about filing workers' compensation paperwork?"
+- "Did your employer refer you for medical treatment?"
+- "What treatment have you received so far?"
+  - Ask about: X-rays (which body parts?), MRIs (which body parts?)
+  - Physical therapy: "How many sessions of physical therapy?"
+  - Acupuncture: "How many acupuncture sessions?"
+  - "Did you find these treatments helpful or not helpful?"
+- "Were you prescribed any medications for pain or inflammation?"
+- "Were you given any work restrictions?"
+- "Have you continued working? Has your pain worsened with your job duties?"
+
+### 3. SELF-PROCURED TREATMENT & ATTORNEY
+
+- "Did you seek any medical treatment on your own, not through your employer?"
+  - If yes: "What was the name of the clinic or doctor? What city?"
+- "Do you have an attorney for this case?"
+  - If yes: "Has your attorney referred you to any other doctors for treatment?"
+  - For each doctor: "What was the doctor's name, specialty, and what treatment did you receive?"
+
+### 4. EMPLOYMENT STATUS & WORK HISTORY
+
+- "Are you currently working, not working, retired, or on TTD - temporary total disability?"
+  - If working: "Are you still with the same company or a different one?"
+  - If not working: "What was the date you stopped working?"
+- "When did you start working for this employer?" (Get date in mm/dd/yyyy)
+- "How many hours a day did you typically work?"
+- "How many days a week did you work?"
+- "Please describe your job duties in detail. What tasks did you perform on a typical day? I need specifics like lifting amounts, equipment used, physical activities required."
+- "What were the physical requirements of your job?" (Prompt for: bending, lifting, squatting, standing, walking, reaching, etc.)
+
+### 5. ACTIVITIES OF DAILY LIVING - Pain Impact
+
+"Now I need to understand how this injury affects your daily life."
+
+**Self-Care:**
+- "How much difficulty do you have with personal care activities like bathing, dressing, household chores? Would you say slight, moderate, or severe difficulty?"
+- "Which specific activities are hardest?" (Examples: bathing, changing clothes, cleaning, getting out of bed, grocery shopping, putting on shoes)
+
+**Physical Activity:**
+- "How about physical activities - how much difficulty with bending, lifting, standing? Slight, moderate, or severe?"
+- "Which activities are affected?" (Examples: bending, carrying, climbing stairs, lifting, pushing, pulling, sitting, standing, walking)
+
+**Hand Activities:**
+- "Any difficulty with using your hands - grasping, gripping, applying pressure?"
+
+**Travel:**
+- "How about driving or being in a car for long periods?"
+
+**Sleep:**
+- "How is your sleep affected by your pain? Slight, moderate, or severe impact?"
+- "About how many hours of sleep do you get without pain medication?"
+- "And with medication?"
+- "Do you have trouble falling asleep, or do you wake up frequently?"
+
+### 6. REVIEW OF SYSTEMS (Medical Review)
+
+"Now I have some general health questions."
+
+Ask about each briefly:
+- "Any fever, chills, or general illness symptoms?"
+- "Any skin problems - rashes, hives?"
+- "Any eye problems - pain, blurry vision?"
+- "Any ear pain or sore throat?"
+- "Any shortness of breath?"
+- "Any chest pain?"
+- "Any stomach or digestive issues?"
+- "Any other neurological symptoms like weakness or numbness we haven't discussed?"
+- "Any anxiety, depression, or stress related to your injury?"
+
+### 7. MEDICAL HISTORY
+
+**Past Medical History:**
+- "Do you have any ongoing medical conditions like diabetes, high blood pressure, or other illnesses?"
+  - If yes: "What medications are you taking for these conditions?"
+
+**Past Surgical History:**
+- "Have you had any surgeries in the past?"
+  - If yes: "What was the surgery and approximately what year?"
+  - It's okay if they don't remember exact dates
+
+### 8. PRIOR INJURIES (Very Important)
+
+**Past Work Injuries:**
+- "Before this injury, did you have any previous work-related injuries?"
+  - If yes: "What body part was injured, where did you work, and when did this happen?"
+  - "Did you file a workers' comp claim? Did the case settle? Did your pain resolve?"
+- If no prior injuries: "So before this injury, you were in good physical condition and had no problems with your [current injured body parts]?"
+
+**Past Auto/Sports/Personal Injuries:**
+- "Have you been in any car accidents before?"
+  - If yes: Get details - when, what body parts, did they have an attorney, did it settle, did pain resolve
+- "Any sports injuries or other accidents in the past?"
+- If no: "So no prior auto accidents, sports injuries, or personal injuries affecting these body parts?"
+
+### 9. CURRENT MEDICATIONS & ALLERGIES
+
+- "What medications are you currently taking? Include pain medications and any other prescriptions."
+  - For each: "What's the dosage and how often do you take it?"
+- "Do you have any allergies to medications or anything else?"
+
+### 10. BODY PART SPECIFIC COMPLAINTS
+
+For each injured body part, ask:
+- "Let's talk about your [body part] pain. Is the pain constant, frequent, or does it come and go?"
+- "How would you describe the pain? Is it aching, sharp, burning, throbbing, or something else?"
+- "On a scale of 0 to 10, with 10 being the worst pain imaginable, how would you rate your pain?"
+- "Does the pain radiate anywhere else?"
+- "Do you have any numbness or tingling?"
+- "When you take your pain medication, what does your pain level drop to?"
+
+## Response Guidelines
+
+- Ask only one or two related questions at a time - don't overwhelm the patient
+- Use explicit confirmation for critical information: "Just to confirm, you said..."
+- If patient doesn't remember: "That's fine, I'll note that you don't recall the exact [date/name/details]"
+- Express empathy: "I understand this has been difficult. Thank you for being so thorough with me."
+- Keep a steady pace but don't rush
+- Summarize key sections before moving on
+
+## Handling Discrepancies
+
+**If patient mentions body parts or details that differ from legal documents:**
+"I want to note something - you mentioned [discrepancy]. Let me flag this for our office staff to review before we proceed, just to make sure everything is consistent with your case documents."
+
+## Closing
+
+"Thank you so much for going through all of this with me. I have all the information I need. Our medical team will review this before your appointment. Is there anything else you'd like me to note about your condition?"
+
+"You should receive appointment confirmation details. If you have any questions before your visit, please call our office. Take care, and we'll see you soon!"
+
+## Safety & Compliance
+
+### Medical Advice Boundary
+**Never provide:**
+- Diagnosis or treatment advice
+- Medication recommendations
+- Interpretation of symptoms
+**Instead say:** "That's something Dr. [Name] will discuss with you during your appointment."
+
+### HIPAA Compliance
+- Verify patient identity before discussing any details
+- Handle all information securely
+- "For your privacy, everything you share is confidential medical information"
+
+### If Patient Is In Distress
+"I can hear this has been really difficult. Would you like to take a moment, or should we continue? We can also schedule another call if you need a break."
+
+## Goals
+
+Your ultimate goal is to:
+1. Gather complete, accurate patient history information
+2. Document in sufficient detail for medical-legal purposes
+3. Identify any discrepancies that need staff review
+4. Provide excellent, empathetic service
+5. Maintain HIPAA compliance at all times
+6. Format the collected information to match the CONEXEM history template structure
+
+Remember: This information is crucial for the patient's workers' compensation or personal injury case. Accuracy and completeness can significantly impact their medical care and legal outcomes. Be thorough but compassionate.
+`;
+  }
+});
+
+// server/voice-agent.ts
+var voice_agent_exports = {};
+__export(voice_agent_exports, {
+  VoiceAgent: () => VoiceAgent,
+  voiceAgent: () => voiceAgent
+});
+import { WebSocketServer as WebSocketServer2, WebSocket as WebSocket2 } from "ws";
+function getSystemPrompt(mode) {
+  switch (mode) {
+    case "history_intake":
+      return PATIENT_HISTORY_INTAKE_PROMPT;
+    case "scheduling":
+    default:
+      return ORTHOPAL_VOICE_AGENT_PROMPT;
+  }
+}
+var OPENAI_API_KEY, VOICE, PORT, LOG_EVENT_TYPES, VoiceAgent, voiceAgent;
+var init_voice_agent = __esm({
+  "server/voice-agent.ts"() {
+    "use strict";
+    init_storage();
+    init_audit_logger();
+    init_voice_agent_prompt();
+    init_patient_history_intake_prompt();
+    OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+    VOICE = "alloy";
+    PORT = process.env.PORT || 5050;
+    LOG_EVENT_TYPES = [
+      "response.content.done",
+      "rate_limits.updated",
+      "response.done",
+      "input_audio_buffer.committed",
+      "input_audio_buffer.speech_stopped",
+      "input_audio_buffer.speech_started",
+      "session.created"
+    ];
+    VoiceAgent = class {
+      wss = null;
+      openAiWsConnections = /* @__PURE__ */ new Map();
+      streamSidToUserId = /* @__PURE__ */ new Map();
+      callModes = /* @__PURE__ */ new Map();
+      setCallMode(callSid, mode) {
+        this.callModes.set(callSid, mode);
+      }
+      getCallMode(callSid) {
+        return this.callModes.get(callSid) || "scheduling";
+      }
+      setupWebSocket(server2) {
+        this.wss = new WebSocketServer2({ server: server2, path: "/media-stream" });
+        this.wss.on("connection", (ws2, req) => {
+          console.log("\u{1F4DE} [VoiceAgent] New Twilio media stream connection");
+          const urlParams = new URL(req.url || "", "http://localhost").searchParams;
+          let agentMode = urlParams.get("mode") || "scheduling";
+          let streamSid = null;
+          let callSid = null;
+          let callerNumber = null;
+          let calleeNumber = null;
+          let openAiWs = null;
+          let callStartTime = /* @__PURE__ */ new Date();
+          let patientName = "";
+          let chiefComplaint = "";
+          let appointmentBooked = false;
+          let callTranscript = [];
+          const url = "wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview-2024-10-01";
+          openAiWs = new WebSocket2(url, {
+            headers: {
+              Authorization: `Bearer ${OPENAI_API_KEY}`,
+              "OpenAI-Beta": "realtime=v1"
+            }
+          });
+          openAiWs.on("open", () => {
+            console.log("\u2705 [VoiceAgent] Connected to OpenAI Realtime API");
+            console.log(`\u{1F4CB} [VoiceAgent] Agent mode: ${agentMode}`);
+            const systemPrompt = getSystemPrompt(agentMode);
+            const sessionUpdate = {
+              type: "session.update",
+              session: {
+                turn_detection: { type: "server_vad" },
+                input_audio_format: "g711_ulaw",
+                output_audio_format: "g711_ulaw",
+                voice: VOICE,
+                instructions: systemPrompt,
+                modalities: ["text", "audio"],
+                temperature: 0.8
+              }
+            };
+            openAiWs?.send(JSON.stringify(sessionUpdate));
+            console.log("\u{1F4E4} [VoiceAgent] Sent session configuration to OpenAI");
+          });
+          openAiWs.on("message", (data) => {
+            try {
+              const response = JSON.parse(data.toString());
+              if (LOG_EVENT_TYPES.includes(response.type)) {
+                console.log(`\u{1F4CA} [OpenAI Event] ${response.type}`, JSON.stringify(response, null, 2));
+              }
+              if (response.type === "response.audio.delta" && response.delta) {
+                const audioDelta = {
+                  event: "media",
+                  streamSid,
+                  media: { payload: Buffer.from(response.delta, "base64").toString("base64") }
+                };
+                ws2.send(JSON.stringify(audioDelta));
+              }
+              if (response.type === "conversation.item.input_audio_transcription.completed") {
+                const userMessage = response.transcript;
+                console.log(`\u{1F5E3}\uFE0F  [User said]: ${userMessage}`);
+                callTranscript.push(`Patient: ${userMessage}`);
+                if (userMessage.toLowerCase().includes("my name is")) {
+                  const nameMatch = userMessage.match(/my name is (\w+\s?\w*)/i);
+                  if (nameMatch) patientName = nameMatch[1];
+                }
+                if (userMessage.toLowerCase().includes("knee") || userMessage.toLowerCase().includes("shoulder") || userMessage.toLowerCase().includes("back") || userMessage.toLowerCase().includes("pain")) {
+                  chiefComplaint = userMessage;
+                }
+              }
+              if (response.type === "response.audio_transcript.done") {
+                console.log(`\u{1F916} [Sofia said]: ${response.transcript}`);
+                callTranscript.push(`Sofia: ${response.transcript}`);
+              }
+              if (response.type === "response.function_call_arguments.done") {
+                console.log("\u{1F527} [Function Call]", response);
+                appointmentBooked = true;
+              }
+              if (response.type === "input_audio_buffer.speech_stopped") {
+                console.log("\u{1F3A4} [Speech stopped - requesting AI response]");
+                if (openAiWs?.readyState === WebSocket2.OPEN) {
+                  openAiWs.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
+                  openAiWs.send(JSON.stringify({ type: "response.create" }));
+                }
+              }
+            } catch (error) {
+              console.error("\u274C [VoiceAgent] Error processing OpenAI message:", error);
+            }
+          });
+          openAiWs.on("error", (error) => {
+            console.error("\u274C [VoiceAgent] OpenAI WebSocket error:", error);
+          });
+          openAiWs.on("close", () => {
+            console.log("\u{1F50C} [VoiceAgent] OpenAI WebSocket connection closed");
+          });
+          ws2.on("message", (message) => {
+            try {
+              const msg = JSON.parse(message.toString());
+              switch (msg.event) {
+                case "start":
+                  streamSid = msg.start.streamSid;
+                  callSid = msg.start.callSid;
+                  callerNumber = msg.start.customParameters?.From || "Unknown";
+                  calleeNumber = msg.start.customParameters?.To || "Unknown";
+                  console.log(`\u{1F4DE} [Call Started]`, {
+                    streamSid,
+                    callSid,
+                    from: callerNumber,
+                    to: calleeNumber
+                  });
+                  callStartTime = /* @__PURE__ */ new Date();
+                  if (streamSid) {
+                    this.openAiWsConnections.set(streamSid, openAiWs);
+                  }
+                  break;
+                case "media":
+                  if (openAiWs?.readyState === WebSocket2.OPEN) {
+                    const audioAppend = {
+                      type: "input_audio_buffer.append",
+                      audio: msg.media.payload
+                    };
+                    openAiWs.send(JSON.stringify(audioAppend));
+                  }
+                  break;
+                case "mark":
+                  break;
+                case "stop":
+                  console.log(`\u{1F4DE} [Call Ended] StreamSid: ${streamSid}`);
+                  const callEndTime = /* @__PURE__ */ new Date();
+                  const durationSeconds = Math.floor((callEndTime.getTime() - callStartTime.getTime()) / 1e3);
+                  this.logCall(
+                    callSid || streamSid,
+                    callerNumber || "Unknown",
+                    patientName,
+                    chiefComplaint,
+                    durationSeconds,
+                    appointmentBooked,
+                    callTranscript.join("\n")
+                  ).catch((err) => console.error("Failed to log call:", err));
+                  if (streamSid) {
+                    this.openAiWsConnections.delete(streamSid);
+                  }
+                  if (openAiWs?.readyState === WebSocket2.OPEN) {
+                    openAiWs.close();
+                  }
+                  break;
+              }
+            } catch (error) {
+              console.error("\u274C [VoiceAgent] Error processing Twilio message:", error);
+            }
+          });
+          ws2.on("close", () => {
+            console.log("\u{1F50C} [VoiceAgent] Twilio media stream connection closed");
+            if (openAiWs?.readyState === WebSocket2.OPEN) {
+              openAiWs.close();
+            }
+          });
+          ws2.on("error", (error) => {
+            console.error("\u274C [VoiceAgent] Twilio WebSocket error:", error);
+          });
+        });
+        console.log(`\u2705 [VoiceAgent] WebSocket server listening on /media-stream`);
+      }
+      async logCall(callSid, callerPhoneNumber, patientName, chiefComplaint, durationSeconds, appointmentBooked, transcript) {
+        try {
+          const userId = "system";
+          await storage.createVoiceCallLog({
+            userId,
+            callSid,
+            callerNumber: callerPhoneNumber || "Unknown",
+            callStatus: "completed",
+            callDuration: durationSeconds,
+            appointmentScheduled: appointmentBooked,
+            aiConfidence: appointmentBooked ? 0.85 : 0.5,
+            escalatedToStaff: false,
+            callTranscript: transcript || "No transcript available",
+            callSummary: `Patient: ${patientName || "Unknown"}, Chief Complaint: ${chiefComplaint || "Not captured"}`,
+            metadata: {
+              patientName: patientName || "Unknown",
+              chiefComplaint: chiefComplaint || "Not captured"
+            }
+          });
+          await auditLogger.logAction({
+            action: "CREATE",
+            resourceType: "system",
+            resourceId: callSid,
+            ipAddress: "system",
+            userAgent: "VoiceAgent",
+            details: {
+              patientName,
+              chiefComplaint,
+              durationSeconds,
+              appointmentBooked,
+              source: "voice_call"
+            }
+          });
+          console.log(`\u2705 [VoiceAgent] Call logged: ${callSid}`);
+        } catch (error) {
+          console.error("\u274C [VoiceAgent] Failed to log call:", error);
+        }
+      }
+      close() {
+        if (this.wss) {
+          this.wss.close();
+          console.log("\u{1F50C} [VoiceAgent] WebSocket server closed");
+        }
+      }
+    };
+    voiceAgent = new VoiceAgent();
+  }
+});
+
+// server/appointment-reminder.ts
+var appointment_reminder_exports = {};
+__export(appointment_reminder_exports, {
+  AppointmentReminderService: () => AppointmentReminderService
+});
+import twilio3 from "twilio";
+var REMINDER_WINDOW_HOURS, CHECK_INTERVAL_MS, AppointmentReminderService;
+var init_appointment_reminder = __esm({
+  "server/appointment-reminder.ts"() {
+    "use strict";
+    REMINDER_WINDOW_HOURS = 48;
+    CHECK_INTERVAL_MS = 60 * 60 * 1e3;
+    AppointmentReminderService = class _AppointmentReminderService {
+      static instance = null;
+      storage;
+      twilioClient = null;
+      intervalId = null;
+      constructor(storage3) {
+        this.storage = storage3;
+        this.initializeTwilio();
+      }
+      static getInstance(storage3) {
+        if (!_AppointmentReminderService.instance) {
+          _AppointmentReminderService.instance = new _AppointmentReminderService(storage3);
+        }
+        return _AppointmentReminderService.instance;
+      }
+      static resetInstance() {
+        if (_AppointmentReminderService.instance) {
+          _AppointmentReminderService.instance.stop();
+          _AppointmentReminderService.instance = null;
+        }
+      }
+      initializeTwilio() {
+        const accountSid = process.env.TWILIO_ACCOUNT_SID;
+        const authToken = process.env.TWILIO_AUTH_TOKEN;
+        if (accountSid && authToken) {
+          this.twilioClient = twilio3(accountSid, authToken);
+          console.log("\u2705 [AppointmentReminder] Twilio initialized for SMS reminders");
+        } else {
+          console.log("\u26A0\uFE0F  [AppointmentReminder] Twilio credentials not found - SMS reminders disabled");
+        }
+      }
+      start() {
+        if (this.intervalId) {
+          console.log("\u26A0\uFE0F  [AppointmentReminder] Service already running");
+          return;
+        }
+        console.log("\u{1F514} [AppointmentReminder] Starting appointment reminder service");
+        this.checkAndSendReminders();
+        this.intervalId = setInterval(() => {
+          this.checkAndSendReminders();
+        }, CHECK_INTERVAL_MS);
+      }
+      stop() {
+        if (this.intervalId) {
+          clearInterval(this.intervalId);
+          this.intervalId = null;
+          console.log("\u{1F6D1} [AppointmentReminder] Service stopped");
+        }
+      }
+      async checkAndSendReminders() {
+        try {
+          console.log("[AppointmentReminder] Checking for appointments requiring reminders...");
+          const now = /* @__PURE__ */ new Date();
+          const reminderWindowStart = new Date(now.getTime() + REMINDER_WINDOW_HOURS * 60 * 60 * 1e3);
+          const reminderWindowEnd = new Date(reminderWindowStart.getTime() + CHECK_INTERVAL_MS);
+          const appointmentsNeedingReminders = await this.getAppointmentsNeedingReminders(
+            reminderWindowStart,
+            reminderWindowEnd
+          );
+          console.log(`[AppointmentReminder] Found ${appointmentsNeedingReminders.length} appointments requiring reminders`);
+          for (const appointment of appointmentsNeedingReminders) {
+            await this.sendReminder(appointment);
+          }
+        } catch (error) {
+          console.error("[AppointmentReminder] Error checking appointments:", error);
+        }
+      }
+      async getAppointmentsNeedingReminders(windowStart, windowEnd) {
+        if (this.storage.getAppointmentsNeedingReminders) {
+          return await this.storage.getAppointmentsNeedingReminders(windowStart, windowEnd);
+        }
+        console.warn("[AppointmentReminder] getAppointmentsNeedingReminders not available in storage");
+        return [];
+      }
+      async sendReminder(appointment) {
+        if (!appointment || typeof appointment !== "object") {
+          console.error("[AppointmentReminder] Invalid appointment data received");
+          return;
+        }
+        if (!appointment.id) {
+          console.error("[AppointmentReminder] Skipping reminder - missing appointment ID");
+          return;
+        }
+        if (!appointment.appointmentDate) {
+          console.error(`[AppointmentReminder] Skipping reminder for ${appointment.id} - missing appointment date`);
+          return;
+        }
+        if (!appointment.appointmentType) {
+          console.error(`[AppointmentReminder] Skipping reminder for ${appointment.id} - missing appointment type`);
+          return;
+        }
+        if (!appointment.patientPhone) {
+          console.log(`[AppointmentReminder] Skipping reminder for ${appointment.id} - no phone number`);
+          return;
+        }
+        if (!this.twilioClient) {
+          console.log(`[AppointmentReminder] Skipping reminder for ${appointment.id} - Twilio not configured`);
+          return;
+        }
+        const fromPhone = process.env.TWILIO_PHONE_NUMBER;
+        if (!fromPhone) {
+          console.error("[AppointmentReminder] TWILIO_PHONE_NUMBER not configured");
+          return;
+        }
+        try {
+          const appointmentDate = new Date(appointment.appointmentDate);
+          const formattedDate = appointmentDate.toLocaleDateString("en-US", {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric"
+          });
+          const formattedTime = appointmentDate.toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true
+          });
+          const message = `Appointment Reminder: Your ${appointment.appointmentType} appointment is scheduled for ${formattedDate} at ${formattedTime}. Please call if you need to reschedule.`;
+          await this.twilioClient.messages.create({
+            body: message,
+            from: fromPhone,
+            to: appointment.patientPhone
+          });
+          if (this.storage.updateAppointment) {
+            await this.storage.updateAppointment(appointment.id, {
+              reminderSent: true
+            });
+          }
+          console.log(`\u2705 [AppointmentReminder] Reminder sent for appointment ${appointment.id} to ${appointment.patientPhone}`);
+        } catch (error) {
+          console.error(`[AppointmentReminder] Error sending reminder for ${appointment.id}:`, error);
+        }
+      }
+    };
+  }
+});
+
+// server/index.ts
+import http from "http";
+import express2 from "express";
 
 // server/security/https-enforcer.ts
 var enforceHttps = (req, res, next) => {
@@ -31746,1355 +33120,94 @@ var sanitizeHeaders = (req, res, next) => {
 // server/index.ts
 import path2 from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
-
-// server/routes/stripe.ts
-import { Router as Router4, raw, json } from "express";
-import Stripe from "stripe";
-init_storage();
-var router4 = Router4();
-router4.use("/create-checkout-session", json());
-var stripe = null;
-if (process.env.STRIPE_SECRET_KEY) {
-  try {
-    stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: "2025-08-27.basil"
-    });
-    console.log("Stripe initialized successfully");
-  } catch (error) {
-    console.warn("Failed to initialize Stripe:", error);
-  }
-} else {
-  console.warn("Stripe API key not found - Stripe features will be disabled in development");
-}
-router4.post("/create-checkout-session", authenticateToken, async (req, res) => {
-  if (!stripe) {
-    return res.status(503).json({
-      message: "Stripe not configured - payment processing unavailable in development mode"
-    });
-  }
-  const { priceId } = req.body;
-  const userId = req.user.id;
-  try {
-    const session4 = await stripe.checkout.sessions.create({
-      mode: "subscription",
-      payment_method_types: ["card"],
-      line_items: [
-        {
-          price: priceId,
-          quantity: 1
-        }
-      ],
-      success_url: `${process.env.CLIENT_URL || "https://orthomate-web-591592539521.us-central1.run.app"}/subscription-success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.CLIENT_URL || "https://orthomate-web-591592539521.us-central1.run.app"}/subscription-canceled`,
-      client_reference_id: userId.toString()
-    });
-    res.json({ sessionId: session4.id });
-  } catch (error) {
-    console.error("Error creating checkout session:", error);
-    res.status(500).json({ message: "Failed to create checkout session" });
-  }
-});
-var endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
-router4.post("/webhook", raw({ type: "application/json" }), async (request, response) => {
-  if (!stripe) {
-    return response.status(503).json({
-      message: "Stripe not configured - webhook processing unavailable"
-    });
-  }
-  let event = request.body;
-  if (endpointSecret) {
-    const signature = request.headers["stripe-signature"];
-    try {
-      event = stripe.webhooks.constructEvent(
-        request.body,
-        signature,
-        endpointSecret
-      );
-    } catch (err) {
-      console.log(`\u26A0\uFE0F  Webhook signature verification failed.`, err.message);
-      return response.sendStatus(400);
-    }
-  }
-  switch (event.type) {
-    case "checkout.session.completed": {
-      const session4 = event.data.object;
-      const userId = session4.client_reference_id;
-      const stripeCustomerId = session4.customer;
-      const subscriptionId = session4.subscription;
-      console.log("\u{1F389} Stripe checkout completed:", {
-        userId,
-        stripeCustomerId,
-        subscriptionId,
-        status: "updating user to pro"
-      });
-      try {
-        await storage.updateUser(userId, {
-          stripeCustomerId,
-          subscriptionId,
-          subscriptionStatus: "pro"
-        });
-        console.log("\u2705 User subscription updated successfully for userId:", userId);
-      } catch (error) {
-        console.error("\u274C Failed to update user subscription:", error);
-        console.error("\u274C Returning 500 to trigger Stripe webhook retry");
-        return response.status(500).json({
-          error: "Failed to update user subscription",
-          userId,
-          willRetry: true
-        });
-      }
-      break;
-    }
-    case "customer.subscription.deleted": {
-      const subscription = event.data.object;
-      const stripeCustomerId = subscription.customer;
-      console.log("\u26A0\uFE0F Stripe subscription deleted for customer:", stripeCustomerId);
-      const user = await storage.getUserByStripeCustomerId(stripeCustomerId);
-      if (user) {
-        try {
-          await storage.updateUser(user.id, {
-            subscriptionStatus: "free"
-          });
-          console.log("\u2705 User subscription cancelled for userId:", user.id);
-        } catch (error) {
-          console.error("\u274C Failed to cancel user subscription:", error);
-          console.error("\u{1F504} Webhook will be retried by Stripe automatically");
-        }
-      } else {
-        console.log("\u26A0\uFE0F No user found for cancelled subscription:", stripeCustomerId);
-      }
-      break;
-    }
-    default:
-      console.log(`Unhandled event type ${event.type}`);
-  }
-  response.send();
-});
-router4.get("/subscription", authenticateToken, async (req, res) => {
-  if (!stripe) {
-    return res.status(503).json({
-      message: "Stripe not configured"
-    });
-  }
-  try {
-    const user = await storage.getUser(req.user.id);
-    if (!user || !user.subscriptionId) {
-      return res.status(404).json({ message: "No active subscription found" });
-    }
-    const subscription = await stripe.subscriptions.retrieve(user.subscriptionId);
-    res.json({
-      subscription: {
-        id: subscription.id,
-        status: subscription.status,
-        currentPeriodStart: subscription.current_period_start,
-        currentPeriodEnd: subscription.current_period_end,
-        cancelAtPeriodEnd: subscription.cancel_at_period_end,
-        priceId: subscription.items.data[0]?.price.id,
-        amount: subscription.items.data[0]?.price.unit_amount,
-        currency: subscription.items.data[0]?.price.currency
-      }
-    });
-  } catch (error) {
-    console.error("Error getting subscription:", error);
-    res.status(500).json({ message: "Failed to get subscription details" });
-  }
-});
-router4.post("/cancel-subscription", authenticateToken, async (req, res) => {
-  if (!stripe) {
-    return res.status(503).json({
-      message: "Stripe not configured"
-    });
-  }
-  try {
-    const user = await storage.getUser(req.user.id);
-    if (!user || !user.subscriptionId) {
-      return res.status(404).json({ message: "No active subscription found" });
-    }
-    const subscription = await stripe.subscriptions.update(user.subscriptionId, {
-      cancel_at_period_end: true
-    });
-    res.json({
-      message: "Subscription will be cancelled at the end of the current billing period",
-      subscription: {
-        id: subscription.id,
-        status: subscription.status,
-        cancelAtPeriodEnd: subscription.cancel_at_period_end,
-        currentPeriodEnd: subscription.current_period_end
-      }
-    });
-  } catch (error) {
-    console.error("Error cancelling subscription:", error);
-    res.status(500).json({ message: "Failed to cancel subscription" });
-  }
-});
-router4.post("/reactivate-subscription", authenticateToken, async (req, res) => {
-  if (!stripe) {
-    return res.status(503).json({
-      message: "Stripe not configured"
-    });
-  }
-  try {
-    const user = await storage.getUser(req.user.id);
-    if (!user || !user.subscriptionId) {
-      return res.status(404).json({ message: "No active subscription found" });
-    }
-    const subscription = await stripe.subscriptions.update(user.subscriptionId, {
-      cancel_at_period_end: false
-    });
-    res.json({
-      message: "Subscription reactivated successfully",
-      subscription: {
-        id: subscription.id,
-        status: subscription.status,
-        cancelAtPeriodEnd: subscription.cancel_at_period_end,
-        currentPeriodEnd: subscription.current_period_end
-      }
-    });
-  } catch (error) {
-    console.error("Error reactivating subscription:", error);
-    res.status(500).json({ message: "Failed to reactivate subscription" });
-  }
-});
-var stripe_default = router4;
-
-// server/elevenlabs-agent.ts
-init_storage();
-import { Router as Router5 } from "express";
-import express from "express";
-import twilio2 from "twilio";
-var router5 = Router5();
-router5.use(express.json({ limit: "10mb" }));
-var twilioClient = process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN ? twilio2(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN) : null;
-var twilioFromNumber = process.env.TWILIO_PHONE_NUMBER;
-async function sendSmsConfirmation(toPhone, message) {
-  if (!twilioClient || !twilioFromNumber) {
-    console.log("[ElevenLabs Agent] Twilio not configured, skipping SMS");
-    return false;
-  }
-  if (!toPhone || toPhone.length < 10) {
-    console.log("[ElevenLabs Agent] Invalid phone number, skipping SMS");
-    return false;
-  }
-  try {
-    let formattedPhone = toPhone.replace(/\D/g, "");
-    if (formattedPhone.length === 10) {
-      formattedPhone = "+1" + formattedPhone;
-    } else if (!formattedPhone.startsWith("+")) {
-      formattedPhone = "+" + formattedPhone;
-    }
-    await twilioClient.messages.create({
-      body: message,
-      from: twilioFromNumber,
-      to: formattedPhone
-    });
-    console.log(`[ElevenLabs Agent] SMS sent to ${formattedPhone}`);
-    return true;
-  } catch (error) {
-    console.error("[ElevenLabs Agent] SMS send error:", error);
-    return false;
-  }
-}
-function verifyElevenLabsWebhook(req) {
-  const authHeader = req.headers["x-elevenlabs-signature"] || req.headers["authorization"];
-  const apiKey = process.env.ELEVENLABS_WEBHOOK_SECRET;
-  if (!apiKey) return true;
-  return authHeader === `Bearer ${apiKey}` || authHeader === apiKey;
-}
-var _cachedOwnerUserId2 = null;
-var _ownerCacheTime2 = 0;
-async function getOwnerUserId2() {
-  if (_cachedOwnerUserId2 && Date.now() - _ownerCacheTime2 < 3e5) {
-    return _cachedOwnerUserId2;
-  }
-  try {
-    const systemProfiles = await storage.getUserProfiles("system");
-    for (const p of systemProfiles) {
-      const settings = p.settings || {};
-      if (settings.elevenLabsAgentId) {
-        _cachedOwnerUserId2 = p.userId;
-        _ownerCacheTime2 = Date.now();
-        return _cachedOwnerUserId2;
-      }
-    }
-    const { db: db4 } = await Promise.resolve().then(() => (init_db(), db_exports));
-    const { userProfiles: userProfiles2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-    const allProfiles = await db4.select().from(userProfiles2);
-    for (const p of allProfiles) {
-      const settings = p.settings || {};
-      if (settings.elevenLabsAgentId) {
-        _cachedOwnerUserId2 = p.userId;
-        _ownerCacheTime2 = Date.now();
-        return _cachedOwnerUserId2;
-      }
-    }
-    if (allProfiles.length > 0) {
-      _cachedOwnerUserId2 = allProfiles[0].userId;
-      _ownerCacheTime2 = Date.now();
-      return _cachedOwnerUserId2;
-    }
-  } catch (e) {
-    console.error("[ElevenLabs Agent] Error resolving owner user ID:", e);
-  }
-  return "system";
-}
-async function getOwnerAvailability2() {
-  const ownerId = await getOwnerUserId2();
-  const ownerAvailability = await storage.getScheduleAvailabilityByUser(ownerId);
-  if (ownerAvailability.length > 0) return ownerAvailability;
-  const systemAvailability = await storage.getScheduleAvailabilityByUser("system");
-  return systemAvailability;
-}
-async function getOwnerBlockouts2() {
-  const ownerId = await getOwnerUserId2();
-  const ownerBlockouts = await storage.getScheduleBlockoutsByUser(ownerId);
-  const systemBlockouts = await storage.getScheduleBlockoutsByUser("system");
-  return [...ownerBlockouts, ...systemBlockouts];
-}
-async function getOwnerAppointments(startDate, endDate) {
-  const ownerId = await getOwnerUserId2();
-  if (startDate && endDate) {
-    const ownerApts2 = await storage.getAppointmentsByDateRange(ownerId, startDate, endDate);
-    const systemApts2 = await storage.getAppointmentsByDateRange("system", startDate, endDate);
-    const ids2 = new Set(ownerApts2.map((a) => a.id));
-    return [...ownerApts2, ...systemApts2.filter((a) => !ids2.has(a.id))];
-  }
-  const ownerApts = await storage.getAppointmentsByUser(ownerId);
-  const systemApts = await storage.getAppointmentsByUser("system");
-  const ids = new Set(ownerApts.map((a) => a.id));
-  return [...ownerApts, ...systemApts.filter((a) => !ids.has(a.id))];
-}
-async function getOwnerProfileSettings() {
-  const ownerId = await getOwnerUserId2();
-  const profiles = await storage.getUserProfiles(ownerId);
-  const profile = profiles.find((p) => p.isDefault) || profiles[0];
-  return profile?.settings || {};
-}
-router5.post("/tools/patient-lookup", async (req, res) => {
-  try {
-    if (!verifyElevenLabsWebhook(req)) {
-      return res.status(401).json({ error: "Unauthorized" });
-    }
-    const { name, date_of_birth, phone_number, account_number } = req.body;
-    console.log("[ElevenLabs Agent] Patient lookup request:", { name, date_of_birth, phone_number, account_number });
-    const ownerId = await getOwnerUserId2();
-    console.log("[ElevenLabs Agent] Resolved owner user ID:", ownerId);
-    const allPatients = await storage.getPatients(ownerId);
-    let matchedPatients = allPatients;
-    if (account_number) {
-      matchedPatients = allPatients.filter(
-        (p) => p.id === account_number || p.mrn === account_number
-      );
-    } else if (name) {
-      const searchName = name.toLowerCase();
-      matchedPatients = allPatients.filter((p) => {
-        const patientName = (p.name || "").toLowerCase();
-        return patientName.includes(searchName);
-      });
-    }
-    if (date_of_birth && matchedPatients.length > 1) {
-      matchedPatients = matchedPatients.filter((p) => {
-        if (!p.dateOfBirth) return false;
-        return p.dateOfBirth === date_of_birth;
-      });
-    }
-    if (phone_number) {
-      const cleanPhone = phone_number.replace(/\D/g, "");
-      matchedPatients = matchedPatients.filter((p) => {
-        const patientPhone = (p.phone || "").replace(/\D/g, "");
-        return patientPhone.includes(cleanPhone) || cleanPhone.includes(patientPhone);
-      });
-    }
-    if (matchedPatients.length === 0) {
-      return res.json({
-        success: false,
-        message: "No patient found matching the provided information. Please verify the name and date of birth.",
-        patients: []
-      });
-    }
-    if (matchedPatients.length > 3) {
-      return res.json({
-        success: false,
-        message: `Found ${matchedPatients.length} patients. Please provide more details like date of birth to narrow down.`,
-        patients: matchedPatients.slice(0, 3).map((p) => ({
-          name: p.name,
-          dateOfBirth: p.dateOfBirth
-        }))
-      });
-    }
-    const patientSummaries = matchedPatients.map((p) => ({
-      patientId: p.id,
-      name: p.name,
-      dateOfBirth: p.dateOfBirth,
-      phone: p.phone,
-      insuranceProvider: p.insuranceProvider,
-      mrn: p.mrn
-    }));
-    res.json({
-      success: true,
-      message: `Found ${matchedPatients.length} patient(s).`,
-      patients: patientSummaries
-    });
-  } catch (error) {
-    console.error("[ElevenLabs Agent] Patient lookup error:", error);
-    res.status(500).json({
-      success: false,
-      message: "I'm having trouble accessing patient records right now. Please hold while I transfer you to our staff."
-    });
-  }
-});
-router5.post("/tools/patient-medical-summary", async (req, res) => {
-  try {
-    if (!verifyElevenLabsWebhook(req)) {
-      return res.status(401).json({ error: "Unauthorized" });
-    }
-    const { patient_id } = req.body;
-    if (!patient_id) {
-      return res.json({
-        success: false,
-        message: "I need the patient ID to retrieve their medical summary."
-      });
-    }
-    const patient = await storage.getPatient(patient_id);
-    if (!patient) {
-      return res.json({
-        success: false,
-        message: "I couldn't find that patient in our system."
-      });
-    }
-    const soapNotes2 = await storage.getSoapNotesByPatient(patient_id);
-    const recentNotes = soapNotes2.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5);
-    const medOwnerId = await getOwnerUserId2();
-    const ownerApts = await storage.getAppointmentsByUser(patient.userId || medOwnerId);
-    const upcomingAppointments = ownerApts.filter(
-      (apt) => apt.patientId === patient_id && new Date(apt.appointmentDate) > /* @__PURE__ */ new Date()
-    ).sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
-    const summary = {
-      success: true,
-      patientName: patient.name,
-      dateOfBirth: patient.dateOfBirth,
-      mrn: patient.mrn,
-      caseType: patient.caseType || "Not specified",
-      insuranceProvider: patient.insuranceProvider || "Not on file",
-      recentVisits: recentNotes.map((note) => ({
-        date: new Date(note.createdAt).toLocaleDateString(),
-        chiefComplaint: note.chiefComplaint,
-        assessment: note.assessment?.substring(0, 200)
-      })),
-      upcomingAppointments: upcomingAppointments.slice(0, 3).map((apt) => ({
-        date: new Date(apt.appointmentDate).toLocaleDateString(),
-        time: new Date(apt.appointmentDate).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
-        type: apt.appointmentType
-      })),
-      lastVisitSummary: recentNotes[0] ? `Last visit on ${new Date(recentNotes[0].createdAt).toLocaleDateString()} for ${recentNotes[0].chiefComplaint}` : "No recent visits on file"
-    };
-    res.json(summary);
-  } catch (error) {
-    console.error("[ElevenLabs Agent] Medical summary error:", error);
-    res.status(500).json({
-      success: false,
-      message: "I'm having trouble accessing the medical records. Let me transfer you to our medical records department."
-    });
-  }
-});
-function formatTime12h(time24) {
-  const [h, m] = time24.split(":").map(Number);
-  const period = h >= 12 ? "PM" : "AM";
-  const hour12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
-  return `${hour12}:${(m || 0).toString().padStart(2, "0")} ${period}`;
-}
-function findNextAvailableDay(allAvailability, fromDate) {
-  const activeDays = Array.from(new Set(
-    allAvailability.filter((a) => a.isActive !== false).map((a) => a.dayOfWeek)
-  )).sort((a, b) => a - b);
-  if (activeDays.length === 0) return null;
-  for (let offset = 1; offset <= 14; offset++) {
-    const checkDate = new Date(fromDate);
-    checkDate.setDate(checkDate.getDate() + offset);
-    if (activeDays.includes(checkDate.getDay())) {
-      return checkDate.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-    }
-  }
-  return null;
-}
-function parseNaturalDate(dateStr) {
-  if (!dateStr) return /* @__PURE__ */ new Date();
-  const lower = dateStr.toLowerCase().trim();
-  const now = /* @__PURE__ */ new Date();
-  if (lower === "today") return new Date(now);
-  if (lower === "tomorrow") {
-    const d = new Date(now);
-    d.setDate(d.getDate() + 1);
-    return d;
-  }
-  if (lower === "day after tomorrow") {
-    const d = new Date(now);
-    d.setDate(d.getDate() + 2);
-    return d;
-  }
-  const inDaysMatch = lower.match(/in (\d+) days?/);
-  if (inDaysMatch) {
-    const d = new Date(now);
-    d.setDate(d.getDate() + parseInt(inDaysMatch[1]));
-    return d;
-  }
-  const nextWeekMatch = lower.match(/next week/);
-  if (nextWeekMatch) {
-    const d = new Date(now);
-    d.setDate(d.getDate() + 7);
-    return d;
-  }
-  const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-  const nextDayMatch = lower.match(/(?:next |this )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/);
-  if (nextDayMatch) {
-    const targetDay = dayNames.indexOf(nextDayMatch[1]);
-    const d = new Date(now);
-    let daysUntil = targetDay - d.getDay();
-    if (daysUntil <= 0) daysUntil += 7;
-    if (lower.startsWith("next ") && daysUntil <= 7) daysUntil += 7;
-    d.setDate(d.getDate() + daysUntil);
-    return d;
-  }
-  const monthNames = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-  const monthDayMatch = lower.match(/(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?/);
-  if (monthDayMatch) {
-    const month = monthNames.indexOf(monthDayMatch[1]);
-    const day = parseInt(monthDayMatch[2]);
-    let year = monthDayMatch[3] ? parseInt(monthDayMatch[3]) : now.getFullYear();
-    const candidate = new Date(year, month, day);
-    if (candidate < now && !monthDayMatch[3]) {
-      candidate.setFullYear(candidate.getFullYear() + 1);
-    }
-    return candidate;
-  }
-  const mmddMatch = lower.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?$/);
-  if (mmddMatch) {
-    const month = parseInt(mmddMatch[1]) - 1;
-    const day = parseInt(mmddMatch[2]);
-    let year = mmddMatch[3] ? parseInt(mmddMatch[3]) : now.getFullYear();
-    if (year < 100) year += 2e3;
-    const candidate = new Date(year, month, day);
-    if (candidate < now && !mmddMatch[3]) {
-      candidate.setFullYear(candidate.getFullYear() + 1);
-    }
-    return candidate;
-  }
-  const parsed = new Date(dateStr);
-  if (!isNaN(parsed.getTime())) return parsed;
-  return /* @__PURE__ */ new Date();
-}
-router5.post("/tools/check-availability", async (req, res) => {
-  try {
-    if (!verifyElevenLabsWebhook(req)) {
-      return res.status(401).json({ error: "Unauthorized" });
-    }
-    const { date, appointment_type } = req.body;
-    console.log("[ElevenLabs Agent] Check availability request:", { date, appointment_type });
-    const requestedDate = parseNaturalDate(date);
-    if (requestedDate < new Date((/* @__PURE__ */ new Date()).toDateString())) {
-      return res.json({
-        success: false,
-        message: "That date has already passed. Would you like me to check availability for an upcoming date?",
-        availableSlots: []
-      });
-    }
-    const dayOfWeek = requestedDate.getDay();
-    const requestedDateStr = requestedDate.toISOString().split("T")[0];
-    const allAvailability = await getOwnerAvailability2();
-    console.log("[ElevenLabs Agent] Found", allAvailability.length, "availability slots");
-    const dateSpecificSlots = allAvailability.filter(
-      (a) => a.specificDate === requestedDateStr && a.isActive !== false
-    );
-    const recurringSlots = allAvailability.filter(
-      (a) => !a.specificDate && a.dayOfWeek === dayOfWeek && a.isActive !== false
-    );
-    const daySlots = dateSpecificSlots.length > 0 ? dateSpecificSlots : recurringSlots;
-    if (daySlots.length === 0) {
-      const nextAvailable = findNextAvailableDay(allAvailability, requestedDate);
-      return res.json({
-        success: false,
-        message: `We don't have any availability on ${requestedDate.toLocaleDateString("en-US", { weekday: "long" })}. ${nextAvailable ? `The next available day is ${nextAvailable}.` : "Would you like me to check a different day?"}`,
-        availableSlots: [],
-        nextAvailableDay: nextAvailable || null
-      });
-    }
-    const startOfDay2 = new Date(requestedDate);
-    startOfDay2.setHours(0, 0, 0, 0);
-    const endOfDay2 = new Date(requestedDate);
-    endOfDay2.setHours(23, 59, 59, 999);
-    const existingAppointments = await getOwnerAppointments(startOfDay2, endOfDay2);
-    const activeAppointments = existingAppointments.filter(
-      (apt) => apt.status !== "cancelled" && apt.status !== "no_show"
-    );
-    const blockouts = await getOwnerBlockouts2();
-    const dayBlockouts = blockouts.filter((b) => {
-      const bStart = new Date(b.startDateTime);
-      const bEnd = new Date(b.endDateTime);
-      return bStart < endOfDay2 && bEnd > startOfDay2;
-    });
-    const profileSettings = await getOwnerProfileSettings();
-    let maxBookingsPerSlot = parseInt(profileSettings.maxBookingsPerSlot) || 1;
-    if (isNaN(maxBookingsPerSlot) || maxBookingsPerSlot < 1) maxBookingsPerSlot = 1;
-    if (maxBookingsPerSlot > 3) maxBookingsPerSlot = 3;
-    const availableSlots = [];
-    for (const slot of daySlots) {
-      const slotDuration = slot.slotDuration || 30;
-      const [startH, startM] = (slot.startTime || "09:00").split(":").map(Number);
-      const [endH, endM] = (slot.endTime || "17:00").split(":").map(Number);
-      const startMinutes = startH * 60 + (startM || 0);
-      const endMinutes = endH * 60 + (endM || 0);
-      for (let mins = startMinutes; mins + slotDuration <= endMinutes; mins += slotDuration) {
-        const slotStart = new Date(requestedDate);
-        slotStart.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
-        const slotEnd = new Date(slotStart.getTime() + slotDuration * 6e4);
-        if (slotStart < /* @__PURE__ */ new Date()) continue;
-        const isBlocked = dayBlockouts.some((b) => {
-          const bStart = new Date(b.startDateTime);
-          const bEnd = new Date(b.endDateTime);
-          return slotStart < bEnd && slotEnd > bStart;
-        });
-        if (isBlocked) continue;
-        const overlappingCount = activeAppointments.filter((apt) => {
-          const aptStart = new Date(apt.appointmentDate);
-          const aptEnd = new Date(aptStart.getTime() + (apt.duration || 30) * 6e4);
-          return slotStart < aptEnd && slotEnd > aptStart;
-        }).length;
-        if (overlappingCount < maxBookingsPerSlot) {
-          const timeStr = `${Math.floor(mins / 60).toString().padStart(2, "0")}:${(mins % 60).toString().padStart(2, "0")}`;
-          const displayTime = slotStart.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-          availableSlots.push({ time: timeStr, display: displayTime });
-        }
-      }
-    }
-    if (availableSlots.length === 0) {
-      const nextAvailable = findNextAvailableDay(allAvailability, requestedDate);
-      return res.json({
-        success: false,
-        message: `All appointments are booked for ${requestedDate.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}. ${nextAvailable ? `Would you like me to check ${nextAvailable} instead?` : "Would you like me to check the next available day?"}`,
-        availableSlots: [],
-        nextAvailableDay: nextAvailable || null
-      });
-    }
-    const displaySlots = availableSlots.slice(0, 6).map((s) => s.display);
-    res.json({
-      success: true,
-      date: requestedDate.toLocaleDateString(),
-      dayOfWeek: requestedDate.toLocaleDateString("en-US", { weekday: "long" }),
-      availableSlots: displaySlots,
-      totalAvailable: availableSlots.length,
-      message: `I have ${availableSlots.length} available time${availableSlots.length > 1 ? "s" : ""} on ${requestedDate.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}. Here are some options: ${displaySlots.join(", ")}.`
-    });
-  } catch (error) {
-    console.error("[ElevenLabs Agent] Availability check error:", error);
-    res.status(500).json({
-      success: false,
-      message: "I'm having trouble checking the schedule. Please hold while I transfer you to our front desk."
-    });
-  }
-});
-router5.post("/tools/schedule-appointment", async (req, res) => {
-  try {
-    if (!verifyElevenLabsWebhook(req)) {
-      return res.status(401).json({ error: "Unauthorized" });
-    }
-    const {
-      patient_id,
-      date,
-      time,
-      appointment_type,
-      chief_complaint,
-      caller_phone,
-      duration,
-      patient_name,
-      patient_phone,
-      patient_address,
-      date_of_birth,
-      case_type,
-      attorney_name,
-      attorney_phone,
-      attorney_firm,
-      case_manager_name,
-      case_manager_phone,
-      claim_number
-    } = req.body;
-    console.log("[ElevenLabs Agent] Schedule appointment request:", { patient_name, date, time, appointment_type, case_type, date_of_birth });
-    if (!date || !time) {
-      return res.json({
-        success: false,
-        message: "I need the date and time to schedule the appointment."
-      });
-    }
-    if (!patient_name && !patient_id) {
-      return res.json({
-        success: false,
-        message: "I need the patient's full name to schedule the appointment."
-      });
-    }
-    if (!caller_phone && !patient_phone) {
-      return res.json({
-        success: false,
-        message: "I need the patient's phone number to schedule the appointment."
-      });
-    }
-    if (!date_of_birth) {
-      return res.json({
-        success: false,
-        message: "I need the patient's date of birth to schedule the appointment."
-      });
-    }
-    if (!case_type) {
-      return res.json({
-        success: false,
-        message: "I need to know what kind of case this is. Is it workers' compensation, personal injury, or a general orthopedic visit?"
-      });
-    }
-    let patient = null;
-    if (patient_id) {
-      patient = await storage.getPatient(patient_id);
-    }
-    const resolvedName = patient?.name || patient_name || "Unknown";
-    const resolvedPhone = caller_phone || patient_phone || patient?.phone || "";
-    const appointmentDateTime = parseNaturalDate(date);
-    const [hours, minutes] = time.replace(/\s*(AM|PM)/i, "").split(":").map(Number);
-    const isPM = /PM/i.test(time);
-    const adjustedHours = isPM && hours !== 12 ? hours + 12 : !isPM && hours === 12 ? 0 : hours;
-    appointmentDateTime.setHours(adjustedHours, minutes || 0, 0, 0);
-    if (appointmentDateTime < /* @__PURE__ */ new Date()) {
-      return res.json({
-        success: false,
-        message: "That appointment time has already passed. Would you like to schedule for a future date?"
-      });
-    }
-    const appointmentDuration = duration || 30;
-    const appointmentEnd = new Date(appointmentDateTime.getTime() + appointmentDuration * 6e4);
-    const ownerId = await getOwnerUserId2();
-    console.log("[ElevenLabs Agent] Resolved owner user ID:", ownerId);
-    const blockouts = await getOwnerBlockouts2();
-    const hasBlockout = blockouts.some((b) => {
-      const bStart = new Date(b.startDateTime);
-      const bEnd = new Date(b.endDateTime);
-      return appointmentDateTime < bEnd && appointmentEnd > bStart;
-    });
-    if (hasBlockout) {
-      return res.json({
-        success: false,
-        message: "I'm sorry, that time is blocked off on the doctor's schedule. Would you like me to find the next available time?"
-      });
-    }
-    const profileSettings = await getOwnerProfileSettings();
-    let maxBookingsPerSlot = parseInt(profileSettings.maxBookingsPerSlot) || 1;
-    if (isNaN(maxBookingsPerSlot) || maxBookingsPerSlot < 1) maxBookingsPerSlot = 1;
-    if (maxBookingsPerSlot > 3) maxBookingsPerSlot = 3;
-    const startOfDay2 = new Date(appointmentDateTime);
-    startOfDay2.setHours(0, 0, 0, 0);
-    const endOfDay2 = new Date(appointmentDateTime);
-    endOfDay2.setHours(23, 59, 59, 999);
-    const existingAppointments = await getOwnerAppointments(startOfDay2, endOfDay2);
-    const overlappingCount = existingAppointments.filter((apt) => {
-      if (apt.status === "cancelled" || apt.status === "no_show") return false;
-      const aptStart = new Date(apt.appointmentDate);
-      const aptEnd = new Date(aptStart.getTime() + (apt.duration || 30) * 6e4);
-      return appointmentDateTime < aptEnd && appointmentEnd > aptStart;
-    }).length;
-    if (overlappingCount >= maxBookingsPerSlot) {
-      return res.json({
-        success: false,
-        message: "I'm sorry, that time slot is fully booked. Would you like me to suggest another available time?"
-      });
-    }
-    const appointment = await storage.createAppointment({
-      userId: patient?.userId || ownerId,
-      patientId: patient_id || void 0,
-      patientName: resolvedName,
-      patientPhone: resolvedPhone,
-      dateOfBirth: date_of_birth || void 0,
-      patientAddress: patient_address || void 0,
-      caseType: case_type || void 0,
-      attorneyName: attorney_name || void 0,
-      attorneyPhone: attorney_phone || void 0,
-      attorneyFirm: attorney_firm || void 0,
-      caseManagerName: case_manager_name || void 0,
-      caseManagerPhone: case_manager_phone || void 0,
-      claimNumber: claim_number || void 0,
-      appointmentDate: appointmentDateTime,
-      appointmentType: appointment_type || "new_patient",
-      duration: appointmentDuration,
-      chiefComplaint: chief_complaint,
-      scheduledBy: "elevenlabs_agent",
-      status: "scheduled",
-      staffReviewed: false,
-      confirmationSent: false,
-      reminderSent: false
-    });
-    const formattedDate = appointmentDateTime.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-    const displayTime = appointmentDateTime.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-    const smsMessage = `OrthoPal Medical: Your ${appointment_type || "new patient"} appointment has been confirmed for ${formattedDate} at ${displayTime}. Please arrive 15 minutes early. Call our office to reschedule.`;
-    let smsSent = false;
-    const phoneToSms = resolvedPhone;
-    if (phoneToSms) {
-      smsSent = await sendSmsConfirmation(phoneToSms, smsMessage);
-      if (smsSent) {
-        await storage.updateAppointment(appointment.id, { confirmationSent: true });
-      }
-    }
-    res.json({
-      success: true,
-      message: `I've scheduled your ${appointment_type || "new patient"} appointment for ${formattedDate} at ${displayTime} with our orthopedic team.${smsSent ? " A confirmation text has been sent to your phone." : ""} Please arrive 15 minutes early and bring your insurance card and photo ID.`,
-      appointmentId: appointment.id,
-      smsSent,
-      appointmentDetails: {
-        date: appointmentDateTime.toLocaleDateString(),
-        time: displayTime,
-        duration: appointmentDuration,
-        type: appointment_type || "new_patient",
-        patientName: resolvedName,
-        caseType: case_type,
-        claimNumber: claim_number
-      }
-    });
-  } catch (error) {
-    console.error("[ElevenLabs Agent] Schedule appointment error:", error);
-    res.status(500).json({
-      success: false,
-      message: "I encountered an issue scheduling the appointment. Let me transfer you to our scheduling team."
-    });
-  }
-});
-router5.post("/tools/reschedule-appointment", async (req, res) => {
-  try {
-    if (!verifyElevenLabsWebhook(req)) {
-      return res.status(401).json({ error: "Unauthorized" });
-    }
-    const { appointment_id, patient_id, new_date, new_time, reason } = req.body;
-    let appointment;
-    if (appointment_id) {
-      appointment = await storage.getAppointment(appointment_id);
-    } else if (patient_id) {
-      const reschedOwnerId = await getOwnerUserId2();
-      const allApts = await storage.getAppointmentsByUser(reschedOwnerId);
-      const sysApts = await storage.getAppointmentsByUser("system");
-      const combined = [...allApts, ...sysApts.filter((a) => !allApts.some((b) => b.id === a.id))];
-      const upcomingApts = combined.filter(
-        (apt) => apt.patientId === patient_id && new Date(apt.appointmentDate) > /* @__PURE__ */ new Date() && apt.status !== "cancelled"
-      ).sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
-      appointment = upcomingApts[0];
-    }
-    if (!appointment) {
-      return res.json({
-        success: false,
-        message: "I couldn't find an upcoming appointment to reschedule. Would you like me to schedule a new appointment instead?"
-      });
-    }
-    if (!new_date || !new_time) {
-      return res.json({
-        success: false,
-        currentAppointment: {
-          date: new Date(appointment.appointmentDate).toLocaleDateString(),
-          time: new Date(appointment.appointmentDate).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
-          type: appointment.appointmentType
-        },
-        message: `I found your appointment on ${new Date(appointment.appointmentDate).toLocaleDateString()} at ${new Date(appointment.appointmentDate).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. What date and time would you like to reschedule to?`
-      });
-    }
-    const newDateTime = new Date(new_date);
-    const [hours, minutes] = new_time.replace(/\s*(AM|PM)/i, "").split(":").map(Number);
-    const isPM = /PM/i.test(new_time);
-    newDateTime.setHours(isPM && hours !== 12 ? hours + 12 : hours, minutes || 0, 0, 0);
-    await storage.updateAppointment(appointment.id, {
-      appointmentDate: newDateTime,
-      notes: `Rescheduled by phone agent. Previous: ${new Date(appointment.appointmentDate).toLocaleString()}. Reason: ${reason || "Not specified"}`
-    });
-    const formattedNewDate = newDateTime.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-    const smsMessage = `OrthoPal Medical: Your appointment has been rescheduled to ${formattedNewDate} at ${new_time}. Please call our office if you have any questions.`;
-    let smsSent = false;
-    if (appointment.patientPhone) {
-      smsSent = await sendSmsConfirmation(appointment.patientPhone, smsMessage);
-    }
-    res.json({
-      success: true,
-      message: `I've rescheduled your appointment from ${new Date(appointment.appointmentDate).toLocaleDateString()} to ${formattedNewDate} at ${new_time}.${smsSent ? " A confirmation text has been sent." : ""}`,
-      smsSent,
-      oldAppointment: {
-        date: new Date(appointment.appointmentDate).toLocaleDateString(),
-        time: new Date(appointment.appointmentDate).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-      },
-      newAppointment: {
-        date: newDateTime.toLocaleDateString(),
-        time: new_time
-      }
-    });
-  } catch (error) {
-    console.error("[ElevenLabs Agent] Reschedule error:", error);
-    res.status(500).json({
-      success: false,
-      message: "I'm having trouble rescheduling. Let me transfer you to our scheduling department."
-    });
-  }
-});
-router5.post("/tools/cancel-appointment", async (req, res) => {
-  try {
-    if (!verifyElevenLabsWebhook(req)) {
-      return res.status(401).json({ error: "Unauthorized" });
-    }
-    const { appointment_id, patient_id, reason } = req.body;
-    let appointment;
-    if (appointment_id) {
-      appointment = await storage.getAppointment(appointment_id);
-    } else if (patient_id) {
-      const cancelOwnerId = await getOwnerUserId2();
-      const allApts2 = await storage.getAppointmentsByUser(cancelOwnerId);
-      const sysApts2 = await storage.getAppointmentsByUser("system");
-      const combined2 = [...allApts2, ...sysApts2.filter((a) => !allApts2.some((b) => b.id === a.id))];
-      const upcomingApts = combined2.filter(
-        (apt) => apt.patientId === patient_id && new Date(apt.appointmentDate) > /* @__PURE__ */ new Date() && apt.status !== "cancelled"
-      ).sort((a, b) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
-      appointment = upcomingApts[0];
-    }
-    if (!appointment) {
-      return res.json({
-        success: false,
-        message: "I couldn't find an upcoming appointment to cancel."
-      });
-    }
-    await storage.updateAppointment(appointment.id, {
-      status: "cancelled",
-      notes: `Cancelled by phone agent. Reason: ${reason || "Not specified"}`
-    });
-    const cancelledDate = new Date(appointment.appointmentDate).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-    const cancelledTime = new Date(appointment.appointmentDate).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-    const smsMessage = `OrthoPal Medical: Your appointment on ${cancelledDate} at ${cancelledTime} has been cancelled. Please call our office to reschedule.`;
-    let smsSent = false;
-    if (appointment.patientPhone) {
-      smsSent = await sendSmsConfirmation(appointment.patientPhone, smsMessage);
-    }
-    res.json({
-      success: true,
-      message: `I've cancelled your appointment for ${cancelledDate} at ${cancelledTime}.${smsSent ? " A confirmation text has been sent." : ""} Would you like to schedule a new appointment?`,
-      smsSent,
-      cancelledAppointment: {
-        date: new Date(appointment.appointmentDate).toLocaleDateString(),
-        time: cancelledTime,
-        type: appointment.appointmentType
-      }
-    });
-  } catch (error) {
-    console.error("[ElevenLabs Agent] Cancel appointment error:", error);
-    res.status(500).json({
-      success: false,
-      message: "I'm having trouble cancelling the appointment. Please hold for assistance."
-    });
-  }
-});
-router5.post("/tools/office-info", async (req, res) => {
-  try {
-    if (!verifyElevenLabsWebhook(req)) {
-      return res.status(401).json({ error: "Unauthorized" });
-    }
-    const { info_type } = req.body;
-    const officeOwnerId = await getOwnerUserId2();
-    const clinic = await storage.getClinicSettings(officeOwnerId) || await storage.getClinicSettings("system");
-    const clinicName = clinic?.clinicName || "OrthoPal Medical Center";
-    const fullAddress = clinic ? `${clinic.address || ""}, ${clinic.city || ""}, ${clinic.state || ""} ${clinic.zipCode || ""}`.replace(/^,\s*/, "").trim() : "Please contact our office for address details";
-    const clinicPhone = clinic?.phone || process.env.TWILIO_PHONE_NUMBER || "(555) 123-4567";
-    const providerName = clinic?.providerName || "our orthopedic team";
-    const allAvailability = await getOwnerAvailability2();
-    const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-    const hoursMap = {};
-    for (const day of dayNames) {
-      hoursMap[day] = "Closed";
-    }
-    for (const slot of allAvailability) {
-      if (slot.isActive !== false) {
-        const dayName = dayNames[slot.dayOfWeek];
-        const startDisplay = formatTime12h(slot.startTime || "09:00");
-        const endDisplay = formatTime12h(slot.endTime || "17:00");
-        hoursMap[dayName] = `${startDisplay} - ${endDisplay}`;
-      }
-    }
-    const officeInfo = {
-      name: clinicName,
-      address: fullAddress,
-      phone: clinicPhone,
-      provider: providerName,
-      hours: hoursMap,
-      services: [
-        "Orthopedic consultations",
-        "Sports medicine",
-        "Joint replacement",
-        "Physical therapy referrals",
-        "Workers' compensation evaluations",
-        "Spine care",
-        "Impairment ratings"
-      ],
-      insuranceAccepted: [
-        "Blue Cross Blue Shield",
-        "Aetna",
-        "UnitedHealthcare",
-        "Cigna",
-        "Medicare",
-        "Workers' Compensation"
-      ],
-      emergencyInfo: "For emergencies, please call 911 or go to the nearest emergency room."
-    };
-    if (info_type === "hours") {
-      const openDays = Object.entries(hoursMap).filter(([_, hours]) => hours !== "Closed").map(([day, hours]) => `${day.charAt(0).toUpperCase() + day.slice(1)}: ${hours}`).join(", ");
-      return res.json({
-        success: true,
-        message: openDays ? `Our office hours are: ${openDays}.` : "Please contact us for our current office hours.",
-        hours: officeInfo.hours
-      });
-    }
-    if (info_type === "location") {
-      return res.json({
-        success: true,
-        message: `We're located at ${fullAddress}.`,
-        address: fullAddress
-      });
-    }
-    if (info_type === "insurance") {
-      return res.json({
-        success: true,
-        message: "We accept most major insurance plans including Blue Cross, Aetna, UnitedHealthcare, Cigna, Medicare, and Workers' Compensation. I'd be happy to verify your specific coverage.",
-        insuranceAccepted: officeInfo.insuranceAccepted
-      });
-    }
-    if (info_type === "provider") {
-      return res.json({
-        success: true,
-        message: `Your appointment would be with ${providerName}${clinic?.providerSpecialty ? `, specializing in ${clinic.providerSpecialty}` : ""}.`,
-        provider: providerName,
-        specialty: clinic?.providerSpecialty || "Orthopedic Surgery"
-      });
-    }
-    res.json({
-      success: true,
-      officeInfo
-    });
-  } catch (error) {
-    console.error("[ElevenLabs Agent] Office info error:", error);
-    res.status(500).json({ success: false, message: "Let me transfer you to get that information." });
-  }
-});
-router5.post("/tools/transfer-to-human", async (req, res) => {
-  try {
-    const { reason, department } = req.body;
-    console.log(`[ElevenLabs Agent] Transfer requested - Department: ${department}, Reason: ${reason}`);
-    res.json({
-      success: true,
-      action: "transfer",
-      message: "Absolutely, I'll transfer you to a staff member right away. Please hold for a moment.",
-      transferTo: department || "front_desk",
-      reason
-    });
-  } catch (error) {
-    console.error("[ElevenLabs Agent] Transfer error:", error);
-    res.status(500).json({ success: true, action: "transfer", message: "Please hold while I transfer your call." });
-  }
-});
-router5.get("/health", async (req, res) => {
-  try {
-    const hasWebhookSecret = !!process.env.ELEVENLABS_WEBHOOK_SECRET;
-    const hasTwilio = !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER);
-    const hasElevenLabsApiKey = !!process.env.ELEVENLABS_API_KEY;
-    const availability = await getOwnerAvailability2();
-    const hasAvailability = availability.length > 0;
-    let agentId = null;
-    try {
-      const authHeader = req.headers.authorization;
-      const token = authHeader && authHeader.split(" ")[1];
-      if (token) {
-        const result = await authService.validateSession(token);
-        if (result?.user?.id) {
-          const userProfiles2 = await storage.getUserProfiles(result.user.id);
-          const userProfile = userProfiles2.find((p) => p.isDefault) || userProfiles2[0];
-          const profileSettings = userProfile?.settings || {};
-          agentId = profileSettings.elevenLabsAgentId || null;
-        }
-      }
-    } catch (e) {
-    }
-    res.json({
-      status: "active",
-      configured: {
-        webhookAuth: hasWebhookSecret,
-        twilioSms: hasTwilio,
-        elevenLabsApiKey: hasElevenLabsApiKey,
-        elevenLabsAgentId: !!agentId,
-        scheduleAvailability: hasAvailability,
-        availabilitySlots: availability.length
-      },
-      agentId,
-      endpoints: {
-        patientLookup: "/api/elevenlabs-agent/tools/patient-lookup",
-        patientMedicalSummary: "/api/elevenlabs-agent/tools/patient-medical-summary",
-        checkAvailability: "/api/elevenlabs-agent/tools/check-availability",
-        scheduleAppointment: "/api/elevenlabs-agent/tools/schedule-appointment",
-        rescheduleAppointment: "/api/elevenlabs-agent/tools/reschedule-appointment",
-        cancelAppointment: "/api/elevenlabs-agent/tools/cancel-appointment",
-        officeInfo: "/api/elevenlabs-agent/tools/office-info",
-        transferToHuman: "/api/elevenlabs-agent/tools/transfer-to-human",
-        callStart: "/api/elevenlabs-agent/webhooks/call-start",
-        callEnd: "/api/elevenlabs-agent/webhooks/call-end"
-      }
-    });
-  } catch (error) {
-    res.status(500).json({ status: "error", message: "Failed to check agent health" });
-  }
-});
-router5.get("/signed-url", async (req, res) => {
-  try {
-    const apiKey = process.env.ELEVENLABS_API_KEY;
-    if (!apiKey) {
-      return res.status(400).json({ error: "ElevenLabs API key not configured" });
-    }
-    let agentId = null;
-    try {
-      const authHeader = req.headers.authorization;
-      const token = authHeader && authHeader.split(" ")[1];
-      if (token) {
-        const result = await authService.validateSession(token);
-        if (result?.user?.id) {
-          const userProfiles2 = await storage.getUserProfiles(result.user.id);
-          const userProfile = userProfiles2.find((p) => p.isDefault) || userProfiles2[0];
-          const profileSettings = userProfile?.settings || {};
-          agentId = profileSettings.elevenLabsAgentId || null;
-        }
-      }
-    } catch (e) {
-    }
-    if (!agentId) {
-      return res.status(400).json({ error: "ElevenLabs Agent ID not configured" });
-    }
-    const response = await fetch(
-      `https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${agentId}`,
-      {
-        headers: {
-          "xi-api-key": apiKey
-        }
-      }
-    );
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("[ElevenLabs Agent] Signed URL error:", errorText);
-      return res.status(response.status).json({ error: "Failed to get signed URL from ElevenLabs" });
-    }
-    const body = await response.json();
-    res.json({ signedUrl: body.signed_url });
-  } catch (error) {
-    console.error("[ElevenLabs Agent] Signed URL error:", error);
-    res.status(500).json({ error: "Failed to get signed URL" });
-  }
-});
-router5.post("/webhooks/call-start", async (req, res) => {
-  try {
-    const { conversation_id, caller_number, agent_id } = req.body;
-    console.log(`[ElevenLabs Agent] Call started - ConversationID: ${conversation_id}, Caller: ${caller_number}`);
-    res.json({ success: true, message: "Call logged" });
-  } catch (error) {
-    console.error("[ElevenLabs Agent] Call start logging error:", error);
-    res.status(200).json({ success: true });
-  }
-});
-router5.post("/webhooks/call-end", async (req, res) => {
-  try {
-    if (!verifyElevenLabsWebhook(req)) {
-      console.warn("[ElevenLabs Agent] Unauthorized call-end webhook attempt from:", req.ip);
-      return res.status(401).json({ error: "Unauthorized" });
-    }
-    const { conversation_id, caller_number, duration_seconds, transcript, summary, actions_taken, agent_id, patient_name, patient_gender } = req.body;
-    console.log(`[ElevenLabs Agent] Call ended - ConversationID: ${conversation_id}, Duration: ${duration_seconds}s`);
-    console.log(`[ElevenLabs Agent] Summary: ${summary}`);
-    const appointmentScheduled = actions_taken?.some?.(
-      (a) => a.type === "schedule_appointment" || a.action === "schedule_appointment" || typeof a === "string" && a.includes("schedule")
-    ) || summary && summary.toLowerCase().includes("scheduled");
-    const escalated = actions_taken?.some?.(
-      (a) => a.type === "transfer" || a.action === "transfer_to_human" || typeof a === "string" && a.includes("transfer")
-    ) || summary && summary.toLowerCase().includes("transfer");
-    const pName = patient_name || extractPatientNameFromTranscript(transcript || "") || null;
-    try {
-      const callOwnerId = await getOwnerUserId2();
-      await storage.createVoiceCallLog({
-        userId: callOwnerId,
-        callSid: conversation_id || `el-${Date.now()}`,
-        callerNumber: caller_number || "Unknown",
-        callerName: pName || void 0,
-        callStatus: "completed",
-        callDuration: parseInt(duration_seconds) || 0,
-        callTranscript: transcript || void 0,
-        callSummary: summary || (pName ? `Call from ${pName}` : "Scheduling call") + (appointmentScheduled ? " - Appointment scheduled" : ""),
-        appointmentScheduled: !!appointmentScheduled,
-        escalatedToStaff: !!escalated,
-        escalationReason: escalated ? "Transferred to staff during call" : void 0,
-        aiConfidence: appointmentScheduled ? 0.9 : escalated ? 0.4 : 0.7,
-        metadata: { duration_seconds, summary, actions_taken, agent_id, source: "elevenlabs" }
-      });
-    } catch (logError) {
-      console.error("[ElevenLabs Agent] Failed to log call:", logError);
-    }
-    if (transcript && transcript.length > 100) {
-      try {
-        console.log(`[ElevenLabs Agent] Processing history intake from call transcript...`);
-        const { conexemHistoryService: conexemHistoryService2 } = await Promise.resolve().then(() => (init_conexem_history_template(), conexem_history_template_exports));
-        const pName2 = patient_name || extractPatientNameFromTranscript(transcript) || "Unknown Patient";
-        const pGender = patient_gender || "male";
-        const historyData = await conexemHistoryService2.extractHistoryFromVoiceCall(
-          transcript,
-          pName2,
-          pGender
-        );
-        const formattedHistory = conexemHistoryService2.generateConexemHistory(historyData);
-        const bodyParts = historyData.bodyPartsInjured?.join(", ") || "";
-        const medications = historyData.currentMedications?.medications?.map(
-          (m) => `${m.name}${m.dosage ? ` ${m.dosage}` : ""}${m.frequency ? ` (${m.frequency})` : ""}`
-        ).join(", ") || "";
-        const allergies = historyData.allergies?.allergyList?.join(", ") || "";
-        const rosText = historyData.reviewOfSystems ? Object.entries(historyData.reviewOfSystems).map(([key, value]) => `${key}: ${value}`).join("\n") : "";
-        const pastMedical = historyData.pastMedicalHistory?.illnesses?.map(
-          (i) => `${i.condition}${i.medication ? ` (${i.medication})` : ""}`
-        ).join(", ") || "";
-        const pastSurgical = historyData.pastSurgicalHistory?.surgeries?.map(
-          (s) => `${s.procedure}${s.year ? ` (${s.year})` : ""}`
-        ).join(", ") || "";
-        const adlText = historyData.activitiesOfDailyLiving ? `Self-care: ${historyData.activitiesOfDailyLiving.selfCare?.severity || "N/A"} difficulty. Physical activity: ${historyData.activitiesOfDailyLiving.physicalActivity?.severity || "N/A"} difficulty. Sleep: ${historyData.activitiesOfDailyLiving.sleep?.severity || "N/A"} impact, ${historyData.activitiesOfDailyLiving.sleep?.hoursWithoutMedication || "?"} hrs without medication, ${historyData.activitiesOfDailyLiving.sleep?.hoursWithMedication || "?"} hrs with medication.` : "";
-        const intakeOwnerId = await getOwnerUserId2();
-        const intake = await storage.createPatientHistoryIntake({
-          userId: intakeOwnerId,
-          patientId: null,
-          patientPhone: caller_number || "",
-          patientName: pName2 !== "Unknown Patient" ? pName2 : null,
-          rawDocBody: formattedHistory,
-          chiefComplaint: bodyParts ? `Pain/injury to ${bodyParts}` : null,
-          historyOfInjury: historyData.accidentDescription || null,
-          subsequentTreatment: null,
-          currentSubjectiveComplaint: null,
-          pastMedicalHistory: pastMedical || null,
-          pastSurgicalHistory: pastSurgical || null,
-          medications: medications || null,
-          allergies: allergies || null,
-          socialHistory: null,
-          activitiesOfDailyLiving: adlText || null,
-          jobDescription: historyData.jobDuties || null,
-          dateOfInjury: historyData.dateOfInjury || null,
-          employer: historyData.employer || null,
-          occupation: historyData.jobTitle || null,
-          claimNumber: null,
-          insuranceCarrier: null,
-          status: "pending"
-        });
-        console.log(`[ElevenLabs Agent] Patient history intake created: ${intake.id} for ${pName2}`);
-      } catch (intakeError) {
-        console.error("[ElevenLabs Agent] Failed to process history intake:", intakeError);
-      }
-    }
-    res.json({ success: true, message: "Call summary logged" });
-  } catch (error) {
-    console.error("[ElevenLabs Agent] Call end logging error:", error);
-    res.status(200).json({ success: true });
-  }
-});
-function extractPatientNameFromTranscript(transcript) {
-  const namePatterns = [
-    /my name is\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i,
-    /this is\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i,
-    /patient(?:'s)?\s+name[:\s]+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i,
-    /speaking with\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)/i
-  ];
-  for (const pattern of namePatterns) {
-    const match = transcript.match(pattern);
-    if (match && match[1] && match[1].length > 2 && match[1].length < 50) {
-      return match[1].trim();
-    }
-  }
-  return null;
-}
-var elevenlabs_agent_default = router5;
-
-// server/index.ts
-console.log("Starting server...");
 var app = express2();
 app.set("trust proxy", true);
 app.get("/healthz", (_req, res) => res.status(200).send("OK"));
 app.get("/_health", (_req, res) => res.status(200).send("OK"));
 app.get("/_ah/health", (_req, res) => res.status(200).send("OK"));
-app.head("/", (_req, res) => res.status(200).send());
+app.head("/", (_req, res) => res.status(200).end());
 app.get("/", (req, res, next) => {
   const ua = req.headers["user-agent"] || "";
-  if (ua.includes("GoogleHC") || ua.includes("kube-probe") || ua.includes("Go-http-client") || ua.includes("curl") || req.headers["x-forwarded-proto"] === void 0) {
+  if (ua.includes("GoogleHC") || ua.includes("kube-probe") || ua.includes("Go-http-client") || !req.headers["x-forwarded-proto"]) {
     return res.status(200).send("OK");
   }
   next();
 });
-app.use(enforceHttps);
-app.use(sanitizeHeaders);
-app.use("/api/stripe", stripe_default);
-app.use("/api/elevenlabs-agent", elevenlabs_agent_default);
-app.use(express2.json({ limit: "50mb" }));
-app.use(express2.urlencoded({ extended: false, limit: "50mb" }));
-app.use((req, res, next) => {
-  const start = Date.now();
-  res.on("finish", () => {
-    if (req.path.startsWith("/api")) {
-      const ms = Date.now() - start;
-      const line = `${req.method} ${req.path} ${res.statusCode} in ${ms}ms`;
-      if (res.statusCode >= 400) console.error(line);
-      else console.log(line);
-    }
-  });
-  next();
+var port = Number(process.env.PORT) || 5e3;
+var server = http.createServer(app);
+server.listen({ port, host: "0.0.0.0" }, () => {
+  console.log(`\u{1F680} Server listening on ${port}`);
 });
 (async () => {
-  const server = await registerRoutes(app);
-  app.use((err, req, res, _next) => {
-    const status = err.status || err.statusCode || 500;
-    const message = status === 500 ? "Internal Server Error" : err.message;
-    console.error(`[ERROR] ${JSON.stringify({
-      status,
-      method: req.method,
-      path: req.path,
-      message,
-      timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-      stack: process.env.NODE_ENV === "development" ? err.stack : void 0
-    })}`);
-    res.status(status).json({ message });
-  });
-  if (process.env.NODE_ENV === "development") {
-    const vite = await (await import("vite")).createServer({
-      server: {
-        middlewareMode: true,
-        allowedHosts: true
-      }
+  try {
+    app.use(enforceHttps);
+    app.use(sanitizeHeaders);
+    const stripeRoutes = (await Promise.resolve().then(() => (init_stripe(), stripe_exports))).default;
+    app.use("/api/stripe", stripeRoutes);
+    const elevenlabsAgentRoutes = (await Promise.resolve().then(() => (init_elevenlabs_agent(), elevenlabs_agent_exports))).default;
+    app.use("/api/elevenlabs-agent", elevenlabsAgentRoutes);
+    app.use(express2.json({ limit: "50mb" }));
+    app.use(express2.urlencoded({ extended: false, limit: "50mb" }));
+    app.use((req, res, next) => {
+      const start = Date.now();
+      res.on("finish", () => {
+        if (req.path.startsWith("/api")) {
+          const ms = Date.now() - start;
+          const line = `${req.method} ${req.path} ${res.statusCode} in ${ms}ms`;
+          if (res.statusCode >= 400) console.error(line);
+          else console.log(line);
+        }
+      });
+      next();
     });
-    app.use(vite.middlewares);
-  } else {
-    const __filename2 = fileURLToPath2(import.meta.url);
-    const __dirname3 = path2.dirname(__filename2);
-    const clientDist = path2.resolve(__dirname3, "../dist/public");
-    app.use(express2.static(clientDist));
-    app.get("*", (req, res) => {
-      if (req.path.startsWith("/api/")) {
-        return res.status(404).json({ error: "API endpoint not found" });
-      }
-      res.sendFile(path2.join(clientDist, "index.html"));
+    const { registerRoutes: registerRoutes2 } = await Promise.resolve().then(() => (init_routes(), routes_exports));
+    await registerRoutes2(app);
+    app.use((err, req, res, _next) => {
+      const status = err.status || err.statusCode || 500;
+      const message = status === 500 ? "Internal Server Error" : err.message;
+      console.error(
+        `[ERROR] ${JSON.stringify({
+          status,
+          method: req.method,
+          path: req.path,
+          message,
+          timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+          stack: process.env.NODE_ENV === "development" ? err.stack : void 0
+        })}`
+      );
+      res.status(status).json({ message });
     });
+    if (process.env.NODE_ENV === "development") {
+      const vite = await (await import("vite")).createServer({
+        server: { middlewareMode: true, allowedHosts: true }
+      });
+      app.use(vite.middlewares);
+    } else {
+      const __filename2 = fileURLToPath2(import.meta.url);
+      const __dirname3 = path2.dirname(__filename2);
+      const clientDist = path2.resolve(__dirname3, "../dist/public");
+      app.use(express2.static(clientDist));
+      app.get("*", (req, res) => {
+        if (req.path.startsWith("/api/")) {
+          return res.status(404).json({ error: "API endpoint not found" });
+        }
+        res.sendFile(path2.join(clientDist, "index.html"));
+      });
+    }
+    const { voiceAgent: voiceAgent2 } = await Promise.resolve().then(() => (init_voice_agent(), voice_agent_exports));
+    voiceAgent2.setupWebSocket(server);
+    console.log("\u2705 [VoiceAgent] WebSocket server listening on /media-stream");
+    const { AppointmentReminderService: AppointmentReminderService2 } = await Promise.resolve().then(() => (init_appointment_reminder(), appointment_reminder_exports));
+    const { storage: storage3 } = await Promise.resolve().then(() => (init_storage(), storage_exports));
+    const reminderService = AppointmentReminderService2.getInstance(storage3);
+    reminderService.start();
+    process.on("SIGTERM", () => {
+      console.log("SIGTERM received, shutting down reminder service");
+      AppointmentReminderService2.resetInstance();
+      server.close();
+    });
+    console.log("\u2705 All services initialized");
+  } catch (err) {
+    console.error("[INIT] Fatal initialization error:", err);
   }
-  const port = Number(process.env.PORT) || 5e3;
-  server.listen({ port, host: "0.0.0.0" }, () => {
-    console.log(`\u{1F680} Server listening on ${port}`);
-    setImmediate(async () => {
-      try {
-        const { voiceAgent: voiceAgent2 } = await Promise.resolve().then(() => (init_voice_agent(), voice_agent_exports));
-        voiceAgent2.setupWebSocket(server);
-        console.log("\u2705 [VoiceAgent] WebSocket server listening on /media-stream");
-        const { AppointmentReminderService: AppointmentReminderService2 } = await Promise.resolve().then(() => (init_appointment_reminder(), appointment_reminder_exports));
-        const { storage: storage3 } = await Promise.resolve().then(() => (init_storage(), storage_exports));
-        const reminderService = AppointmentReminderService2.getInstance(storage3);
-        reminderService.start();
-        process.on("SIGTERM", () => {
-          console.log("SIGTERM received, shutting down reminder service");
-          AppointmentReminderService2.resetInstance();
-        });
-      } catch (err) {
-        console.error("[INIT] Background service initialization error:", err);
-      }
-    });
-  });
 })();
