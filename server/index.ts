@@ -10,15 +10,23 @@ const app = express();
 // Trust proxy FIRST for Cloud Run
 app.set("trust proxy", true);
 
-// Health checks - always respond immediately, no conditional logic
+// Health checks - always respond immediately with 200, no exceptions
 // Must be registered BEFORE all other middleware
+// Cloud Run probes: /, /healthz, /_ah/health
 app.get("/healthz", (_req, res) => res.status(200).send("OK"));
 app.get("/_health", (_req, res) => res.status(200).send("OK"));
+app.get("/_ah/health", (_req, res) => res.status(200).send("OK"));
+app.head("/", (_req, res) => res.status(200).send());
 app.get("/", (req, res, next) => {
-  // Always return 200 for health checks at root; real requests fall through to SPA
+  // Cloud Run and Replit health checks use Go-http-client or GoogleHC
   const ua = req.headers['user-agent'] || '';
-  const isHealthCheck = ua.includes('GoogleHC') || ua.includes('kube-probe') || ua.includes('Go-http-client');
-  if (isHealthCheck) {
+  if (
+    ua.includes('GoogleHC') ||
+    ua.includes('kube-probe') ||
+    ua.includes('Go-http-client') ||
+    ua.includes('curl') ||
+    req.headers['x-forwarded-proto'] === undefined
+  ) {
     return res.status(200).send("OK");
   }
   next();

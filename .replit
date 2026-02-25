@@ -7,7 +7,7 @@ channel = "stable-24_05"
 packages = ["ffmpeg-full", "portaudio", "jq"]
 
 [deployment]
-deploymentTarget = "vm"
+deploymentTarget = "autoscale"
 build = ["npm", "run", "build"]
 run = ["node", "dist/index.js"]
 
