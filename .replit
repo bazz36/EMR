@@ -10,7 +10,7 @@ packages = ["ffmpeg-full", "portaudio", "jq"]
 deploymentTarget = "vm"
 build = ["npm", "run", "build"]
 run = ["node", "dist/index.js"]
-publicDir = "dist/public"
+
 
 [[ports]]
 localPort = 5000
