@@ -202,7 +202,7 @@ async function findPatientByPhone(userId: string, phone: string) {
   return null;
 }
 
-export async function registerRoutes(app: Express): Promise<Server> {
+export async function registerRoutes(app: Express, existingServer?: Server): Promise<Server> {
   // TEMPORARY: Manual subscription activation endpoint
   app.post("/api/admin/activate-subscription", async (req, res) => {
     try {
@@ -11619,6 +11619,6 @@ IMPORTANT RULES:
   app.use("/api/emr", emrRoutes);
   app.use("/api/compliance", complianceRoutes);
 
-  const httpServer = createServer(app);
+  const httpServer = existingServer || createServer(app);
   return httpServer;
 }
