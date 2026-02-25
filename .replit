@@ -9,7 +9,7 @@ packages = ["ffmpeg-full", "portaudio", "jq"]
 [deployment]
 deploymentTarget = "autoscale"
 build = ["npm", "run", "build"]
-run = ["npm", "run", "start"]
+run = ["node", "dist/index.js"]
 publicDir = "dist/public"
 
 [[ports]]

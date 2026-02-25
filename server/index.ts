@@ -7,11 +7,12 @@ import { fileURLToPath } from "url";
 
 const app = express();
 
-// Health check
-app.get("/healthz", (_req, res) => res.status(200).json({ status: "ok" }));
-
 // Trust proxy FIRST for Cloud Run
 app.set("trust proxy", true);
+
+// Health checks — must be BEFORE all middleware so internal probes always get 200
+app.get("/healthz", (_req, res) => res.status(200).json({ status: "ok" }));
+app.get("/_health", (_req, res) => res.status(200).send("ok"));
 
 // Security
 app.use(enforceHttps);

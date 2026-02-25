@@ -14,7 +14,10 @@ export const enforceHttps = (req: Request, res: Response, next: NextFunction) =>
                    req.headers['x-forwarded-proto'] === 'https' ||
                    req.connection.encrypted;
 
-  if (!isSecure) {
+  // Skip HTTPS redirect for internal health checks (Replit/Cloud Run probe from localhost)
+  const remoteIp = req.ip || req.socket?.remoteAddress || '';
+  const isLocalRequest = remoteIp === '127.0.0.1' || remoteIp === '::1' || remoteIp === '::ffff:127.0.0.1';
+  if (!isSecure && !isLocalRequest) {
     // Redirect to HTTPS
     const httpsUrl = `https://${req.headers.host}${req.url}`;
     return res.redirect(301, httpsUrl);
