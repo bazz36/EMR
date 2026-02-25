@@ -10,17 +10,21 @@ const app = express();
 // Trust proxy FIRST for Cloud Run
 app.set("trust proxy", true);
 
-// Health checks - must be BEFORE all middleware (Cloud Run probes / and /healthz)
-app.get("/healthz", (_req, res) => res.status(200).json({ status: "ok" }));
+// Health checks - always respond immediately, no conditional logic
+// Must be registered BEFORE all other middleware
+app.get("/healthz", (_req, res) => res.status(200).send("OK"));
+app.get("/_health", (_req, res) => res.status(200).send("OK"));
 app.get("/", (req, res, next) => {
+  // Always return 200 for health checks at root; real requests fall through to SPA
   const ua = req.headers['user-agent'] || '';
-  if (ua.includes('GoogleHC') || ua.includes('kube-probe') || !req.headers['x-forwarded-proto']) {
+  const isHealthCheck = ua.includes('GoogleHC') || ua.includes('kube-probe') || ua.includes('Go-http-client');
+  if (isHealthCheck) {
     return res.status(200).send("OK");
   }
   next();
 });
 
-// Security
+// Security middleware
 app.use(enforceHttps);
 app.use(sanitizeHeaders);
 
@@ -51,22 +55,6 @@ app.use((req, res, next) => {
 
 (async () => {
   const server = await registerRoutes(app);
-  
-  // Initialize Voice Agent WebSocket server
-  const { voiceAgent } = await import("./voice-agent");
-  voiceAgent.setupWebSocket(server);
-
-  // Initialize Appointment Reminder Service (Singleton)
-  const { AppointmentReminderService } = await import("./appointment-reminder");
-  const { storage } = await import("./storage");
-  const reminderService = AppointmentReminderService.getInstance(storage);
-  reminderService.start();
-  
-  // Cleanup on shutdown
-  process.on('SIGTERM', () => {
-    console.log('SIGTERM received, shutting down reminder service');
-    AppointmentReminderService.resetInstance();
-  });
 
   // Error handler
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
@@ -81,11 +69,11 @@ app.use((req, res, next) => {
   });
 
   if (process.env.NODE_ENV === "development") {
-    const vite = await (await import("vite")).createServer({ 
-      server: { 
+    const vite = await (await import("vite")).createServer({
+      server: {
         middlewareMode: true,
         allowedHosts: true
-      } 
+      }
     });
     // @ts-ignore connect middleware
     app.use(vite.middlewares);
@@ -103,7 +91,34 @@ app.use((req, res, next) => {
   }
 
   const port = Number(process.env.PORT) || 5000;
+
+  // Start listening FIRST so health checks pass immediately during startup
   server.listen({ port, host: "0.0.0.0" }, () => {
     console.log(`🚀 Server listening on ${port}`);
+
+    // Initialize background services AFTER server is accepting requests
+    // This ensures health checks pass even during slow initialization
+    setImmediate(async () => {
+      try {
+        // Voice Agent WebSocket server
+        const { voiceAgent } = await import("./voice-agent");
+        voiceAgent.setupWebSocket(server);
+        console.log('✅ [VoiceAgent] WebSocket server listening on /media-stream');
+
+        // Appointment Reminder Service
+        const { AppointmentReminderService } = await import("./appointment-reminder");
+        const { storage } = await import("./storage");
+        const reminderService = AppointmentReminderService.getInstance(storage);
+        reminderService.start();
+
+        // Cleanup on shutdown
+        process.on('SIGTERM', () => {
+          console.log('SIGTERM received, shutting down reminder service');
+          AppointmentReminderService.resetInstance();
+        });
+      } catch (err) {
+        console.error('[INIT] Background service initialization error:', err);
+      }
+    });
   });
 })();
