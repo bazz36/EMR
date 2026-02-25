@@ -9,6 +9,17 @@ export const enforceHttps = (req: Request, res: Response, next: NextFunction) =>
     return next();
   }
 
+  // Skip for Cloud Run / load balancer health checks
+  const ua = req.headers['user-agent'] || '';
+  if (
+    ua.includes('GoogleHC') ||
+    ua.includes('kube-probe') ||
+    req.path === '/healthz' ||
+    req.path === '/'
+  ) {
+    return next();
+  }
+
   // Check if request is secure
   const isSecure = req.secure || 
                    req.headers['x-forwarded-proto'] === 'https' ||

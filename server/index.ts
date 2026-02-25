@@ -7,11 +7,18 @@ import { fileURLToPath } from "url";
 
 const app = express();
 
-// Health check
-app.get("/healthz", (_req, res) => res.status(200).json({ status: "ok" }));
-
 // Trust proxy FIRST for Cloud Run
 app.set("trust proxy", true);
+
+// Health checks - must be BEFORE all middleware (Cloud Run probes / and /healthz)
+app.get("/healthz", (_req, res) => res.status(200).json({ status: "ok" }));
+app.get("/", (req, res, next) => {
+  const ua = req.headers['user-agent'] || '';
+  if (ua.includes('GoogleHC') || ua.includes('kube-probe') || !req.headers['x-forwarded-proto']) {
+    return res.status(200).send("OK");
+  }
+  next();
+});
 
 // Security
 app.use(enforceHttps);
