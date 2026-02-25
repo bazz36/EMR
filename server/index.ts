@@ -1,27 +1,17 @@
 console.log('Starting server...');
 import express, { type Request, Response, NextFunction } from "express";
-import { createServer } from "http";
+import { registerRoutes } from "./routes";
 import { enforceHttps, sanitizeHeaders } from "./security/https-enforcer";
 import path from "path";
 import { fileURLToPath } from "url";
 
 const app = express();
 
-// Trust proxy FIRST for Cloud Run / Replit autoscale
-app.set("trust proxy", true);
-
-// Health checks — registered FIRST, before ALL middleware, so probes always get 200
-// even during slow async initialization
+// Health check
 app.get("/healthz", (_req, res) => res.status(200).json({ status: "ok" }));
-app.get("/_health", (_req, res) => res.status(200).send("ok"));
 
-// Create HTTP server immediately and start listening BEFORE async init
-// This ensures Replit's health check on "/" gets a response right away
-const port = Number(process.env.PORT) || 5000;
-const server = createServer(app);
-server.listen({ port, host: "0.0.0.0" }, () => {
-  console.log(`🚀 Server listening on ${port}`);
-});
+// Trust proxy FIRST for Cloud Run
+app.set("trust proxy", true);
 
 // Security
 app.use(enforceHttps);
@@ -52,25 +42,9 @@ app.use((req, res, next) => {
   next();
 });
 
-// Static file serving in production — set up synchronously so "/" works immediately
-if (process.env.NODE_ENV !== "development") {
-  const __filename = fileURLToPath(import.meta.url);
-  const __dirname = path.dirname(__filename);
-  const clientDist = path.resolve(__dirname, "../dist/public");
-  app.use(express.static(clientDist));
-  app.get("*", (req, res, next) => {
-    if (req.path.startsWith("/api/")) {
-      return next();
-    }
-    res.sendFile(path.join(clientDist, "index.html"));
-  });
-}
-
-// Async initialization — routes, WebSocket, reminders
 (async () => {
-  const { registerRoutes } = await import("./routes");
-  await registerRoutes(app, server);
-
+  const server = await registerRoutes(app);
+  
   // Initialize Voice Agent WebSocket server
   const { voiceAgent } = await import("./voice-agent");
   voiceAgent.setupWebSocket(server);
@@ -80,14 +54,14 @@ if (process.env.NODE_ENV !== "development") {
   const { storage } = await import("./storage");
   const reminderService = AppointmentReminderService.getInstance(storage);
   reminderService.start();
-
+  
   // Cleanup on shutdown
   process.on('SIGTERM', () => {
     console.log('SIGTERM received, shutting down reminder service');
     AppointmentReminderService.resetInstance();
   });
 
-  // Error handler — registered after all routes
+  // Error handler
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = status === 500 ? "Internal Server Error" : err.message;
@@ -100,15 +74,29 @@ if (process.env.NODE_ENV !== "development") {
   });
 
   if (process.env.NODE_ENV === "development") {
-    const vite = await (await import("vite")).createServer({
-      server: {
+    const vite = await (await import("vite")).createServer({ 
+      server: { 
         middlewareMode: true,
         allowedHosts: true
-      }
+      } 
     });
     // @ts-ignore connect middleware
     app.use(vite.middlewares);
+  } else {
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = path.dirname(__filename);
+    const clientDist = path.resolve(__dirname, "../dist/public");
+    app.use(express.static(clientDist));
+    app.get("*", (req, res) => {
+      if (req.path.startsWith("/api/")) {
+        return res.status(404).json({ error: "API endpoint not found" });
+      }
+      res.sendFile(path.join(clientDist, "index.html"));
+    });
   }
 
-  console.log('✅ Async initialization complete');
+  const port = Number(process.env.PORT) || 5000;
+  server.listen({ port, host: "0.0.0.0" }, () => {
+    console.log(`🚀 Server listening on ${port}`);
+  });
 })();
