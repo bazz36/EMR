@@ -14,6 +14,48 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
+// server/security/https-enforcer.ts
+var https_enforcer_exports = {};
+__export(https_enforcer_exports, {
+  enforceHttps: () => enforceHttps,
+  sanitizeHeaders: () => sanitizeHeaders
+});
+var enforceHttps, sanitizeHeaders;
+var init_https_enforcer = __esm({
+  "server/security/https-enforcer.ts"() {
+    "use strict";
+    enforceHttps = (req, res, next) => {
+      if (process.env.NODE_ENV === "development") {
+        return next();
+      }
+      const ua = req.headers["user-agent"] || "";
+      if (ua.includes("GoogleHC") || ua.includes("kube-probe") || req.path === "/healthz" || req.path === "/") {
+        return next();
+      }
+      const isSecure = req.secure || req.headers["x-forwarded-proto"] === "https" || req.connection.encrypted;
+      if (!isSecure) {
+        const httpsUrl = `https://${req.headers.host}${req.url}`;
+        return res.redirect(301, httpsUrl);
+      }
+      res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("X-Frame-Options", "DENY");
+      res.setHeader("X-XSS-Protection", "1; mode=block");
+      res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+      res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self' https://js.stripe.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; img-src 'self' data: blob:; connect-src 'self' https://api.openai.com https://accounts.google.com https://www.googleapis.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; frame-src 'self' https://js.stripe.com; frame-ancestors 'none';"
+      );
+      next();
+    };
+    sanitizeHeaders = (req, res, next) => {
+      res.removeHeader("X-Powered-By");
+      res.removeHeader("Server");
+      next();
+    };
+  }
+});
+
 // shared/schema.ts
 var schema_exports = {};
 __export(schema_exports, {
@@ -33085,39 +33127,6 @@ var init_appointment_reminder = __esm({
 // server/index.ts
 import http from "http";
 import express2 from "express";
-
-// server/security/https-enforcer.ts
-var enforceHttps = (req, res, next) => {
-  if (process.env.NODE_ENV === "development") {
-    return next();
-  }
-  const ua = req.headers["user-agent"] || "";
-  if (ua.includes("GoogleHC") || ua.includes("kube-probe") || req.path === "/healthz" || req.path === "/") {
-    return next();
-  }
-  const isSecure = req.secure || req.headers["x-forwarded-proto"] === "https" || req.connection.encrypted;
-  if (!isSecure) {
-    const httpsUrl = `https://${req.headers.host}${req.url}`;
-    return res.redirect(301, httpsUrl);
-  }
-  res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "DENY");
-  res.setHeader("X-XSS-Protection", "1; mode=block");
-  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader(
-    "Content-Security-Policy",
-    "default-src 'self'; script-src 'self' https://js.stripe.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; img-src 'self' data: blob:; connect-src 'self' https://api.openai.com https://accounts.google.com https://www.googleapis.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; frame-src 'self' https://js.stripe.com; frame-ancestors 'none';"
-  );
-  next();
-};
-var sanitizeHeaders = (req, res, next) => {
-  res.removeHeader("X-Powered-By");
-  res.removeHeader("Server");
-  next();
-};
-
-// server/index.ts
 import path2 from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
 var app = express2();
@@ -33126,22 +33135,28 @@ app.get("/healthz", (_req, res) => res.status(200).send("OK"));
 app.get("/_health", (_req, res) => res.status(200).send("OK"));
 app.get("/_ah/health", (_req, res) => res.status(200).send("OK"));
 app.head("/", (_req, res) => res.status(200).end());
-app.get("/", (req, res, next) => {
-  const ua = req.headers["user-agent"] || "";
-  if (ua.includes("GoogleHC") || ua.includes("kube-probe") || ua.includes("Go-http-client") || !req.headers["x-forwarded-proto"]) {
-    return res.status(200).send("OK");
-  }
-  next();
-});
+var apiRouter = express2.Router();
+app.use("/api", apiRouter);
+if (process.env.NODE_ENV !== "development") {
+  const __filename2 = fileURLToPath2(import.meta.url);
+  const __dirname3 = path2.dirname(__filename2);
+  const clientDist = path2.resolve(__dirname3, "../dist/public");
+  app.use(express2.static(clientDist));
+  app.get("*", (_req, res) => {
+    res.sendFile(path2.join(clientDist, "index.html"));
+  });
+}
 var port = Number(process.env.PORT) || 5e3;
 var server = http.createServer(app);
 server.listen({ port, host: "0.0.0.0" }, () => {
   console.log(`\u{1F680} Server listening on ${port}`);
 });
 (async () => {
+  await new Promise((resolve) => setImmediate(resolve));
   try {
-    app.use(enforceHttps);
-    app.use(sanitizeHeaders);
+    const { enforceHttps: enforceHttps2, sanitizeHeaders: sanitizeHeaders2 } = await Promise.resolve().then(() => (init_https_enforcer(), https_enforcer_exports));
+    app.use(enforceHttps2);
+    app.use(sanitizeHeaders2);
     const stripeRoutes = (await Promise.resolve().then(() => (init_stripe(), stripe_exports))).default;
     app.use("/api/stripe", stripeRoutes);
     const elevenlabsAgentRoutes = (await Promise.resolve().then(() => (init_elevenlabs_agent(), elevenlabs_agent_exports))).default;
@@ -33165,16 +33180,14 @@ server.listen({ port, host: "0.0.0.0" }, () => {
     app.use((err, req, res, _next) => {
       const status = err.status || err.statusCode || 500;
       const message = status === 500 ? "Internal Server Error" : err.message;
-      console.error(
-        `[ERROR] ${JSON.stringify({
-          status,
-          method: req.method,
-          path: req.path,
-          message,
-          timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-          stack: process.env.NODE_ENV === "development" ? err.stack : void 0
-        })}`
-      );
+      console.error(`[ERROR] ${JSON.stringify({
+        status,
+        method: req.method,
+        path: req.path,
+        message,
+        timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+        stack: process.env.NODE_ENV === "development" ? err.stack : void 0
+      })}`);
       res.status(status).json({ message });
     });
     if (process.env.NODE_ENV === "development") {
@@ -33182,32 +33195,29 @@ server.listen({ port, host: "0.0.0.0" }, () => {
         server: { middlewareMode: true, allowedHosts: true }
       });
       app.use(vite.middlewares);
-    } else {
-      const __filename2 = fileURLToPath2(import.meta.url);
-      const __dirname3 = path2.dirname(__filename2);
-      const clientDist = path2.resolve(__dirname3, "../dist/public");
-      app.use(express2.static(clientDist));
-      app.get("*", (req, res) => {
-        if (req.path.startsWith("/api/")) {
-          return res.status(404).json({ error: "API endpoint not found" });
-        }
-        res.sendFile(path2.join(clientDist, "index.html"));
-      });
     }
+    console.log("\u2705 All routes initialized");
+  } catch (err) {
+    console.error("[INIT] Route initialization error:", err);
+  }
+  try {
     const { voiceAgent: voiceAgent2 } = await Promise.resolve().then(() => (init_voice_agent(), voice_agent_exports));
     voiceAgent2.setupWebSocket(server);
     console.log("\u2705 [VoiceAgent] WebSocket server listening on /media-stream");
+  } catch (err) {
+    console.error("[INIT] VoiceAgent setup error:", err);
+  }
+  try {
     const { AppointmentReminderService: AppointmentReminderService2 } = await Promise.resolve().then(() => (init_appointment_reminder(), appointment_reminder_exports));
     const { storage: storage3 } = await Promise.resolve().then(() => (init_storage(), storage_exports));
     const reminderService = AppointmentReminderService2.getInstance(storage3);
     reminderService.start();
     process.on("SIGTERM", () => {
-      console.log("SIGTERM received, shutting down reminder service");
+      console.log("SIGTERM received, shutting down");
       AppointmentReminderService2.resetInstance();
       server.close();
     });
-    console.log("\u2705 All services initialized");
   } catch (err) {
-    console.error("[INIT] Fatal initialization error:", err);
+    console.error("[INIT] AppointmentReminder setup error:", err);
   }
 })();
