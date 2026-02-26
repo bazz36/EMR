@@ -3,6 +3,19 @@ import express, { type Request, Response, NextFunction } from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 
+// Keep the process alive when the terminal detaches (Replit workflow runner
+// sends SIGHUP after port detection; default Node.js behavior is to exit).
+process.on("SIGHUP", () => {
+  console.log("[server] SIGHUP received — staying alive");
+});
+
+process.on("uncaughtException", (err) => {
+  console.error("[server] uncaughtException:", err.message);
+});
+process.on("unhandledRejection", (reason: any) => {
+  console.error("[server] unhandledRejection:", reason?.message || reason);
+});
+
 const app = express();
 app.set("trust proxy", true);
 
@@ -35,6 +48,13 @@ if (process.env.NODE_ENV !== "development") {
 // ─── START LISTENING IMMEDIATELY ──────────────────────────────────────────────
 const port = Number(process.env.PORT) || 5000;
 const server = http.createServer(app);
+server.on("error", (err: any) => {
+  if (err.code === "EADDRINUSE") {
+    console.error(`[server] Port ${port} already in use`);
+  } else {
+    console.error("[server] HTTP server error:", err.message);
+  }
+});
 server.listen({ port, host: "0.0.0.0" }, () => {
   console.log(`🚀 Server listening on ${port}`);
 });
@@ -94,10 +114,8 @@ server.listen({ port, host: "0.0.0.0" }, () => {
 
     // Development: Vite dev server (replaces static file serving)
     if (process.env.NODE_ENV === "development") {
-      const vite = await (await import("vite")).createServer({
-        server: { middlewareMode: true, allowedHosts: true as any },
-      });
-      app.use(vite.middlewares as any);
+      const { setupVite } = await import("./_vite.dev");
+      await setupVite(app, server);
     }
 
     console.log("✅ All routes initialized");
