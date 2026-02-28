@@ -52,7 +52,16 @@ export class VoiceAgent {
   }
   
   public setupWebSocket(server: Server) {
-    this.wss = new WebSocketServer({ server, path: "/media-stream" });
+    this.wss = new WebSocketServer({ noServer: true });
+
+    server.on("upgrade", (request, socket, head) => {
+      const pathname = new URL(request.url || "", "http://localhost").pathname;
+      if (pathname === "/media-stream" && this.wss) {
+        this.wss.handleUpgrade(request, socket, head, (ws) => {
+          this.wss!.emit("connection", ws, request);
+        });
+      }
+    });
     
     this.wss.on("connection", (ws, req) => {
       console.log("📞 [VoiceAgent] New Twilio media stream connection");

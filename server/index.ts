@@ -35,6 +35,7 @@ app.use("/api", apiRouter);
 // ─── STATIC FILES + SPA CATCH-ALL (registered synchronously) ─────────────────
 // Registered NOW so requests are always handled even during async init.
 // API routes (mounted above) are checked first due to Express ordering.
+let viteReady = false;
 if (process.env.NODE_ENV !== "development") {
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = path.dirname(__filename);
@@ -42,6 +43,13 @@ if (process.env.NODE_ENV !== "development") {
   app.use(express.static(clientDist));
   app.get("*", (_req, res) => {
     res.sendFile(path.join(clientDist, "index.html"));
+  });
+} else {
+  app.use((req, res, next) => {
+    if (viteReady || req.path.startsWith("/api") || req.path.startsWith("/@") || req.path.startsWith("/node_modules") || req.path.startsWith("/src")) {
+      return next();
+    }
+    res.status(200).set({ "Content-Type": "text/html" }).end(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Loading...</title><meta http-equiv="refresh" content="2"></head><body style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;background:#f8fafc"><div style="text-align:center"><div style="width:40px;height:40px;border:3px solid #3b82f6;border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px"></div><p style="color:#64748b">Starting up...</p></div><style>@keyframes spin{to{transform:rotate(360deg)}}</style></body></html>`);
   });
 }
 
@@ -116,6 +124,7 @@ server.listen({ port, host: "0.0.0.0" }, () => {
     if (process.env.NODE_ENV === "development") {
       const { setupVite } = await import("./_vite.dev");
       await setupVite(app, server);
+      viteReady = true;
     }
 
     console.log("✅ All routes initialized");
