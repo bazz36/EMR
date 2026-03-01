@@ -55,3 +55,8 @@ integrations = [
   "javascript_stripe:1.0.0",
   "elevenlabs:1.0.0",
 ]
+
+[userenv]
+
+[userenv.shared]
+ELEVENLABS_AGENT_ID = "agent_2601kg6aeh48f3gbq9fa1x57n72w"

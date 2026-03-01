@@ -1036,6 +1036,10 @@ router.get('/health', async (req: Request, res: Response) => {
     } catch (e) {
     }
 
+    if (!agentId) {
+      agentId = process.env.ELEVENLABS_AGENT_ID || null;
+    }
+
     res.json({
       status: 'active',
       configured: {
@@ -1086,6 +1090,10 @@ router.get('/signed-url', async (req: Request, res: Response) => {
         }
       }
     } catch (e) {}
+
+    if (!agentId) {
+      agentId = process.env.ELEVENLABS_AGENT_ID || null;
+    }
 
     if (!agentId) {
       return res.status(400).json({ error: 'ElevenLabs Agent ID not configured' });
