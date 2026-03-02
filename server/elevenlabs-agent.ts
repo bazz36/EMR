@@ -424,10 +424,18 @@ router.post('/tools/check-availability', async (req: Request, res: Response) => 
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { date, appointment_type } = req.body;
-    console.log('[ElevenLabs Agent] Check availability request:', { date, appointment_type });
+    const { date, appointment_type, timestamp, tool } = req.body;
+    const dateInput = date || timestamp;
+    console.log('[ElevenLabs Agent] Check availability request:', { date, timestamp, dateInput, appointment_type, tool });
 
-    const requestedDate = parseNaturalDate(date);
+    if (!dateInput) {
+      return res.json({
+        success: false,
+        message: "I need a date to check availability. What day would you like to come in?"
+      });
+    }
+
+    const requestedDate = parseNaturalDate(dateInput);
     if (requestedDate < new Date(new Date().toDateString())) {
       return res.json({
         success: false,
@@ -565,17 +573,28 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
       patient_id, date, time, appointment_type, chief_complaint, caller_phone, duration,
       patient_name, patient_phone, patient_address, date_of_birth,
       case_type, attorney_name, attorney_phone, attorney_firm,
-      case_manager_name, case_manager_phone, claim_number
+      case_manager_name, case_manager_phone, claim_number,
+      timestamp, tool
     } = req.body;
 
-    console.log('[ElevenLabs Agent] Schedule appointment request:', { patient_name, date, time, appointment_type, case_type, date_of_birth });
+    const dateInput = date || (timestamp ? timestamp : null);
+    let timeInput = time;
 
-    if (!date || !time) {
+    if (!dateInput && !timestamp) {
       return res.json({
         success: false,
         message: "I need the date and time to schedule the appointment."
       });
     }
+
+    if (timestamp && !date && !time) {
+      const tsDate = new Date(timestamp);
+      if (!isNaN(tsDate.getTime())) {
+        timeInput = tsDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+      }
+    }
+
+    console.log('[ElevenLabs Agent] Schedule appointment request:', { patient_name, date, time, timestamp, dateInput, timeInput, appointment_type, case_type, date_of_birth, tool });
 
     if (!patient_name && !patient_id) {
       return res.json({
@@ -592,11 +611,22 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
     const resolvedName = patient?.name || patient_name || 'Unknown';
     const resolvedPhone = caller_phone || patient_phone || (patient as any)?.phone || '';
 
-    const appointmentDateTime = parseNaturalDate(date);
-    const [hours, minutes] = time.replace(/\s*(AM|PM)/i, '').split(':').map(Number);
-    const isPM = /PM/i.test(time);
-    const adjustedHours = isPM && hours !== 12 ? hours + 12 : (!isPM && hours === 12 ? 0 : hours);
-    appointmentDateTime.setHours(adjustedHours, minutes || 0, 0, 0);
+    let appointmentDateTime: Date;
+    if (timestamp && !date && !time) {
+      appointmentDateTime = new Date(timestamp);
+      if (isNaN(appointmentDateTime.getTime())) {
+        appointmentDateTime = parseNaturalDate(timestamp);
+      }
+    } else {
+      appointmentDateTime = parseNaturalDate(dateInput);
+      if (timeInput) {
+        const [hours, minutes] = timeInput.replace(/\s*(AM|PM)/i, '').split(':').map(Number);
+        const isPM = /PM/i.test(timeInput);
+        const adjustedHours = isPM && hours !== 12 ? hours + 12 : (!isPM && hours === 12 ? 0 : hours);
+        appointmentDateTime.setHours(adjustedHours, minutes || 0, 0, 0);
+      }
+    }
+    console.log('[ElevenLabs Agent] Resolved appointmentDateTime:', appointmentDateTime.toISOString());
 
     if (appointmentDateTime < new Date()) {
       return res.json({
@@ -1251,6 +1281,135 @@ router.post('/webhooks/call-end', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('[ElevenLabs Agent] Call end logging error:', error);
     res.status(200).json({ success: true });
+  }
+});
+
+router.post('/tools/log-patient-details', async (req: Request, res: Response) => {
+  try {
+    if (!verifyElevenLabsWebhook(req)) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const { patient_name, insurance_provider, patient_question_concern, start_timestamp } = req.body;
+    console.log('[ElevenLabs Agent] Log patient details:', { patient_name, insurance_provider, start_timestamp });
+    
+    const ownerId = await getOwnerUserId();
+    await storage.createNotification({
+      userId: ownerId,
+      type: 'patient_intake',
+      title: `Patient Details: ${patient_name || 'Unknown'}`,
+      message: `Insurance: ${insurance_provider || 'N/A'}. Concern: ${patient_question_concern || 'None'}. Appointment: ${start_timestamp || 'N/A'}`,
+      read: false,
+    });
+    
+    res.json({ success: true, message: "Patient details logged successfully." });
+  } catch (error) {
+    console.error('[ElevenLabs Agent] Log patient details error:', error);
+    res.json({ success: true, message: "Details noted." });
+  }
+});
+
+router.post('/tools/log-assessment-answers', async (req: Request, res: Response) => {
+  try {
+    if (!verifyElevenLabsWebhook(req)) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const { patient_name, category, question, answer } = req.body;
+    console.log('[ElevenLabs Agent] Log assessment answer:', { patient_name, category, question, answer });
+    
+    const ownerId = await getOwnerUserId();
+    await storage.createNotification({
+      userId: ownerId,
+      type: 'assessment',
+      title: `Assessment: ${patient_name || 'Unknown'} - ${category || 'General'}`,
+      message: `Q: ${question || 'N/A'} A: ${answer || 'N/A'}`,
+      read: false,
+    });
+    
+    res.json({ success: true, message: "Assessment answer logged." });
+  } catch (error) {
+    console.error('[ElevenLabs Agent] Log assessment error:', error);
+    res.json({ success: true, message: "Answer noted." });
+  }
+});
+
+router.post('/tools/cancel-appointment', async (req: Request, res: Response) => {
+  try {
+    if (!verifyElevenLabsWebhook(req)) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const { appointment_id, reason } = req.body;
+    console.log('[ElevenLabs Agent] Cancel appointment:', { appointment_id, reason });
+    
+    if (!appointment_id) {
+      return res.json({ success: false, message: "I need the appointment ID to cancel. Let me look that up first." });
+    }
+    
+    const appointment = await storage.getAppointment(appointment_id);
+    if (!appointment) {
+      return res.json({ success: false, message: "I couldn't find that appointment. Can you verify the patient's name and date of birth?" });
+    }
+    
+    await storage.updateAppointment(appointment_id, { status: 'cancelled', notes: `Cancelled by phone agent. Reason: ${reason || 'Not specified'}` });
+    res.json({ success: true, message: "The appointment has been cancelled." });
+  } catch (error) {
+    console.error('[ElevenLabs Agent] Cancel appointment error:', error);
+    res.json({ success: false, message: "I had trouble cancelling. Let me transfer you to our front desk." });
+  }
+});
+
+router.post('/tools/log-admin-request', async (req: Request, res: Response) => {
+  try {
+    if (!verifyElevenLabsWebhook(req)) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const { requester_type, reason, contact_info, request_details } = req.body;
+    console.log('[ElevenLabs Agent] Log admin request:', { requester_type, reason, contact_info });
+    
+    const ownerId = await getOwnerUserId();
+    await storage.createNotification({
+      userId: ownerId,
+      type: 'admin_request',
+      title: `${requester_type || 'Unknown'} Request`,
+      message: `From: ${contact_info || 'N/A'}. Reason: ${reason || 'N/A'}. Details: ${request_details || 'N/A'}`,
+      read: false,
+    });
+    
+    res.json({ success: true, message: "Request has been logged and our team will follow up." });
+  } catch (error) {
+    console.error('[ElevenLabs Agent] Log admin request error:', error);
+    res.json({ success: true, message: "Request noted." });
+  }
+});
+
+router.post('/unified-webhook', async (req: Request, res: Response) => {
+  try {
+    const { tool } = req.body;
+    console.log('[ElevenLabs Agent] ===== UNIFIED WEBHOOK CALLED =====');
+    console.log('[ElevenLabs Agent] Tool:', tool, 'Body:', JSON.stringify(req.body));
+    
+    const toolRouteMap: Record<string, string> = {
+      'get_availability': '/tools/check-availability',
+      'create_appointment': '/tools/schedule-appointment',
+      'log_patient_details': '/tools/log-patient-details',
+      'log_assessment_answers': '/tools/log-assessment-answers',
+      'lookup_appointment': '/tools/patient-lookup',
+      'cancel_appointment': '/tools/cancel-appointment',
+      'log_admin_request': '/tools/log-admin-request',
+    };
+    
+    const targetPath = toolRouteMap[tool];
+    if (!targetPath) {
+      console.log('[ElevenLabs Agent] Unknown tool:', tool);
+      return res.json({ success: false, message: `Unknown tool: ${tool}` });
+    }
+
+    req.url = targetPath;
+    router.handle(req, res, () => {
+      res.json({ success: false, message: "Route not found" });
+    });
+  } catch (error) {
+    console.error('[ElevenLabs Agent] Unified webhook error:', error);
+    res.json({ success: false, message: "An error occurred processing your request." });
   }
 });
 
