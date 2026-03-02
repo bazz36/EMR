@@ -576,27 +576,6 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
       });
     }
 
-    if (!caller_phone && !patient_phone) {
-      return res.json({
-        success: false,
-        message: "I need the patient's phone number to schedule the appointment."
-      });
-    }
-
-    if (!date_of_birth) {
-      return res.json({
-        success: false,
-        message: "I need the patient's date of birth to schedule the appointment."
-      });
-    }
-
-    if (!case_type) {
-      return res.json({
-        success: false,
-        message: "I need to know what kind of case this is. Is it workers' compensation, personal injury, or a general orthopedic visit?"
-      });
-    }
-
     let patient: any = null;
     if (patient_id) {
       patient = await storage.getPatient(patient_id);
