@@ -549,7 +549,15 @@ router.post('/tools/check-availability', async (req: Request, res: Response) => 
 // Schedule a new appointment
 router.post('/tools/schedule-appointment', async (req: Request, res: Response) => {
   try {
+    console.log('[ElevenLabs Agent] ===== SCHEDULE APPOINTMENT CALLED =====');
+    console.log('[ElevenLabs Agent] Request body:', JSON.stringify(req.body));
+    console.log('[ElevenLabs Agent] Headers:', JSON.stringify({ 
+      'content-type': req.headers['content-type'],
+      'x-elevenlabs-signature': req.headers['x-elevenlabs-signature'] ? 'present' : 'absent',
+      'authorization': req.headers['authorization'] ? 'present' : 'absent'
+    }));
     if (!verifyElevenLabsWebhook(req)) {
+      console.log('[ElevenLabs Agent] Webhook verification FAILED');
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
@@ -666,6 +674,9 @@ router.post('/tools/schedule-appointment', async (req: Request, res: Response) =
       confirmationSent: false,
       reminderSent: false,
     });
+
+    console.log('[ElevenLabs Agent] ===== APPOINTMENT CREATED SUCCESSFULLY =====');
+    console.log('[ElevenLabs Agent] Appointment ID:', appointment.id, 'User ID:', appointment.userId, 'Patient:', resolvedName);
 
     const formattedDate = appointmentDateTime.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     const displayTime = appointmentDateTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
