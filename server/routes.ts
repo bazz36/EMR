@@ -4597,11 +4597,14 @@ ${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified med
           isFinalized: true,
         };
 
+        let soapNoteId: string | undefined;
         if (existingSoapNote) {
           await storage.updateSoapNote(existingSoapNote.id, soapNoteData);
+          soapNoteId = existingSoapNote.id;
           console.log('Updated SOAP note with medical codes for session:', sessionId);
         } else {
-          await storage.createSoapNote(soapNoteData);
+          const created = await storage.createSoapNote(soapNoteData);
+          soapNoteId = created?.id;
           console.log('Created SOAP note with medical codes for session:', sessionId);
         }
         
@@ -4635,7 +4638,7 @@ ${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified med
       }
       
       console.log('Advanced AI SOAP note generated and saved with medical codes');
-      res.json(result);
+      res.json({ ...result, soapNoteId });
     } catch (error) {
       console.error('Advanced transcription error:', error);
       res.status(500).json({ error: 'Failed to process advanced transcription' });
@@ -5504,7 +5507,10 @@ Keep the summary clinical, concise, and factual. Use standard medical terminolog
     async (req: AuthenticatedRequest, res) => {
       try {
         const { id } = req.params;
-        const soapNote = await storage.getSoapNote(id);
+        let soapNote = await storage.getSoapNote(id);
+        if (!soapNote) {
+          soapNote = await storage.getSoapNoteBySession(id);
+        }
         if (!soapNote) {
           return res.status(404).json({ message: "SOAP note not found" });
         }
