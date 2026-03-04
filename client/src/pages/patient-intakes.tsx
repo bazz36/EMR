@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Phone, User, Calendar, FileText, Link2, Trash2, Eye, Clock, CheckCircle, AlertCircle, ArrowLeft, Stethoscope, Loader2 } from "lucide-react";
+import { Phone, User, Calendar, FileText, Link2, Trash2, Eye, Clock, CheckCircle, AlertCircle, ArrowLeft, Stethoscope, Loader2, Mic, MicOff, PhoneCall, PhoneOff } from "lucide-react";
 import { format } from "date-fns";
 
 interface PatientHistoryIntake {
@@ -53,6 +53,95 @@ export default function PatientIntakesPage() {
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [selectedPatientId, setSelectedPatientId] = useState<string>("");
+  const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
+  const [historyAgentStatus, setHistoryAgentStatus] = useState<'idle' | 'connecting' | 'connected' | 'disconnected'>('idle');
+  const [historyIsMuted, setHistoryIsMuted] = useState(false);
+  const [historyMessages, setHistoryMessages] = useState<Array<{ role: string; text: string }>>([]);
+  const historyConversationRef = useRef<any>(null);
+  const historyMessagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    historyMessagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [historyMessages]);
+
+  const startHistoryInterview = useCallback(async () => {
+    try {
+      setHistoryAgentStatus('connecting');
+      setHistoryMessages([]);
+
+      const { Conversation } = await import('@elevenlabs/client');
+
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch('/api/history-agent/signed-url', {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to get signed URL');
+      }
+
+      const { signedUrl } = await response.json();
+
+      const conversation = await Conversation.startSession({
+        signedUrl,
+        onConnect: () => {
+          setHistoryAgentStatus('connected');
+        },
+        onDisconnect: () => {
+          setHistoryAgentStatus('disconnected');
+          historyConversationRef.current = null;
+        },
+        onMessage: (message: any) => {
+          if (message.message) {
+            setHistoryMessages(prev => [...prev, {
+              role: message.source === 'user' ? 'patient' : 'agent',
+              text: message.message
+            }]);
+          }
+        },
+        onError: (error: any) => {
+          console.error('History agent error:', error);
+          toast({
+            title: "Connection Error",
+            description: "Lost connection to the history agent.",
+            variant: "destructive"
+          });
+        },
+      });
+
+      historyConversationRef.current = conversation;
+    } catch (error: any) {
+      console.error('Failed to start history interview:', error);
+      setHistoryAgentStatus('idle');
+      toast({
+        title: "Failed to Connect",
+        description: error.message || "Could not connect to the history-taking agent.",
+        variant: "destructive"
+      });
+    }
+  }, [toast]);
+
+  const endHistoryInterview = useCallback(async () => {
+    try {
+      if (historyConversationRef.current) {
+        await historyConversationRef.current.endSession();
+        historyConversationRef.current = null;
+      }
+    } catch (e) {
+      console.error('Error ending history session:', e);
+    }
+    setHistoryAgentStatus('disconnected');
+    queryClient.invalidateQueries({ queryKey: ["/api/patient-history-intakes"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/patient-history-intakes/pending"] });
+  }, [queryClient]);
+
+  const toggleHistoryMute = useCallback(() => {
+    if (historyConversationRef.current) {
+      const newMuted = !historyIsMuted;
+      setHistoryIsMuted(newMuted);
+      historyConversationRef.current.setVolume({ volume: newMuted ? 0 : 1 });
+    }
+  }, [historyIsMuted]);
 
   const { data: intakes = [], isLoading } = useQuery<PatientHistoryIntake[]>({
     queryKey: ["/api/patient-history-intakes"],
@@ -297,12 +386,25 @@ export default function PatientIntakesPage() {
                 <p className="text-slate-600 dark:text-slate-400">Review and manage patient history data from voice agent calls</p>
               </div>
             </div>
-            {pendingIntakes.length > 0 && (
-              <Badge variant="default" className="bg-indigo-600">
-                <AlertCircle className="h-3 w-3 mr-1" />
-                {pendingIntakes.length} pending review
-              </Badge>
-            )}
+            <div className="flex items-center gap-3">
+              {pendingIntakes.length > 0 && (
+                <Badge variant="default" className="bg-indigo-600">
+                  <AlertCircle className="h-3 w-3 mr-1" />
+                  {pendingIntakes.length} pending review
+                </Badge>
+              )}
+              <Button
+                onClick={() => {
+                  setHistoryDialogOpen(true);
+                  setHistoryAgentStatus('idle');
+                  setHistoryMessages([]);
+                }}
+                className="bg-emerald-600 hover:bg-emerald-700"
+              >
+                <PhoneCall className="h-4 w-4 mr-2" />
+                Start History Interview
+              </Button>
+            </div>
           </div>
         </header>
 
@@ -541,6 +643,106 @@ export default function PatientIntakesPage() {
               {linkMutation.isPending ? "Linking..." : "Link Patient"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={historyDialogOpen} onOpenChange={(open) => {
+        if (!open) {
+          if (historyAgentStatus === 'connected' || historyAgentStatus === 'connecting') {
+            endHistoryInterview();
+          }
+          setHistoryAgentStatus('idle');
+          setHistoryMessages([]);
+        }
+        setHistoryDialogOpen(open);
+      }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Stethoscope className="h-5 w-5 text-emerald-600" />
+              Patient History Interview
+            </DialogTitle>
+            <DialogDescription>
+              AI-powered patient history collection. The agent will interview the patient and save structured history data.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="flex items-center justify-center gap-4">
+              {historyAgentStatus === 'idle' && (
+                <Button
+                  onClick={startHistoryInterview}
+                  className="bg-emerald-600 hover:bg-emerald-700"
+                  size="lg"
+                >
+                  <PhoneCall className="h-5 w-5 mr-2" />
+                  Start Interview
+                </Button>
+              )}
+
+              {historyAgentStatus === 'connecting' && (
+                <div className="flex items-center gap-2 text-slate-600">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Connecting to agent...
+                </div>
+              )}
+
+              {historyAgentStatus === 'connected' && (
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <div className="h-3 w-3 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-sm font-medium text-emerald-600">Interview Active</span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={toggleHistoryMute}
+                  >
+                    {historyIsMuted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={endHistoryInterview}
+                  >
+                    <PhoneOff className="h-4 w-4 mr-1" />
+                    End
+                  </Button>
+                </div>
+              )}
+
+              {historyAgentStatus === 'disconnected' && (
+                <div className="flex flex-col items-center gap-2">
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <CheckCircle className="h-5 w-5 text-emerald-500" />
+                    Interview Complete
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setHistoryDialogOpen(false);
+                      setHistoryAgentStatus('idle');
+                    }}
+                  >
+                    Close
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {historyMessages.length > 0 && (
+              <div className="border rounded-lg p-3 max-h-[300px] overflow-y-auto bg-slate-50 dark:bg-slate-800 space-y-2">
+                {historyMessages.map((msg, i) => (
+                  <div key={i} className={`text-sm ${msg.role === 'agent' ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300'}`}>
+                    <span className="font-semibold">{msg.role === 'agent' ? 'Agent: ' : 'Patient: '}</span>
+                    {msg.text}
+                  </div>
+                ))}
+                <div ref={historyMessagesEndRef} />
+              </div>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

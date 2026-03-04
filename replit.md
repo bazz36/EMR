@@ -59,3 +59,4 @@ Preferred communication style: Simple, everyday language.
 - **Development Tools**: TypeScript, Drizzle Kit, Zod, ESBuild.
 - **EMR Integration**: Support for major EMR systems (Epic, Cerner, Allscripts, athenahealth) via OAuth2 and FHIR R4.
 - **Voice Agent Integration**: Twilio + OpenAI Realtime API for live phone integration.
+- **ElevenLabs Conversational AI**: Two agents - Sofia (scheduling, `agent_2601kg6aeh48f3gbq9fa1x57n72w`) and History-Taking Agent (`agent_8601kjx8ycxqe669b2s6h25d1gzy`). Scheduling tools use `/api/elevenlabs-agent/unified-webhook`; history tools use `/api/history-agent/unified-webhook`. Both mounted on `apiRouter` in `server/index.ts`.

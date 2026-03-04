@@ -84,7 +84,11 @@ server.listen({ port, host: "0.0.0.0" }, () => {
 
     // ElevenLabs webhooks (raw body)
     const elevenlabsAgentRoutes = (await import("./elevenlabs-agent")).default;
-    app.use("/api/elevenlabs-agent", elevenlabsAgentRoutes);
+    apiRouter.use("/elevenlabs-agent", elevenlabsAgentRoutes);
+
+    // History-taking agent webhooks
+    const historyAgentRoutes = (await import("./history-agent")).default;
+    apiRouter.use("/history-agent", historyAgentRoutes);
 
     // JSON / URL-encoded parsers
     app.use(express.json({ limit: "50mb" }));

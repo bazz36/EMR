@@ -61,3 +61,4 @@ integrations = [
 
 [userenv.shared]
 ELEVENLABS_AGENT_ID = "agent_2601kg6aeh48f3gbq9fa1x57n72w"
+ELEVENLABS_HISTORY_AGENT_ID = "agent_8601kjx8ycxqe669b2s6h25d1gzy"
