@@ -111,10 +111,19 @@ export class RFAAutomationService {
     sessionData: any,
     transcript: string,
     procedureType: string,
-    insuranceCarrier: string = 'general'
+    insuranceCarrier: string = 'general',
+    supportingDocuments?: Array<{ type: string; title: string; content: string; date?: string }>
   ): Promise<RFARequest> {
     try {
       const rfaId = `rfa_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+      let supportingDocsSection = '';
+      if (supportingDocuments && supportingDocuments.length > 0) {
+        supportingDocsSection = '\n\nSUPPORTING DOCUMENTS INCLUDED IN RFA PACKET:\n' +
+          supportingDocuments.map((doc, i) => 
+            `--- Document ${i + 1}: ${doc.type.toUpperCase()} - ${doc.title}${doc.date ? ` (${doc.date})` : ''} ---\n${doc.content}`
+          ).join('\n\n');
+      }
       
       const prompt = `
 As an expert medical RFA (Request for Authorization) specialist, generate a comprehensive RFA document based on this clinical information:
@@ -123,7 +132,7 @@ PATIENT DATA: ${JSON.stringify(patientData, null, 2)}
 SESSION DATA: ${JSON.stringify(sessionData, null, 2)}
 TRANSCRIPT: ${transcript}
 PROCEDURE TYPE: ${procedureType}
-INSURANCE CARRIER: ${insuranceCarrier}
+INSURANCE CARRIER: ${insuranceCarrier}${supportingDocsSection}
 
 Generate a complete RFA that includes:
 

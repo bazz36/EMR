@@ -4101,7 +4101,7 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
   // RFA Automation - Automated Request for Authorization
   app.post("/api/rfa/generate", async (req, res) => {
     try {
-      const { patientData, sessionData, transcript, procedureType, insuranceCarrier } = req.body;
+      const { patientData, sessionData, transcript, procedureType, insuranceCarrier, supportingDocuments } = req.body;
       if (!transcript || !procedureType) {
         return res.status(400).json({ message: "Transcript and procedure type are required" });
       }
@@ -4112,7 +4112,8 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
         sessionData,
         transcript,
         procedureType,
-        insuranceCarrier
+        insuranceCarrier,
+        supportingDocuments
       );
       
       res.json(rfa);
@@ -4185,6 +4186,92 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
     } catch (error) {
       console.error("Patient RFAs error:", error);
       res.status(500).json({ message: "Failed to get patient RFAs" });
+    }
+  });
+
+  app.get("/api/rfa/available-documents/:patientId", authenticateToken, async (req, res) => {
+    try {
+      const { patientId } = req.params;
+      const userId = (req as any).user?.id;
+
+      const documents: Array<{
+        id: string;
+        type: string;
+        category: string;
+        title: string;
+        date: string;
+        summary?: string;
+        content?: string;
+      }> = [];
+
+      const soapNotes = await storage.getSoapNotesByPatient(patientId);
+      if (soapNotes && Array.isArray(soapNotes)) {
+        for (const note of soapNotes) {
+          const noteContent = [
+            note.subjective ? `SUBJECTIVE:\n${note.subjective}` : '',
+            note.objective ? `OBJECTIVE:\n${note.objective}` : '',
+            note.assessment ? `ASSESSMENT:\n${note.assessment}` : '',
+            note.plan ? `PLAN:\n${note.plan}` : '',
+            note.primaryDiagnosis ? `PRIMARY DIAGNOSIS: ${note.primaryDiagnosis}` : '',
+            note.chiefComplaint ? `CHIEF COMPLAINT: ${note.chiefComplaint}` : '',
+          ].filter(Boolean).join('\n\n');
+
+          documents.push({
+            id: `soap_${note.id}`,
+            type: 'clinic_note',
+            category: 'Clinic Notes',
+            title: note.title || `SOAP Note - ${note.primaryDiagnosis || 'Visit Note'}`,
+            date: note.createdAt ? new Date(note.createdAt).toLocaleDateString() : '',
+            summary: note.primaryDiagnosis || note.chiefComplaint || '',
+            content: noteContent
+          });
+        }
+      }
+
+      const medRecords = await storage.getPatientUploadedMedicalRecords(patientId);
+      if (medRecords && Array.isArray(medRecords)) {
+        for (const rec of medRecords) {
+          const docTypeLabels: Record<string, string> = {
+            'rfa': 'Previous RFA',
+            'work_status': 'Work Status Report',
+            'imaging': 'Imaging Report',
+            'clinic_note': 'External Clinic Note',
+            'denial': 'Denial Letter',
+            'qme_report': 'QME Report',
+            'ame_report': 'AME Report',
+            'pqme_report': 'PQME Report',
+            'deposition': 'Deposition',
+            'medical_legal': 'Medical-Legal Report',
+            'operative_report': 'Operative Report',
+            'therapy_notes': 'Physical Therapy Notes',
+            'other': 'Other Record',
+          };
+
+          const extractedText = rec.extractedData && typeof rec.extractedData === 'object' 
+            ? (rec.extractedData as any).text || (rec.extractedData as any).content || ''
+            : '';
+
+          documents.push({
+            id: `medrec_${rec.id}`,
+            type: rec.documentType || rec.category || 'other',
+            category: docTypeLabels[rec.documentType || ''] || docTypeLabels[rec.category || ''] || 'Medical Records',
+            title: rec.fileName || `${docTypeLabels[rec.documentType || ''] || 'Medical Record'}`,
+            date: rec.recordDate || (rec.uploadedAt ? new Date(rec.uploadedAt).toLocaleDateString() : ''),
+            summary: rec.aiSummary || '',
+            content: extractedText || rec.aiSummary || ''
+          });
+        }
+      }
+
+      documents.sort((a, b) => {
+        if (!a.date || !b.date) return 0;
+        return new Date(b.date).getTime() - new Date(a.date).getTime();
+      });
+
+      res.json(documents);
+    } catch (error) {
+      console.error("Available documents error:", error);
+      res.status(500).json({ message: "Failed to get available documents" });
     }
   });
 

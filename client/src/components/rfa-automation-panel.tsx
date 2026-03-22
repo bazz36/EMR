@@ -5,10 +5,11 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { FileText, Send, Clock, CheckCircle, XCircle, AlertTriangle, Download, Eye, RefreshCw } from "lucide-react";
+import { FileText, Send, Clock, CheckCircle, XCircle, AlertTriangle, Download, Eye, RefreshCw, Paperclip, FileCheck, Stethoscope, FileImage, Gavel, ClipboardList } from "lucide-react";
 
 interface RFARequest {
   id: string;
@@ -49,6 +50,33 @@ interface RFAAutomationPanelProps {
   isVisible: boolean;
 }
 
+interface AvailableDocument {
+  id: string;
+  type: string;
+  category: string;
+  title: string;
+  date: string;
+  summary?: string;
+  content?: string;
+}
+
+function getDocTypeIcon(type: string) {
+  switch (type) {
+    case 'clinic_note': return <Stethoscope className="h-4 w-4 text-blue-500" />;
+    case 'imaging': return <FileImage className="h-4 w-4 text-purple-500" />;
+    case 'qme_report': 
+    case 'ame_report': 
+    case 'pqme_report': 
+    case 'medical_legal': return <Gavel className="h-4 w-4 text-amber-600" />;
+    case 'rfa': return <ClipboardList className="h-4 w-4 text-orange-500" />;
+    case 'denial': return <XCircle className="h-4 w-4 text-red-500" />;
+    case 'work_status': return <FileCheck className="h-4 w-4 text-green-500" />;
+    case 'therapy_notes': return <FileText className="h-4 w-4 text-teal-500" />;
+    case 'operative_report': return <FileText className="h-4 w-4 text-indigo-500" />;
+    default: return <FileText className="h-4 w-4 text-gray-500" />;
+  }
+}
+
 export default function RFAAutomationPanel({
   transcript,
   currentPatient,
@@ -57,22 +85,61 @@ export default function RFAAutomationPanel({
 }: RFAAutomationPanelProps) {
   const [currentRFA, setCurrentRFA] = useState<RFARequest | null>(null);
   const [activeTab, setActiveTab] = useState("generate");
+  const [selectedDocIds, setSelectedDocIds] = useState<Set<string>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Generate RFA mutation
+  const { data: availableDocs = [], isLoading: docsLoading } = useQuery<AvailableDocument[]>({
+    queryKey: ['/api/rfa/available-documents', currentPatient?.id],
+    enabled: !!currentPatient?.id && isVisible,
+  });
+
+  const toggleDoc = (docId: string) => {
+    setSelectedDocIds(prev => {
+      const next = new Set(prev);
+      if (next.has(docId)) next.delete(docId);
+      else next.add(docId);
+      return next;
+    });
+  };
+
+  const selectAllDocs = () => {
+    if (selectedDocIds.size === availableDocs.length) {
+      setSelectedDocIds(new Set());
+    } else {
+      setSelectedDocIds(new Set(availableDocs.map(d => d.id)));
+    }
+  };
+
+  const docCategories = availableDocs.reduce<Record<string, AvailableDocument[]>>((acc, doc) => {
+    const cat = doc.category || 'Other';
+    if (!acc[cat]) acc[cat] = [];
+    acc[cat].push(doc);
+    return acc;
+  }, {});
+
   const generateRFAMutation = useMutation({
     mutationFn: async () => {
       if (!transcript || !currentSession?.procedure) {
         throw new Error("Transcript and procedure type are required");
       }
 
+      const supportingDocuments = availableDocs
+        .filter(d => selectedDocIds.has(d.id))
+        .map(d => ({
+          type: d.type,
+          title: d.title,
+          content: d.content || d.summary || '',
+          date: d.date
+        }));
+
       const response = await apiRequest("POST", "/api/rfa/generate", {
         patientData: currentPatient,
         sessionData: currentSession,
         transcript,
         procedureType: currentSession.procedure,
-        insuranceCarrier: currentPatient?.insuranceCarrier || 'general'
+        insuranceCarrier: currentPatient?.insuranceCarrier || 'general',
+        supportingDocuments: supportingDocuments.length > 0 ? supportingDocuments : undefined
       });
       return response.json();
     },
@@ -226,7 +293,7 @@ export default function RFAAutomationPanel({
                   Automatic RFA Generation
                 </AlertTitle>
                 <AlertDescription className="text-purple-700 dark:text-purple-300">
-                  Generate a complete Request for Authorization based on your clinical documentation and patient information.
+                  Generate a complete Request for Authorization. Select which records to include in the RFA packet below.
                 </AlertDescription>
               </Alert>
 
@@ -252,6 +319,79 @@ export default function RFAAutomationPanel({
                     </div>
                   </div>
 
+                  <div className="p-4 bg-white dark:bg-slate-800 rounded-lg border">
+                    <div className="flex items-center justify-between mb-3">
+                      <h4 className="font-semibold text-purple-900 dark:text-purple-100 flex items-center gap-2">
+                        <Paperclip className="h-4 w-4" />
+                        Records to Include in RFA Packet
+                      </h4>
+                      {availableDocs.length > 0 && (
+                        <Button variant="ghost" size="sm" onClick={selectAllDocs} className="text-xs h-7">
+                          {selectedDocIds.size === availableDocs.length ? 'Deselect All' : 'Select All'}
+                        </Button>
+                      )}
+                    </div>
+
+                    {docsLoading ? (
+                      <div className="flex items-center gap-2 text-sm text-slate-500 py-3">
+                        <RefreshCw className="h-4 w-4 animate-spin" />
+                        Loading available records...
+                      </div>
+                    ) : availableDocs.length === 0 ? (
+                      <p className="text-sm text-slate-500 py-2">
+                        No additional records found for this patient. The current transcript will still be used to generate the RFA.
+                      </p>
+                    ) : (
+                      <ScrollArea className="max-h-[200px]">
+                        <div className="space-y-3">
+                          {Object.entries(docCategories).map(([category, docs]) => (
+                            <div key={category}>
+                              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">
+                                {category}
+                              </p>
+                              <div className="space-y-1">
+                                {docs.map((doc) => (
+                                  <label
+                                    key={doc.id}
+                                    className={`flex items-start gap-2.5 p-2 rounded-md cursor-pointer transition-colors ${
+                                      selectedDocIds.has(doc.id)
+                                        ? 'bg-purple-50 dark:bg-purple-900/30 border border-purple-200 dark:border-purple-700'
+                                        : 'hover:bg-slate-50 dark:hover:bg-slate-700/50 border border-transparent'
+                                    }`}
+                                  >
+                                    <Checkbox
+                                      checked={selectedDocIds.has(doc.id)}
+                                      onCheckedChange={() => toggleDoc(doc.id)}
+                                      className="mt-0.5"
+                                    />
+                                    <div className="flex items-start gap-2 flex-1 min-w-0">
+                                      {getDocTypeIcon(doc.type)}
+                                      <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-medium truncate">{doc.title}</p>
+                                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                                          {doc.date && <span>{doc.date}</span>}
+                                          {doc.summary && <span className="truncate">· {doc.summary}</span>}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </label>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </ScrollArea>
+                    )}
+
+                    {selectedDocIds.size > 0 && (
+                      <div className="mt-2 pt-2 border-t">
+                        <p className="text-xs text-purple-600 dark:text-purple-400">
+                          {selectedDocIds.size} record{selectedDocIds.size !== 1 ? 's' : ''} selected for inclusion in the RFA packet
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
                   <Button
                     onClick={() => generateRFAMutation.mutate()}
                     disabled={generateRFAMutation.isPending || !transcript}
@@ -265,7 +405,7 @@ export default function RFAAutomationPanel({
                     ) : (
                       <>
                         <FileText className="h-4 w-4 mr-2" />
-                        Generate RFA
+                        Generate RFA{selectedDocIds.size > 0 ? ` with ${selectedDocIds.size} Record${selectedDocIds.size !== 1 ? 's' : ''}` : ''}
                       </>
                     )}
                   </Button>
