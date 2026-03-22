@@ -40,6 +40,7 @@ Preferred communication style: Simple, everyday language.
 - **AI Style Learning (Beta)**: User-specific AI adaptation to physician documentation styles while maintaining clinical neutrality.
 - **HIPAA Compliance**: End-to-end PHI encryption, audit logging, RBAC, and secure data handling.
 - **RFA Approval Analyzer**: AI tool to assess medical necessity and documentation completeness for RFA pre-submission.
+- **Medical Literature Search (PubMed)**: Search PubMed for peer-reviewed articles to support clinical notes and RFA requests. AI-ranked results with relevance scores, auto-generated literature support statements with proper citations, insertable into SOAP notes (Plan section) and RFA packets. Available in both the SOAP Note Editor (Literature tab) and RFA Automation Panel (Literature tab). Uses NCBI E-utilities API for search and OpenAI for query optimization and relevance ranking.
 - **Collaborative Care Network**: Multi-provider coordination with secure patient sharing, role-based permissions, and audit trails.
 - **Outcome Tracking & Physician-Specific AI**: Patient outcome recording, treatment protocol documentation, and AI-powered success rate prediction and clinical recommendations.
 - **AI Scheduling System with Voice Agent ("Sofia")**: 24/7 AI-powered voice agent for appointment booking, conflict detection, and seamless human handoff.

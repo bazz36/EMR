@@ -4098,6 +4098,56 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
     }
   });
 
+  app.post("/api/scholar/search", authenticateToken, async (req, res) => {
+    try {
+      const { diagnosis, treatment, bodyPart, context, maxResults } = req.body;
+      if (!diagnosis || typeof diagnosis !== "string" || diagnosis.length > 500) {
+        return res.status(400).json({ message: "Valid diagnosis is required (max 500 chars)" });
+      }
+      if (!treatment || typeof treatment !== "string" || treatment.length > 500) {
+        return res.status(400).json({ message: "Valid treatment is required (max 500 chars)" });
+      }
+      const safeMaxResults = Math.min(Math.max(parseInt(String(maxResults)) || 8, 1), 15);
+
+      const { searchMedicalLiterature } = await import("./services/scholar-search");
+      const results = await searchMedicalLiterature({
+        diagnosis: diagnosis.trim(),
+        treatment: treatment.trim(),
+        bodyPart: typeof bodyPart === "string" ? bodyPart.trim().slice(0, 200) : undefined,
+        context: typeof context === "string" ? context.trim().slice(0, 1000) : undefined,
+        maxResults: safeMaxResults,
+      });
+
+      res.json(results);
+    } catch (error) {
+      console.error("Scholar search error:", error);
+      res.status(500).json({ message: "Failed to search medical literature" });
+    }
+  });
+
+  app.post("/api/scholar/generate-support", authenticateToken, async (req, res) => {
+    try {
+      const { articles, diagnosis, treatment } = req.body;
+      if (!diagnosis || typeof diagnosis !== "string" || diagnosis.length > 500) {
+        return res.status(400).json({ message: "Valid diagnosis is required" });
+      }
+      if (!treatment || typeof treatment !== "string" || treatment.length > 500) {
+        return res.status(400).json({ message: "Valid treatment is required" });
+      }
+      if (!Array.isArray(articles) || articles.length === 0 || articles.length > 15) {
+        return res.status(400).json({ message: "1-15 articles are required" });
+      }
+
+      const { generateLiteratureSupportStatement } = await import("./services/scholar-search");
+      const statement = await generateLiteratureSupportStatement(articles, diagnosis.trim(), treatment.trim());
+
+      res.json({ statement });
+    } catch (error) {
+      console.error("Generate support statement error:", error);
+      res.status(500).json({ message: "Failed to generate support statement" });
+    }
+  });
+
   // RFA Automation - Automated Request for Authorization
   app.post("/api/rfa/generate", async (req, res) => {
     try {

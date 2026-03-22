@@ -9,7 +9,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { FileText, Send, Clock, CheckCircle, XCircle, AlertTriangle, Download, Eye, RefreshCw, Paperclip, FileCheck, Stethoscope, FileImage, Gavel, ClipboardList } from "lucide-react";
+import { FileText, Send, Clock, CheckCircle, XCircle, AlertTriangle, Download, Eye, RefreshCw, Paperclip, FileCheck, Stethoscope, FileImage, Gavel, ClipboardList, GraduationCap } from "lucide-react";
+import ScholarSearchPanel from "./scholar-search-panel";
 
 interface RFARequest {
   id: string;
@@ -282,6 +283,10 @@ export default function RFAAutomationPanel({
             <TabsTrigger value="history" className="text-xs">
               <Download className="h-3 w-3 mr-1" />
               History
+            </TabsTrigger>
+            <TabsTrigger value="literature" className="text-xs">
+              <GraduationCap className="h-3 w-3 mr-1" />
+              Literature
             </TabsTrigger>
           </TabsList>
 
@@ -576,6 +581,28 @@ export default function RFAAutomationPanel({
                 </Button>
               </div>
             </div>
+          </TabsContent>
+
+          <TabsContent value="literature" className="mt-4">
+            <ScholarSearchPanel
+              diagnosis={currentRFA?.medicalNecessity?.diagnosis || currentSession?.chiefComplaint || ""}
+              treatment={currentSession?.procedure || ""}
+              bodyPart={currentPatient?.primaryAnatomicalCategory || ""}
+              onInsertCitation={(text) => {
+                navigator.clipboard.writeText(text);
+                toast({
+                  title: "Citation Copied",
+                  description: "Citation copied to clipboard. Paste it into your note or RFA.",
+                });
+              }}
+              onInsertSupport={(text) => {
+                navigator.clipboard.writeText(text);
+                toast({
+                  title: "Support Statement Copied",
+                  description: "Full literature support statement copied. Ready to paste into RFA or clinical note.",
+                });
+              }}
+            />
           </TabsContent>
         </Tabs>
       </CardContent>

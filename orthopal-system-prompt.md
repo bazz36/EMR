@@ -26,8 +26,9 @@ Build a full-stack medical transcription, scheduling, billing, and clinical inte
 18. [Notification System](#notification-system)
 19. [Design & Styling](#design--styling)
 20. [Core Design Principles](#core-design-principles)
-21. [Environment Variables](#environment-variables-required)
-22. [Server Architecture](#server-architecture-notes)
+21. [Medical Literature Search (PubMed)](#medical-literature-search-pubmed)
+22. [Environment Variables](#environment-variables-required)
+23. [Server Architecture](#server-architecture-notes)
 
 ---
 
@@ -162,6 +163,13 @@ All tables defined in `shared/schema.ts`. For each model: insert schema via `cre
 - **`contract_templates`**: `id`, `name`, `type` (TOS, BAA, Privacy Policy), `version`, `content`, `effectiveDate`, `isActive`, `createdAt`, `updatedAt`
 - **`contract_acceptances`**: `id`, `userId`, `contractTemplateId`, `acceptedAt`, `ipAddress`, `userAgent`, `digitalSignature`, `createdAt`
 
+### Prescriptions, Work Status, RFA Forms
+- **`prescriptions`**: `id`, `userId`, `profileId`, `patientId`, `soapNoteId`, `medicationName`, `dosage`, `frequency`, `duration`, `quantity`, `refills` (integer default 0), `prescribedDate`, `prescribingPhysician`, `status` (default `"active"`), `notes`, `createdAt`, `updatedAt`
+- **`work_status_forms`**: `id`, `userId`, `profileId`, `patientId`, `soapNoteId`, `formDate`, `workStatus`, `restrictions`, `returnToWorkDate`, `physicianName`, `duration`, `status` (default `"active"`), `pdfUrl`, `notes`, `createdAt`, `updatedAt`
+- **`rfa_forms`**: `id`, `userId`, `profileId`, `patientId`, `soapNoteId`, `formNumber`, `dateCreated`, `treatmentRequested`, `diagnosis`, `physicianName`, `status` (default `"pending"`), `pdfUrl`, `metadata` (jsonb), `createdAt`, `updatedAt`
+- **`patient_comments`**: `id`, `userId`, `profileId`, `patientId`, `comment`, `commentType` (default `"general"`), `authorName`, `isInternal` (boolean default true), `createdAt`, `updatedAt`
+- **`note_export_templates`**: `id`, `userId`, `profileId`, `name`, `description`, `headers` (jsonb — array of `{ field, label, included, order }`), `isDefault`, `createdAt`, `updatedAt`
+
 ### Outcome Tracking & Evidence-Based Medicine
 - **`patient_outcomes`**: `id`, `userId`, `patientId`, `procedureType`, `procedureDate`, `preOpPainLevel`, `postOpPainLevel`, `preOpFunction`, `postOpFunction`, `complicationOccurred`, `complicationType`, `returnToWorkDate`, `returnToWorkType`, `followUpMonths`, `outcomeScore`, `notes`, `createdAt`, `updatedAt`
 - **`treatment_recommendations`**: `id`, `userId`, `patientId`, `diagnosis`, `mtusGuidelines`, `clinicalReasoning`, `recommendedTreatment`, `evidenceLevel`, `createdAt`
@@ -249,6 +257,12 @@ All tables defined in `shared/schema.ts`. For each model: insert schema via `cre
 | POST | `/api/rfa/analyze-approval` | AI analysis of approval probability |
 | GET | `/api/rfa/available-documents/:patientId` | Get available documents (SOAP notes + medical records) for RFA packet selection |
 | GET | `/api/rfa/templates` | RFA form templates |
+
+### Medical Literature Search (PubMed)
+| Method | Endpoint | Description |
+|:---|:---|:---|
+| POST | `/api/scholar/search` | Search PubMed for peer-reviewed articles by diagnosis/treatment/bodyPart. Input validated: diagnosis/treatment max 500 chars, maxResults capped at 15. Returns ranked articles with relevance scores. |
+| POST | `/api/scholar/generate-support` | Generate formatted literature support statement from selected articles (1-15). Returns citation-rich paragraph for insertion into clinical notes or RFA packets. |
 
 ### Billing
 | Method | Endpoint | Description |
@@ -432,6 +446,7 @@ All services located in `server/services/`. Key service files:
 | `ehr-integration.ts` | Structured medical note transformation for EHR export |
 | `emr-integration.ts` | FHIR R4-compliant integration for Epic, Cerner, etc. |
 | `conexem-history-template.ts` | Standardizes patient history for Conexem workers' comp format; used by scheduling agent's call-end webhook for auto-intake creation |
+| `scholar-search.ts` | PubMed medical literature search via NCBI E-utilities API. Builds optimized search queries with GPT-4o-mini, fetches article metadata (title, authors, journal, year, abstract, DOI, PMID), ranks results by clinical relevance (scored 1-10) using AI, and generates formatted literature support statements with proper AMA-style citations using GPT-4o. No PHI logged. |
 
 ### Other Key Server Files
 | File | Purpose |
@@ -537,6 +552,9 @@ Bell icon in header with red unread count badge. Popover with "All" and "Unread"
 - `impairment-rating-calculator.tsx` — AMA 5th Edition impairment rating UI
 - `clinical-intelligence-panel.tsx` — Real-time clinical insights during patient encounters
 - `dicom-viewer.tsx` — Medical imaging viewer (X-ray/MRI)
+
+### Medical Literature Search
+- `scholar-search-panel.tsx` — Reusable PubMed literature search panel with diagnosis/treatment/body part inputs, PubMed badge, article results with AI relevance scores (1-10), expandable abstracts, checkbox selection (select all/deselect all), "Generate Literature Support Statement" button, and insert callbacks for citations and support statements. Props sync with parent state via `useEffect` for async-loaded data. Integrated into both `soap-note-editor.tsx` (Literature tab — inserts into Plan section) and `rfa-automation-panel.tsx` (Literature tab — copy to clipboard for RFA packets).
 
 ### RFA Document Selection (`rfa-automation-panel.tsx`)
 The Generate tab includes a document selection checklist that:
@@ -656,6 +674,15 @@ The Generate tab includes a document selection checklist that:
 - Analyzes historical claim denials for patterns
 - AI-generated insights on denial trends by payer, procedure, diagnosis
 - Recommendations for documentation improvements to reduce future denials
+
+### 17. Medical Literature Search (PubMed)
+- Searches PubMed (NCBI E-utilities) for peer-reviewed articles relevant to specific diagnoses and treatments
+- AI-optimized search queries using MeSH terms and Boolean operators (GPT-4o-mini)
+- AI relevance ranking (1-10 score) with brief clinical relevance summaries for each article
+- Generates formatted literature support statements with proper AMA-style citations (GPT-4o)
+- Integrated into SOAP Note Editor (Literature tab) for inserting citations into the Plan section
+- Integrated into RFA Automation Panel (Literature tab) for supporting prior authorization requests with evidence
+- See [Medical Literature Search](#medical-literature-search-pubmed) section for full technical details
 
 ---
 
@@ -895,6 +922,48 @@ Hardcoded evidence-based recommendations covering:
 
 ---
 
+## MEDICAL LITERATURE SEARCH (PubMed)
+
+### Overview
+AI-powered medical literature search integrated into clinical workflows. Searches the NCBI PubMed database for peer-reviewed articles to support clinical documentation and prior authorization requests.
+
+### Architecture
+- **Data Source**: PubMed via NCBI E-utilities API (free, no API key required)
+  - `esearch.fcgi` for ID retrieval, `efetch.fcgi` for article metadata in XML format
+  - Returns: PMID, title, authors, journal, publication year, abstract, DOI
+- **AI Layer**:
+  - **Query Optimization** (GPT-4o-mini): Converts diagnosis/treatment/body part into optimized PubMed search queries using MeSH terms, Boolean operators, and publication type filters
+  - **Relevance Ranking** (GPT-4o-mini): Scores each article 1-10 for clinical relevance with brief summary; filters out articles scoring below threshold
+  - **Support Statement Generation** (GPT-4o): Creates formatted literature support paragraphs with proper AMA-style citations from selected articles
+
+### Backend Service (`server/services/scholar-search.ts`)
+- `buildSearchQuery(diagnosis, treatment, bodyPart, context)` → Optimized PubMed query string
+- `searchPubMed(query, maxResults)` → Raw article metadata from NCBI
+- `rankArticleRelevance(articles, diagnosis, treatment)` → Scored and summarized articles
+- `searchMedicalLiterature(params)` → Full pipeline: query → search → rank → return
+- `generateLiteratureSupportStatement(articles, diagnosis, treatment)` → Formatted citation paragraph
+- Fallback logic: If PubMed returns <3 results, a simpler query is automatically tried
+- No PHI is logged (sanitized per HIPAA requirements)
+
+### API Routes
+- `POST /api/scholar/search` — Authenticated. Body: `{ diagnosis, treatment, bodyPart?, context?, maxResults? }`. Validates string types, enforces max lengths (500 chars for diagnosis/treatment, 200 for bodyPart, 1000 for context), caps maxResults at 15.
+- `POST /api/scholar/generate-support` — Authenticated. Body: `{ articles, diagnosis, treatment }`. Validates 1-15 articles array, string types, max lengths.
+
+### Frontend Component (`scholar-search-panel.tsx`)
+- Reusable panel accepting `initialDiagnosis`, `initialTreatment`, `initialBodyPart` props
+- Props auto-sync via `useEffect` when parent data loads asynchronously
+- Displays PubMed badge, input fields, and "Search Medical Literature" button
+- Results show: title, authors, journal + year, relevance badge (color-coded: green ≥8, yellow ≥5, red <5), expandable abstract
+- Article selection with checkboxes, select all/deselect all toggle
+- "Generate Literature Support Statement" button creates citation paragraph from selected articles
+- Callbacks: `onInsertCitation(text)` and `onInsertSupport(text)` for parent integration
+
+### Integration Points
+1. **SOAP Note Editor** (`soap-note-editor.tsx`, Literature tab): Pre-fills diagnosis/treatment from SOAP note data. "Insert Citation" and "Insert Support" buttons append text to the Plan section of the note.
+2. **RFA Automation Panel** (`rfa-automation-panel.tsx`, Literature tab): Pre-fills from RFA context. "Copy to Clipboard" for pasting into RFA supporting documentation.
+
+---
+
 ## ENVIRONMENT VARIABLES REQUIRED
 
 | Variable | Purpose |
@@ -934,4 +1003,4 @@ Hardcoded evidence-based recommendations covering:
 
 ---
 
-This prompt contains the complete specification for OrthoPal AI Pro. Every database table, API endpoint, frontend page, AI feature, backend service, integration, security measure, and design decision is documented above.
+This prompt contains the complete specification for OrthoPal AI Pro. Every database table, API endpoint, frontend page, AI feature, backend service, integration, security measure, and design decision is documented above. The application can be fully recreated from this specification.

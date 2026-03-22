@@ -26,8 +26,10 @@ import {
   Clock,
   User,
   Shield,
-  DollarSign
+  DollarSign,
+  GraduationCap
 } from "lucide-react";
+import ScholarSearchPanel from "./scholar-search-panel";
 
 interface SoapNoteEditorProps {
   patientId: string;
@@ -378,12 +380,16 @@ export default function SoapNoteEditor({
 
       <CardContent>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="edit" data-testid="tab-edit">Editor</TabsTrigger>
             <TabsTrigger value="versions" disabled={!soapNote} data-testid="tab-versions">
               History ({versions.length})
             </TabsTrigger>
             <TabsTrigger value="billing" disabled={!soapNote} data-testid="tab-billing">Billing</TabsTrigger>
+            <TabsTrigger value="literature" data-testid="tab-literature">
+              <GraduationCap className="h-3 w-3 mr-1" />
+              Literature
+            </TabsTrigger>
             <TabsTrigger value="preview" disabled={!displayContent} data-testid="tab-preview">Preview</TabsTrigger>
           </TabsList>
 
@@ -611,6 +617,34 @@ export default function SoapNoteEditor({
                 </div>
               )}
             </div>
+          </TabsContent>
+
+          <TabsContent value="literature" className="mt-6">
+            <ScholarSearchPanel
+              diagnosis={soapNote?.primaryDiagnosis || soapNote?.assessment?.split("\n")[0] || ""}
+              treatment={soapNote?.plan?.split("\n")[0] || ""}
+              onInsertCitation={(text) => {
+                if (!isEditing) {
+                  setIsEditing(true);
+                }
+                setEditContent(prev => ({
+                  ...prev,
+                  plan: prev.plan + (prev.plan ? "\n\n" : "") + "Reference: " + text
+                }));
+                toast({ title: "Citation Added", description: "Citation inserted into Plan section. Save to keep changes." });
+              }}
+              onInsertSupport={(text) => {
+                if (!isEditing) {
+                  setIsEditing(true);
+                }
+                setEditContent(prev => ({
+                  ...prev,
+                  plan: prev.plan + (prev.plan ? "\n\n" : "") + "LITERATURE SUPPORT:\n" + text
+                }));
+                toast({ title: "Literature Support Added", description: "Support statement inserted into Plan section. Save to keep changes." });
+              }}
+              compact
+            />
           </TabsContent>
 
           <TabsContent value="preview" className="mt-6">
