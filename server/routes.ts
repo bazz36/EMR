@@ -2487,6 +2487,135 @@ ICD-10: [Insert most appropriate valid ICD-10 code]
         templates = [...templates, wcFollowUpTemplate];
       }
 
+      const hasPiInitialEvalTemplate = templates.some(t =>
+        t.name?.includes("PI Initial Evaluation - Orthopedic") || t.name?.includes("PI Ortho Initial Eval")
+      );
+      if (!hasPiInitialEvalTemplate) {
+        const piInitialEvalTemplate = await storage.createTemplate({
+          name: "PI Initial Evaluation - Orthopedic",
+          description: "Personal Injury initial orthopedic evaluation with first-person physician narrative, mechanism of injury, detailed physical exam with ROM and special tests, imaging-based diagnoses, causation statement, and medical-legal disclosure notice",
+          category: "Personal Injury",
+          content: `[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE IN THE FIRST PERSON. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+[PROVIDER NAME]
+[PROVIDER CREDENTIALS]
+[PRACTICE ADDRESS LINE 1]
+[PRACTICE ADDRESS LINE 2]
+
+Date of Service: [DATE OF SERVICE]
+Date of Injury: [DATE OF INJURY]
+Date of Birth: [DATE OF BIRTH]
+Patient Name: [PATIENT NAME]
+
+###### **CHIEF COMPLAINT**
+
+[Insert the chief complaint as reported by the patient. State the presenting problem, body parts affected, and mechanism of injury.]
+
+###### **HISTORY OF PRESENT ILLNESS**
+
+[Write a detailed, comprehensive history in the first person from the physician's perspective. Include:
+- Mechanism of injury (motor vehicle accident, slip and fall, etc.)
+- Whether a police report was filed
+- Whether airbags were deployed (if MVA)
+- Symptoms experienced immediately after the injury
+- Any immediate treatment received (ER visit, urgent care, etc.)
+- Detailed description of current symptoms for each affected body part
+- Whether symptoms are activity-related and what activities aggravate them
+- What symptoms the patient is currently experiencing
+- Include the statement: "These symptoms were not present before the accident occurred."
+- At the end of the section add: "The symptoms are directly related to the mechanism of injury described above."]
+
+###### **ALLERGIES**
+
+[Insert known allergies and reactions. If no known allergies, state "No known drug allergies (NKDA)."]
+
+###### **PAST SURGICAL HISTORY**
+
+[Insert relevant past surgical history as provided in the transcript.]
+
+###### **PAST MEDICAL HISTORY**
+
+[Insert pertinent past medical conditions as provided in the transcript.]
+
+###### **PHYSICAL EXAMINATION**
+
+[Begin with: "[Patient name] is stable, alert, and oriented x3. [Patient name] is pleasant, cooperative, and appears truthful."]
+
+[For each body part examined, include:
+- Inspection findings
+- Palpation findings
+- Range of motion measurements (degrees)
+- Special/orthopedic tests performed and results
+- End each body part section with: "Otherwise normal range of motion and orthopedic tests."]
+
+Cervical Spine:
+- Inspection: [findings]
+- Palpation: [findings]
+- ROM: Flexion __ degrees, Extension __ degrees, Lateral Flexion R/L __ degrees, Rotation R/L __ degrees
+- Special Tests: [Spurling's, Distraction, Compression results]
+- Otherwise normal range of motion and orthopedic tests.
+
+Lumbar Spine:
+- Inspection: [findings]
+- Palpation: [findings]
+- ROM: Flexion __ degrees, Extension __ degrees, Lateral Flexion R/L __ degrees, Rotation R/L __ degrees
+- Special Tests: [SLR, Slump, Kemp's results]
+- Otherwise normal range of motion and orthopedic tests.
+
+Right/Left Shoulder:
+- Inspection: [findings]
+- Palpation: [findings]
+- ROM: Flexion __ degrees, Abduction __ degrees, External Rotation __ degrees, Internal Rotation __ degrees
+- Special Tests: [Neer, Hawkins-Kennedy, Empty Can, Speed's, O'Brien's results]
+- Otherwise normal range of motion and orthopedic tests.
+
+Right/Left Knee:
+- Inspection: [findings]
+- Palpation: [findings]
+- ROM: Flexion __ degrees, Extension __ degrees
+- Special Tests: [McMurray's, Lachman's, Anterior/Posterior Drawer, Varus/Valgus Stress results]
+- Otherwise normal range of motion and orthopedic tests.
+
+[Add additional body parts as examined]
+
+###### **DIAGNOSTIC STUDIES**
+
+[Insert imaging results and diagnostic studies as provided in the transcript. Include MRI, X-ray, CT scan findings with detailed descriptions.]
+
+###### **DIAGNOSIS**
+
+[Take diagnoses from the results of imaging and clinical examination. List each diagnosis with ICD-10 code:]
+1. [Diagnosis] - [ICD-10 Code]
+2. [Diagnosis] - [ICD-10 Code]
+3. [Diagnosis] - [ICD-10 Code]
+
+###### **PLAN**
+
+[Begin with: "It was a pleasure evaluating [patient name]. I discussed the injuries in detail and how they correlate with the mechanism of injury."]
+
+[Then state the treatment plan and future care recommendations including:
+- Physical therapy prescription (frequency, duration)
+- Medication management
+- Additional imaging if needed
+- Referrals to specialists
+- Activity modifications
+- Follow-up schedule]
+
+###### **CAUSATION**
+
+The patient's subjective complaints are consistent with the history of injury described by the patient. It is my opinion that if the patient has correctly stated accurate information, the current condition is due to the injury that occurred on [DATE OF INJURY].
+
+###### **DISCLOSURE NOTICE**
+
+The above report is for medical/legal assessment of injuries and is not to be construed as a complete physical examination for general health purposes. Only those symptoms which are believed to have been involved in the injury or that might relate to the injury have been assessed. Regarding the general health of this patient, the patient has the right to obtain a physical examination for general purposes with a personal physician.
+
+Notice is hereby given that pursuant to the patient's authorization and California Civil Code Section 2882.1, the undersigned claims a lien for all medical services rendered to patients on any sums that may be recovered by the patient by reason of accident or occurrence.`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, piInitialEvalTemplate];
+      }
+
       res.json(templates);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch templates" });
