@@ -2381,6 +2381,112 @@ Sincerely, [PROVIDER NAME or Your Medical Team]`,
         templates = [...templates, wcSoapTemplate];
       }
 
+      const hasWcFollowUpTemplate = templates.some(t =>
+        t.name?.includes("WC Follow-Up SOAP") || t.name?.includes("WC Progress SOAP")
+      );
+      if (!hasWcFollowUpTemplate) {
+        const wcFollowUpTemplate = await storage.createTemplate({
+          name: "WC Follow-Up SOAP Note",
+          description: "Workers' Compensation follow-up/progress SOAP note with Last-Visit Summary carry-forward, structured ROS checklist, current medications, assessment & plan with ICD-10/CPT codes, and patient instructions",
+          category: "Workers' Compensation",
+          content: `[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+LAST-VISIT SUMMARY HPI:
+[PROVIDE A DETAILED SUMMARY OF THE PATIENT'S PRESENTATION AT THE LAST VISIT, INCLUDING DATE, SYMPTOMS, AND ANY RELEVANT MEDICAL HISTORY OR TEST RESULTS. ENSURE TO INCLUDE SPECIFIC DETAILS SUCH AS THE PRESENCE OR ABSENCE OF TRAUMA, AND ANY IMAGING RESULTS WITH DESCRIPTIONS OF FINDINGS.]
+
+LAST-VISIT SUMMARY IMAGING:
+[INCLUDE ANY IMAGING STUDIES DISCUSSED DURING THE LAST VISIT, ALONG WITH A SUMMARY OF THE FINDINGS. IF NO IMAGING WAS DISCUSSED, STATE THAT CLEARLY.]
+
+LAST-VISIT SUMMARY ASSESSMENT:
+[PROVIDE A CLEAR ASSESSMENT BASED ON THE LAST VISIT, INCLUDING DIAGNOSES AND ANY CONTRIBUTING FACTORS TO THE PATIENT'S CONDITION.]
+
+LAST-VISIT SUMMARY PLAN:
+[OUTLINE THE PLAN THAT WAS ESTABLISHED DURING THE LAST VISIT, INCLUDING TREATMENTS, MEDICATIONS, REFERRALS, AND FOLLOW-UP PLANS. ENSURE TO INCLUDE SPECIFIC RECOMMENDATIONS AND TIMEFRAMES FOR FOLLOW-UP.]
+
+[Populate the following sections with the information provided in the transcript. Do not add any additional information.]
+
+###### **Subjective**
+
+###### **Chief Complaint (CC)**
+[Insert the CC or presenting problems as reported by the patient in the transcript. This can be a symptom, condition, previous diagnosis or another short statement that describes why the patient is presenting today. Examples: chest pain, decreased appetite, shortness of breath.]
+
+###### **History of Present Illness (HPI)**
+[Insert the HPI as provided in the transcript. Documentation in this section comes from the "subjective" experiences, personal views or feelings of the patient or someone close to them. The HPI should begin with a simple one line opening statement including the patient's age, sex and reason for the visit. Example: X-year old female/male presenting with condition. Insert details as elaborated by the patient in the transcript. Use the OLDCARTS acronym as a guide: Onset, Location, Duration, Characterization, Aggravating factors, Relieving factors, Temporal factors, Severity.]
+
+###### **Medical History**
+[Insert pertinent current or past medical conditions as provided in the transcript.]
+
+###### **Surgical History**
+[Include the year of the surgery and surgeon if possible as provided in the transcript.]
+
+###### **Family History**
+[Include pertinent family history. Avoid documenting the medical history of every person in the patient's family.]
+
+###### **Social History**
+[Insert the social history as provided in the transcript. Use the acronym HEADSS: Home and Environment; Education, Employment, Eating; Activities; Drugs; Sexuality; and Suicide/Depression.]
+
+###### **Review of Systems (ROS)**
+[Insert the ROS as provided in the transcript. Include only the items below that were covered in the transcript, otherwise omit them.]
+- Constitutional: Fever, chills, weight changes, fatigue, weakness.
+- Eyes: Vision changes, pain, redness, discharge, double vision.
+- ENT: Hearing loss, tinnitus, nasal congestion, sore throat, dysphagia.
+- Cardiovascular: Chest pain, palpitations, edema, syncope.
+- Respiratory: Cough, shortness of breath, wheezing, hemoptysis.
+- Gastrointestinal: Nausea, vomiting, diarrhea, constipation, abdominal pain.
+- Genitourinary: Dysuria, frequency, urgency, incontinence.
+- Musculoskeletal: Joint pain, stiffness, muscle weakness, swelling.
+- Skin: Rash, itching, dryness, lesions, changes in moles.
+- Neurological: Headache, dizziness, numbness, weakness, seizures.
+- Psychiatric: Depression, anxiety, mood changes, difficulty sleeping.
+- Endocrine: Heat or cold intolerance, polyuria, polydipsia, changes in hair/skin.
+- Hematologic/Lymphatic: Easy bruising, bleeding, swollen lymph nodes.
+- Allergic/Immunologic: Allergies, frequent infections, autoimmune symptoms.
+
+###### **Current Medications**
+[Insert the current medications mentioned in the transcript with corrected medication name ONLY IF spelled incorrectly. For each medication include: medication name, dose, route, and frequency. Example: Medication Name amount mg orally every X to X hours for X days.]
+
+###### **Objective**
+
+- **Vital Signs:** [Insert the vital signs as provided in the transcript.]
+- **Physical Exam Findings:** [Insert the physical exam findings as provided in the transcript.]
+- **Laboratory Data:** [Insert the laboratory data as provided in the transcript.]
+- **Imaging Results:** [Insert the imaging results as provided in the transcript.]
+- **Other Diagnostic Data:** [Insert the other diagnostic data as provided in the transcript.]
+
+[Be careful to distinguish between symptoms and signs. Symptoms are the patient's subjective description (documented under Subjective). Signs are objective findings (documented here).]
+
+###### **Assessment & Plan**
+
+[Provide the synthesis of subjective and objective evidence to arrive at a diagnosis. Assess the patient's status through analysis of the problem, possible interaction of problems, and changes in status. List each problem in order of importance.]
+
+Diagnosis: [Insert problem/diagnosis as provided in the transcript]
+Plan: [Insert plan as provided in the transcript. Do not include if not mentioned.]
+ICD-10: [Insert most appropriate valid ICD-10 code]
+
+Diagnosis: [Insert problem/diagnosis as provided in the transcript]
+Plan: [Insert plan as provided in the transcript. Do not include if not mentioned.]
+ICD-10: [Insert most appropriate valid ICD-10 code]
+
+[Repeat for each diagnosis as needed]
+
+###### **CPT Codes:**
+[Insert only the CPT codes (E&M and procedures) inferred from the transcript with descriptions.]
+1. [CPT Code]: [Description]
+2. [CPT Code]: [Description]
+
+###### **ICD-10 Codes:**
+[Insert the ICD-10 codes captured in the Assessment & Plan section with descriptions.]
+1. [ICD-10 Code]: [Description]
+2. [ICD-10 Code]: [Description]
+
+###### **Patient Instructions:**
+[Insert patient instructions as provided in the transcript. This is information the patient should know about their condition and self-care. Do not include if not mentioned in the transcript.]`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, wcFollowUpTemplate];
+      }
+
       res.json(templates);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch templates" });

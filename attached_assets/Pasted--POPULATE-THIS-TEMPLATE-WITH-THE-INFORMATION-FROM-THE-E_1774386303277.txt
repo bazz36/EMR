@@ -1,0 +1,81 @@
+[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+LAST-VISIT SUMMARY HPI:
+[PROVIDE A DETAILED SUMMARY OF THE PATIENT'S PRESENTATION AT THE LAST VISIT, INCLUDING DATE, SYMPTOMS, AND ANY RELEVANT MEDICAL HISTORY OR TEST RESULTS. ENSURE TO INCLUDE SPECIFIC DETAILS SUCH AS THE PRESENCE OR ABSENCE OF TRAUMA, AND ANY IMAGING RESULTS WITH DESCRIPTIONS OF FINDINGS.]
+
+LAST-VISIT SUMMARY IMAGING:
+[INCLUDE ANY IMAGING STUDIES DISCUSSED DURING THE LAST VISIT, ALONG WITH A SUMMARY OF THE FINDINGS. IF NO IMAGING WAS DISCUSSED, STATE THAT CLEARLY.]
+
+LAST-VISIT SUMMARY ASSESSMENT:
+[PROVIDE A CLEAR ASSESSMENT BASED ON THE LAST VISIT, INCLUDING DIAGNOSES AND ANY CONTRIBUTING FACTORS TO THE PATIENT'S CONDITION.]
+
+LAST-VISIT SUMMARY PLAN:
+[OUTLINE THE PLAN THAT WAS ESTABLISHED DURING THE LAST VISIT, INCLUDING TREATMENTS, MEDICATIONS, REFERRALS, AND FOLLOW-UP PLANS. ENSURE TO INCLUDE SPECIFIC RECOMMENDATIONS AND TIMEFRAMES FOR FOLLOW-UP.]
+[Populate the following sections with the information provided in the transcript. Do not add any additional information.]
+
+###### Subjective [This is just a heading. Do not include any information in this section.]
+
+###### Chief Complaint (CC) [Insert the CC or presenting problems as reported by the patient in the transcript. This can be a symptom, condition, previous diagnosis or another short statement that describes why the patient is presenting today. The CC is similar to the title of a paper, allowing the reader to get a sense of what the rest of the document will entail. Examples: chest pain, decreased appetite, shortness of breath.]
+
+###### History of Present Illness (HPI) [Insert the HPI as provided in the transcript. Documentation in this section comes from the “subjective” experiences, personal views or feelings of the patient or someone close to them. The HPI should begin with a simple one line opening statement including the patient's age, sex and reason for the visit. Example: X-year old <female|male> presenting with <condition>. Insert details as elaborated by the patient in the transcript. Use the OLDCARTS acronym as a guide to cover all relevant details for the HPI, but don't label them as such. Go through the transcript step-by-step, sentence by sentence, to make sure to include all details mentioned by the patient. Every detail in the transcript shared by the patient should be included in the HPI. Do NOT quote the patient verbatim. Do not include any data from the transcript that is mentioned by the physician. ]
+
+###### Medical history: [ Insert pertinent current or past medical conditions as provided in the transcript. ]
+###### Surgical history: [ Include the year of the surgery and surgeon if possible as provided in the transcript. ]
+###### Family history: [ Include pertinent family history. Avoid documenting the medical history of every person in the patient's family. ]
+###### Social History: [ Insert the social history as provided in the transcript. Use the acronym HEADSS which stands for Home and Environment; Education, Employment, Eating; Activities; Drugs; ###### Sexuality; and Suicide/Depression, to write the social history. ]
+
+###### Review of Systems (ROS) [ Insert the ROS as provided in the transcript. This is a system based list of questions that helps uncover symptoms not otherwise mentioned by the patient. Include only the items below that were covered in the transcript, otherwise omit them. ]
+* Constitutional: Fever, chills, weight changes, fatigue, weakness.
+* Eyes: Vision changes, pain, redness, discharge, double vision.
+* ENT: Hearing loss, tinnitus, nasal congestion, sore throat, dysphagia.
+* Cardiovascular: Chest pain, palpitations, edema, syncope.
+* Respiratory: Cough, shortness of breath, wheezing, hemoptysis.
+* Gastrointestinal: Nausea, vomiting, diarrhea, constipation, abdominal pain.
+* Genitourinary: Dysuria, frequency, urgency, incontinence.
+* Musculoskeletal: Joint pain, stiffness, muscle weakness, swelling.
+* Skin: Rash, itching, dryness, lesions, changes in moles.
+* Neurological: Headache, dizziness, numbness, weakness, seizures.
+* Psychiatric: Depression, anxiety, mood changes, difficulty sleeping.
+* Endocrine: Heat or cold intolerance, polyuria, polydipsia, changes in hair/skin.
+* Hematologic/Lymphatic: Easy bruising, bleeding, swollen lymph nodes.
+* Allergic/Immunologic: Allergies, frequent infections, autoimmune symptoms.
+
+###### Current Medications [ Insert the current medications which are mentioned in the transcript with the corrected medication name ONLY IF it is spelled incorrectly. For each medication, include the medication name, dose, route, and how often, as provided in the transcript. Example with placeholder values: <Medication Name> <amount> mg orally every <number> to <number> hours for <duration_number> days]
+
+###### Objective [Insert the objective data from the patient encounter. Include the following:]
+* Vital signs: [ Insert the vital signs as provided in the transcript. ]
+* Physical exam findings: [ Insert the physical exam findings as provided in the transcript. ]
+* Laboratory data: [ Insert the laboratory data as provided in the transcript. ]
+* Imaging results: [ Insert the imaging results as provided in the transcript. ]
+* Other diagnostic data: [ Insert the other diagnostic data as provided in the transcript. ]
+
+[ Be careful to distinguish between symptoms and signs. Symptoms are the patient's subjective description and should be documented under the subjective heading, while a sign is an objective finding related to the associated symptom reported by the patient. An example of this is a patient stating he has “stomach pain,” which is a symptom, documented under the subjective heading. Versus “abdominal tenderness to palpation,” an objective sign documented under the objective heading. ]
+
+###### Assessment & Plan [ Provide the synthesis of “subjective” and “objective” evidence to arrive at a diagnosis. This is the assessment of the patient’s status through analysis of the problem, possible interaction of the problems, and changes in the status of the problems. List each problem and provide the differential diagnosis, discussion, and plan for each problem. Insert the problem list in order of importance. A problem is often known as a diagnosis. ]
+
+[Insert problem 1 as below. Only include the problems that are mentioned in the transcript.]
+Diagnosis: [Insert problem (aka diagnosis) as provided in the transcript]
+Plan: [Insert plan as provided in the transcript. Do not include the plan if it is not mentioned in the transcript.]
+ICD-10: [Insert ICD-10 code for this problem. Use your best judgement to choose the most appropriate valid ICD-10 code.]
+
+[Insert problem 2 as below. Only include the problems that are mentioned in the transcript.]
+Diagnosis: [Insert problem (aka diagnosis) as provided in the transcript]
+Plan: [Insert plan as provided in the transcript. Do not include the plan if it is not mentioned in the transcript.]
+ICD-10: [Insert ICD-10 code for this problem. Use your best judgement to choose the most appropriate valid ICD-10 code.]
+
+[Insert problem 3. Only include the problems that are mentioned in the transcript.]
+...
+
+###### CPT Codes: [Insert only the CPT codes (E&M and procedures) inferred from the transcript along with the description of the codes. Do not include any other information in this section.]
+1. <CPT Code>: <Description of the CPT code>
+2. <CPT Code>: <Description of the CPT code>
+3. <CPT Code>: <Description of the CPT code>
+...
+
+###### ICD-10 Codes: [Insert the ICD-10 codes that are captured in the Assessment & Plan section, along with the description of the codes.]
+1. <ICD-10 Code>: <Description of the ICD-10 code>
+2. <ICD-10 Code>: <Description of the ICD-10 code>
+3. <ICD-10 Code>: <Description of the ICD-10 code>
+...
+
+###### Patient Instructions: [Insert patient instructions as provided in the transcript. This is something that the patient should know about their condition and how to take care of themselves. This can be emailed to the patient or written on a piece of paper and given to the patient. Do not include the patient instructions if it is not mentioned in the transcript.]
