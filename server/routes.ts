@@ -2244,6 +2244,143 @@ Codes:
         templates = [...templates, surgeryTemplate];
       }
 
+      const hasWcSoapTemplate = templates.some(t =>
+        t.name?.includes("WC Comprehensive SOAP") || t.name?.includes("Workers Comp Comprehensive SOAP")
+      );
+      if (!hasWcSoapTemplate) {
+        const wcSoapTemplate = await storage.createTemplate({
+          name: "WC Comprehensive SOAP Note",
+          description: "Comprehensive Workers' Compensation SOAP note template with detailed AI instructions for HPI, physical exam, assessment & plan with ICD-10/CPT codes, and patient instructions letter",
+          category: "Workers' Compensation",
+          content: `[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+[OBTAIN THE INFORMATION STARTING FROM DATE OF NOTE TO DATE EVALUATION FROM PREVIOUS NOTE]
+[DATE OF NOTE] [LOCATION OF EVALUATION]
+Attn.: [RECIPIENT NAME]
+[RECIPIENT ADDRESS]
+Tel#: [RECIPIENT PHONE NUMBER]
+Fax#: [RECIPIENT FAX NUMBER]
+
+Re: [PATIENT NAME]
+Employer: [EMPLOYER NAME]
+Occupation: [PATIENT OCCUPATION]
+Claim No.: [CLAIM NUMBER]
+Date of Injury: [DATE OF INJURY]
+Date of Evaluation: [DATE OF EVALUATION]
+
+[All medication dosages must be written in numeric format (clinical notation) with appropriate units (e.g., 2.5 mg, not 'two point five milligrams'). Use standard abbreviations such as mg, mcg, g, mL, and units.]
+
+[Follow specified heading hierarchy (h6 for main sections). ALL headings must be h6 level and BOLD. NEVER use headings larger than h6. Section headings should be written in bold.]
+[For any sections or subsections listed below where data is unavailable, missing, unreported, or not discussed, please insert 'Not provided' as the value.]
+
+###### **Subjective**
+
+###### **Chief Complaint (CC)**
+[Insert the CC or presenting problems as reported by the patient ONLY. This can be a symptom, condition, previous diagnosis or another short statement that describes why the patient is presenting today. The CC is similar to the title of a paper, allowing the reader to get a sense of what the rest of the document will entail. There may be multiple complaints to include, but ensure that this particular chief complaint section captures the major topic(s) of the encounter.]
+
+###### **History of Present Illness (HPI)**
+
+[Insert 2-3 complete summary sentences that encapsulate the entire HPI of the patient overall.]
+
+[HPI RULES:
+- DO NOT include any clinician-discussed plans or assessments in HPI
+- Only include patient-reported information confirmed/acknowledged by the patient
+- Do not include weight, BMI, or vitals in the HPI section
+- NEVER include the AGE of the patient in HPI
+- NEVER include clinician discussion, advice, or recommendations
+- Exclude any details stemming from current clinician discussions, treatment plans, or recommendations
+- Historical entries must be as specific as possible with chronological details
+- Do not include treatments that are about to start as they reflect current discussions rather than past events]
+
+[For each complaint/reason for visit, format as follows:]
+
+**[Insert Complaint/Reason for Visit]**
+[One sentence summary based on patient-provided history]
+- [Bullet point with ALL details mentioned by the patient relevant to this specific complaint]
+- [Timeline or progression of events in detail, accurately recounting all events]
+- [Do not filter for perceived relevance - include all mentioned details]
+
+[Repeat template for each complaint as needed]
+
+[IMPORTANT: Keep all HPI-related content nested under this section. Do not include Screening History, Medical History, Surgical History, Family History, or Social History under HPI - they are separate sections.]
+
+###### **Medical History**
+[Insert pertinent current or past medical conditions as provided in the transcript.]
+
+###### **Screening History**
+[Include if available: mammogram, pap, LMP, etc. Capture the type of screening and date if available.]
+
+###### **Surgical History**
+[Include the year of the surgery and surgeon if possible as provided in the transcript.]
+
+###### **Family History**
+[Include pertinent family history. Capture which relative and disease if information is available.]
+
+###### **Social History**
+[Insert the social history as provided in the transcript. Use the HEADSS acronym: Home and Environment; Education, Employment, Eating; Activities; Drugs; Sexuality; and Suicide/Depression. If information is not available, DO NOT mention it - simply do not include any text as a negative indicator.]
+
+###### **Review of Systems (ROS):**
+
+###### **Allergies:**
+[Capture allergen name as well as reaction, if available. Otherwise, state the information is not currently available.]
+
+###### **Objective**
+
+[Insert the objective data from the patient encounter. IMPORTANT: Only document what the provider observes or states - do not include any patient-reported information in this section.]
+
+- **Physical Exam Findings:** [Include all relevant physical exam findings, structured properly for a clinical note. Distinguish between symptoms (subjective, under Subjective heading) and signs (objective findings, documented here).]
+- **Laboratory Data:** [Insert the laboratory data as provided in the transcript.]
+- **Imaging Results:** [Insert the imaging results as provided in the transcript.]
+- **Other Diagnostic Data:** [Insert the other diagnostic data as provided in the transcript.]
+
+###### **Assessment and Plan**
+
+[Provide detailed summary written from the clinician's perspective synthesizing ALL available information (subjective patient reports, objective data, clinician observations). DO NOT write in the first person. Include the patient's perspective, concerns, goals, and agreement/understanding where discussed and relevant.]
+
+[For ALL diagnoses - include ALL diagnoses mentioned ANYWHERE in the transcript. ALWAYS prioritize provided ICD-10 codes. Each assessment must contain only ONE ICD-10 code.]
+
+[For each diagnosis, format as follows:]
+
+**[Insert Diagnosis]** - [ICD-10 Code]
+[3-sentence clinician assessment summary that justifies this diagnosis, integrating relevant subjective/objective data and patient perspective.]
+- **Plan:** [What options were discussed, risks/benefits/side effects reviewed, agreed-upon plan with specifics. Include patient agreement/understanding. CRITICAL: Do not include any information not explicitly mentioned during the encounter.]
+- **Ordered Diagnostic Tests:** [Be specific - name specific labs rather than just saying "labs". Insert 'Not provided' if none.]
+- **Medications/Supplements:** [Name, dose, frequency, route, duration - only populate if known. Insert 'Not provided' if none.]
+- **Lifestyle Measures:** [Be specific about what was discussed. Insert 'Not provided' if none.]
+- **Referrals:** [What specialty referred to. Insert 'Not provided' if none.]
+- **Follow Up:** [Specific appointment date or time frame. Insert 'Not provided' if none.]
+
+[Repeat for each diagnosis]
+
+###### **CPT Codes:**
+1. [CPT Code]: [Description]
+2. [CPT Code]: [Description]
+
+###### **ICD-10 Codes:**
+[Insert ALL ICD-10 codes associated with EACH diagnosis in the Assessment & Plan section, in the same order as they appear above.]
+1. [ICD-10 Code]: [Description]
+2. [ICD-10 Code]: [Description]
+
+###### **Patient Instructions:**
+Dear [Patient's Name],
+It was great to see you today! Below is a summary of the plan we decided upon together:
+
+[Organized by problem list, with specific bullets under each heading:]
+
+Regarding your [insert relevant condition]:
+- [Specific details]
+- [Treatment plan]
+
+[Repeat for each diagnosis]
+
+If you have any questions or experience any new symptoms, please do not hesitate to reach out to our office.
+Sincerely, [PROVIDER NAME or Your Medical Team]`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, wcSoapTemplate];
+      }
+
       res.json(templates);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch templates" });
