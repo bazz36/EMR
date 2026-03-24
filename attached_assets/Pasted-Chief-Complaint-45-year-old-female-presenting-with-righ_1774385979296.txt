@@ -1,0 +1,58 @@
+Chief Complaint: 45-year-old female presenting with right/left shoulder pain secondary to a partial rotator cuff tear, AC joint arthritis, subacromial impingement, and biceps tendonitis.
+History of Present Illness: The patient reports persistent shoulder pain and weakness, exacerbated by overhead activities and lifting. Symptoms have progressively worsened over the past several months. The patient denies any history of dislocations or acute trauma. No erythema, edema, or warmth reported. No open skin lesions or injuries. No numbness, tingling, or upper extremity weakness beyond the affected shoulder. Pain scale reported as __/10.
+Review of Systems:
+•	Constitutional: No fever, no chills, no malaise.
+•	Musculoskeletal: Reports shoulder pain and limited range of motion. Denies instability or weakness beyond the affected shoulder.
+•	Neurological: No numbness, no tingling, no weakness.
+•	Integumentary: No skin breakdown, no rash, no erythema.
+•	Cardiovascular: No chest pain, no palpitations.
+•	Respiratory: No shortness of breath, no cough.
+Physical Examination:
+•	Inspection: No erythema, edema, or signs of infection.
+•	Palpation: Tenderness over the AC joint and bicipital groove.
+•	Range of Motion (ROM): __ degrees (forward flexion, abduction, external/internal rotation).
+•	Special Tests: 
+o	Neer Impingement Test: Positive
+o	Hawkins-Kennedy Test: Positive
+o	Speed's Test: Positive
+o	O'Brien's Test: Positive
+o	Empty Can Test: Positive
+o	Drop Arm Test: Negative
+o	AC Joint Compression Test: Positive
+o	Biceps Load Test: Positive
+Assessment:
+•	Full rotator cuff tear
+•	AC joint arthritis
+•	Subacromial impingement
+•	Biceps tendonitis
+Plan:
+•	Treatment: Surgical intervention with subacromial decompression, distal clavicle excision, rotator cuff debridement, and biceps tenodesis.
+•	Physical Therapy: Prehabilitation prior to surgery for strengthening and mobility improvement.
+•	Pain Management: Continue with NSAIDs as needed for pain control.
+•	Activity Modification: Advised to avoid repetitive overhead activities and heavy lifting.
+•	Surgical Plan: Proceed with subacromial decompression, distal clavicle excision, rotator cuff debridement, and biceps tenodesis.DIAGNOSES: 
+1. Right shoulder post-traumatic subacromial impingement. 
+2. Right shoulder post-traumatic rotator cuff tendinosis. 
+3. Right shoulder post-traumatic acromioclavicular joint osteoarthritis. 
+4. Right shoulder likely labral injury. 
+DISCUSSION: 
+This is an evaluation for a shoulder injury. The patient was injured in the course of  occupation.  The injured shoulder pain worsens with activities and improvement in symptoms has plateaued despite conservative measures. I currently recommend operative management of the right/left shoulder injury, specifically arthroscopic shoulder subacromial decompression, distal clavicle resection, possible rotator cuff debridement versus repair, and labral debridement versus repair. Surgery will be requested. Following surgery will require an abduction pillow sling, physical therapy, and pain medication. 
+
+
+•	Follow-up: Post-surgical follow-up as needed.
+•	ER Return Precautions: Signs and symptoms of infection discussed, including increased pain, swelling, redness, fever, or drainage.
+•	Patient Education: Risks, benefits, and expectations discussed in detail.
+•	Patient agrees with the above plan.
+Surgical Procedures: Pros: Improves shoulder function, reduces pain, and addresses structural abnormalities contributing to symptoms. Cons: Requires surgery, extended rehabilitation, and potential risks such as infection, stiffness, or incomplete symptom resolution.
+Patient elected for Subacromial Decompression, Distal Clavicle Excision, Rotator Cuff Debridement, and Biceps Tenodesis.
+
+
+Codes:
+•	E&M Code: 99213
+•	CPT Codes: 
+o	29826 (Subacromial decompression)
+o	29824 (Distal clavicle excision)
+o	29822 (Rotator cuff debridement)
+o	29827 (Biceps tenodesis)
+•	Total RVU Generation: __ (Breakdown based on procedural and evaluation components).
+
