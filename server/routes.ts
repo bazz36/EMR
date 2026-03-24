@@ -1955,6 +1955,123 @@ Sincerely,
         templates = [...templates, defaultTemplate];
       }
 
+      const hasPIEvalTemplate = templates.some(t =>
+        t.name?.includes("PI Orthopedic Evaluation") || t.name?.includes("Personal Injury Ortho Eval")
+      );
+      if (!hasPIEvalTemplate) {
+        const piTemplate = await storage.createTemplate({
+          name: "PI Orthopedic Evaluation",
+          description: "Personal Injury orthopedic evaluation template with detailed physical exam defaults for knee, shoulder, elbow, and wrist, including causation analysis",
+          category: "Personal Injury",
+          content: `[Add the header Basem Attum M.D. Board Eligible Orthopedic Surgeon 6640 Van Nuys Blvd #101, Van Nuys, CA-91405 10610 Lower Azusa Road, El Monte CA 91731, THE HEADER SHOULD BE IN BOLD SIZE 20 FONT].
+
+[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+**Date of Service:** [INSERT DATE OF SERVICE]
+**Date of Injury:** [INSERT DATE OF INJURY]
+**Date of Birth:** [INSERT DATE OF BIRTH]
+
+**CHIEF COMPLAINT**
+[DESCRIBE THE PATIENT'S MAIN COMPLAINT, INCLUDING PAIN LEVEL, LOCATION, AND TRIGGERS.]
+
+**HISTORY OF PRESENT ILLNESS**
+[PROVIDE A DETAILED ACCOUNT OF THE INCIDENT LEADING TO THE INJURY, INCLUDING DATE AND CIRCUMSTANCES. DESCRIBE THE SYMPTOMS EXPERIENCED BY THE PATIENT IMMEDIATELY AFTER THE INJURY AND EXPLAIN SYMPTOMS ON THE DAY OF THE OFFICE VISIT, THEIR IMPACT ON DAILY ACTIVITIES, AND ANY RELEVANT HISTORY PRIOR TO THE INCIDENT.][INCLUDE IF A POLICE REPORT WAS FILED, IF THEY SEEKED CARE IMMEDIATELY AFTERWARDS, WHAT TREATMENT THEY HAVE HAD, WHAT THE PAIN LEVEL IS, WHAT ARE THE CURRENT SYMPTOMS AND HOW THEY IMPACT DAILY LIFE]
+
+**ALLERGIES**
+[LIST ANY KNOWN ALLERGIES OR STATE "NO KNOWN DRUG ALLERGIES."]
+
+**PAST SURGICAL HISTORY**
+[LIST ANY PAST SURGICAL HISTORY OR STATE "NO PAST SURGICAL HISTORY."]
+
+**PAST MEDICAL HISTORY**
+[LIST ANY PAST MEDICAL HISTORY OR STATE "NO PAST MEDICAL HISTORY."]
+
+**PHYSICAL EXAMINATION**
+[DESCRIBE THE PATIENT'S GENERAL APPEARANCE AND BEHAVIOR DURING THE EXAMINATION. DETAIL THE FINDINGS OF THE PHYSICAL EXAMINATION, PARTICULARLY FOCUSING ON THE AFFECTED AREA.]
+
+[WHEN DISCUSSING THE KNEE DEFAULT TO
+KNEE EXAM
+
+KNEES                                          RIGHT      LEFT       NORMAL
+Extension                                      0               0              0
+Flexion                                          150          150           150
+
+TESTS
+Collateral Ligament - MEDIAL        NEG        NEG        NEG
+Collateral Ligament - LATERAL       NEG        NEG        NEG
+Drawer's sign - POSTERIOR              NEG        NEG        NEG
+Sub patellar crepitation                    NEG        NEG        NEG
+Effusion                                           NEG        NEG        NEG
+Lachman                                          NEG        NEG        NEG
++ PNST                                            NEG        NEG        NEG
+Medial Joint Line Tenderness          NEG        NEG        NEG
+Lateral Joint Line Tenderness          NEG        NEG        NEG
+McMurrays                                       NEG        NEG        NEG
+UNLESS OTHERWISE NOTED]
+
+[WHEN DISCUSSING THE SHOULDER DEFAULT TO
+                                  RIGHT          LEFT          NORMAL
+Extension                        40              40              40
+Forward Flexion              180            180            180
+Abduction                        180            180            180
+Adduction                         30              30              30
+External Rotation              90              90              90
+Internal Rotation               80              80              80
+
+Hawkins                             Neg           Neg            Neg
+Neer                                   Neg           Neg            Neg
+Impingement                     Neg           Neg            Neg
+Apprehension                    Neg           Neg            Neg
+Biceps                                Neg           Neg            Neg
+Deltoid Atrophy                 Neg           Neg            Neg
+AC Joint Appearance        Neg           Neg            Neg
+Rotator Cuff Strength       Neg           Neg            Neg
+UNLESS OTHERWISE STATED]
+
+[WHEN DISCUSSING THE ELBOW DEFAULT TO
+PALPATION                                      RIGHT           LEFT          NORMAL
+ECRB TENDERNESS                        NEG              NEG           NEG
+Medial Epicondyle tenderness       NEG              NEG           NEG
+FROMENTS SIGN                             NEG              NEG           NEG
+EXTENSION                                      FULL             FULL          FULL
+FLEXION                                           FULL             FULL          FULL
+PRONATION                                     FULL             FULL          FULL
+SUPINATION                                    FULL             FULL          FULL
+UNLESS OTHERWISE STATED]
+
+[WHEN DISCUSSING THE WRIST DEFAULT TO
+                                        RIGHT               LEFT
+EXTENSION                       FULL                 FULL
+FLEXION                            FULL                 FULL
+RADIAL DEVIATION            FULL                 FULL
+ULNAR DEVIATION            FULL                 FULL
+
+PHALENS                            NEG                   NEG
+DURKENS                           NEG                   NEG
+TINELS                                NEG                   NEG
+FINKLESTEINS                   NEG                   NEG
+UNLESS OTHERWISE STATED]
+
+**DIAGNOSTIC STUDIES**
+[LIST ANY DIAGNOSTIC STUDIES PERFORMED AND THEIR FINDINGS.]
+
+**DIAGNOSIS**
+[STATE THE DIAGNOSIS BASED ON THE EXAMINATION AND DIAGNOSTIC STUDIES AND ENUMERATE THE DIAGNOSES WITH ICD-10 CODES.]
+
+**PLAN**
+[DESCRIBE THE DISCUSSION WITH THE PATIENT REGARDING THEIR CONDITION, TREATMENT OPTIONS, AND ANY PROCEDURES PERFORMED DURING THE VISIT. INCLUDE ANY RECOMMENDATIONS FOR FUTURE TREATMENT OR FOLLOW-UP.]
+
+**CAUSATION:**
+[EXPLAIN THE CAUSATION OF THE PATIENT'S INJURIES BASED ON THE ACCIDENT DETAILS.]
+
+**DISCLOSURE NOTICE**
+[INCLUDE A STATEMENT REGARDING THE PURPOSE OF THE REPORT AND ANY LEGAL DISCLAIMERS OR NOTICES, AS APPROPRIATE.]`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, piTemplate];
+      }
+
       res.json(templates);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch templates" });
