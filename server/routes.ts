@@ -1864,7 +1864,97 @@ Return ONLY valid JSON, no markdown formatting, no explanation.`;
   // Template routes
   app.get("/api/templates", authenticateToken, requireSubscription, async (req, res) => {
     try {
-      const templates = await storage.getAllTemplates();
+      let templates = await storage.getAllTemplates();
+
+      const hasSecondaryTreating = templates.some(t =>
+        t.name?.includes("Secondary Treating Physician") || t.name?.includes("STP Initial Ortho Eval")
+      );
+      if (!hasSecondaryTreating) {
+        const defaultTemplate = await storage.createTemplate({
+          name: "STP Initial Orthopedic Evaluation / RFA",
+          description: "Secondary Treating Physician's Initial Orthopedic Evaluation and Request for Authorization template for workers' compensation cases",
+          category: "Workers' Compensation",
+          content: `[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+[DATE OF NOTE] [LOCATION OF EVALUATION]
+Attn.: [RECIPIENT NAME]
+[RECIPIENT ADDRESS]
+Tel#: [RECIPIENT PHONE NUMBER]
+Fax#: [RECIPIENT FAX NUMBER]
+
+Re: [PATIENT NAME]
+Employer: [EMPLOYER NAME]
+Occupation: [PATIENT OCCUPATION]
+Claim No.: [CLAIM NUMBER]
+Date of Injury: [DATE OF INJURY]
+Date of Evaluation: [DATE OF EVALUATION]
+
+SECONDARY TREATING PHYSICIAN'S INITIAL ORTHOPEDIC EVALUATION/ REQUEST FOR AUTHORIZATION
+
+Gentlepersons:
+
+[INTRODUCTORY PARAGRAPH: Include patient age, handedness, reason for referral, and location of evaluation.]
+
+JOB DESCRIPTION AT THE TIME OF INJURY:
+[DESCRIBE THE PATIENT'S JOB DUTIES AND PHYSICAL REQUIREMENTS AT THE TIME OF INJURY. BE SPECIFIC ON JOB DUTIES]
+
+HISTORY OF INJURY (As related by patient):
+[SUMMARIZE THE PATIENT'S ACCOUNT OF THE INJURY, INCLUDING DATE, LOCATION, MECHANISM OF INJURY, AND IMMEDIATE AFTERMATH.]
+
+SUBSEQUENT TREATMENT:
+[DESCRIBE ANY MEDICAL TREATMENT RECEIVED AFTER THE INJURY, INCLUDING HOSPITALIZATIONS, SURGERIES, AND THERAPIES.]
+
+CURRENT SUBJECTIVE COMPLAINT:
+[LIST THE PATIENT'S CURRENT COMPLAINTS AND SYMPTOMS. WHEN DISCUSSING SYMPTOMS BE VERY DETAILED]
+
+PREVIOUS/SUBSEQUENT INDUSTRIAL AND NON-INDUSTRIAL INJURIES:
+[NOTE ANY PREVIOUS OR SUBSEQUENT INJURIES REPORTED BY THE PATIENT.]
+
+PAST MEDICAL HISTORY:
+[INCLUDE ANY RELEVANT PAST MEDICAL HISTORY.]
+
+PAST SURGICAL HISTORY:
+[LIST ANY PAST SURGICAL PROCEDURES.]
+
+SOCIAL HISTORY:
+[INCLUDE DETAILS ABOUT THE PATIENT'S SOCIAL HISTORY, SUCH AS MARITAL STATUS, CHILDREN, AND LIFESTYLE HABITS.]
+
+FAMILY HISTORY:
+[NOTE ANY RELEVANT FAMILY MEDICAL HISTORY.]
+
+OBJECTIVE FINDINGS OF PHYSICAL EXAMINATION:
+[VITAL SIGNS AND PHYSICAL EXAMINATION FINDINGS, INCLUDE RANGE OF MOTION IN DEGREES, POSITIVE OR NEGATIVE FINDINGS WITH SPECIFIC EXAM MANEUVERS.]
+
+REVIEW OF MEDICAL RECORDS:
+[SUMMARIZE RELEVANT INFORMATION FROM THE PATIENT'S MEDICAL RECORDS.]
+
+DIAGNOSES:
+[LIST THE DIAGNOSES IDENTIFIED DURING THE EVALUATION AND FROM THE MRI IMPRESSION.]
+
+DISCUSSION:
+[PROVIDE A DISCUSSION OF THE PATIENT'S CONDITION, INCLUDING PROPOSED TREATMENT PLANS AND SURGICAL RECOMMENDATIONS.]
+
+RECOMMENDED MEDICAL TREATMENT:
+[LIST THE RECOMMENDED TREATMENTS AND PROCEDURES, INCLUDING MEDICATIONS, THERAPIES, AND SURGERIES. INCLUDE REFERENCES TO MEDICAL GUIDELINES IF APPLICABLE.]
+
+WORK STATUS:
+[STATE THE PATIENT'S CURRENT WORK STATUS AND ANY RECOMMENDATIONS REGARDING WORK RESTRICTIONS OR DISABILITY.]
+
+DISCLOSURE:
+[INCLUDE A STATEMENT OF DISCLOSURE AND COMPLIANCE WITH RELEVANT GUIDELINES AND REGULATIONS.]
+
+DATED THIS [DATE] IN [LOCATION].
+Sincerely,
+
+[PHYSICIAN NAME]
+[PHYSICIAN TITLE]
+[PHYSICIAN INITIALS]`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, defaultTemplate];
+      }
+
       res.json(templates);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch templates" });
@@ -1882,6 +1972,33 @@ Return ONLY valid JSON, no markdown formatting, no explanation.`;
       } else {
         res.status(500).json({ message: "Failed to create template" });
       }
+    }
+  });
+
+  app.patch("/api/templates/:id", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      const template = await storage.updateTemplate(id, updates);
+      if (!template) {
+        return res.status(404).json({ message: "Template not found" });
+      }
+      res.json(template);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update template" });
+    }
+  });
+
+  app.delete("/api/templates/:id", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteTemplate(id);
+      if (!success) {
+        return res.status(404).json({ message: "Template not found" });
+      }
+      res.json({ message: "Template deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete template" });
     }
   });
 
