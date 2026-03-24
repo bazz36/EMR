@@ -502,7 +502,7 @@ ${correctedTranscript}`
     return expansions;
   }
 
-  async generateOrthopedicStructuredNote(contextualData: ContextualTranscription, clinicSettings?: any, userId?: string, profileId?: string, visitType?: string): Promise<{
+  async generateOrthopedicStructuredNote(contextualData: ContextualTranscription, clinicSettings?: any, userId?: string, profileId?: string, visitType?: string, crossVisitMemory?: any): Promise<{
     soapNote: string;
     clinicalAnalysis: string;
     pertinentNegatives: string[];
@@ -690,9 +690,47 @@ BILLING OPTIMIZATION WITH MTUS COMPLIANCE:
 
 Every clinical decision and recommendation must be grounded in MTUS evidence-based guidelines with specific citations where applicable.
 
+LAST-VISIT SUMMARY REQUIREMENTS:
+When previous visit data is provided below, you MUST include a "Last-Visit Summary" section at the very beginning of the SOAP note (before Subjective). This provides clinical continuity. Use ONLY the data provided - do not fabricate previous visit information.
+
+${crossVisitMemory && (crossVisitMemory.lastVisitSummary || crossVisitMemory.pastNotes?.length > 0 || crossVisitMemory.priorImaging?.length > 0 || crossVisitMemory.previousDiagnoses?.length > 0) ? `
+PREVIOUS VISIT DATA FOR LAST-VISIT SUMMARY:
+${crossVisitMemory.lastVisitSummary ? `LAST VISIT DATE: ${crossVisitMemory.lastVisitSummary.date}
+LAST VISIT HPI: ${crossVisitMemory.lastVisitSummary.hpi}
+LAST VISIT IMAGING: ${crossVisitMemory.lastVisitSummary.imaging}
+LAST VISIT ASSESSMENT: ${crossVisitMemory.lastVisitSummary.assessment}
+LAST VISIT PLAN: ${crossVisitMemory.lastVisitSummary.plan}` : ''}
+
+${crossVisitMemory.previousDiagnoses?.length > 0 ? `PREVIOUS DIAGNOSES TO CARRY FORWARD:
+${crossVisitMemory.previousDiagnoses.map((d: any) => `- ${d.diagnosis} (${d.icdCode || 'No ICD code'}) - from ${d.date}`).join('\n')}` : ''}
+
+${crossVisitMemory.pastNotes?.length > 0 ? `PAST VISIT NOTES:
+${crossVisitMemory.pastNotes.map((n: any) => `- Date: ${n.date}, Procedure: ${n.procedure || 'N/A'}, Assessment: ${n.assessment}, Plan: ${n.plan}`).join('\n')}` : ''}
+
+${crossVisitMemory.priorImaging?.length > 0 ? `PRIOR IMAGING:
+${crossVisitMemory.priorImaging.map((i: any) => `- ${i.type} (${i.date}): ${i.findings}`).join('\n')}` : ''}
+
+IMPORTANT: Include ALL previous diagnoses in the Assessment section of the current note. Previous diagnoses should carry forward unless the doctor explicitly states the condition has resolved.
+` : 'No previous visit data available - omit the Last-Visit Summary section entirely.'}
+
 GENERATE SOAP NOTES EXACTLY LIKE THIS FORMAT:
 
-###### Subjective
+${crossVisitMemory && (crossVisitMemory.lastVisitSummary || crossVisitMemory.pastNotes?.length > 0 || crossVisitMemory.priorImaging?.length > 0 || crossVisitMemory.previousDiagnoses?.length > 0) ? `
+###### Last-Visit Summary
+
+**Last-Visit Summary HPI:**
+[Provide a detailed summary of the patient's presentation at the last visit, including date, symptoms, and any relevant medical history or test results. Include specific details such as the presence or absence of trauma, and any imaging results with descriptions of findings.]
+
+**Last-Visit Summary Imaging:**
+[Include any imaging studies discussed during the last visit, along with a summary of the findings. If no imaging was discussed, state that clearly.]
+
+**Last-Visit Summary Assessment:**
+[Provide a clear assessment based on the last visit, including diagnoses and any contributing factors to the patient's condition.]
+
+**Last-Visit Summary Plan:**
+[Outline the plan that was established during the last visit, including treatments, medications, referrals, and follow-up plans. Include specific recommendations and timeframes for follow-up.]
+
+` : ''}###### Subjective
 
 ###### Chief Complaint
 [Brief chief complaint from patient]

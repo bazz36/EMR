@@ -93,8 +93,8 @@ export class AdvancedAIScribe {
         }
       }
 
-      // Step 3: Generate Advanced SOAP Note with clinic settings and personalized writing style
-      const soapResult = await contextAwareEngine.generateOrthopedicStructuredNote(contextualTranscription, clinicSettings, userId, undefined, request.visitType);
+      // Step 3: Generate Advanced SOAP Note with clinic settings, personalized writing style, and cross-visit memory
+      const soapResult = await contextAwareEngine.generateOrthopedicStructuredNote(contextualTranscription, clinicSettings, userId, undefined, request.visitType, crossVisitMemory);
       console.log('SOAP generation result - Length:', soapResult.soapNote?.length || 0, 'characters');
 
       // Step 4: Ortho-Specific Enhancements

@@ -27,6 +27,18 @@ export interface CrossVisitMemory {
   }>;
   chronicConditions: string[];
   medicationHistory: string[];
+  previousDiagnoses: Array<{
+    diagnosis: string;
+    icdCode: string;
+    date: string;
+  }>;
+  lastVisitSummary: {
+    date: string;
+    hpi: string;
+    imaging: string;
+    assessment: string;
+    plan: string;
+  } | null;
 }
 
 export interface PatientEducationNote {
@@ -135,53 +147,156 @@ PLAN:
           pastNotes: [],
           ongoingTreatments: [],
           chronicConditions: [],
-          medicationHistory: []
+          medicationHistory: [],
+          previousDiagnoses: [],
+          lastVisitSummary: null
         };
       }
       
-      // Get all sessions and filter by patient
-      const allSessions = await storage.getSessions();
-      const sessions = allSessions.filter(s => s.patientId === patientId);
-      
-      // Get patient's historical notes and extract relevant information
       const memory: CrossVisitMemory = {
         patientId,
         priorImaging: [],
         pastNotes: [],
         ongoingTreatments: [],
         chronicConditions: [],
-        medicationHistory: []
+        medicationHistory: [],
+        previousDiagnoses: [],
+        lastVisitSummary: null
       };
 
-      // Process historical sessions to build memory
+      const soapNotes = await storage.getSoapNotesByPatient(patientId);
+      const sortedNotes = (soapNotes || [])
+        .filter((n: any) => n.structuredNote || n.originalTranscript)
+        .sort((a: any, b: any) => {
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateA - dateB;
+        });
+
+      for (const note of sortedNotes) {
+        const noteContent = note.structuredNote || note.originalTranscript || '';
+        const noteDate = note.createdAt ? new Date(note.createdAt).toLocaleDateString() : 'Unknown date';
+
+        const imagingMatches = noteContent.match(/(MRI|CT|X-ray|X-Ray|Ultrasound|radiograph).*?(?:\n|$)/gi);
+        if (imagingMatches) {
+          imagingMatches.forEach((match: string) => {
+            memory.priorImaging.push({
+              type: match.split(/\s/)[0],
+              date: noteDate,
+              findings: match.trim(),
+              followUp: "Referenced in current visit"
+            });
+          });
+        }
+
+        const assessmentMatch = noteContent.match(/(?:#{1,6}\s*)?(?:Assessment(?:\s+and\s+Plan)?|Assessment\/Plan)[:\s*]*([\s\S]*?)(?=#{1,6}\s+(?!Assessment)|$)/i);
+        const planMatch = noteContent.match(/(?:#{1,6}\s*)?(?:- Plan:|Plan:|\*\*Plan:\*\*)\s*([\s\S]*?)(?=#{1,6}\s+|(?:- (?:Ordered diagnostic|Medications|Lifestyle|Referrals|Follow up|Work Status))|CPT|ICD|Patient Instructions|AI Clinical|$)/i);
+        const hpiMatch = noteContent.match(/(?:#{1,6}\s*)?(?:History of Present Illness|HPI)[:\s]*([\s\S]*?)(?=#{1,6}\s+|$)/i);
+        const imagingSectionMatch = noteContent.match(/(?:#{1,6}\s*)?(?:Imaging|Diagnostic Studies|\*\*Imaging:\*\*)[:\s]*([\s\S]*?)(?=#{1,6}\s+|\*\*Laboratory|\*\*Other Diagnostic|$)/i);
+
+        const assessmentText = assessmentMatch?.[1]?.trim().substring(0, 2000) || '';
+        const planText = planMatch?.[1]?.trim().substring(0, 2000) || '';
+
+        if (assessmentText || planText) {
+          memory.pastNotes.push({
+            date: noteDate,
+            procedure: note.visitType || note.procedureType || 'N/A',
+            assessment: assessmentText,
+            plan: planText
+          });
+        }
+
+        if (note.icdCodes && Array.isArray(note.icdCodes)) {
+          for (const code of note.icdCodes) {
+            const codeStr = typeof code === 'string' ? code : '';
+            const codeMatch = codeStr.match(/([A-Z]\d{2,3}(?:\.\d{1,4})?)/);
+            const icdCode = codeMatch?.[1] || '';
+            const diagnosis = codeStr.replace(/^[A-Z]\d{2,3}(?:\.\d{1,4})?\s*[-–:.]?\s*/, '').trim() || codeStr;
+            if (icdCode && !memory.previousDiagnoses.find(d => d.icdCode === icdCode)) {
+              memory.previousDiagnoses.push({ diagnosis, icdCode, date: noteDate });
+            }
+          }
+        }
+
+        if (note.secondaryDiagnoses && Array.isArray(note.secondaryDiagnoses)) {
+          for (const code of note.secondaryDiagnoses) {
+            const codeStr = typeof code === 'string' ? code : '';
+            const codeMatch = codeStr.match(/([A-Z]\d{2,3}(?:\.\d{1,4})?)/);
+            const icdCode = codeMatch?.[1] || '';
+            const diagnosis = codeStr.replace(/^[A-Z]\d{2,3}(?:\.\d{1,4})?\s*[-–:.]?\s*/, '').trim() || codeStr;
+            if (icdCode && !memory.previousDiagnoses.find(d => d.icdCode === icdCode)) {
+              memory.previousDiagnoses.push({ diagnosis, icdCode, date: noteDate });
+            }
+          }
+        }
+
+        const icdPatterns = [
+          /([A-Z]\d{2,3}(?:\.\d{1,4})?)\s*[-–:]\s*(.+?)(?:\n|$)/g,
+          /(?:^|\n)\s*\d+\.\s*([A-Z]\d{2,3}(?:\.\d{1,4})?)\s*[-–:.]?\s*(.+?)(?:\n|$)/g,
+          /(?:^|\n)\s*[-•]\s*([A-Z]\d{2,3}(?:\.\d{1,4})?)\s*[-–:.]?\s*(.+?)(?:\n|$)/g
+        ];
+        for (const pattern of icdPatterns) {
+          let icdMatch;
+          while ((icdMatch = pattern.exec(noteContent)) !== null) {
+            const icdCode = icdMatch[1];
+            const diagnosis = icdMatch[2].trim();
+            if (icdCode && !memory.previousDiagnoses.find(d => d.icdCode === icdCode)) {
+              memory.previousDiagnoses.push({ diagnosis, icdCode, date: noteDate });
+            }
+          }
+        }
+
+        if (note.primaryDiagnosis) {
+          const diagText = note.primaryDiagnosis;
+          const existingIcdMatch = diagText.match(/([A-Z]\d{2,3}(?:\.\d{1,4})?)/);
+          if (!memory.previousDiagnoses.find(d => d.diagnosis === diagText)) {
+            memory.previousDiagnoses.push({
+              diagnosis: diagText,
+              icdCode: existingIcdMatch?.[1] || '',
+              date: noteDate
+            });
+          }
+        }
+      }
+
+      if (sortedNotes.length > 0) {
+        const lastNote = sortedNotes[sortedNotes.length - 1];
+        const lastContent = lastNote.structuredNote || lastNote.originalTranscript || '';
+        const lastDate = lastNote.createdAt ? new Date(lastNote.createdAt).toLocaleDateString() : 'Unknown date';
+
+        const hpiMatch = lastContent.match(/(?:#{1,6}\s*)?(?:History of Present Illness|HPI)[:\s]*([\s\S]*?)(?=#{1,6}\s+|$)/i);
+        const imagingMatch = lastContent.match(/(?:#{1,6}\s*)?(?:Imaging|Diagnostic Studies|\*\*Imaging:\*\*)[:\s]*([\s\S]*?)(?=#{1,6}\s+|\*\*Laboratory|\*\*Other Diagnostic|$)/i);
+        const assessmentMatch = lastContent.match(/(?:#{1,6}\s*)?(?:Assessment(?:\s+and\s+Plan)?|Assessment\/Plan)[:\s*]*([\s\S]*?)(?=#{1,6}\s+(?!Assessment)|$)/i);
+        const planMatch = lastContent.match(/(?:#{1,6}\s*)?(?:- Plan:|Plan:|\*\*Plan:\*\*)\s*([\s\S]*?)(?=#{1,6}\s+|(?:- (?:Ordered diagnostic|Medications|Lifestyle|Referrals|Follow up|Work Status))|CPT|ICD|Patient Instructions|AI Clinical|$)/i);
+
+        memory.lastVisitSummary = {
+          date: lastDate,
+          hpi: hpiMatch?.[1]?.trim().substring(0, 3000) || 'No HPI documented in previous visit.',
+          imaging: imagingMatch?.[1]?.trim().substring(0, 2000) || 'No imaging studies discussed during the last visit.',
+          assessment: assessmentMatch?.[1]?.trim().substring(0, 2000) || 'No assessment documented in previous visit.',
+          plan: planMatch?.[1]?.trim().substring(0, 2000) || 'No plan documented in previous visit.'
+        };
+      }
+
+      const allSessions = await storage.getSessions();
+      const sessions = allSessions.filter(s => s.patientId === patientId);
+
       for (const session of sessions) {
         if (session.transcription) {
           const transcript = session.transcription.content;
           
-          // Extract imaging references
-          const imagingMatches = transcript.match(/(MRI|CT|X-ray|Ultrasound).*?(?:\n|$)/g);
-          if (imagingMatches) {
-            imagingMatches.forEach((match: string) => {
-              memory.priorImaging.push({
-                type: match.split(' ')[0],
-                date: session.createdAt,
-                findings: match,
-                followUp: "Referenced in current visit"
+          if (memory.priorImaging.length === 0) {
+            const imagingMatches = transcript.match(/(MRI|CT|X-ray|Ultrasound).*?(?:\n|$)/g);
+            if (imagingMatches) {
+              imagingMatches.forEach((match: string) => {
+                memory.priorImaging.push({
+                  type: match.split(' ')[0],
+                  date: session.createdAt,
+                  findings: match,
+                  followUp: "Referenced in current visit"
+                });
               });
-            });
-          }
-
-          // Extract past assessments and plans
-          const assessmentMatch = transcript.match(/Assessment:(.*?)(?=Plan:|$)/);
-          const planMatch = transcript.match(/Plan:(.*?)(?=\n\n|$)/);
-          
-          if (assessmentMatch || planMatch) {
-            memory.pastNotes.push({
-              date: session.createdAt,
-              procedure: session.procedure,
-              assessment: assessmentMatch?.[1]?.trim() || "",
-              plan: planMatch?.[1]?.trim() || ""
-            });
+            }
           }
         }
       }
@@ -196,7 +311,9 @@ PLAN:
         pastNotes: [],
         ongoingTreatments: [],
         chronicConditions: [],
-        medicationHistory: []
+        medicationHistory: [],
+        previousDiagnoses: [],
+        lastVisitSummary: null
       };
     }
   }

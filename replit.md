@@ -30,7 +30,7 @@ Preferred communication style: Simple, everyday language.
 ### Core Features
 - **Transcription**: Real-time speech-to-text with AI-powered medical terminology enhancement and context awareness.
 - **Patient Management**: CRUD operations for patient records.
-- **Note Generation**: Automated SOAP note creation with advanced pertinent negatives logic and procedure-specific templates.
+- **Note Generation**: Automated SOAP note creation with advanced pertinent negatives logic, procedure-specific templates, **Last-Visit Summary** (HPI, Imaging, Assessment, Plan from previous visit auto-populated), and **diagnosis carry-forward** from prior visits.
 - **Clinical Intelligence**: AI-powered insights, risk assessment, billing optimization, live decision support, and anatomical region detection.
 - **RFA Generator**: AI-powered generation of Request for Authorization documents (e.g., California DWC Form RFA) with auto-filling.
 - **AI Scribe**: Features like accent-neutral voice recognition, real-time semantic structuring, cross-visit memory, and ambient listening.
