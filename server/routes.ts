@@ -2163,6 +2163,87 @@ Work Restrictions:
         templates = [...templates, piProgressTemplate];
       }
 
+      const hasSurgeryRequestTemplate = templates.some(t =>
+        t.name?.includes("Request for Surgery") || t.name?.includes("Surgical Request")
+      );
+      if (!hasSurgeryRequestTemplate) {
+        const surgeryTemplate = await storage.createTemplate({
+          name: "Request for Surgery - Shoulder",
+          description: "Shoulder surgery request template with detailed physical exam, special tests, surgical plan, CPT codes, and causation discussion for workers' comp and PI cases",
+          category: "Workers' Compensation",
+          content: `[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+Chief Complaint: [AGE]-year-old [GENDER] presenting with right/left shoulder pain secondary to a partial rotator cuff tear, AC joint arthritis, subacromial impingement, and biceps tendonitis.
+
+History of Present Illness: The patient reports persistent shoulder pain and weakness, exacerbated by overhead activities and lifting. Symptoms have progressively worsened over the past several months. The patient denies any history of dislocations or acute trauma. No erythema, edema, or warmth reported. No open skin lesions or injuries. No numbness, tingling, or upper extremity weakness beyond the affected shoulder. Pain scale reported as __/10.
+
+Review of Systems:
+- Constitutional: No fever, no chills, no malaise.
+- Musculoskeletal: Reports shoulder pain and limited range of motion. Denies instability or weakness beyond the affected shoulder.
+- Neurological: No numbness, no tingling, no weakness.
+- Integumentary: No skin breakdown, no rash, no erythema.
+- Cardiovascular: No chest pain, no palpitations.
+- Respiratory: No shortness of breath, no cough.
+
+Physical Examination:
+- Inspection: No erythema, edema, or signs of infection.
+- Palpation: Tenderness over the AC joint and bicipital groove.
+- Range of Motion (ROM): __ degrees (forward flexion, abduction, external/internal rotation).
+- Special Tests:
+  - Neer Impingement Test: Positive
+  - Hawkins-Kennedy Test: Positive
+  - Speed's Test: Positive
+  - O'Brien's Test: Positive
+  - Empty Can Test: Positive
+  - Drop Arm Test: Negative
+  - AC Joint Compression Test: Positive
+  - Biceps Load Test: Positive
+
+Assessment:
+- Full rotator cuff tear
+- AC joint arthritis
+- Subacromial impingement
+- Biceps tendonitis
+
+Plan:
+- Treatment: Surgical intervention with subacromial decompression, distal clavicle excision, rotator cuff debridement, and biceps tenodesis.
+- Physical Therapy: Prehabilitation prior to surgery for strengthening and mobility improvement.
+- Pain Management: Continue with NSAIDs as needed for pain control.
+- Activity Modification: Advised to avoid repetitive overhead activities and heavy lifting.
+- Surgical Plan: Proceed with subacromial decompression, distal clavicle excision, rotator cuff debridement, and biceps tenodesis.
+
+DIAGNOSES:
+1. Right shoulder post-traumatic subacromial impingement.
+2. Right shoulder post-traumatic rotator cuff tendinosis.
+3. Right shoulder post-traumatic acromioclavicular joint osteoarthritis.
+4. Right shoulder likely labral injury.
+
+DISCUSSION:
+This is an evaluation for a shoulder injury. The patient was injured in the course of occupation. The injured shoulder pain worsens with activities and improvement in symptoms has plateaued despite conservative measures. I currently recommend operative management of the right/left shoulder injury, specifically arthroscopic shoulder subacromial decompression, distal clavicle resection, possible rotator cuff debridement versus repair, and labral debridement versus repair. Surgery is being recommended because conservative measures including medications, physical therapy, and activity modification have failed to provide adequate relief. The patient's symptoms continue to interfere with daily activities and work function. The risks, benefits, and alternatives to surgical intervention have been discussed with the patient in detail.
+
+- Follow-up: Post-surgical follow-up as needed.
+- ER Return Precautions: Signs and symptoms of infection discussed, including increased pain, swelling, redness, fever, or drainage.
+- Patient Education: Risks, benefits, and expectations discussed in detail.
+- Patient agrees with the above plan.
+
+Surgical Procedures: Pros: Improves shoulder function, reduces pain, and addresses structural abnormalities contributing to symptoms. Cons: Requires surgery, extended rehabilitation, and potential risks such as infection, stiffness, or incomplete symptom resolution.
+
+Patient elected for Subacromial Decompression, Distal Clavicle Excision, Rotator Cuff Debridement, and Biceps Tenodesis.
+
+Codes:
+- E&M Code: 99213
+- CPT Codes:
+  - 29826 (Subacromial decompression)
+  - 29824 (Distal clavicle excision)
+  - 29822 (Rotator cuff debridement)
+  - 29827 (Biceps tenodesis)
+- Total RVU Generation: __ (Breakdown based on procedural and evaluation components).`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, surgeryTemplate];
+      }
+
       res.json(templates);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch templates" });
