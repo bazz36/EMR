@@ -2616,6 +2616,176 @@ Notice is hereby given that pursuant to the patient's authorization and Californ
         templates = [...templates, piInitialEvalTemplate];
       }
 
+      const hasHistoryTakingTemplate = templates.some(t =>
+        t.name?.includes("History Taking") || t.name?.includes("Patient History Intake")
+      );
+      if (!hasHistoryTakingTemplate) {
+        const historyTakingTemplate = await storage.createTemplate({
+          name: "WC History Taking & Intake",
+          description: "Comprehensive workers' compensation patient history intake template covering injury mechanism (CT/DOI), job duties, body part complaints with pain descriptions, ADL impact, review of systems, past medical/surgical/injury history, and social history",
+          category: "Workers' Compensation",
+          content: `[PLEASE WRITE IN COMPLETE SENTENCES, NO ABBREVIATIONS, CORRECT GRAMMAR AND PUNCTUATION. PLEASE DO NOT ADD DIAGNOSIS INTO THE HISTORY.]
+[IF DISCREPANCIES ARE FOUND IN LEGAL PAPERWORK/CASE, PLEASE ADVISE OFFICE STAFF BEFORE CONTINUING HISTORY.]
+[DO NOT ADD/DELETE BODY PARTS THAT ARE NOT/OR ARE MENTIONED ON LEGAL DOCS.]
+
+###### **HISTORY OF INJURY**
+
+[Select injury type: CT (Continuous Trauma) or DOI (Specific Date of Injury)]
+
+**For Continuous Trauma (CT):**
+(Mr./Ms. [First Last Name]) developed pain symptoms to (his/her [body parts]) due to repetitive work duties such as ([job description - not body movements]) while working for ([company]) in the capacity of a/an ([job title]).
+
+In addition, patient acquired secondary issues such as ([Non-Musculoskeletal Symptoms - PSYCHE, HYPERTENSION, ETC.])
+
+Mr./Ms. ([reported/did not report]) the injury to their ([job title of person reported injury to]) and he/she was ([not]) informed by the employer about filling out paperwork for workers' compensation when the injury was reported.
+
+Mr./Ms. stated that he/she was ([not]) referred for medical treatment by the employer. He/she underwent:
+- X-ray of ([body parts if applicable])
+- MRI scan of ([body parts if applicable])
+- Completed ([# sessions]) of physical therapy
+- ([# sessions]) acupuncture treatment, found it ([helpful/not helpful])
+- Prescribed medication(s) for pain and inflammation: [list medications]
+- Was ([given/not given]) work restrictions and ([continues/continued]) to work with pain and ([worsening/worsened]) with job duties
+
+Mr./Ms. stated that (he/she [did not]) self-procured treatment at ([name of place and city]) or with ([M.D. name and specialty]).
+
+He/She engaged the services of an attorney because the patient required adequate medical treatment due to the industrial injuries caused by repetitive customary work duties.
+
+[Ask patient if the Attorney has referred them to any doctors - if so, describe Doctors, specialty, medical treatment completed by patient]
+
+Mr./Ms. is currently ([working/not working/retired/on TTD]) at this time for ([same/another company]).
+
+[IF PATIENT DOES NOT REMEMBER NAME, DATE, OR LOCATION: "Patient does not recall exact date/location/name of doctor/clinic"]
+
+**For Date of Injury (DOI):**
+Mr./Ms. ([specify in DETAIL how patient injured themselves and body parts]).
+
+[Example: While lifting a heavy bag of corn that weighed approximately 50 pounds, Mrs. Doe slipped on a banana peel causing her to fall onto her buttocks, striking her right knee to the wall, and using her right arm to attempt to catch herself. Mrs. Doe was not able to get up instantly and was assisted by two coworkers. She felt a slight soreness in her lumbar spine and right knee but thought it would diminish on its own. Later after work, Mrs. Doe was in very severe pain and reported her injury.]
+
+Mr./Ms. ([reported/did not report]) the accident to their ([job title of person reported injury to]) and he/she was ([not]) informed by the employer about filling out paperwork for workers' compensation when the injury was reported.
+
+[Continue with same treatment history format as CT above]
+
+###### **BODY PARTS INJURED**
+[Copy body parts from history]
+
+###### **TREATMENT RECEIVED**
+[Copy treatment details from history]
+
+###### **EMPLOYMENT DETAILS**
+
+- Date patient began working for employer: [mm/dd/yyyy]
+- Hours worked per day: [number]
+- Days worked per week: [number]
+
+**Job Duties:**
+[PLEASE BE AS DETAILED AS POSSIBLE WITH JOB DUTIES]
+[Example: Required to lift and carry heavy boxes of materials that weighed approximately 50-100 pounds from one location to the next, required to push and pull a non-electric pallet jack, was required to use specialized equipment such as ladders, operating forklifts, and using company pick-up trucks to complete job tasks.]
+
+**Physical Requirements of Job:**
+[Select all applicable: repetitive bending, crouching, fine manipulation, grasping, gripping, kneeling, prolonged sitting, prolonged strenuous activity, pulling, pushing, sitting, squatting, standing, stooping, turning, twisting, walking, work at or over shoulder level, awkward positions]
+
+**Currently Employed:** [Yes/No - if not, last date of work: mm/dd/yyyy]
+
+###### **PRESENT COMPLAINTS**
+
+**Activities of Daily Living:**
+
+Self-Care, Personal Hygiene: As a result of the industrially-related accident, the patient reports a [slight/moderate/severe] difficulty with bathing, changing clothes, cleaning the home, getting in the shower, getting out of bed, grocery shopping, household chores, putting shoes and socks on, sweeping, taking out trash, and washing dishes.
+
+Physical Activity: As a result of the industrial-related accident, the patient has a [slight/moderate/severe] difficulty with bending, carrying, climbing stairs, crouching, kneeling, lifting, pulling, pushing, reaching, reclining, running, sitting, squatting, standing, stooping, twisting, and walking.
+
+Non-Specialized Hand Activities: As a result of the industrial-related accident, the patient has a [slight/moderate/severe] difficulty with applying pressure, applying torque, grasping, gripping, lifting, and tactile discrimination.
+
+Travel: As a result of the industrial-related accident, the patient has a [slight/moderate/severe] difficulty with driving a car, prolonged sitting, and riding in cars.
+
+Sleep: The patient reports a [slight/moderate/severe] difficulty maintaining a nightly sleeping pattern, including frequent waking cycles, inability to fall asleep due to pain, lack of sleep causing reduced daytime alertness, and reports sleeping approximately [# hours due to pain] hours per night without medication and approximately [# hours before pain] hours per night with medication, as a result of the industrial-related accident.
+
+###### **REVIEW OF SYSTEMS**
+
+- Constitutional: The patient denies fever or chills.
+- Allergy/Immunology: The patient denies blistering skin or hives.
+- Skin: The patient denies rash, abscess, laceration, burn, bruise, or trauma.
+- Eyes: The patient denies pain, blurry/double vision, or redness of the eyes.
+- ENT: The patient denies ear pain or sore throat.
+- Respiratory: The patient denies shortness of breath.
+- Cardiovascular: The patient denies chest pain.
+- Gastrointestinal: The patient denies any gastrointestinal pain.
+- Musculoskeletal: [Document per body part below]
+- Neurological: The patient denies any neurological symptoms.
+- Psychiatric: The patient denies any psychiatric symptoms.
+
+###### **PAST MEDICAL HISTORY**
+The patient denies any illnesses. / [List illnesses and current treatment with medications]
+[Example: Diabetes Type #2, currently under PCP care, is taking Metformin.]
+
+###### **PAST SURGICAL HISTORY**
+The patient denies any prior surgeries. / [List all past surgeries with year]
+[Example: Appendectomy, 2001. If patient does not recall date: "Appendectomy (Patient does not recall the exact date at this time)"]
+
+###### **PAST WORK-RELATED INJURIES**
+The patient denies any previous work injuries.
+Prior to the injury, the patient was in good physical condition. Prior to the injury, the patient had no problems with his currently injured body parts.
+
+[If applicable, describe prior work injuries in detail: employer, mechanism, body parts, treatment received, legal representation, outcome/settlement, and whether pain resolved]
+
+###### **PAST AUTOMOBILE, SPORTS, OR PERSONAL INJURIES**
+The patient denies any previous automobile/sports injuries.
+Prior to the injury, the patient was in good physical condition. Prior to the injury, the patient had no problems with his currently injured body parts.
+
+[If applicable, describe prior injuries in detail: mechanism, body parts, treatment received, legal representation, outcome/settlement, and whether pain resolved]
+
+###### **CURRENT MEDICATIONS**
+The patient is currently taking [list of medications with mg and intake method] / Patient does not currently use any medication at this time.
+
+###### **ALLERGIES**
+The patient does not report any known allergies. / [List allergies and reactions]
+
+###### **BODY PART COMPLAINTS**
+
+[Include only the body parts that are injured. Use the templates below for each affected body part:]
+
+**Head:**
+The patient complains of [constant/frequent/intermittent] [global/occipital/bi-temporal] headaches. The patient [reports/denies] sensitivity to light and/or sound. The patient [reports/denies] ringing of the ears. The headaches last approximately [minutes/hours] and occur [number] times a week. Headaches are alleviated by [medication/relaxation/etc.].
+
+**Cervical Spine:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the cervical spine radiating to the posterior portion of the bilateral shoulders and into the [trapezius/scapulae] portion of the upper back, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy] and associated with intermittent numbness and tingling radiating to the [medial/lateral] portion of the upper extremity into [all digits/specific digits] of the hands. Pain rated [__/10]. The patient reports that medication helps reduce cervical pain to [__/10].
+
+**Thoracic Spine:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the thoracic spine radiating into the [cervical/lumbar], described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy]. Pain rated [__/10]. The patient reports that medication helps reduce thoracic pain to [__/10].
+
+**Lumbar Spine:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the lumbar spine radiating into the [lateral/medial/anterior/posterior] portion of the [thigh/calf] into the plantar portion of the feet and into [all toes/specific toes], described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy] and associated with intermittent numbness and tingling. Pain rated [__/10]. The patient reports that medication helps reduce lower back pain to [__/10].
+
+**Shoulder:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] shoulder radiating to the posterior portion of the shoulder and into the [trapezius/scapulae] portion of the upper back/[medial/lateral] portion of the upper extremity, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy] and associated with intermittent numbness and tingling into [all digits/specific digits]. Pain rated [__/10]. The patient reports that medication helps reduce shoulder pain to [__/10].
+
+**Elbow/Forearm:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] [elbow/forearm] radiating to the [medial/lateral] portion of the forearm, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy] and associated with intermittent numbness and tingling radiating into [all digits/specific digits] of the hands. Pain rated [__/10]. The patient reports that medication helps reduce elbow/forearm pain to [__/10].
+
+**Wrist:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] wrist radiating to the [palm/dorsal] portion of the [hand/wrist], described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy] associated with intermittent numbness and tingling into [all digits/specific digits] of the hand. Pain rated [__/10]. The patient reports that medication helps reduce wrist pain to [__/10].
+
+**Hand:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] hand radiating to the [palm/dorsal] portion of the [hand/wrist], described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy] associated with intermittent numbness and tingling into [all digits/specific digits] of the hand. Pain rated [__/10]. The patient reports that medication helps reduce hand pain to [__/10].
+
+**Hip:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] hip, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy]. Pain rated [__/10]. The patient reports that medication helps reduce hip pain to [__/10].
+
+**Knee:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] knee, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy]. The patient [reports/denies] that his/her knee [locks/gives out] when walking. Pain rated [__/10]. The patient reports that medication helps reduce knee pain to [__/10].
+
+**Ankle:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] ankle, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy]. Pain rated [__/10]. The patient reports that medication helps reduce ankle pain to [__/10].
+
+**Foot:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] foot, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy]. Pain rated [__/10]. The patient reports that medication helps reduce foot pain to [__/10].`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, historyTakingTemplate];
+      }
+
       res.json(templates);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch templates" });
