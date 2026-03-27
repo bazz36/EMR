@@ -2786,6 +2786,254 @@ The patient complains of [constant/frequent/intermittent/activity-dependent] pai
         templates = [...templates, historyTakingTemplate];
       }
 
+      const hasMtusTemplate = templates.some(t =>
+        t.name?.includes("MTUS") || t.name?.includes("Medical Treatment Utilization")
+      );
+      if (!hasMtusTemplate) {
+        const mtusTemplate = await storage.createTemplate({
+          name: "MTUS Guidelines RFA & Treatment Reference",
+          description: "California MTUS (Medical Treatment Utilization Schedule) guideline-based RFA language, physical exam templates, medications, DME, and specialist referrals organized by body part (cervical, thoracic, lumbar, shoulder, elbow, wrist/hand, hip, knee, ankle, foot)",
+          category: "Workers' Compensation",
+          content: `[USE THIS TEMPLATE AS A REFERENCE FOR MTUS-COMPLIANT RFA LANGUAGE. SELECT THE APPROPRIATE BODY PART(S) AND TREATMENT(S) BASED ON THE ENCOUNTER. ALL RFA REQUESTS MUST CITE CALIFORNIA MTUS GUIDELINES.]
+
+========================================
+BODY PART TREATMENT OPTIONS
+========================================
+
+For each injured body part, the following treatment modalities are available. Select and customize based on the encounter:
+
+###### **CERVICAL SPINE**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Cervicothoracic Pain
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks - MTUS: Manual Therapy and Manipulation, trial of 6 visits over 2 weeks
+- Physiotherapy (97110) - 2x/week for 3 weeks - MTUS: Strengthening and Stabilization Exercises for Cervicothoracic Pain
+- Shockwave Therapy (99199) - 1x/week for 6 weeks initial, 3 weeks if improvement noted
+- MRI w/o Contrast (72141) - ACOEM Guidelines Chapter 8
+- X-ray (72040) - MTUS: X-ray for Acute/Subacute/Chronic Cervicothoracic Pain
+- EMG/NCV bilateral upper extremities - MTUS: EMG with Upper Extremity Symptoms
+- CT Scan of cervical spine
+- Epidural Steroid Injection (CPT 64722, 62284, 77003) - under fluoroscopic guidance at MAC sedation
+- Neurosurgeon Consultation
+
+Physical Exam Template:
+- Palpation: tenderness at disc levels C1-C2 through C7-T1, bilaterally/right/left
+- Paraspinal muscles, suboccipital muscles, trapezius, scapula tenderness
+- DTR: C5 Biceps, C6 Brachioradialis, C7 Triceps (2/2 normal)
+- Upper Dermatome: sensory deficit C5-C8 dermatomes
+- Upper Myotome: motor deficit C5-C8 myotomes
+
+###### **THORACIC SPINE**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Cervicothoracic Pain
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks - MTUS: Manual Therapy and Manipulation
+- Physiotherapy (97110) - 2x/week for 3 weeks - Core-strengthening program
+- MRI w/o Contrast (72146) - ACOEM Guidelines Chapter 8
+- X-ray (72070) - MTUS: X-ray for Cervicothoracic Pain
+- CT Scan of thoracic spine
+- Epidural Steroid Injection (CPT 64722, 62284) - under MAC sedation
+- Neurosurgeon Consultation
+
+###### **LUMBAR SPINE**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Low Back Pain
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks - MTUS: Manual Therapy and Manipulation
+- Physiotherapy (97110) - 2x/week for 3 weeks - Strengthening exercises
+- Aqua Therapy - MTUS: Aquatic Therapy for Subacute/Chronic Low Back Pain (for patients with co-morbidities)
+- Shockwave Therapy (99199) - 1x/week for 6 weeks initial
+- MRI w/o Contrast (72148) - MTUS: MRI for Subacute/Chronic Radicular Syndromes
+- X-ray (72110) - MTUS: X-ray for Acute/Subacute/Chronic Low Back Pain
+- X-ray Flexion/Extension/Oblique Views - rule out spondylolisthesis instability
+- EMG/NCV bilateral lower extremities - MTUS: EMG with Leg Symptoms
+- CT Scan (72125) - MTUS: CT for Radicular Pain Syndrome
+- CT Myelography (72125) - MTUS: Myelography in Uncommon Situations
+- Selective Nerve Root Block (SNRB) - diagnostic at L5/S1
+- Epidural Steroid Injection (CPT 64722, 62284) - L4-L5, L5-S1 under MAC sedation
+- Neurosurgeon Consultation
+
+Physical Exam Template:
+- Lateral rotation R/L degrees
+- Palpation: midline tenderness T12-L1 through S1, bilaterally
+- Paraspinal muscles, SI joint, iliac crest, buttocks tenderness
+- Heel/toe ambulation assessment
+- Lower Dermatome: sensory deficit L1-S1 dermatomes
+- Lower Myotome: motor deficit L1-L5 myotomes
+- DTR: L4 Patellar, S1 Achilles (2/2 normal)
+
+###### **SHOULDERS**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Rotator Cuff Tendinopathies
+- Physiotherapy (97110) - 2x/week for 3 weeks - Joint rehabilitation program
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks
+- Shockwave (99599) - 1x/week for 3 weeks - MTUS: ESWT for Calcific Rotator Cuff Tendinitis
+- X-ray (73030) - MTUS: X-rays for Acute/Subacute/Chronic Shoulder Pain
+- MRI w/o Contrast (73221) - MTUS: Rotator Cuff Tears, Tendinosis, Impingement
+- MR Arthrogram (73325) - MTUS: MR Arthrogram for Labral Tears
+- Orthopedic Surgeon Consultation (99204)
+- Subacromial Steroid Injection - MTUS: Moderately recommended for rotator cuff tendinopathies
+
+Physical Exam Template:
+- Palpable tenderness: biceps, triceps, pectoralis, infraspinatus
+- Orthopedic Tests: Jobe's, Neer, Hawkins-Kennedy, Speed's, O'Brien's, Empty Can, Drop Arm
+
+###### **ELBOWS**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Lateral Epicondylalgia
+- Physiotherapy (97110) - 2x/week for 3 weeks - Joint rehabilitation
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks
+- Shockwave (99199) - 1x/week for 3 weeks
+- X-ray (73080) - MTUS: X-rays for Acute/Subacute/Chronic Elbow Pain
+- MRI w/o Contrast (73221)
+- Orthopedic Surgeon Consultation (99204)
+- Steroid Injection - MTUS: For patients who failed NSAIDs, exercise, elbow straps, activity modification
+
+###### **WRISTS/HANDS**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Persistent Pain
+- Physiotherapy (97110) - 2x/week for 3 weeks - Joint rehabilitation
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks
+- Shockwave (99199) - 1x/week for 3 weeks
+- X-ray Wrists (73110) / Hands (73130) - MTUS: X-rays for Wrist Sprains / Hand Osteoarthrosis
+- EMG/NCV bilateral upper extremities - ACOEM: Electrodiagnostic Studies for CTS
+- MRI w/o Contrast (73221) - MTUS: MRI for TFCC Tears
+- Orthopedic Surgeon Consultation (99204)
+- Steroid Injection - MTUS: For de Quervain's or wrist compartment tendinosis
+
+###### **HIPS**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Hip Osteoarthrosis
+- Physiotherapy (97110) - 2x/week for 3 weeks - Joint rehabilitation
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks
+- Aqua Therapy - MTUS: Hydrotherapy for Hip Osteoarthrosis (co-morbidities)
+- X-ray Unilateral (75302) / Bilateral (73522) - MTUS: Radiographs for Hip Osteoarthrosis
+- MRI (73721) - MTUS: MRI for Hip Joint Pathology
+- MR Arthrogram (73722, 27093) - MTUS: Femoroacetabular Impingement/Labral Tears
+- Orthopedic Surgeon Consultation (99204)
+
+###### **KNEES**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Knee Osteoarthrosis
+- Physiotherapy (97110) - 2x/week for 3 weeks - MTUS: Strengthening Exercises for Knee Osteoarthrosis
+- Aqua Therapy - MTUS: Aquatic Therapy for Knee Osteoarthrosis
+- Shockwave (99199) - 1x/week for 3 weeks
+- X-ray (73562) - MTUS: X-ray for Acute/Subacute/Chronic Knee Pain
+- Genicular Diagnostic Nerve Block (post-replacement)
+- MRI (73721) - MTUS: X-ray and MRI for Meniscal Tears
+- MR Arthrogram (73722, 27369) - MTUS: Advanced Meniscal/Cartilage Imaging
+- Orthopedic Surgeon Consultation (99204)
+
+###### **ANKLES**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Ankle Sprain
+- Physiotherapy (97110) - 2x/week for 3 weeks
+- Shockwave (99199) - 1x/week for 3 weeks
+- X-ray - MTUS: X-rays for Ankle Pain
+- MRI - MTUS: MRI for Ankle Pathology
+- Orthopedic Surgeon Consultation (99204)
+
+###### **FEET**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks
+- Physiotherapy (97110) - 2x/week for 3 weeks
+- Shockwave (99199) - 1x/week for 3 weeks - MTUS: ESWT for Plantar Fasciitis
+- X-ray - MTUS: X-rays for Foot Pain
+- MRI - MTUS: MRI for Foot Pathology
+- Podiatry Consultation
+
+========================================
+DME (DURABLE MEDICAL EQUIPMENT)
+========================================
+- Spine Kit (E1399)
+- Shoulder/Elbow Kit (E1399)
+- Hand/Wrist Kit (E1399)
+- Knee Kit (E1399)
+- Foot/Ankle Kit (E1399)
+- Cervical Traction (E0855)
+- Cervical Pillow
+- Lumbar Traction (E1399)
+- LSO Back Brace (L0637)
+- L/S Pneumatic OSSUR Brace (L0631)
+- Airplane Shoulder Brace (L3670)
+- Medvantage Sling (L3670)
+- Elbow Brace (L3710)
+- Wrist Brace (L3984)
+- Thumb Spica (L3806)
+- Unloader Knee Brace with MMT (L1843)
+- ACL Knee Brace (L1845)
+- PRO Patellar Stabilizer Brace (L1810)
+- OTS Hinged Knee Brace (L1810, L2430x2)
+- Ankle Support (L1971)
+- Pneumatic Moon Boot (L4360)
+- Cane (E0100)
+- 4-Wheel Walker with Seat (E0144)
+- Point Multi Stim (E1399) with supplies (A4595) - 3x/day for 30 min per ODG/MTUS
+
+========================================
+COMMON MEDICATIONS
+========================================
+- Ibuprofen (Motrin) 800mg - 1 tablet PO q6-8h PRN pain/inflammation
+- Tramadol (Ultram) 50mg - 1 tablet PO q6-8h PRN pain
+- Baclofen (Lioresal) 10mg - 1 tablet PO BID
+- Esomeprazole (Nexium) 20mg - 1 capsule PO BID
+- Trazodone (Desyrel) 100mg - 1 tablet PO QHS
+- Naproxen (Naprosyn) 500mg - 1 tablet PO BID PRN pain/inflammation
+- Lidocaine Patches (Lidoderm) 5% - 12hrs on/12hrs off
+- Gabapentin 300/400/600mg - 1 tablet PO TID for neuropathic pain
+- Flexeril (Cyclobenzaprine) 7.5/10mg - 1 tablet PO q6-8h PRN muscle spasms
+- Pregabalin (Lyrica) 50/75mg - 1 capsule PO TID
+- Cymbalta (Duloxetine) 30/60mg - 1 capsule PO daily for neuropathic/musculoskeletal pain
+- Topical: Lidocaine 5% Ointment, Voltaren Gel (Diclofenac 3%)
+
+========================================
+SPECIALIST REFERRALS
+========================================
+- Neurosurgeon Consultation
+- Orthopedic Surgeon Consultation (99204)
+- Internal Medicine Consultation (hypertension/medical clearance)
+- Psychological Consultation (onset of psychological symptoms)
+- Podiatry Consultation
+- Dental Consultation
+- Dermatology Consultation
+- Neurological Consultation
+- Otolaryngologist/ENT Consultation
+- Ophthalmologist Consultation
+- Pulmonologist Consultation
+- Urology Consultation
+- Vascular Surgeon Consultation
+- Ergonomic Specialist Evaluation
+
+========================================
+DISCUSSION TEMPLATES
+========================================
+
+Disability Ratings:
+- Headache Disability Index: ___% disability
+- Oswestry Neck Disability Index: ____%
+- Oswestry Back Disability Index: ____%
+- Upper Limb Functional Index: ____% functionality
+- Lower Limb Functional Index: ____% functionality
+
+Improvement Tracking:
+- Patient reports ____% improvement in [body part] with [treatment type]
+
+Pending Treatment:
+- Patient has ___ pending sessions of [treatment] to the [body part]
+
+Future Medical Care:
+- [Body part]: patient has failed conservative treatment, recommend pain management consultation for possible epidural injections
+- [Body part]: patient should have access to conservative treatment (acupuncture, chiropractic, physical therapy) as needed
+- [Body part]: patient should have access to orthopedic consultation for possible injections/surgical intervention
+
+P&S (Permanent and Stationary):
+- Patient has reached Maximum Medical Improvement and is considered Permanent and Stationary on today's visit
+- Patient has been released from care
+
+[NOTE: The full MTUS Guidelines reference document with complete citation language is available in the system. When generating RFA requests, use the exact MTUS citation language for each treatment modality.]`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, mtusTemplate];
+      }
+
       res.json(templates);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch templates" });
