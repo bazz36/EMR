@@ -110,6 +110,9 @@ export interface IStorage {
   updateWritingStyleProfile(id: string, updates: Partial<WritingStyleProfile>): Promise<WritingStyleProfile | undefined>;
   deactivateWritingStyleProfile(userId: string, profileId?: string): Promise<boolean>;
   
+  // Clinic Settings
+  getClinicSettings(userId: number | string): Promise<ClinicSettings | undefined>;
+  
   // Appointments (for reminder system)
   getAppointmentsNeedingReminders?(windowStart: Date, windowEnd: Date): Promise<any[]>;
   updateAppointment?(id: string, updates: Partial<any>): Promise<any | undefined>;

@@ -5884,6 +5884,8 @@ ${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified med
 
       const result = await advancedAIScribe.processAdvancedTranscription(request, req.user.id.toString());
       
+      let soapNoteId: string | undefined;
+      
       // Update the session's transcription with the generated SOAP note
       if (result.soapNote) {
         const sessionId = req.body.sessionId;
@@ -5930,7 +5932,6 @@ ${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified med
           isFinalized: true,
         };
 
-        let soapNoteId: string | undefined;
         if (existingSoapNote) {
           await storage.updateSoapNote(existingSoapNote.id, soapNoteData);
           soapNoteId = existingSoapNote.id;
@@ -5944,7 +5945,7 @@ ${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified med
         // AI Style Learning: Auto-retrain when user has enough notes
         try {
           const userId = req.user.id.toString();
-          const user = await storage.getUserById(userId);
+          const user = await storage.getUser(userId);
           
           if (user?.enableAIStyleLearning) {
             // Count total SOAP notes for this user
