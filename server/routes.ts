@@ -899,7 +899,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       await storage.deactivateWritingStyleProfile(userId);
 
-      const newProfile = await storage.createWritingStyleProfile(storedProfile);
+      const { id, createdAt, updatedAt, ...profileData } = storedProfile;
+      const newProfile = await storage.createWritingStyleProfile(profileData);
 
       await storage.updateTrainingBatch(batch.id, {
         status: 'accepted',
