@@ -625,7 +625,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return notes;
   };
 
-  app.post("/api/training/upload-pdfs", authenticateToken, trainingUpload.array('files', 50), async (req: AuthenticatedRequest, res) => {
+  app.post("/api/training/upload-pdfs", authenticateToken, (req: any, res: any, next: any) => {
+    trainingUpload.array('files', 50)(req, res, (err: any) => {
+      if (err) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({ error: "File too large. Maximum 10MB per file." });
+        }
+        if (err.code === 'LIMIT_FILE_COUNT') {
+          return res.status(400).json({ error: "Too many files. Maximum 50 files per upload." });
+        }
+        if (err.message === 'Only PDF files are supported') {
+          return res.status(400).json({ error: err.message });
+        }
+        return res.status(400).json({ error: "Upload error: " + err.message });
+      }
+      next();
+    });
+  }, async (req: AuthenticatedRequest, res) => {
     try {
       const userId = req.user.id.toString();
       const files = req.files as Express.Multer.File[];
