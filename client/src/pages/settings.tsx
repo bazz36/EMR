@@ -26,7 +26,7 @@ function BulkTrainingSection() {
     queryKey: ['/api/training/batches'],
     refetchInterval: (query) => {
       const data = query.state.data as any[];
-      if (data?.some((b: any) => b.status === 'processing' || b.status === 'queued')) return 3000;
+      if (data?.some((b: any) => ['processing', 'queued', 'extracting', 'analyzing'].includes(b.status))) return 3000;
       return false;
     }
   });
@@ -132,7 +132,9 @@ function BulkTrainingSection() {
     switch (status) {
       case 'uploaded': return { text: 'Ready to Train', color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' };
       case 'queued': return { text: 'Queued', color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' };
-      case 'processing': return { text: 'Analyzing...', color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' };
+      case 'extracting': return { text: 'Extracting Notes...', color: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' };
+      case 'analyzing': return { text: 'Analyzing Style...', color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' };
+      case 'processing': return { text: 'Processing...', color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' };
       case 'preview_ready': return { text: 'Preview Ready', color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' };
       case 'accepted': return { text: 'Active', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300' };
       case 'failed': return { text: 'Failed', color: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' };
@@ -268,10 +270,10 @@ function BulkTrainingSection() {
                             Accept Style
                           </Button>
                         )}
-                        {(batch.status === 'processing' || batch.status === 'queued') && (
+                        {['processing', 'queued', 'extracting', 'analyzing'].includes(batch.status) && (
                           <div className="flex items-center gap-2 text-sm text-purple-600 dark:text-purple-400">
                             <Loader2 className="h-4 w-4 animate-spin" />
-                            Analyzing...
+                            {batch.status === 'extracting' ? 'Extracting notes...' : batch.status === 'analyzing' ? 'Analyzing style...' : 'Processing...'}
                           </div>
                         )}
                         <Button

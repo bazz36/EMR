@@ -252,6 +252,7 @@ export const trainingBatches = pgTable("training_batches", {
   validNotes: integer("valid_notes").default(0).notNull(),
   errorMessage: text("error_message"),
   stylePreview: jsonb("style_preview"),
+  analyzedProfile: jsonb("analyzed_profile"),
   resultProfileId: text("result_profile_id"),
   startedAt: timestamp("started_at"),
   completedAt: timestamp("completed_at"),

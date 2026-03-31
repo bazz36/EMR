@@ -586,6 +586,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  const splitMultiNoteText = (text: string): string[] => {
+    const boundaries = [
+      /\n\s*(?:SOAP\s+NOTE|CLINIC\s+NOTE|PROGRESS\s+NOTE|OFFICE\s+VISIT|CONSULTATION|FOLLOW[- ]?UP\s+NOTE|NEW\s+PATIENT)\s*\n/gi,
+      /\n\s*(?:Date\s+of\s+(?:Service|Visit|Exam)\s*:)/gi,
+      /\n\s*(?:SUBJECTIVE|CHIEF\s+COMPLAINT|HPI|HISTORY\s+OF\s+PRESENT)\s*[\s:]/gi,
+      /\n-{5,}\n|\n={5,}\n|\n\*{5,}\n/g,
+      /\f/g
+    ];
+
+    let splitPoints = new Set<number>();
+    splitPoints.add(0);
+
+    for (const pattern of boundaries) {
+      let match;
+      const regex = new RegExp(pattern.source, pattern.flags);
+      while ((match = regex.exec(text)) !== null) {
+        splitPoints.add(match.index);
+      }
+    }
+
+    const sortedPoints = [...splitPoints].sort((a, b) => a - b);
+    const notes: string[] = [];
+
+    for (let i = 0; i < sortedPoints.length; i++) {
+      const start = sortedPoints[i];
+      const end = i + 1 < sortedPoints.length ? sortedPoints[i + 1] : text.length;
+      const segment = text.slice(start, end).trim();
+      if (segment.length > 0 && segment.split(/\s+/).length >= 20) {
+        notes.push(segment);
+      }
+    }
+
+    if (notes.length === 0 && text.trim().split(/\s+/).length >= 20) {
+      return [text.trim()];
+    }
+
+    return notes;
+  };
+
   app.post("/api/training/upload-pdfs", authenticateToken, trainingUpload.array('files', 50), async (req: AuthenticatedRequest, res) => {
     try {
       const userId = req.user.id.toString();
@@ -597,31 +636,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const batch = await storage.createTrainingBatch({
         userId,
         status: 'uploading',
-        totalNotes: files.length,
+        totalNotes: 0,
         processedNotes: 0,
         validNotes: 0
       });
 
       let validCount = 0;
+      let totalNotes = 0;
       for (const file of files) {
         try {
           const parsed = await pdfParse(file.buffer);
-          const text = parsed.text?.trim() || '';
-          const wordCount = text.split(/\s+/).filter(Boolean).length;
-          const isValid = wordCount >= 20;
+          const fullText = parsed.text?.trim() || '';
 
-          await storage.createTrainingNote({
-            batchId: batch.id,
-            userId,
-            sourceType: 'pdf',
-            fileName: file.originalname,
-            rawText: text,
-            wordCount,
-            isValid,
-            validationError: isValid ? null : 'Note has fewer than 20 words'
-          });
+          const detectedNotes = splitMultiNoteText(fullText);
 
-          if (isValid) validCount++;
+          if (detectedNotes.length === 0) {
+            await storage.createTrainingNote({
+              batchId: batch.id,
+              userId,
+              sourceType: 'pdf',
+              fileName: file.originalname,
+              rawText: fullText,
+              wordCount: fullText.split(/\s+/).filter(Boolean).length,
+              isValid: false,
+              validationError: 'Could not detect valid clinic notes (fewer than 20 words)'
+            });
+            totalNotes++;
+            continue;
+          }
+
+          for (let ni = 0; ni < detectedNotes.length; ni++) {
+            const noteText = detectedNotes[ni];
+            const wordCount = noteText.split(/\s+/).filter(Boolean).length;
+            const isValid = wordCount >= 20;
+            const noteName = detectedNotes.length > 1
+              ? `${file.originalname} (note ${ni + 1}/${detectedNotes.length})`
+              : file.originalname;
+
+            await storage.createTrainingNote({
+              batchId: batch.id,
+              userId,
+              sourceType: 'pdf',
+              fileName: noteName,
+              rawText: noteText,
+              wordCount,
+              isValid,
+              validationError: isValid ? null : 'Note has fewer than 20 words'
+            });
+
+            if (isValid) validCount++;
+            totalNotes++;
+          }
         } catch (parseErr: any) {
           await storage.createTrainingNote({
             batchId: batch.id,
@@ -633,20 +698,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
             isValid: false,
             validationError: `PDF parse error: ${parseErr.message}`
           });
+          totalNotes++;
         }
       }
 
       await storage.updateTrainingBatch(batch.id, {
         status: 'uploaded',
-        processedNotes: files.length,
+        totalNotes,
+        processedNotes: totalNotes,
         validNotes: validCount
       });
 
       res.json({
         batchId: batch.id,
         totalFiles: files.length,
+        totalNotes,
         validNotes: validCount,
-        invalidNotes: files.length - validCount
+        invalidNotes: totalNotes - validCount
       });
     } catch (error: any) {
       console.error("Training PDF upload error:", error);
@@ -677,42 +745,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const batch = await storage.createTrainingBatch({
         userId,
         status: 'uploading',
-        totalNotes: texts.length,
+        totalNotes: 0,
         processedNotes: 0,
         validNotes: 0
       });
 
       let validCount = 0;
+      let totalNotes = 0;
       for (let i = 0; i < texts.length; i++) {
-        const text = (texts[i] || '').trim();
-        const wordCount = text.split(/\s+/).filter(Boolean).length;
-        const isValid = wordCount >= 20;
+        const rawText = (texts[i] || '').trim();
+        const detectedNotes = splitMultiNoteText(rawText);
+        const notesToProcess = detectedNotes.length > 0 ? detectedNotes : (rawText.length > 0 ? [rawText] : []);
 
-        await storage.createTrainingNote({
-          batchId: batch.id,
-          userId,
-          sourceType: 'paste',
-          fileName: `Pasted Note ${i + 1}`,
-          rawText: text,
-          wordCount,
-          isValid,
-          validationError: isValid ? null : 'Note has fewer than 20 words'
-        });
+        for (let ni = 0; ni < notesToProcess.length; ni++) {
+          const text = notesToProcess[ni].trim();
+          const wordCount = text.split(/\s+/).filter(Boolean).length;
+          const isValid = wordCount >= 20;
+          const noteName = notesToProcess.length > 1
+            ? `Pasted Note ${i + 1} (${ni + 1}/${notesToProcess.length})`
+            : `Pasted Note ${i + 1}`;
 
-        if (isValid) validCount++;
+          await storage.createTrainingNote({
+            batchId: batch.id,
+            userId,
+            sourceType: 'paste',
+            fileName: noteName,
+            rawText: text,
+            wordCount,
+            isValid,
+            validationError: isValid ? null : 'Note has fewer than 20 words'
+          });
+
+          if (isValid) validCount++;
+          totalNotes++;
+        }
       }
 
       await storage.updateTrainingBatch(batch.id, {
         status: 'uploaded',
-        processedNotes: texts.length,
+        totalNotes,
+        processedNotes: totalNotes,
         validNotes: validCount
       });
 
       res.json({
         batchId: batch.id,
-        totalNotes: texts.length,
+        totalNotes,
         validNotes: validCount,
-        invalidNotes: texts.length - validCount
+        invalidNotes: totalNotes - validCount
       });
     } catch (error: any) {
       console.error("Training paste error:", error);
@@ -778,19 +858,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: `Style preview not ready (status: ${batch.status})` });
       }
 
-      const batchNotes = await storage.getTrainingNotesByBatch(batch.id);
-      const validNotes = batchNotes.filter(n => n.isValid && n.rawText.trim().length > 50);
-      const noteTexts = validNotes.map(n => n.rawText);
-      const { styleExtractionService } = await import("./services/style-extraction");
-      const result = await styleExtractionService.analyzeBulkTrainingNotes(noteTexts, userId);
-
-      if (!result) {
-        return res.status(500).json({ error: "Failed to generate style profile" });
+      const storedProfile = batch.analyzedProfile as any;
+      if (!storedProfile) {
+        return res.status(500).json({ error: "No analyzed profile found. Please retrain." });
       }
 
       await storage.deactivateWritingStyleProfile(userId);
 
-      const newProfile = await storage.createWritingStyleProfile(result.profile);
+      const newProfile = await storage.createWritingStyleProfile(storedProfile);
 
       await storage.updateTrainingBatch(batch.id, {
         status: 'accepted',

@@ -224,10 +224,15 @@ export class BackgroundJobService {
     console.log(`[BackgroundJob] Bulk training started for user: ${userId}, batch: ${batchId}`);
 
     try {
-      await storage.updateTrainingBatch(batchId, { status: 'processing', startedAt: new Date() });
+      await storage.updateTrainingBatch(batchId, { status: 'extracting', startedAt: new Date() });
 
       const notes = await storage.getTrainingNotesByBatch(batchId);
       const validNotes = notes.filter(n => n.isValid && n.rawText.trim().length > 50);
+
+      await storage.updateTrainingBatch(batchId, {
+        processedNotes: notes.length,
+        validNotes: validNotes.length
+      });
 
       if (validNotes.length < 3) {
         await storage.updateTrainingBatch(batchId, {
@@ -238,15 +243,24 @@ export class BackgroundJobService {
         return;
       }
 
-      await storage.updateTrainingBatch(batchId, {
-        processedNotes: notes.length,
-        validNotes: validNotes.length
-      });
+      await storage.updateTrainingBatch(batchId, { status: 'analyzing' });
 
       const noteTexts = validNotes.map(n => n.rawText);
-      const result = await styleExtractionService.analyzeBulkTrainingNotes(noteTexts, userId);
 
-      if (!result) {
+      let allAnalyses: any[] = [];
+      const chunkSize = 30;
+      for (let i = 0; i < noteTexts.length; i += chunkSize) {
+        const chunk = noteTexts.slice(i, i + chunkSize);
+        const chunkResult = await styleExtractionService.analyzeBulkTrainingNotes(chunk, userId);
+        if (chunkResult) {
+          allAnalyses.push(chunkResult);
+        }
+        await storage.updateTrainingBatch(batchId, {
+          processedNotes: Math.min(i + chunkSize, noteTexts.length)
+        });
+      }
+
+      if (allAnalyses.length === 0) {
         await storage.updateTrainingBatch(batchId, {
           status: 'failed',
           errorMessage: 'AI analysis failed. Please try again.',
@@ -255,13 +269,18 @@ export class BackgroundJobService {
         return;
       }
 
+      const finalResult = allAnalyses.length === 1
+        ? allAnalyses[0]
+        : await this.mergeAnalyses(allAnalyses, noteTexts.length, userId);
+
       await storage.updateTrainingBatch(batchId, {
         status: 'preview_ready',
-        stylePreview: result.preview,
+        stylePreview: finalResult.preview,
+        analyzedProfile: finalResult.profile,
         completedAt: new Date()
       });
 
-      console.log(`[BackgroundJob] Bulk training preview ready for user: ${userId}, confidence: ${result.preview.confidence}%`);
+      console.log(`[BackgroundJob] Bulk training preview ready for user: ${userId}, confidence: ${finalResult.preview.confidence}%`);
     } catch (error: any) {
       console.error(`[BackgroundJob] Bulk training error for user ${userId}:`, error);
       await storage.updateTrainingBatch(batchId, {
@@ -270,6 +289,65 @@ export class BackgroundJobService {
         completedAt: new Date()
       });
     }
+  }
+
+  private async mergeAnalyses(analyses: any[], totalNoteCount: number, userId: string): Promise<any> {
+    const profiles = analyses.map(a => a.profile);
+    const previews = analyses.map(a => a.preview);
+
+    const formalityCounts: Record<string, number> = {};
+    const verbosityCounts: Record<string, number> = {};
+    const allPhrases: string[] = [];
+    const allPatterns: string[] = [];
+    const allTerms: Record<string, string> = {};
+
+    profiles.forEach((p: any) => {
+      formalityCounts[p.formality] = (formalityCounts[p.formality] || 0) + 1;
+      verbosityCounts[p.verbosity] = (verbosityCounts[p.verbosity] || 0) + 1;
+      if (p.commonPhrases) allPhrases.push(...p.commonPhrases);
+      if (p.sentencePatterns) allPatterns.push(...p.sentencePatterns);
+      if (p.terminology?.preferredTerms) Object.assign(allTerms, p.terminology.preferredTerms);
+    });
+
+    const topFormality = Object.entries(formalityCounts).sort((a, b) => b[1] - a[1])[0][0];
+    const topVerbosity = Object.entries(verbosityCounts).sort((a, b) => b[1] - a[1])[0][0];
+
+    const uniquePhrases = [...new Set(allPhrases)].slice(0, 10);
+    const uniquePatterns = [...new Set(allPatterns)].slice(0, 5);
+
+    let confidence = 0;
+    if (totalNoteCount >= 50) confidence = 0.85;
+    else if (totalNoteCount >= 20) confidence = 0.75;
+    else if (totalNoteCount >= 10) confidence = 0.65;
+    else confidence = 0.5;
+    confidence = Math.min(confidence, 1.0);
+
+    const mergedProfile = {
+      ...profiles[0],
+      formality: topFormality,
+      verbosity: topVerbosity,
+      commonPhrases: uniquePhrases,
+      sentencePatterns: uniquePatterns,
+      terminology: { ...profiles[0]?.terminology, preferredTerms: allTerms },
+      confidence,
+      sourceNoteCount: totalNoteCount,
+      userId
+    };
+
+    const summaries = previews.map((p: any) => p.styleSummary).filter(Boolean);
+
+    const mergedPreview = {
+      styleSummary: summaries[0] || 'Style analysis complete across multiple batches.',
+      formality: topFormality,
+      verbosity: topVerbosity,
+      topPhrases: uniquePhrases.slice(0, 5),
+      sentencePatterns: uniquePatterns.slice(0, 3),
+      terminologyExamples: Object.entries(allTerms).slice(0, 5),
+      confidence: Math.round(confidence * 100),
+      noteCount: totalNoteCount
+    };
+
+    return { profile: mergedProfile, preview: mergedPreview };
   }
 
   /**
