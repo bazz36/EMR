@@ -567,6 +567,266 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ============================================
+  // BULK TRAINING PIPELINE ROUTES
+  // ============================================
+  
+  const multer = (await import('multer')).default;
+  const pdfParse = (await import('pdf-parse')).default;
+  const uploadStorage = multer.memoryStorage();
+  const trainingUpload = multer({ 
+    storage: uploadStorage, 
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: (_req: any, file: any, cb: any) => {
+      if (file.mimetype === 'application/pdf') {
+        cb(null, true);
+      } else {
+        cb(new Error('Only PDF files are supported'));
+      }
+    }
+  });
+
+  app.post("/api/training/upload-pdfs", authenticateToken, trainingUpload.array('files', 50), async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id.toString();
+      const files = req.files as Express.Multer.File[];
+      if (!files || files.length === 0) {
+        return res.status(400).json({ error: "No PDF files provided" });
+      }
+
+      const batch = await storage.createTrainingBatch({
+        userId,
+        status: 'uploading',
+        totalNotes: files.length,
+        processedNotes: 0,
+        validNotes: 0
+      });
+
+      let validCount = 0;
+      for (const file of files) {
+        try {
+          const parsed = await pdfParse(file.buffer);
+          const text = parsed.text?.trim() || '';
+          const wordCount = text.split(/\s+/).filter(Boolean).length;
+          const isValid = wordCount >= 20;
+
+          await storage.createTrainingNote({
+            batchId: batch.id,
+            userId,
+            sourceType: 'pdf',
+            fileName: file.originalname,
+            rawText: text,
+            wordCount,
+            isValid,
+            validationError: isValid ? null : 'Note has fewer than 20 words'
+          });
+
+          if (isValid) validCount++;
+        } catch (parseErr: any) {
+          await storage.createTrainingNote({
+            batchId: batch.id,
+            userId,
+            sourceType: 'pdf',
+            fileName: file.originalname,
+            rawText: '',
+            wordCount: 0,
+            isValid: false,
+            validationError: `PDF parse error: ${parseErr.message}`
+          });
+        }
+      }
+
+      await storage.updateTrainingBatch(batch.id, {
+        status: 'uploaded',
+        processedNotes: files.length,
+        validNotes: validCount
+      });
+
+      res.json({
+        batchId: batch.id,
+        totalFiles: files.length,
+        validNotes: validCount,
+        invalidNotes: files.length - validCount
+      });
+    } catch (error: any) {
+      console.error("Training PDF upload error:", error);
+      res.status(500).json({ error: "Failed to process PDF uploads" });
+    }
+  });
+
+  app.post("/api/training/paste-text", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id.toString();
+      const { texts } = req.body;
+
+      if (!texts || !Array.isArray(texts) || texts.length === 0) {
+        return res.status(400).json({ error: "Provide an array of note texts" });
+      }
+      if (texts.length > 200) {
+        return res.status(400).json({ error: "Maximum 200 notes per batch" });
+      }
+      for (let i = 0; i < texts.length; i++) {
+        if (typeof texts[i] !== 'string') {
+          return res.status(400).json({ error: `Note at index ${i} must be a string` });
+        }
+        if (texts[i].length > 50000) {
+          return res.status(400).json({ error: `Note at index ${i} exceeds 50,000 character limit` });
+        }
+      }
+
+      const batch = await storage.createTrainingBatch({
+        userId,
+        status: 'uploading',
+        totalNotes: texts.length,
+        processedNotes: 0,
+        validNotes: 0
+      });
+
+      let validCount = 0;
+      for (let i = 0; i < texts.length; i++) {
+        const text = (texts[i] || '').trim();
+        const wordCount = text.split(/\s+/).filter(Boolean).length;
+        const isValid = wordCount >= 20;
+
+        await storage.createTrainingNote({
+          batchId: batch.id,
+          userId,
+          sourceType: 'paste',
+          fileName: `Pasted Note ${i + 1}`,
+          rawText: text,
+          wordCount,
+          isValid,
+          validationError: isValid ? null : 'Note has fewer than 20 words'
+        });
+
+        if (isValid) validCount++;
+      }
+
+      await storage.updateTrainingBatch(batch.id, {
+        status: 'uploaded',
+        processedNotes: texts.length,
+        validNotes: validCount
+      });
+
+      res.json({
+        batchId: batch.id,
+        totalNotes: texts.length,
+        validNotes: validCount,
+        invalidNotes: texts.length - validCount
+      });
+    } catch (error: any) {
+      console.error("Training paste error:", error);
+      res.status(500).json({ error: "Failed to process pasted notes" });
+    }
+  });
+
+  app.get("/api/training/batches", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id.toString();
+      const batches = await storage.getTrainingBatchesByUser(userId);
+      res.json(batches);
+    } catch (error) {
+      console.error("Training batches fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch training batches" });
+    }
+  });
+
+  app.get("/api/training/batches/:batchId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const batch = await storage.getTrainingBatch(req.params.batchId);
+      if (!batch || batch.userId !== req.user.id.toString()) {
+        return res.status(404).json({ error: "Batch not found" });
+      }
+      const notes = await storage.getTrainingNotesByBatch(batch.id);
+      res.json({ ...batch, notes });
+    } catch (error) {
+      console.error("Training batch detail error:", error);
+      res.status(500).json({ error: "Failed to fetch batch details" });
+    }
+  });
+
+  app.post("/api/training/batches/:batchId/start", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const batch = await storage.getTrainingBatch(req.params.batchId);
+      if (!batch || batch.userId !== req.user.id.toString()) {
+        return res.status(404).json({ error: "Batch not found" });
+      }
+      if (batch.status !== 'uploaded') {
+        return res.status(400).json({ error: `Cannot start training from status: ${batch.status}` });
+      }
+
+      await storage.updateTrainingBatch(batch.id, { status: 'queued' });
+
+      const { backgroundJobService } = await import("./services/background-jobs");
+      await backgroundJobService.scheduleBulkTrainingJob(req.user.id.toString(), batch.id);
+
+      res.json({ success: true, message: "Training started" });
+    } catch (error) {
+      console.error("Training start error:", error);
+      res.status(500).json({ error: "Failed to start training" });
+    }
+  });
+
+  app.post("/api/training/batches/:batchId/accept", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user.id.toString();
+      const batch = await storage.getTrainingBatch(req.params.batchId);
+      if (!batch || batch.userId !== userId) {
+        return res.status(404).json({ error: "Batch not found" });
+      }
+      if (batch.status !== 'preview_ready') {
+        return res.status(400).json({ error: `Style preview not ready (status: ${batch.status})` });
+      }
+
+      const batchNotes = await storage.getTrainingNotesByBatch(batch.id);
+      const validNotes = batchNotes.filter(n => n.isValid && n.rawText.trim().length > 50);
+      const noteTexts = validNotes.map(n => n.rawText);
+      const { styleExtractionService } = await import("./services/style-extraction");
+      const result = await styleExtractionService.analyzeBulkTrainingNotes(noteTexts, userId);
+
+      if (!result) {
+        return res.status(500).json({ error: "Failed to generate style profile" });
+      }
+
+      await storage.deactivateWritingStyleProfile(userId);
+
+      const newProfile = await storage.createWritingStyleProfile(result.profile);
+
+      await storage.updateTrainingBatch(batch.id, {
+        status: 'accepted',
+        resultProfileId: newProfile.id
+      });
+
+      const { clearStyleProfileCache } = await import("./services/context-aware-engine");
+      clearStyleProfileCache(userId);
+
+      await storage.updateUser(userId, { enableAIStyleLearning: true });
+
+      res.json({
+        success: true,
+        profileId: newProfile.id,
+        confidence: Math.round((newProfile.confidence || 0) * 100)
+      });
+    } catch (error) {
+      console.error("Training accept error:", error);
+      res.status(500).json({ error: "Failed to accept style profile" });
+    }
+  });
+
+  app.delete("/api/training/batches/:batchId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const batch = await storage.getTrainingBatch(req.params.batchId);
+      if (!batch || batch.userId !== req.user.id.toString()) {
+        return res.status(404).json({ error: "Batch not found" });
+      }
+      await storage.deleteTrainingBatch(batch.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Training batch delete error:", error);
+      res.status(500).json({ error: "Failed to delete training batch" });
+    }
+  });
+
   // Contract-based signup endpoints
   app.post("/api/auth/signup-pending", async (req, res) => {
     try {

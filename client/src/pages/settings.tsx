@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,8 +11,359 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/hooks/useAuth";
-import { Copy, Check, ArrowLeft } from "lucide-react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Copy, Check, ArrowLeft, Upload, FileText, Brain, CheckCircle, XCircle, Loader2, Trash2 } from "lucide-react";
 import Sidebar from "@/components/sidebar";
+
+function BulkTrainingSection() {
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pasteText, setPasteText] = useState("");
+  const [activeTab, setActiveTab] = useState<"upload" | "paste">("upload");
+
+  const batchesQuery = useQuery({
+    queryKey: ['/api/training/batches'],
+    refetchInterval: (query) => {
+      const data = query.state.data as any[];
+      if (data?.some((b: any) => b.status === 'processing' || b.status === 'queued')) return 3000;
+      return false;
+    }
+  });
+
+  const uploadMutation = useMutation({
+    mutationFn: async (files: FileList) => {
+      const formData = new FormData();
+      Array.from(files).forEach(f => formData.append('files', f));
+      const token = localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token');
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch('/api/training/upload-pdfs', {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body: formData
+      });
+      if (!res.ok) throw new Error((await res.json()).error || 'Upload failed');
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "PDFs Uploaded", description: `${data.validNotes} of ${data.totalFiles} notes are valid and ready for training.` });
+      queryClient.invalidateQueries({ queryKey: ['/api/training/batches'] });
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    },
+    onError: (err: any) => {
+      toast({ title: "Upload Failed", description: err.message, variant: "destructive" });
+    }
+  });
+
+  const pasteMutation = useMutation({
+    mutationFn: async (texts: string[]) => {
+      const res = await apiRequest('POST', '/api/training/paste-text', { texts });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Notes Added", description: `${data.validNotes} of ${data.totalNotes} notes are valid.` });
+      queryClient.invalidateQueries({ queryKey: ['/api/training/batches'] });
+      setPasteText("");
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    }
+  });
+
+  const startTrainingMutation = useMutation({
+    mutationFn: async (batchId: string) => {
+      const res = await apiRequest('POST', `/api/training/batches/${batchId}/start`, {});
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Training Started", description: "AI is analyzing your notes. This may take a minute." });
+      queryClient.invalidateQueries({ queryKey: ['/api/training/batches'] });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    }
+  });
+
+  const acceptMutation = useMutation({
+    mutationFn: async (batchId: string) => {
+      const res = await apiRequest('POST', `/api/training/batches/${batchId}/accept`, {});
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Style Accepted!", description: `Your AI writing profile is active (${data.confidence}% confidence).` });
+      queryClient.invalidateQueries({ queryKey: ['/api/training/batches'] });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    }
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (batchId: string) => {
+      const res = await apiRequest('DELETE', `/api/training/batches/${batchId}`, undefined);
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Batch Deleted" });
+      queryClient.invalidateQueries({ queryKey: ['/api/training/batches'] });
+    }
+  });
+
+  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      uploadMutation.mutate(e.target.files);
+    }
+  }, []);
+
+  const handlePaste = useCallback(() => {
+    const notes = pasteText.split(/\n---\n|\n={3,}\n/).map(t => t.trim()).filter(t => t.length > 0);
+    if (notes.length === 0) {
+      toast({ title: "No Notes", description: "Paste your notes separated by --- or === on their own line.", variant: "destructive" });
+      return;
+    }
+    pasteMutation.mutate(notes);
+  }, [pasteText]);
+
+  const batches = (batchesQuery.data || []) as any[];
+
+  const statusLabel = (status: string) => {
+    switch (status) {
+      case 'uploaded': return { text: 'Ready to Train', color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' };
+      case 'queued': return { text: 'Queued', color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' };
+      case 'processing': return { text: 'Analyzing...', color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' };
+      case 'preview_ready': return { text: 'Preview Ready', color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' };
+      case 'accepted': return { text: 'Active', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300' };
+      case 'failed': return { text: 'Failed', color: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' };
+      default: return { text: status, color: 'bg-gray-100 text-gray-800' };
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center">
+          <Brain className="h-5 w-5 mr-2 text-indigo-600" />
+          Train AI on Your Notes
+        </CardTitle>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Upload your existing clinic notes so the AI learns your writing style from day one. Upload PDFs or paste note text directly.
+        </p>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="flex gap-2 border-b border-slate-200 dark:border-slate-700">
+          <button
+            onClick={() => setActiveTab("upload")}
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === "upload" ? "border-indigo-600 text-indigo-600" : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"}`}
+          >
+            <Upload className="h-4 w-4 inline mr-1.5" />Upload PDFs
+          </button>
+          <button
+            onClick={() => setActiveTab("paste")}
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === "paste" ? "border-indigo-600 text-indigo-600" : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"}`}
+          >
+            <FileText className="h-4 w-4 inline mr-1.5" />Paste Text
+          </button>
+        </div>
+
+        {activeTab === "upload" && (
+          <div className="space-y-3">
+            <div
+              className="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-lg p-8 text-center cursor-pointer hover:border-indigo-400 dark:hover:border-indigo-500 transition-colors"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="h-10 w-10 mx-auto text-slate-400 mb-3" />
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                Click to select PDF files
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Up to 50 PDF files at once, 10MB each
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf"
+                multiple
+                className="hidden"
+                onChange={handleFileSelect}
+                data-testid="input-pdf-upload"
+              />
+            </div>
+            {uploadMutation.isPending && (
+              <div className="flex items-center gap-2 text-sm text-indigo-600">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Processing PDFs...
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "paste" && (
+          <div className="space-y-3">
+            <textarea
+              value={pasteText}
+              onChange={(e) => setPasteText(e.target.value)}
+              placeholder={"Paste your clinic notes here.\n\nSeparate multiple notes with --- or === on its own line.\n\nExample:\nPatient presents with right knee pain...\nObjective: ROM limited...\n---\nNext note here..."}
+              rows={10}
+              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              data-testid="textarea-paste-notes"
+            />
+            <div className="flex justify-between items-center">
+              <p className="text-xs text-slate-500">
+                {pasteText ? `${pasteText.split(/\n---\n|\n={3,}\n/).filter(t => t.trim().length > 0).length} note(s) detected` : 'No notes yet'}
+              </p>
+              <Button
+                size="sm"
+                onClick={handlePaste}
+                disabled={!pasteText.trim() || pasteMutation.isPending}
+              >
+                {pasteMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <FileText className="h-4 w-4 mr-1" />}
+                Add Notes
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {batches.length > 0 && (
+          <>
+            <Separator />
+            <div className="space-y-4">
+              <Label className="text-base font-semibold">Training Batches</Label>
+              {batches.map((batch: any) => {
+                const st = statusLabel(batch.status);
+                const preview = batch.stylePreview;
+                return (
+                  <div key={batch.id} className="border border-slate-200 dark:border-slate-700 rounded-lg p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${st.color}`}>
+                          {st.text}
+                        </span>
+                        <span className="text-sm text-slate-600 dark:text-slate-400">
+                          {batch.validNotes}/{batch.totalNotes} valid notes
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {batch.status === 'uploaded' && (
+                          <Button
+                            size="sm"
+                            onClick={() => startTrainingMutation.mutate(batch.id)}
+                            disabled={startTrainingMutation.isPending}
+                            data-testid="button-start-training"
+                          >
+                            {startTrainingMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Brain className="h-4 w-4 mr-1" />}
+                            Start Training
+                          </Button>
+                        )}
+                        {batch.status === 'preview_ready' && (
+                          <Button
+                            size="sm"
+                            className="bg-green-600 hover:bg-green-700 text-white"
+                            onClick={() => acceptMutation.mutate(batch.id)}
+                            disabled={acceptMutation.isPending}
+                            data-testid="button-accept-style"
+                          >
+                            {acceptMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle className="h-4 w-4 mr-1" />}
+                            Accept Style
+                          </Button>
+                        )}
+                        {(batch.status === 'processing' || batch.status === 'queued') && (
+                          <div className="flex items-center gap-2 text-sm text-purple-600 dark:text-purple-400">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Analyzing...
+                          </div>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => deleteMutation.mutate(batch.id)}
+                          className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    {batch.status === 'failed' && batch.errorMessage && (
+                      <div className="flex items-start gap-2 p-3 bg-red-50 dark:bg-red-900/20 rounded-md">
+                        <XCircle className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
+                        <p className="text-sm text-red-700 dark:text-red-300">{batch.errorMessage}</p>
+                      </div>
+                    )}
+
+                    {preview && batch.status === 'preview_ready' && (
+                      <div className="space-y-3 p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg border border-indigo-200 dark:border-indigo-800">
+                        <div className="flex items-center gap-2">
+                          <Brain className="h-5 w-5 text-indigo-600" />
+                          <span className="font-semibold text-sm text-indigo-800 dark:text-indigo-200">Style Preview</span>
+                          <span className="ml-auto text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-800 text-indigo-700 dark:text-indigo-200">
+                            {preview.confidence}% confidence
+                          </span>
+                        </div>
+                        <p className="text-sm text-slate-700 dark:text-slate-300">{preview.styleSummary}</p>
+                        <div className="grid grid-cols-2 gap-3 text-sm">
+                          <div>
+                            <span className="font-medium text-slate-600 dark:text-slate-400">Formality:</span>{' '}
+                            <span className="capitalize text-slate-800 dark:text-slate-200">{preview.formality}</span>
+                          </div>
+                          <div>
+                            <span className="font-medium text-slate-600 dark:text-slate-400">Verbosity:</span>{' '}
+                            <span className="capitalize text-slate-800 dark:text-slate-200">{preview.verbosity}</span>
+                          </div>
+                        </div>
+                        {preview.topPhrases?.length > 0 && (
+                          <div>
+                            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Top Phrases:</span>
+                            <div className="flex flex-wrap gap-1.5 mt-1">
+                              {preview.topPhrases.map((p: string, i: number) => (
+                                <span key={i} className="text-xs px-2 py-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded">
+                                  "{p}"
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {preview.terminologyExamples?.length > 0 && (
+                          <div>
+                            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Terminology:</span>
+                            <div className="flex flex-wrap gap-1.5 mt-1">
+                              {preview.terminologyExamples.map(([from, to]: [string, string], i: number) => (
+                                <span key={i} className="text-xs px-2 py-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded">
+                                  {from} &rarr; {to}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        <p className="text-xs text-indigo-600 dark:text-indigo-400 mt-2">
+                          Based on {preview.noteCount} training notes. Click "Accept Style" to activate this profile.
+                        </p>
+                      </div>
+                    )}
+
+                    {batch.status === 'accepted' && (
+                      <div className="flex items-center gap-2 p-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-md">
+                        <CheckCircle className="h-4 w-4 text-emerald-600" />
+                        <p className="text-sm text-emerald-700 dark:text-emerald-300">
+                          This style profile is active and will be used for all future SOAP notes.
+                        </p>
+                      </div>
+                    )}
+
+                    <p className="text-xs text-slate-400">
+                      Created: {new Date(batch.createdAt).toLocaleString()}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function Settings() {
   const { theme, setTheme } = useTheme();
@@ -449,6 +800,9 @@ export default function Settings() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Bulk Training Pipeline */}
+            <BulkTrainingSection />
 
             {/* Interface Settings */}
             <Card>

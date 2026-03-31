@@ -243,6 +243,41 @@ export const writingStyleProfiles = pgTable("writing_style_profiles", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const trainingBatches = pgTable("training_batches", {
+  id: varchar("id").primaryKey().$defaultFn(() => `tb-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  userId: text("user_id").notNull(),
+  status: text("status").default("pending").notNull(),
+  totalNotes: integer("total_notes").default(0).notNull(),
+  processedNotes: integer("processed_notes").default(0).notNull(),
+  validNotes: integer("valid_notes").default(0).notNull(),
+  errorMessage: text("error_message"),
+  stylePreview: jsonb("style_preview"),
+  resultProfileId: text("result_profile_id"),
+  startedAt: timestamp("started_at"),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const trainingNotes = pgTable("training_notes", {
+  id: varchar("id").primaryKey().$defaultFn(() => `tn-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  batchId: text("batch_id").notNull(),
+  userId: text("user_id").notNull(),
+  sourceType: text("source_type").notNull(),
+  fileName: text("file_name"),
+  rawText: text("raw_text").notNull(),
+  wordCount: integer("word_count").default(0).notNull(),
+  isValid: boolean("is_valid").default(true).notNull(),
+  validationError: text("validation_error"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertTrainingBatchSchema = createInsertSchema(trainingBatches).omit({ id: true, createdAt: true });
+export const insertTrainingNoteSchema = createInsertSchema(trainingNotes).omit({ id: true, createdAt: true });
+export type TrainingBatch = typeof trainingBatches.$inferSelect;
+export type InsertTrainingBatch = z.infer<typeof insertTrainingBatchSchema>;
+export type TrainingNote = typeof trainingNotes.$inferSelect;
+export type InsertTrainingNote = z.infer<typeof insertTrainingNoteSchema>;
+
 export const contractTemplates = pgTable("contract_templates", {
   id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
   name: text("name").notNull(),

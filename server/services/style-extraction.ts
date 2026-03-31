@@ -1,5 +1,5 @@
 import { openai } from './openai-client';
-import { SoapNote, WritingStyleProfile, InsertWritingStyleProfile } from '@shared/schema';
+import { SoapNote, WritingStyleProfile, InsertWritingStyleProfile, TrainingNote } from '@shared/schema';
 import { storage } from '../storage';
 
 /**
@@ -289,6 +289,165 @@ Return your analysis as JSON:
       console.error('[StyleExtraction] Error getting quality notes:', error);
       return [];
     }
+  }
+  async analyzeBulkTrainingNotes(
+    trainingNoteTexts: string[],
+    userId: string
+  ): Promise<{ profile: InsertWritingStyleProfile; preview: any } | null> {
+    if (trainingNoteTexts.length < 3) {
+      console.log('[StyleExtraction] Insufficient training notes for bulk analysis (need at least 3)');
+      return null;
+    }
+
+    try {
+      const sampleSize = Math.min(trainingNoteTexts.length, 30);
+      const sampled = trainingNoteTexts.length <= sampleSize
+        ? trainingNoteTexts
+        : this.diverseSample(trainingNoteTexts, sampleSize);
+
+      const truncated = sampled.map((text, i) => ({
+        noteIndex: i + 1,
+        content: text.slice(0, 3000)
+      }));
+
+      const prompt = `You are a medical documentation analyst. Analyze these ${sampled.length} clinic notes (from a total of ${trainingNoteTexts.length}) to identify the physician's unique writing style.
+
+CLINIC NOTES:
+${JSON.stringify(truncated, null, 2)}
+
+Extract the following style characteristics:
+
+1. **Formality Level**: formal | casual | moderate
+2. **Verbosity Level**: concise | detailed | comprehensive
+3. **Terminology Preferences**: preferred medical terms, abbreviations, phrases to avoid
+4. **Section Preferences**: imaging section usage, assessment/plan separation, pertinent negatives detail
+5. **Common Phrases**: 5-10 phrases frequently used
+6. **Sentence Patterns**: typical sentence structures (bullets, numbered lists, paragraphs, etc.)
+7. **Section Order**: typical SOAP section ordering
+8. **Summary**: A 2-3 sentence plain-English description of this physician's writing style
+
+Return JSON:
+{
+  "formality": "formal|casual|moderate",
+  "verbosity": "concise|detailed|comprehensive",
+  "terminology": {
+    "preferredTerms": {"general_term": "preferred_specific_term"},
+    "abbreviations": {"abbreviation": "full_term"},
+    "avoidedPhrases": ["phrase1"]
+  },
+  "sectionPreferences": {
+    "includeImaging": boolean,
+    "separateAssessmentAndPlan": boolean,
+    "pertinentNegativesDetail": "minimal|standard|comprehensive"
+  },
+  "commonPhrases": ["phrase1", "phrase2"],
+  "sentencePatterns": ["pattern1", "pattern2"],
+  "sectionOrder": ["subjective", "objective", "assessment", "plan"],
+  "styleSummary": "Plain English description of this doctor's writing style."
+}`;
+
+      const response = await openai.chat.completions.create({
+        model: 'gpt-4o',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are an expert medical documentation analyst. Analyze the provided notes objectively.'
+          },
+          { role: 'user', content: prompt }
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0.1
+      });
+
+      const analysis = JSON.parse(response.choices[0].message.content || '{}');
+      const noteCount = trainingNoteTexts.length;
+
+      let confidence = 0;
+      if (noteCount >= 50) confidence += 0.7;
+      else if (noteCount >= 20) confidence += 0.6;
+      else if (noteCount >= 10) confidence += 0.5;
+      else if (noteCount >= 5) confidence += 0.4;
+      else confidence += 0.3;
+
+      if (analysis.commonPhrases?.length >= 5) confidence += 0.1;
+      if (analysis.sentencePatterns?.length >= 2) confidence += 0.1;
+      if (analysis.terminology && Object.keys(analysis.terminology).length > 0) confidence += 0.05;
+      if (analysis.sectionOrder?.length >= 3) confidence += 0.05;
+      confidence = Math.min(confidence, 1.0);
+
+      const profile: InsertWritingStyleProfile = {
+        userId,
+        formality: analysis.formality || 'moderate',
+        verbosity: analysis.verbosity || 'detailed',
+        terminology: analysis.terminology,
+        sectionOrder: analysis.sectionOrder || ['subjective', 'objective', 'assessment', 'plan'],
+        commonPhrases: analysis.commonPhrases || [],
+        sentencePatterns: analysis.sentencePatterns || [],
+        sectionPreferences: analysis.sectionPreferences,
+        confidence,
+        lastTrainedAt: new Date(),
+        sourceNoteCount: noteCount,
+        sourceNoteIds: [],
+        isActive: true,
+        version: 1,
+        qualityScore: this.estimateBulkQuality(trainingNoteTexts)
+      };
+
+      const preview = {
+        styleSummary: analysis.styleSummary || 'Style analysis complete.',
+        formality: analysis.formality,
+        verbosity: analysis.verbosity,
+        topPhrases: (analysis.commonPhrases || []).slice(0, 5),
+        sentencePatterns: (analysis.sentencePatterns || []).slice(0, 3),
+        terminologyExamples: analysis.terminology?.preferredTerms
+          ? Object.entries(analysis.terminology.preferredTerms).slice(0, 5)
+          : [],
+        confidence: Math.round(confidence * 100),
+        noteCount
+      };
+
+      return { profile, preview };
+    } catch (error) {
+      console.error('[StyleExtraction] Bulk training analysis error:', error);
+      return null;
+    }
+  }
+
+  private diverseSample(notes: string[], sampleSize: number): string[] {
+    const sorted = [...notes].sort((a, b) => b.length - a.length);
+    const result: string[] = [];
+    const step = Math.max(1, Math.floor(sorted.length / sampleSize));
+    for (let i = 0; i < sorted.length && result.length < sampleSize; i += step) {
+      result.push(sorted[i]);
+    }
+    while (result.length < sampleSize && result.length < sorted.length) {
+      const remaining = sorted.filter(n => !result.includes(n));
+      if (remaining.length === 0) break;
+      result.push(remaining[Math.floor(Math.random() * remaining.length)]);
+    }
+    return result;
+  }
+
+  private estimateBulkQuality(texts: string[]): number {
+    let totalScore = 0;
+    texts.forEach(text => {
+      let score = 0;
+      const wordCount = text.split(/\s+/).length;
+      if (wordCount > 200) score += 40;
+      else if (wordCount > 100) score += 30;
+      else if (wordCount > 50) score += 20;
+      else score += 10;
+
+      const hasSoapSections = /subjective|objective|assessment|plan|history|examination|diagnosis|hpi|ros/i.test(text);
+      if (hasSoapSections) score += 30;
+
+      const hasMedTerms = /ROM|MRI|CT|X-ray|diagnosis|prognosis|tenderness|palpation|flexion|extension|edema|atrophy/i.test(text);
+      if (hasMedTerms) score += 20;
+
+      if (text.length > 200) score += 10;
+      totalScore += score;
+    });
+    return Math.min(Math.round(totalScore / texts.length), 100);
   }
 }
 

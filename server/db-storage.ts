@@ -147,6 +147,12 @@ import {
   type InsertDicomSeries,
   type DicomImage,
   type InsertDicomImage,
+  trainingBatches,
+  trainingNotes,
+  type TrainingBatch,
+  type InsertTrainingBatch,
+  type TrainingNote,
+  type InsertTrainingNote,
 } from "@shared/schema";
 import { IStorage } from "./firebase-storage";
 
@@ -2560,6 +2566,44 @@ export class DatabaseStorage implements IStorage {
     if (!study) return undefined;
     const images = await this.getDicomImagesForStudy(studyId);
     return { study, images };
+  }
+
+  async createTrainingBatch(batch: InsertTrainingBatch): Promise<TrainingBatch> {
+    const [newBatch] = await db.insert(trainingBatches).values(batch).returning();
+    return newBatch;
+  }
+
+  async getTrainingBatch(id: string): Promise<TrainingBatch | undefined> {
+    const [batch] = await db.select().from(trainingBatches).where(eq(trainingBatches.id, id));
+    return batch || undefined;
+  }
+
+  async getTrainingBatchesByUser(userId: string): Promise<TrainingBatch[]> {
+    return db.select().from(trainingBatches).where(eq(trainingBatches.userId, userId)).orderBy(desc(trainingBatches.createdAt));
+  }
+
+  async updateTrainingBatch(id: string, updates: Partial<TrainingBatch>): Promise<TrainingBatch | undefined> {
+    const [updated] = await db.update(trainingBatches).set(updates).where(eq(trainingBatches.id, id)).returning();
+    return updated || undefined;
+  }
+
+  async createTrainingNote(note: InsertTrainingNote): Promise<TrainingNote> {
+    const [newNote] = await db.insert(trainingNotes).values(note).returning();
+    return newNote;
+  }
+
+  async getTrainingNotesByBatch(batchId: string): Promise<TrainingNote[]> {
+    return db.select().from(trainingNotes).where(eq(trainingNotes.batchId, batchId));
+  }
+
+  async getValidTrainingNotesByUser(userId: string): Promise<TrainingNote[]> {
+    return db.select().from(trainingNotes).where(and(eq(trainingNotes.userId, userId), eq(trainingNotes.isValid, true)));
+  }
+
+  async deleteTrainingBatch(id: string): Promise<boolean> {
+    await db.delete(trainingNotes).where(eq(trainingNotes.batchId, id));
+    await db.delete(trainingBatches).where(eq(trainingBatches.id, id));
+    return true;
   }
 }
 

@@ -1,4 +1,4 @@
-import { WritingStyleProfile, SoapNote } from '@shared/schema';
+import { WritingStyleProfile, SoapNote, TrainingBatch } from '@shared/schema';
 import { styleExtractionService } from './style-extraction';
 import { storage } from '../storage';
 
@@ -80,6 +80,9 @@ export class BackgroundJobService {
                 break;
               case 'style-update':
                 await this.processStyleUpdateJob(job);
+                break;
+              case 'bulk-training':
+                await this.processBulkTrainingJob(job);
                 break;
               default:
                 console.warn(`[BackgroundJob] Unknown job type: ${job.type}`);
@@ -201,6 +204,74 @@ export class BackgroundJobService {
     }
   }
   
+  async scheduleBulkTrainingJob(userId: string, batchId: string): Promise<void> {
+    const jobId = `bulk-training-${userId}-${batchId}-${Date.now()}`;
+    this.jobQueue.set(jobId, {
+      type: 'bulk-training',
+      userId,
+      batchId,
+      createdAt: new Date(),
+      status: 'pending'
+    });
+    console.log(`[BackgroundJob] Scheduled bulk training job: ${jobId}`);
+    this.processQueue().catch(err => {
+      console.error('[BackgroundJob] Queue processing error:', err);
+    });
+  }
+
+  private async processBulkTrainingJob(job: any): Promise<void> {
+    const { userId, batchId } = job;
+    console.log(`[BackgroundJob] Bulk training started for user: ${userId}, batch: ${batchId}`);
+
+    try {
+      await storage.updateTrainingBatch(batchId, { status: 'processing', startedAt: new Date() });
+
+      const notes = await storage.getTrainingNotesByBatch(batchId);
+      const validNotes = notes.filter(n => n.isValid && n.rawText.trim().length > 50);
+
+      if (validNotes.length < 3) {
+        await storage.updateTrainingBatch(batchId, {
+          status: 'failed',
+          errorMessage: `Only ${validNotes.length} valid notes found (need at least 3). Notes must have at least 50 characters.`,
+          completedAt: new Date()
+        });
+        return;
+      }
+
+      await storage.updateTrainingBatch(batchId, {
+        processedNotes: notes.length,
+        validNotes: validNotes.length
+      });
+
+      const noteTexts = validNotes.map(n => n.rawText);
+      const result = await styleExtractionService.analyzeBulkTrainingNotes(noteTexts, userId);
+
+      if (!result) {
+        await storage.updateTrainingBatch(batchId, {
+          status: 'failed',
+          errorMessage: 'AI analysis failed. Please try again.',
+          completedAt: new Date()
+        });
+        return;
+      }
+
+      await storage.updateTrainingBatch(batchId, {
+        status: 'preview_ready',
+        stylePreview: result.preview,
+        completedAt: new Date()
+      });
+
+      console.log(`[BackgroundJob] Bulk training preview ready for user: ${userId}, confidence: ${result.preview.confidence}%`);
+    } catch (error: any) {
+      console.error(`[BackgroundJob] Bulk training error for user ${userId}:`, error);
+      await storage.updateTrainingBatch(batchId, {
+        status: 'failed',
+        errorMessage: error.message || 'Unknown error during training',
+        completedAt: new Date()
+      });
+    }
+  }
+
   /**
    * Get job queue status (for monitoring)
    */
