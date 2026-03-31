@@ -899,8 +899,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       await storage.deactivateWritingStyleProfile(userId);
 
-      const { id, createdAt, updatedAt, ...profileData } = storedProfile;
-      const newProfile = await storage.createWritingStyleProfile(profileData);
+      const newProfile = await storage.createWritingStyleProfile({
+        userId: storedProfile.userId,
+        profileId: storedProfile.profileId || null,
+        formality: storedProfile.formality || 'moderate',
+        verbosity: storedProfile.verbosity || 'detailed',
+        terminology: storedProfile.terminology || null,
+        sectionOrder: storedProfile.sectionOrder || null,
+        commonPhrases: storedProfile.commonPhrases || null,
+        sentencePatterns: storedProfile.sentencePatterns || null,
+        sectionPreferences: storedProfile.sectionPreferences || null,
+        confidence: storedProfile.confidence || 0,
+        lastTrainedAt: storedProfile.lastTrainedAt ? new Date(storedProfile.lastTrainedAt) : new Date(),
+        sourceNoteCount: storedProfile.sourceNoteCount || 0,
+        sourceNoteIds: storedProfile.sourceNoteIds || null,
+        isActive: true,
+        version: storedProfile.version || 1,
+        qualityScore: storedProfile.qualityScore || null,
+      });
 
       await storage.updateTrainingBatch(batch.id, {
         status: 'accepted',
