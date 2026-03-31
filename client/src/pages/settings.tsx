@@ -150,7 +150,7 @@ function BulkTrainingSection() {
           Train AI on Your Notes
         </CardTitle>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Upload your existing clinic notes so the AI learns your writing style from day one. Upload PDFs or paste note text directly.
+          Upload your existing clinic notes so the AI learns your writing style from day one. Upload PDFs, DOCX files, or paste note text directly.
         </p>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -159,7 +159,7 @@ function BulkTrainingSection() {
             onClick={() => setActiveTab("upload")}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === "upload" ? "border-indigo-600 text-indigo-600" : "border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"}`}
           >
-            <Upload className="h-4 w-4 inline mr-1.5" />Upload PDFs
+            <Upload className="h-4 w-4 inline mr-1.5" />Upload Files
           </button>
           <button
             onClick={() => setActiveTab("paste")}
@@ -177,15 +177,15 @@ function BulkTrainingSection() {
             >
               <Upload className="h-10 w-10 mx-auto text-slate-400 mb-3" />
               <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                Click to select PDF files
+                Click to select PDF or DOCX files
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Up to 50 PDF files at once, 10MB each
+                Up to 50 files at once (PDF or DOCX), 10MB each
               </p>
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".pdf"
+                accept=".pdf,.docx"
                 multiple
                 className="hidden"
                 onChange={handleFileSelect}
@@ -195,7 +195,7 @@ function BulkTrainingSection() {
             {uploadMutation.isPending && (
               <div className="flex items-center gap-2 text-sm text-indigo-600">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Processing PDFs...
+                Processing files...
               </div>
             )}
           </div>

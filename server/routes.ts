@@ -573,15 +573,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   const multer = (await import('multer')).default;
   const pdfParse = (await import('pdf-parse')).default;
+  const mammoth = await import('mammoth');
   const uploadStorage = multer.memoryStorage();
+  const allowedMimes = [
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/msword'
+  ];
   const trainingUpload = multer({ 
     storage: uploadStorage, 
     limits: { fileSize: 10 * 1024 * 1024 },
     fileFilter: (_req: any, file: any, cb: any) => {
-      if (file.mimetype === 'application/pdf') {
+      if (allowedMimes.includes(file.mimetype)) {
         cb(null, true);
       } else {
-        cb(new Error('Only PDF files are supported'));
+        cb(new Error('Only PDF and DOCX files are supported'));
       }
     }
   });
@@ -634,7 +640,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (err.code === 'LIMIT_FILE_COUNT') {
           return res.status(400).json({ error: "Too many files. Maximum 50 files per upload." });
         }
-        if (err.message === 'Only PDF files are supported') {
+        if (err.message === 'Only PDF and DOCX files are supported') {
           return res.status(400).json({ error: err.message });
         }
         return res.status(400).json({ error: "Upload error: " + err.message });
@@ -646,7 +652,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.id.toString();
       const files = req.files as Express.Multer.File[];
       if (!files || files.length === 0) {
-        return res.status(400).json({ error: "No PDF files provided" });
+        return res.status(400).json({ error: "No files provided" });
       }
 
       const batch = await storage.createTrainingBatch({
@@ -661,8 +667,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let totalNotes = 0;
       for (const file of files) {
         try {
-          const parsed = await pdfParse(file.buffer);
-          const fullText = parsed.text?.trim() || '';
+          let fullText = '';
+          const isDocx = file.originalname.toLowerCase().endsWith('.docx') ||
+            file.mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+            file.mimetype === 'application/msword';
+
+          if (isDocx) {
+            const result = await mammoth.extractRawText({ buffer: file.buffer });
+            fullText = result.value?.trim() || '';
+          } else {
+            const parsed = await pdfParse(file.buffer);
+            fullText = parsed.text?.trim() || '';
+          }
+          const sourceType = isDocx ? 'docx' : 'pdf';
 
           const detectedNotes = splitMultiNoteText(fullText);
 
@@ -670,7 +687,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await storage.createTrainingNote({
               batchId: batch.id,
               userId,
-              sourceType: 'pdf',
+              sourceType,
               fileName: file.originalname,
               rawText: fullText,
               wordCount: fullText.split(/\s+/).filter(Boolean).length,
@@ -692,7 +709,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await storage.createTrainingNote({
               batchId: batch.id,
               userId,
-              sourceType: 'pdf',
+              sourceType,
               fileName: noteName,
               rawText: noteText,
               wordCount,
@@ -704,15 +721,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
             totalNotes++;
           }
         } catch (parseErr: any) {
+          const errSourceType = file.originalname.toLowerCase().endsWith('.docx') ? 'docx' : 'pdf';
           await storage.createTrainingNote({
             batchId: batch.id,
             userId,
-            sourceType: 'pdf',
+            sourceType: errSourceType,
             fileName: file.originalname,
             rawText: '',
             wordCount: 0,
             isValid: false,
-            validationError: `PDF parse error: ${parseErr.message}`
+            validationError: `File parse error: ${parseErr.message}`
           });
           totalNotes++;
         }
