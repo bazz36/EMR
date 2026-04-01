@@ -568,6 +568,150 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ============================================
+  // TELEHEALTH VIDEO CALL ROUTES
+  // ============================================
+
+  app.post("/api/telehealth/sessions", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { patientId } = req.body;
+      if (!patientId) {
+        return res.status(400).json({ error: "Patient ID is required" });
+      }
+      const doctorId = req.user.id.toString();
+      const roomCode = `room-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+      const session = await storage.createTelehealthSession({
+        patientId: patientId.toString(),
+        doctorId,
+        status: 'waiting',
+        roomCode,
+      });
+
+      res.json(session);
+    } catch (error) {
+      console.error("Create telehealth session error:", error);
+      res.status(500).json({ error: "Failed to create telehealth session" });
+    }
+  });
+
+  app.get("/api/telehealth/sessions", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const doctorId = req.user.id.toString();
+      const sessions = await storage.getTelehealthSessionsByDoctor(doctorId);
+      res.json(sessions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch telehealth sessions" });
+    }
+  });
+
+  app.get("/api/telehealth/sessions/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const session = await storage.getTelehealthSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      res.json(session);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch telehealth session" });
+    }
+  });
+
+  app.get("/api/telehealth/room/:roomCode", async (req, res) => {
+    try {
+      const session = await storage.getTelehealthSessionByRoom(req.params.roomCode);
+      if (!session) {
+        return res.status(404).json({ error: "Room not found" });
+      }
+      res.json(session);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch room" });
+    }
+  });
+
+  app.post("/api/telehealth/sessions/:id/signal", async (req, res) => {
+    try {
+      const session = await storage.getTelehealthSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+
+      const currentData = (session.signalingData as any) || {};
+      const { type, data, from } = req.body;
+
+      if (type === 'offer') {
+        currentData.offer = data;
+        currentData.offerFrom = from;
+      } else if (type === 'answer') {
+        currentData.answer = data;
+        currentData.answerFrom = from;
+      } else if (type === 'ice-candidate') {
+        if (!currentData.iceCandidates) currentData.iceCandidates = [];
+        currentData.iceCandidates.push({ data, from, timestamp: Date.now() });
+      }
+
+      await storage.updateTelehealthSession(session.id, { signalingData: currentData });
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to send signal" });
+    }
+  });
+
+  app.get("/api/telehealth/sessions/:id/signal", async (req, res) => {
+    try {
+      const session = await storage.getTelehealthSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      const lastSeen = parseInt(req.query.lastSeen as string) || 0;
+      const signalingData = (session.signalingData as any) || {};
+
+      const newCandidates = (signalingData.iceCandidates || []).filter(
+        (c: any) => c.timestamp > lastSeen
+      );
+
+      res.json({
+        offer: signalingData.offer,
+        offerFrom: signalingData.offerFrom,
+        answer: signalingData.answer,
+        answerFrom: signalingData.answerFrom,
+        iceCandidates: newCandidates,
+        status: session.status,
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get signals" });
+    }
+  });
+
+  app.patch("/api/telehealth/sessions/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const session = await storage.getTelehealthSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+
+      const updates: any = {};
+      if (req.body.status) updates.status = req.body.status;
+      if (req.body.status === 'in_progress' && !session.startedAt) {
+        updates.startedAt = new Date();
+      }
+      if (req.body.status === 'completed') {
+        updates.endedAt = new Date();
+        if (session.startedAt) {
+          updates.duration = Math.round((Date.now() - new Date(session.startedAt).getTime()) / 1000);
+        }
+      }
+      if (req.body.transcriptionSessionId) updates.transcriptionSessionId = req.body.transcriptionSessionId;
+      if (req.body.soapNoteId) updates.soapNoteId = req.body.soapNoteId;
+
+      const updated = await storage.updateTelehealthSession(session.id, updates);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update telehealth session error:", error);
+      res.status(500).json({ error: "Failed to update telehealth session" });
+    }
+  });
+
+  // ============================================
   // BULK TRAINING PIPELINE ROUTES
   // ============================================
   
@@ -4332,8 +4476,11 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
     }
   });
 
-  app.post("/api/soap-notes", authenticateToken, requireSubscription, async (req, res) => {
+  app.post("/api/soap-notes", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
     try {
+      if (!req.body.userId && req.user?.id) {
+        req.body.userId = req.user.id.toString();
+      }
       console.log('Creating SOAP note with data:', JSON.stringify(req.body, null, 2));
       
       // Validate the data against the schema

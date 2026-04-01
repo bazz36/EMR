@@ -22,6 +22,7 @@ export default function Sidebar() {
     { path: "/", icon: "fas fa-home", label: "Select Patient", active: location === "/" },
     { path: "/patient-summary", icon: "fas fa-notes-medical", label: "Patient Chart", active: location === "/patient-summary" },
     { path: "/scheduling", icon: "fas fa-calendar-alt", label: "Scheduling", active: location === "/scheduling" },
+    { path: "/telehealth", icon: "fas fa-video", label: "Telehealth", active: location === "/telehealth" },
     { path: "/patient-intakes", icon: "fas fa-phone-volume", label: "Patient Intakes", active: location === "/patient-intakes" },
     { path: "/billing", icon: "fas fa-file-invoice-dollar", label: "Billing Agent", active: location === "/billing" },
     { path: "/library", icon: "fas fa-book-medical", label: "Ortho Library", active: location === "/library" },

@@ -279,6 +279,26 @@ export type InsertTrainingBatch = z.infer<typeof insertTrainingBatchSchema>;
 export type TrainingNote = typeof trainingNotes.$inferSelect;
 export type InsertTrainingNote = z.infer<typeof insertTrainingNoteSchema>;
 
+export const telehealthSessions = pgTable("telehealth_sessions", {
+  id: varchar("id").primaryKey().$defaultFn(() => `th-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  patientId: text("patient_id").notNull(),
+  doctorId: text("doctor_id").notNull(),
+  status: text("status").default("waiting").notNull(),
+  roomCode: text("room_code").notNull(),
+  startedAt: timestamp("started_at"),
+  endedAt: timestamp("ended_at"),
+  duration: integer("duration"),
+  transcriptionSessionId: text("transcription_session_id"),
+  soapNoteId: text("soap_note_id"),
+  signalingData: jsonb("signaling_data"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertTelehealthSessionSchema = createInsertSchema(telehealthSessions).omit({ id: true, createdAt: true, updatedAt: true });
+export type TelehealthSession = typeof telehealthSessions.$inferSelect;
+export type InsertTelehealthSession = z.infer<typeof insertTelehealthSessionSchema>;
+
 export const contractTemplates = pgTable("contract_templates", {
   id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
   name: text("name").notNull(),

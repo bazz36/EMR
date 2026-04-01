@@ -149,8 +149,11 @@ import {
   type InsertDicomImage,
   trainingBatches,
   trainingNotes,
+  telehealthSessions,
   type TrainingBatch,
   type InsertTrainingBatch,
+  type TelehealthSession,
+  type InsertTelehealthSession,
   type TrainingNote,
   type InsertTrainingNote,
 } from "@shared/schema";
@@ -2604,6 +2607,38 @@ export class DatabaseStorage implements IStorage {
     await db.delete(trainingNotes).where(eq(trainingNotes.batchId, id));
     await db.delete(trainingBatches).where(eq(trainingBatches.id, id));
     return true;
+  }
+
+  async createTelehealthSession(session: InsertTelehealthSession): Promise<TelehealthSession> {
+    const [newSession] = await db.insert(telehealthSessions).values(session).returning();
+    return newSession;
+  }
+
+  async getTelehealthSession(id: string): Promise<TelehealthSession | undefined> {
+    const [session] = await db.select().from(telehealthSessions).where(eq(telehealthSessions.id, id));
+    return session || undefined;
+  }
+
+  async getTelehealthSessionByRoom(roomCode: string): Promise<TelehealthSession | undefined> {
+    const [session] = await db.select().from(telehealthSessions)
+      .where(eq(telehealthSessions.roomCode, roomCode))
+      .orderBy(desc(telehealthSessions.createdAt))
+      .limit(1);
+    return session || undefined;
+  }
+
+  async getTelehealthSessionsByDoctor(doctorId: string): Promise<TelehealthSession[]> {
+    return db.select().from(telehealthSessions)
+      .where(eq(telehealthSessions.doctorId, doctorId))
+      .orderBy(desc(telehealthSessions.createdAt));
+  }
+
+  async updateTelehealthSession(id: string, updates: Partial<TelehealthSession>): Promise<TelehealthSession | undefined> {
+    const [updated] = await db.update(telehealthSessions)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(telehealthSessions.id, id))
+      .returning();
+    return updated || undefined;
   }
 }
 
