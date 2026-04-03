@@ -18,6 +18,9 @@ import {
   Maximize2,
   CheckCircle,
   AlertCircle,
+  ShieldAlert,
+  TrendingUp,
+  Search,
 } from "lucide-react";
 
 interface Message {
@@ -26,6 +29,7 @@ interface Message {
   content: string;
   noteUpdates?: NoteUpdate[];
   applied?: boolean;
+  analysis?: NoteAnalysis;
   timestamp: Date;
 }
 
@@ -33,6 +37,21 @@ interface NoteUpdate {
   field: string;
   value: any;
   explanation: string;
+}
+
+interface NoteAnalysisFinding {
+  type: "missing" | "concern" | "coding" | "compliance" | "quality" | "suggestion";
+  severity: "info" | "warning" | "critical";
+  title: string;
+  detail: string;
+  field?: string;
+}
+
+interface NoteAnalysis {
+  overallQuality: "good" | "needs-attention" | "critical";
+  score: number;
+  findings: NoteAnalysisFinding[];
+  summary: string;
 }
 
 interface AIAssistantContext {
@@ -104,6 +123,89 @@ export function AIAssistant() {
       setActiveSoapNote(null);
     }
   }, [selectedPatient, refreshSoapNote]);
+
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [pendingAnalysisCount, setPendingAnalysisCount] = useState(0);
+
+  const analyzeNote = useCallback(async (noteData: any, patientData?: any) => {
+    setIsAnalyzing(true);
+    try {
+      const token = localStorage.getItem("auth_token");
+      const res = await fetch("/api/ai-assistant/analyze-note", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: "include",
+        body: JSON.stringify({ soapNote: noteData, patient: patientData }),
+      });
+      if (!res.ok) throw new Error("Analysis failed");
+      const analysis: NoteAnalysis = await res.json();
+
+      setActiveSoapNote(noteData);
+
+      const criticalCount = analysis.findings.filter((f) => f.severity === "critical").length;
+      const warningCount = analysis.findings.filter((f) => f.severity === "warning").length;
+      const infoCount = analysis.findings.filter((f) => f.severity === "info").length;
+
+      let introText = "";
+      if (analysis.overallQuality === "critical") {
+        introText = `🚨 **Critical Issues Found** — I reviewed your note and found ${analysis.findings.length} item(s) that need attention before finalizing.\n\n`;
+      } else if (analysis.overallQuality === "needs-attention") {
+        introText = `⚠️ **Note Review Complete** — I found a few things that could strengthen this note.\n\n`;
+      } else {
+        introText = `✅ **Note Looks Good** — Score: ${analysis.score}/10. I have a few optional suggestions.\n\n`;
+      }
+
+      let findingsSummary = "";
+      for (const finding of analysis.findings) {
+        const icon = finding.severity === "critical" ? "🔴" : finding.severity === "warning" ? "🟡" : "🔵";
+        findingsSummary += `${icon} **${finding.title}**\n${finding.detail}\n\n`;
+      }
+
+      const fullMessage = `${introText}${findingsSummary}${analysis.summary}\n\nWould you like me to fix any of these issues? Just say "fix all" or tell me which items to address.`;
+
+      const analysisMessage: Message = {
+        id: `analysis-${Date.now()}`,
+        role: "assistant",
+        content: fullMessage,
+        analysis,
+        timestamp: new Date(),
+      };
+      setMessages((prev) => [...prev, analysisMessage]);
+      setPendingAnalysisCount(0);
+    } catch (e) {
+      console.error("Note analysis failed:", e);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleNoteCreated = (event: CustomEvent) => {
+      const { soapNote: noteData, patient: patientData } = event.detail || {};
+      if (!noteData) return;
+
+      setPendingAnalysisCount((c) => c + 1);
+      setIsOpen(true);
+
+      const thinkingMessage: Message = {
+        id: `thinking-${Date.now()}`,
+        role: "assistant",
+        content: "📋 I noticed a SOAP note was just created. Let me review it for completeness, coding accuracy, and compliance...",
+        timestamp: new Date(),
+      };
+      setMessages((prev) => [...prev, thinkingMessage]);
+
+      analyzeNote(noteData, patientData);
+    };
+
+    window.addEventListener("soapNoteCreated", handleNoteCreated as EventListener);
+    return () => {
+      window.removeEventListener("soapNoteCreated", handleNoteCreated as EventListener);
+    };
+  }, [analyzeNote]);
 
   const sendMessage = useMutation({
     mutationFn: async (userMessage: string) => {
@@ -217,10 +319,29 @@ export function AIAssistant() {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-full px-5 py-3 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 group"
+        className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 text-white rounded-full px-5 py-3 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 group ${
+          isAnalyzing
+            ? "bg-gradient-to-r from-amber-500 to-orange-500 animate-pulse"
+            : pendingAnalysisCount > 0
+              ? "bg-gradient-to-r from-red-500 to-rose-600"
+              : "bg-gradient-to-r from-indigo-600 to-violet-600"
+        }`}
       >
-        <Sparkles className="h-5 w-5 group-hover:animate-pulse" />
-        <span className="font-medium">AI Assistant</span>
+        {isAnalyzing ? (
+          <Loader2 className="h-5 w-5 animate-spin" />
+        ) : pendingAnalysisCount > 0 ? (
+          <ShieldAlert className="h-5 w-5" />
+        ) : (
+          <Sparkles className="h-5 w-5 group-hover:animate-pulse" />
+        )}
+        <span className="font-medium">
+          {isAnalyzing ? "Analyzing Note..." : pendingAnalysisCount > 0 ? "Review Findings" : "AI Assistant"}
+        </span>
+        {pendingAnalysisCount > 0 && (
+          <span className="absolute -top-1 -right-1 w-5 h-5 bg-white text-red-600 rounded-full text-xs font-bold flex items-center justify-center">
+            !
+          </span>
+        )}
       </button>
     );
   }
@@ -341,19 +462,82 @@ export function AIAssistant() {
                   )}
                 </div>
               )}
+
+              {msg.analysis && (
+                <div className="mt-2 space-y-2">
+                  <div className={`flex items-center gap-2 p-2 rounded-lg text-xs font-semibold ${
+                    msg.analysis.overallQuality === "critical"
+                      ? "bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300"
+                      : msg.analysis.overallQuality === "needs-attention"
+                        ? "bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300"
+                        : "bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300"
+                  }`}>
+                    {msg.analysis.overallQuality === "critical" ? (
+                      <ShieldAlert className="h-4 w-4 flex-shrink-0" />
+                    ) : msg.analysis.overallQuality === "needs-attention" ? (
+                      <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                    ) : (
+                      <CheckCircle className="h-4 w-4 flex-shrink-0" />
+                    )}
+                    <span>Quality Score: {msg.analysis.score}/10</span>
+                    <span className="ml-auto text-[10px] font-normal opacity-70">
+                      {msg.analysis.findings.length} finding{msg.analysis.findings.length !== 1 ? "s" : ""}
+                    </span>
+                  </div>
+                  {msg.analysis.findings.map((finding, idx) => (
+                    <div
+                      key={idx}
+                      className={`flex items-start gap-2 p-2 rounded-lg text-xs border ${
+                        finding.severity === "critical"
+                          ? "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800"
+                          : finding.severity === "warning"
+                            ? "bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800"
+                            : "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800"
+                      }`}
+                    >
+                      <div className={`w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0 ${
+                        finding.severity === "critical" ? "bg-red-500" : finding.severity === "warning" ? "bg-amber-500" : "bg-blue-500"
+                      }`} />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`font-semibold ${
+                            finding.severity === "critical"
+                              ? "text-red-800 dark:text-red-300"
+                              : finding.severity === "warning"
+                                ? "text-amber-800 dark:text-amber-300"
+                                : "text-blue-800 dark:text-blue-300"
+                          }`}>
+                            {finding.title}
+                          </span>
+                          {finding.field && (
+                            <Badge variant="outline" className="text-[9px] px-1 py-0 h-4">
+                              {formatFieldName(finding.field)}
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">{finding.detail}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         ))}
 
-        {sendMessage.isPending && (
+        {(sendMessage.isPending || isAnalyzing) && (
           <div className="flex gap-3">
             <div className="w-7 h-7 rounded-full bg-violet-100 dark:bg-violet-900 flex items-center justify-center flex-shrink-0">
               <Bot className="h-3.5 w-3.5 text-violet-600 dark:text-violet-400" />
             </div>
-            <div className="bg-slate-100 dark:bg-slate-800 rounded-2xl rounded-tl-sm px-4 py-3">
+            <div className={`rounded-2xl rounded-tl-sm px-4 py-3 ${
+              isAnalyzing
+                ? "bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800"
+                : "bg-slate-100 dark:bg-slate-800"
+            }`}>
               <div className="flex items-center gap-2 text-sm text-slate-500">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Thinking...
+                {isAnalyzing ? "Reviewing note for issues, compliance, and suggestions..." : "Thinking..."}
               </div>
             </div>
           </div>

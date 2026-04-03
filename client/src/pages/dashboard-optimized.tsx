@@ -393,6 +393,10 @@ export default function Dashboard() {
         title: "SOAP Note Generated",
         description: "Review your note below.",
       });
+
+      window.dispatchEvent(new CustomEvent("soapNoteCreated", {
+        detail: { soapNote: { ...parsedNote, id: data.soapNoteId || data.id }, patient: selectedPatient }
+      }));
     },
     onError: (error: any) => {
       toast({

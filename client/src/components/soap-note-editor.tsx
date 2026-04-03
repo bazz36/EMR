@@ -175,6 +175,9 @@ export default function SoapNoteEditor({
       });
       queryClient.invalidateQueries({ queryKey: ["/api/soap-notes"] });
       onNoteChange?.(newNote.id);
+      window.dispatchEvent(new CustomEvent("soapNoteCreated", {
+        detail: { soapNote: newNote, patient: undefined }
+      }));
     }
   });
 

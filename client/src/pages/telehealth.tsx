@@ -515,6 +515,11 @@ export default function TelehealthPage() {
                 description: `Visit note created for ${patientName}. Redirecting to patient chart...`,
               });
 
+              const selectedPt = patients.find((p: any) => p.id.toString() === selectedPatientId);
+              window.dispatchEvent(new CustomEvent("soapNoteCreated", {
+                detail: { soapNote: soapNote, patient: selectedPt }
+              }));
+
               queryClient.invalidateQueries({ queryKey: ["/api/telehealth/sessions"] });
 
               setTimeout(() => {

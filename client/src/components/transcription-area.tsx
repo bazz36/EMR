@@ -125,6 +125,10 @@ export default function TranscriptionArea({
       });
       window.dispatchEvent(rfaEvent);
       
+      window.dispatchEvent(new CustomEvent("soapNoteCreated", {
+        detail: { soapNote: data, patient: undefined }
+      }));
+
       toast({
         title: "Advanced AI SOAP Note Generated",
         description: `Created comprehensive medical note with AI-powered clinical intelligence and billing optimization`

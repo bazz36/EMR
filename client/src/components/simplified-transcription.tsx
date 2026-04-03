@@ -152,11 +152,9 @@ export default function SimplifiedTranscription({
     onSuccess: (data) => {
       const soapContent = data.soapNote || data.structuredNote || data.medicalNote || data.content;
       
-      // Store generated SOAP content and show success panel
       setGeneratedSOAP(soapContent || "SOAP note generated successfully");
       setShowSuccessPanel(true);
       
-      // Invalidate queries to refresh Patient Notes tab
       queryClient.invalidateQueries({ queryKey: ["/api/sessions/recent"] });
       queryClient.invalidateQueries({ queryKey: [`/api/sessions/${session?.id}`] });
       
@@ -164,8 +162,14 @@ export default function SimplifiedTranscription({
         title: "SOAP Note Generated & Saved",
         description: "AI-powered structured medical note has been saved to Patient Notes tab.",
       });
+
+      window.dispatchEvent(new CustomEvent("soapNoteCreated", {
+        detail: {
+          soapNote: { id: data.soapNoteId || data.id, content: soapContent, ...data },
+          patient
+        }
+      }));
       
-      // Clear the transcription area for next patient (delayed to keep success panel visible)
       setTimeout(() => {
         setTranscriptionContent("");
         onTranscriptionUpdate("");

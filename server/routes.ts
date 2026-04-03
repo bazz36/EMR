@@ -13364,6 +13364,123 @@ IMPORTANT RULES:
     }
   });
 
+  app.post("/api/ai-assistant/analyze-note", authenticateToken, requireSubscription, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+      const { soapNote, patient } = req.body;
+      if (!soapNote) return res.status(400).json({ error: "SOAP note is required" });
+
+      const OpenAI = (await import('openai')).default;
+      const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+      const rawText = soapNote.soapNote || soapNote.content || soapNote.structuredNote || '';
+      const hasStructuredFields = soapNote.subjective || soapNote.objective || soapNote.assessment || soapNote.plan;
+
+      let noteContent = '';
+      if (hasStructuredFields) {
+        noteContent = `
+SOAP NOTE TO ANALYZE:
+- Chief Complaint: ${soapNote.chiefComplaint || 'N/A'}
+- Subjective: ${soapNote.subjective || 'N/A'}
+- Objective: ${soapNote.objective || 'N/A'}
+- Assessment: ${soapNote.assessment || 'N/A'}
+- Plan: ${soapNote.plan || 'N/A'}
+- Primary Diagnosis: ${soapNote.primaryDiagnosis || 'N/A'}
+- Secondary Diagnoses: ${JSON.stringify(soapNote.secondaryDiagnoses || [])}
+- CPT Codes: ${JSON.stringify(soapNote.cptCodes || [])}
+- E/M Level: ${soapNote.emLevel || 'N/A'}
+- Physical Examination: ${soapNote.physicalExamination || 'N/A'}
+- History of Present Illness: ${soapNote.historyOfPresentIllness || 'N/A'}
+- Past Medical History: ${soapNote.pastMedicalHistory || 'N/A'}
+- Imaging: ${soapNote.imaging || 'N/A'}
+- Medications: ${JSON.stringify(soapNote.medications || [])}
+- Procedures: ${JSON.stringify(soapNote.procedures || [])}
+- Pertinent Negatives: ${JSON.stringify(soapNote.pertinentNegatives || [])}
+`;
+      } else if (rawText) {
+        noteContent = `
+SOAP NOTE TO ANALYZE (raw text):
+${rawText}
+`;
+      } else {
+        noteContent = `
+SOAP NOTE TO ANALYZE:
+${JSON.stringify(soapNote, null, 2)}
+`;
+      }
+
+      const patientInfo = patient ? `
+PATIENT INFO:
+- Name: ${patient.name || 'Unknown'}
+- DOB: ${patient.dateOfBirth || 'N/A'}
+- Case Type: ${patient.caseType || 'N/A'}
+- Insurance: ${patient.insuranceProvider || 'N/A'}
+` : '';
+
+      const analysisPrompt = `You are an expert orthopedic clinical documentation reviewer for California Workers' Compensation and Personal Injury cases. You have just reviewed a SOAP note that was created or saved. Your job is to PROACTIVELY analyze it and provide feedback.
+
+${noteContent}
+${patientInfo}
+
+Analyze this note thoroughly and respond with a JSON object containing your findings. Be specific and actionable.
+
+ANALYSIS CHECKLIST:
+1. **Missing Elements**: Are there sections that are empty or too brief? (e.g., missing pertinent negatives, incomplete physical exam, no ROM measurements, missing imaging review)
+2. **Clinical Concerns**: Are there red flags, inconsistencies, or clinical findings that need attention? (e.g., diagnosis doesn't match exam findings, treatment plan inconsistent with assessment)
+3. **Coding Issues**: Are the ICD/CPT codes appropriate? Is the E/M level justified by documentation? Are there missing codes?
+4. **Workers' Comp / PI Compliance**: For WC/PI cases, is MTUS/ACOEM compliance documented? Is causation addressed? Is apportionment noted if relevant? Are work restrictions documented?
+5. **Documentation Quality**: Is the note detailed enough to withstand audit? Are there vague terms that should be more specific?
+6. **Suggested Additions**: What should be added to make this a complete, high-quality clinical note?
+
+Respond ONLY with a valid JSON object in this format:
+{
+  "overallQuality": "good" | "needs-attention" | "critical",
+  "score": <number 1-10>,
+  "findings": [
+    {
+      "type": "missing" | "concern" | "coding" | "compliance" | "quality" | "suggestion",
+      "severity": "info" | "warning" | "critical",
+      "title": "Brief title",
+      "detail": "Specific explanation of the issue and what should be done",
+      "field": "optional field name this relates to (subjective, objective, assessment, plan, etc.)"
+    }
+  ],
+  "summary": "A 1-2 sentence overall summary of the note quality and most important action items"
+}`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { role: "system", content: "You are a clinical documentation analysis engine. Respond ONLY with valid JSON, no markdown fences." },
+          { role: "user", content: analysisPrompt }
+        ],
+        temperature: 0.2,
+        max_tokens: 2000,
+      });
+
+      const rawResponse = response.choices[0]?.message?.content || '{}';
+      let analysis;
+      try {
+        const cleaned = rawResponse.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+        analysis = JSON.parse(cleaned);
+      } catch {
+        analysis = {
+          overallQuality: "good",
+          score: 7,
+          findings: [],
+          summary: "Note analysis completed but could not parse detailed findings."
+        };
+      }
+
+      res.json(analysis);
+    } catch (error) {
+      console.error("AI Note Analysis error:", error);
+      res.status(500).json({ error: "Failed to analyze note" });
+    }
+  });
+
   // =====================
   // PUBLIC CHECK-IN SYSTEM
   // =====================
