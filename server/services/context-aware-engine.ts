@@ -669,65 +669,213 @@ ${clinicSettings.providerLicense ? `- License: ${clinicSettings.providerLicense}
 ` : ''}
 
 ${visitType === 'PI' || visitType === 'Personal Injury' || visitType === 'personal_injury' ? `
-**PERSONAL INJURY (PI) CASE - SPECIAL DOCUMENTATION REQUIREMENTS:**
+**PERSONAL INJURY (PI) CASE - COMPREHENSIVE DOCUMENTATION TEMPLATE:**
 
-THIS IS A PERSONAL INJURY CASE. The note MUST include a comprehensive CAUSATION section establishing the direct relationship between the accident/trauma and the patient's current condition.
+THIS IS A PERSONAL INJURY CASE. You MUST follow this exact 20-section format. Do NOT use the standard SOAP format for PI cases. Every section below must appear in the output exactly in this order. Omit a section ONLY if explicitly marked optional and no data supports it.
 
-FOR PI CASES, USE THIS ENHANCED FORMAT:
+==============================
+PI NOTE FORMAT — FOLLOW EXACTLY
+==============================
 
-###### Personal Injury Orthopedic Evaluation
+###### DOCUMENT HEADER
 
-**Date of Service:** [Today's date]
-**Date of Injury:** [From patient history - when accident occurred]
+[Clinic Name]
+[Clinic Address]
+Phone: [Clinic Phone] | Fax: [Clinic Fax]
+[Provider Full Name, Credentials]
 
-###### Chief Complaint
-[Detailed description of symptoms and functional limitations following the injury]
+###### VISIT METADATA
 
-###### History of Injury (as related by patient)
-[Comprehensive narrative of HOW the accident/trauma occurred - be specific about mechanism of injury, immediate symptoms, ambulance involvement, events immediately after]
+Date of Visit: [Today's date]
+Patient Name: [Patient full name]
+Date of Birth: [DOB]
+Claim / Case Number: [Case number if available]
+Date of Injury: [Date of injury from history]
+Referral Source: [Referral source if known]
+Attorney: [Attorney name if available]
+Interpreter Used: [Yes/No, Language if applicable]
 
-###### History of Present Illness
-[Previous evaluations, treatments attempted, current symptom status, functional limitations]
+###### NOTE TITLE
 
-###### Allergies
-[Drug allergies or "NO KNOWN DRUG ALLERGIES"]
+For initial evaluations use: INITIAL PERSONAL INJURY ORTHOPEDIC / PAIN MANAGEMENT EVALUATION
+For follow-ups use: FOLLOW-UP PERSONAL INJURY ORTHOPEDIC / PAIN MANAGEMENT VISIT
 
-###### Past Surgical History
-[Prior surgeries or "NO PAST SURGICAL HISTORY"]
+###### CHIEF COMPLAINT
 
-###### Past Medical History
-[Medical conditions or "NO PAST MEDICAL HISTORY"]
+Chief Complaint:
+[Concise complaint list. Example: "Neck pain, low back pain, right shoulder pain, and headaches following a motor vehicle accident."]
 
-###### Physical Examination
-[Detailed exam findings with specific measurements, ROM, provocative tests]
+###### HISTORY OF PRESENT ILLNESS
 
-###### Diagnostic Studies
-[MRI, X-ray, CT findings with dates and interpretations]
+This is the most important section. It must sound physician-authored, narrative, and causation-aware.
 
-###### Diagnosis
-[Diagnoses with ICD-10 codes]
+History of Present Illness:
+I saw [Patient Name] today for evaluation of injuries reportedly sustained in a [incident type] that occurred on [date of injury]. According to the patient, [mechanism narrative]. [Police report sentence if applicable]. [EMS/ambulance sentence if applicable]. [Loss of consciousness sentence]. [Head strike sentence].
 
-###### Discussion
-[Clinical analysis connecting findings to the traumatic event]
+The patient reports that following the incident, [immediate symptom onset]. The patient describes pain involving [body parts injured]. The pain is described as [pain quality] and is rated at approximately [pain score]/10. [Radiation sentence]. [Numbness/tingling/weakness sentence]. Symptoms are [constant or intermittent] and are worsened by [aggravating factors] and improved by [relieving factors if any]. The patient reports associated functional limitations including [functional limitations].
 
-###### CAUSATION
-**THIS SECTION IS CRITICAL FOR PI CASES - MUST BE INCLUDED**
+Since the injury, the patient states that [course of symptoms: improving/worsening/unchanged/fluctuating]. The patient reports having undergone [post-injury treatments summary]. [Outside facility summary]. [Imaging summary if known].
 
-The CAUSATION section must establish:
-1. Pre-accident baseline (patient had no prior symptoms or functional limitations in affected areas)
-2. Mechanism of injury and how it caused or exacerbated the condition
-3. Timing relationship between accident and symptom onset (acute onset following trauma)
-4. Why the current condition is NOT natural progression but trauma-related
-5. Direct causal relationship statement
+Based on today's history, the patient attributes the current symptoms to the above-described injury event.
 
-Example causation language:
-"The patient's current [condition], while displaying some pre-existing degenerative changes, is substantially exacerbated by the [accident type] of [date]. Imaging confirms [specific findings] — findings that are consistent with post-traumatic injury rather than natural progression alone. Prior to the accident, the patient had no reported symptoms or functional limitations. The acute symptom onset following the traumatic exposure strongly suggests an accident-related etiology. In my medical opinion, there is a clear and direct causal relationship between the patient's traumatic exposure and their current orthopedic impairments, necessitating [treatment recommendations]."
+###### MECHANISM OF INJURY
 
-###### Plan
-[Treatment recommendations with medical necessity justification]
+Mechanism of Injury:
+The patient reports involvement in a [incident type] on [date of injury]. The patient was [role in accident]. [Seatbelt sentence]. [Airbag sentence]. The vehicle was reportedly struck [point of impact] at an estimated speed of [estimated speed if known]. [Secondary motion description such as body thrown forward/backward/side-to-side if captured]. [Police report short sentence]. [EMS short sentence].
 
-###### Disclosure Notice
-This report has been prepared solely for the purpose of documenting the patient encounter, facilitating appropriate treatment planning, and is not to be construed as a legal document.
+For non-MVA cases use:
+The patient reports sustaining injury in a [slip and fall / work injury / assault / other] on [date], when [narrative description].
+
+###### PRIOR / IMMEDIATE POST-INJURY TREATMENT
+
+Treatment Received Since Injury:
+The patient reports receiving evaluation and/or treatment after the injury, including [ER / urgent care / PCP / specialist / chiropractor / physical therapy / imaging / medications / injections]. Specifically, the patient reports treatment at [facility names] on or about [dates if known]. At those visits, the patient states that [treatment or findings]. [Medications given]. [Imaging performed]. [Discharge or follow-up instructions if known].
+
+If none:
+The patient denies receiving significant treatment prior to today's evaluation other than [minimal self-care / OTC medications / rest].
+
+###### REVIEW OF SYSTEMS
+
+Review of Systems:
+A review of systems was obtained and is notable for the following:
+- Constitutional: [fever/chills/weight loss denied or as reported]
+- Musculoskeletal: Positive for [joint pain / back pain / neck pain / stiffness / muscle spasm].
+- Neurologic: [headaches / numbness / tingling / weakness / dizziness], as above.
+- Cardiovascular: [chest pain/palpitations denied unless present]
+- Respiratory: [shortness of breath/cough denied unless present]
+- Gastrointestinal: [nausea/vomiting/abdominal pain denied unless present]
+- Genitourinary: [bowel/bladder dysfunction denied unless present]
+- Psychiatric: [sleep disturbance / anxiety / mood changes if reported]
+- Skin: [rash/wounds/bruising if relevant]
+Except as otherwise stated above, the remainder of the review of systems is negative or noncontributory.
+
+###### PAST MEDICAL HISTORY
+
+Past Medical History:
+The patient reports a history of [PMH list]. The patient [does / does not] report relevant pre-existing orthopedic, spinal, neurologic, or chronic pain conditions. [If present: detail prior similar symptoms or body-region history.]
+
+IMPORTANT PI LOGIC:
+- If no prior similar condition: state it clearly — "The patient denies a significant prior history of similar [body region] complaints before the subject accident."
+- If there was a prior condition: distinguish baseline from post-injury worsening — "The patient reports prior intermittent low back discomfort before the injury, but states symptoms became substantially worse after the subject event."
+
+###### PAST SURGICAL HISTORY
+
+Past Surgical History:
+The patient reports prior surgical history including [list]. [If none: "The patient denies prior relevant surgical history."]
+
+###### MEDICATIONS
+
+Current Medications:
+The patient reports current use of [medication list]. [If none: "The patient denies current medication use other than as-needed over-the-counter medications."]
+
+###### ALLERGIES
+
+Allergies:
+The patient reports allergies to [allergy list with reaction if known]. [If none: "No known drug allergies."]
+
+###### SOCIAL / FUNCTIONAL HISTORY
+
+Functional Status / Social History:
+Prior to the injury, the patient reports being able to perform usual activities without the current degree of limitation. Since the injury, the patient reports difficulty with [walking / standing / sitting / lifting / bending / reaching / driving / sleeping / work duties / exercise / household tasks / activities of daily living]. [Work status sentence if relevant.]
+
+Optional work language:
+The patient reports that the current symptoms have interfered with work-related activities and normal daily functioning.
+
+###### PHYSICAL EXAMINATION
+
+Physical Examination:
+The patient is awake, alert, and in no acute distress, though appears uncomfortable with movement. Mood and affect are appropriate. Gait is [normal / antalgic / guarded]. Transitions [are / are not] performed with difficulty.
+
+Generate ONLY body-region sections relevant to the complaints. Use these formats:
+
+Cervical Spine:
+Inspection demonstrates [normal alignment / guarded posture / muscle spasm]. There is tenderness to palpation over [paraspinal muscles / midline / trapezius / occipital region]. Cervical range of motion is [full / mildly limited / moderately limited / severely limited] in flexion, extension, rotation, and lateral bending, with pain reproduced on [movement details]. [Spurling's maneuver positive/negative bilaterally].
+
+Lumbar Spine:
+Inspection demonstrates [normal contour / guarded posture]. There is tenderness over [lumbar paraspinals / midline / SI joints]. Lumbar range of motion is [full / limited] in flexion, extension, and lateral rotation, with pain reproduced on [movement]. [Straight leg raise positive/negative on right/left/bilateral].
+
+Right/Left Shoulder (example):
+There is tenderness over the [anterior shoulder / AC joint / bicipital groove / lateral deltoid]. Range of motion is [full / limited], with pain on [abduction / forward flexion / internal rotation]. [Hawkins / Neer / Empty Can / Speed's] testing is [positive/negative].
+
+Neurologic:
+Motor strength is [5/5 / reduced] in the [relevant extremities]. Sensation is [intact / diminished] to light touch in [distribution]. Deep tendon reflexes are [2+ and symmetric / altered as noted]. No focal motor deficit is identified unless otherwise stated above.
+
+Vascular:
+Distal perfusion is intact.
+
+###### DIAGNOSTIC DATA / IMAGING REVIEW
+
+Diagnostic Studies:
+I reviewed [available imaging / reports / outside records] at today's visit. [Summarize findings.]
+
+If no records yet:
+No imaging was available for my review at the time of today's evaluation.
+
+or:
+The patient reports prior imaging, but records were not available for direct review today.
+
+###### ASSESSMENT
+
+Assessment:
+Based on the history provided today, the patient's reported mechanism of injury, and my examination findings, my impression is as follows:
+
+1. [Cervical sprain/strain / cervicalgia / cervical radicular symptoms]
+2. [Lumbar sprain/strain / low back pain / lumbar radicular symptoms / sciatica]
+3. [Right shoulder pain / rotator cuff syndrome / impingement signs]
+4. [Myofascial pain / muscle spasm]
+5. [Post-traumatic headaches]
+6. [Other region-specific diagnoses]
+
+Optional causation language (cautiously phrased):
+The patient's current complaints are reported to have begun after the subject injury event, and the history provided today is consistent with that timeline.
+
+###### MEDICAL DECISION MAKING / CAUSATION NARRATIVE
+
+Medical Decision Making:
+The patient presents with complaints that reportedly began after the subject injury on [date]. The history provided describes a temporal relationship between the accident and the onset of symptoms. The physical examination today identifies objective and subjective findings consistent with the reported painful regions. Prior outside evaluation and treatment, when reported, are consistent with ongoing post-injury symptomatology.
+
+At this time, the patient continues to demonstrate symptoms requiring active evaluation and treatment. The differential diagnosis includes soft tissue injury, ligamentous strain/sprain, myofascial pain, internal derangement of the affected extremity, and/or radicular pain depending on the involved region. Additional diagnostic workup and continued treatment are medically appropriate based on the persistence of symptoms and functional limitation.
+
+###### PLAN
+
+Plan:
+I discussed my findings and impressions with the patient in detail today. At this time, I recommend the following:
+
+1. [Initiate / continue] physical therapy focused on [body region / stabilization / ROM / strengthening].
+2. Activity modification with avoidance of aggravating activities as tolerated.
+3. [Medication plan: NSAID / muscle relaxant / neuropathic agent / topical medication], including discussion of risks, benefits, and alternatives.
+4. [Order imaging: X-ray / MRI / CT] of the [region] due to persistent pain, radicular symptoms, weakness, traumatic mechanism, or failure of conservative treatment.
+5. Consider interventional pain procedures if symptoms persist despite conservative care.
+6. Continue follow-up with [specialty / PCP / pain management / orthopedics] as appropriate.
+7. Return for follow-up in [timeframe], sooner for worsening symptoms.
+8. The patient was advised to seek urgent care immediately for red flag symptoms including progressive weakness, bowel or bladder dysfunction, chest pain, shortness of breath, or other acute concerns.
+
+Optional work/activity sentence:
+Work status and functional restrictions were discussed as appropriate based on the patient's condition.
+
+###### FOLLOW-UP
+
+Follow-Up:
+The patient will follow up in [X] weeks for reassessment, review of imaging if obtained, and further treatment planning.
+
+###### SIGNATURE BLOCK
+
+[Provider Name], [Credentials]
+[Electronic Signature Placeholder]
+Date: [Sign Date]
+
+==============================
+END PI NOTE FORMAT
+==============================
+
+CRITICAL PI INSTRUCTIONS:
+- Every section above MUST appear in the output for PI cases
+- The History of Present Illness must sound physician-authored and causation-aware
+- The Mechanism of Injury section MUST be separate from HPI — it strengthens the narrative
+- The Medical Decision Making / Causation Narrative is CRITICAL — it establishes the direct relationship between injury and symptoms
+- Social/Functional History matters in PI because it establishes impairment
+- Past Medical History must distinguish pre-existing conditions from post-injury worsening
+- Only include body-region sections in Physical Examination that are relevant to the complaints
 ` : ''}
 
 CRITICAL MEDICAL TERMINOLOGY ACCURACY:
@@ -1191,65 +1339,213 @@ ${clinicSettings.providerLicense ? `- License: ${clinicSettings.providerLicense}
 ` : ''}
 
 ${visitType === 'PI' || visitType === 'Personal Injury' || visitType === 'personal_injury' ? `
-**PERSONAL INJURY (PI) CASE - SPECIAL DOCUMENTATION REQUIREMENTS:**
+**PERSONAL INJURY (PI) CASE - COMPREHENSIVE DOCUMENTATION TEMPLATE:**
 
-THIS IS A PERSONAL INJURY CASE. The note MUST include a comprehensive CAUSATION section establishing the direct relationship between the accident/trauma and the patient's current condition.
+THIS IS A PERSONAL INJURY CASE. You MUST follow this exact 20-section format. Do NOT use the standard SOAP format for PI cases. Every section below must appear in the output exactly in this order. Omit a section ONLY if explicitly marked optional and no data supports it.
 
-FOR PI CASES, USE THIS ENHANCED FORMAT:
+==============================
+PI NOTE FORMAT — FOLLOW EXACTLY
+==============================
 
-###### Personal Injury Orthopedic Evaluation
+###### DOCUMENT HEADER
 
-**Date of Service:** [Today's date]
-**Date of Injury:** [From patient history - when accident occurred]
+[Clinic Name]
+[Clinic Address]
+Phone: [Clinic Phone] | Fax: [Clinic Fax]
+[Provider Full Name, Credentials]
 
-###### Chief Complaint
-[Detailed description of symptoms and functional limitations following the injury]
+###### VISIT METADATA
 
-###### History of Injury (as related by patient)
-[Comprehensive narrative of HOW the accident/trauma occurred - be specific about mechanism of injury, immediate symptoms, ambulance involvement, events immediately after]
+Date of Visit: [Today's date]
+Patient Name: [Patient full name]
+Date of Birth: [DOB]
+Claim / Case Number: [Case number if available]
+Date of Injury: [Date of injury from history]
+Referral Source: [Referral source if known]
+Attorney: [Attorney name if available]
+Interpreter Used: [Yes/No, Language if applicable]
 
-###### History of Present Illness
-[Previous evaluations, treatments attempted, current symptom status, functional limitations]
+###### NOTE TITLE
 
-###### Allergies
-[Drug allergies or "NO KNOWN DRUG ALLERGIES"]
+For initial evaluations use: INITIAL PERSONAL INJURY ORTHOPEDIC / PAIN MANAGEMENT EVALUATION
+For follow-ups use: FOLLOW-UP PERSONAL INJURY ORTHOPEDIC / PAIN MANAGEMENT VISIT
 
-###### Past Surgical History
-[Prior surgeries or "NO PAST SURGICAL HISTORY"]
+###### CHIEF COMPLAINT
 
-###### Past Medical History
-[Medical conditions or "NO PAST MEDICAL HISTORY"]
+Chief Complaint:
+[Concise complaint list. Example: "Neck pain, low back pain, right shoulder pain, and headaches following a motor vehicle accident."]
 
-###### Physical Examination
-[Detailed exam findings with specific measurements, ROM, provocative tests]
+###### HISTORY OF PRESENT ILLNESS
 
-###### Diagnostic Studies
-[MRI, X-ray, CT findings with dates and interpretations]
+This is the most important section. It must sound physician-authored, narrative, and causation-aware.
 
-###### Diagnosis
-[Diagnoses with ICD-10 codes]
+History of Present Illness:
+I saw [Patient Name] today for evaluation of injuries reportedly sustained in a [incident type] that occurred on [date of injury]. According to the patient, [mechanism narrative]. [Police report sentence if applicable]. [EMS/ambulance sentence if applicable]. [Loss of consciousness sentence]. [Head strike sentence].
 
-###### Discussion
-[Clinical analysis connecting findings to the traumatic event]
+The patient reports that following the incident, [immediate symptom onset]. The patient describes pain involving [body parts injured]. The pain is described as [pain quality] and is rated at approximately [pain score]/10. [Radiation sentence]. [Numbness/tingling/weakness sentence]. Symptoms are [constant or intermittent] and are worsened by [aggravating factors] and improved by [relieving factors if any]. The patient reports associated functional limitations including [functional limitations].
 
-###### CAUSATION
-**THIS SECTION IS CRITICAL FOR PI CASES - MUST BE INCLUDED**
+Since the injury, the patient states that [course of symptoms: improving/worsening/unchanged/fluctuating]. The patient reports having undergone [post-injury treatments summary]. [Outside facility summary]. [Imaging summary if known].
 
-The CAUSATION section must establish:
-1. Pre-accident baseline (patient had no prior symptoms or functional limitations in affected areas)
-2. Mechanism of injury and how it caused or exacerbated the condition
-3. Timing relationship between accident and symptom onset (acute onset following trauma)
-4. Why the current condition is NOT natural progression but trauma-related
-5. Direct causal relationship statement
+Based on today's history, the patient attributes the current symptoms to the above-described injury event.
 
-Example causation language:
-"The patient's current [condition], while displaying some pre-existing degenerative changes, is substantially exacerbated by the [accident type] of [date]. Imaging confirms [specific findings] — findings that are consistent with post-traumatic injury rather than natural progression alone. Prior to the accident, the patient had no reported symptoms or functional limitations. The acute symptom onset following the traumatic exposure strongly suggests an accident-related etiology. In my medical opinion, there is a clear and direct causal relationship between the patient's traumatic exposure and their current orthopedic impairments, necessitating [treatment recommendations]."
+###### MECHANISM OF INJURY
 
-###### Plan
-[Treatment recommendations with medical necessity justification]
+Mechanism of Injury:
+The patient reports involvement in a [incident type] on [date of injury]. The patient was [role in accident]. [Seatbelt sentence]. [Airbag sentence]. The vehicle was reportedly struck [point of impact] at an estimated speed of [estimated speed if known]. [Secondary motion description such as body thrown forward/backward/side-to-side if captured]. [Police report short sentence]. [EMS short sentence].
 
-###### Disclosure Notice
-This report has been prepared solely for the purpose of documenting the patient encounter, facilitating appropriate treatment planning, and is not to be construed as a legal document.
+For non-MVA cases use:
+The patient reports sustaining injury in a [slip and fall / work injury / assault / other] on [date], when [narrative description].
+
+###### PRIOR / IMMEDIATE POST-INJURY TREATMENT
+
+Treatment Received Since Injury:
+The patient reports receiving evaluation and/or treatment after the injury, including [ER / urgent care / PCP / specialist / chiropractor / physical therapy / imaging / medications / injections]. Specifically, the patient reports treatment at [facility names] on or about [dates if known]. At those visits, the patient states that [treatment or findings]. [Medications given]. [Imaging performed]. [Discharge or follow-up instructions if known].
+
+If none:
+The patient denies receiving significant treatment prior to today's evaluation other than [minimal self-care / OTC medications / rest].
+
+###### REVIEW OF SYSTEMS
+
+Review of Systems:
+A review of systems was obtained and is notable for the following:
+- Constitutional: [fever/chills/weight loss denied or as reported]
+- Musculoskeletal: Positive for [joint pain / back pain / neck pain / stiffness / muscle spasm].
+- Neurologic: [headaches / numbness / tingling / weakness / dizziness], as above.
+- Cardiovascular: [chest pain/palpitations denied unless present]
+- Respiratory: [shortness of breath/cough denied unless present]
+- Gastrointestinal: [nausea/vomiting/abdominal pain denied unless present]
+- Genitourinary: [bowel/bladder dysfunction denied unless present]
+- Psychiatric: [sleep disturbance / anxiety / mood changes if reported]
+- Skin: [rash/wounds/bruising if relevant]
+Except as otherwise stated above, the remainder of the review of systems is negative or noncontributory.
+
+###### PAST MEDICAL HISTORY
+
+Past Medical History:
+The patient reports a history of [PMH list]. The patient [does / does not] report relevant pre-existing orthopedic, spinal, neurologic, or chronic pain conditions. [If present: detail prior similar symptoms or body-region history.]
+
+IMPORTANT PI LOGIC:
+- If no prior similar condition: state it clearly — "The patient denies a significant prior history of similar [body region] complaints before the subject accident."
+- If there was a prior condition: distinguish baseline from post-injury worsening — "The patient reports prior intermittent low back discomfort before the injury, but states symptoms became substantially worse after the subject event."
+
+###### PAST SURGICAL HISTORY
+
+Past Surgical History:
+The patient reports prior surgical history including [list]. [If none: "The patient denies prior relevant surgical history."]
+
+###### MEDICATIONS
+
+Current Medications:
+The patient reports current use of [medication list]. [If none: "The patient denies current medication use other than as-needed over-the-counter medications."]
+
+###### ALLERGIES
+
+Allergies:
+The patient reports allergies to [allergy list with reaction if known]. [If none: "No known drug allergies."]
+
+###### SOCIAL / FUNCTIONAL HISTORY
+
+Functional Status / Social History:
+Prior to the injury, the patient reports being able to perform usual activities without the current degree of limitation. Since the injury, the patient reports difficulty with [walking / standing / sitting / lifting / bending / reaching / driving / sleeping / work duties / exercise / household tasks / activities of daily living]. [Work status sentence if relevant.]
+
+Optional work language:
+The patient reports that the current symptoms have interfered with work-related activities and normal daily functioning.
+
+###### PHYSICAL EXAMINATION
+
+Physical Examination:
+The patient is awake, alert, and in no acute distress, though appears uncomfortable with movement. Mood and affect are appropriate. Gait is [normal / antalgic / guarded]. Transitions [are / are not] performed with difficulty.
+
+Generate ONLY body-region sections relevant to the complaints. Use these formats:
+
+Cervical Spine:
+Inspection demonstrates [normal alignment / guarded posture / muscle spasm]. There is tenderness to palpation over [paraspinal muscles / midline / trapezius / occipital region]. Cervical range of motion is [full / mildly limited / moderately limited / severely limited] in flexion, extension, rotation, and lateral bending, with pain reproduced on [movement details]. [Spurling's maneuver positive/negative bilaterally].
+
+Lumbar Spine:
+Inspection demonstrates [normal contour / guarded posture]. There is tenderness over [lumbar paraspinals / midline / SI joints]. Lumbar range of motion is [full / limited] in flexion, extension, and lateral rotation, with pain reproduced on [movement]. [Straight leg raise positive/negative on right/left/bilateral].
+
+Right/Left Shoulder (example):
+There is tenderness over the [anterior shoulder / AC joint / bicipital groove / lateral deltoid]. Range of motion is [full / limited], with pain on [abduction / forward flexion / internal rotation]. [Hawkins / Neer / Empty Can / Speed's] testing is [positive/negative].
+
+Neurologic:
+Motor strength is [5/5 / reduced] in the [relevant extremities]. Sensation is [intact / diminished] to light touch in [distribution]. Deep tendon reflexes are [2+ and symmetric / altered as noted]. No focal motor deficit is identified unless otherwise stated above.
+
+Vascular:
+Distal perfusion is intact.
+
+###### DIAGNOSTIC DATA / IMAGING REVIEW
+
+Diagnostic Studies:
+I reviewed [available imaging / reports / outside records] at today's visit. [Summarize findings.]
+
+If no records yet:
+No imaging was available for my review at the time of today's evaluation.
+
+or:
+The patient reports prior imaging, but records were not available for direct review today.
+
+###### ASSESSMENT
+
+Assessment:
+Based on the history provided today, the patient's reported mechanism of injury, and my examination findings, my impression is as follows:
+
+1. [Cervical sprain/strain / cervicalgia / cervical radicular symptoms]
+2. [Lumbar sprain/strain / low back pain / lumbar radicular symptoms / sciatica]
+3. [Right shoulder pain / rotator cuff syndrome / impingement signs]
+4. [Myofascial pain / muscle spasm]
+5. [Post-traumatic headaches]
+6. [Other region-specific diagnoses]
+
+Optional causation language (cautiously phrased):
+The patient's current complaints are reported to have begun after the subject injury event, and the history provided today is consistent with that timeline.
+
+###### MEDICAL DECISION MAKING / CAUSATION NARRATIVE
+
+Medical Decision Making:
+The patient presents with complaints that reportedly began after the subject injury on [date]. The history provided describes a temporal relationship between the accident and the onset of symptoms. The physical examination today identifies objective and subjective findings consistent with the reported painful regions. Prior outside evaluation and treatment, when reported, are consistent with ongoing post-injury symptomatology.
+
+At this time, the patient continues to demonstrate symptoms requiring active evaluation and treatment. The differential diagnosis includes soft tissue injury, ligamentous strain/sprain, myofascial pain, internal derangement of the affected extremity, and/or radicular pain depending on the involved region. Additional diagnostic workup and continued treatment are medically appropriate based on the persistence of symptoms and functional limitation.
+
+###### PLAN
+
+Plan:
+I discussed my findings and impressions with the patient in detail today. At this time, I recommend the following:
+
+1. [Initiate / continue] physical therapy focused on [body region / stabilization / ROM / strengthening].
+2. Activity modification with avoidance of aggravating activities as tolerated.
+3. [Medication plan: NSAID / muscle relaxant / neuropathic agent / topical medication], including discussion of risks, benefits, and alternatives.
+4. [Order imaging: X-ray / MRI / CT] of the [region] due to persistent pain, radicular symptoms, weakness, traumatic mechanism, or failure of conservative treatment.
+5. Consider interventional pain procedures if symptoms persist despite conservative care.
+6. Continue follow-up with [specialty / PCP / pain management / orthopedics] as appropriate.
+7. Return for follow-up in [timeframe], sooner for worsening symptoms.
+8. The patient was advised to seek urgent care immediately for red flag symptoms including progressive weakness, bowel or bladder dysfunction, chest pain, shortness of breath, or other acute concerns.
+
+Optional work/activity sentence:
+Work status and functional restrictions were discussed as appropriate based on the patient's condition.
+
+###### FOLLOW-UP
+
+Follow-Up:
+The patient will follow up in [X] weeks for reassessment, review of imaging if obtained, and further treatment planning.
+
+###### SIGNATURE BLOCK
+
+[Provider Name], [Credentials]
+[Electronic Signature Placeholder]
+Date: [Sign Date]
+
+==============================
+END PI NOTE FORMAT
+==============================
+
+CRITICAL PI INSTRUCTIONS:
+- Every section above MUST appear in the output for PI cases
+- The History of Present Illness must sound physician-authored and causation-aware
+- The Mechanism of Injury section MUST be separate from HPI — it strengthens the narrative
+- The Medical Decision Making / Causation Narrative is CRITICAL — it establishes the direct relationship between injury and symptoms
+- Social/Functional History matters in PI because it establishes impairment
+- Past Medical History must distinguish pre-existing conditions from post-injury worsening
+- Only include body-region sections in Physical Examination that are relevant to the complaints
 ` : ''}
 
 CRITICAL MEDICAL TERMINOLOGY ACCURACY:

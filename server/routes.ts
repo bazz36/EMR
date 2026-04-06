@@ -6403,6 +6403,21 @@ ${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified med
     try {
       const { advancedAIScribe } = await import("./services/advanced-ai-scribe");
       
+      let visitType = req.body.visitType;
+      if (!visitType || (visitType !== 'personal_injury' && visitType !== 'PI')) {
+        try {
+          const patientId = req.body.patientId;
+          if (patientId && patientId !== 'unknown') {
+            const patient = await storage.getPatient(patientId);
+            if (patient?.caseType === 'personal_injury') {
+              visitType = 'personal_injury';
+            }
+          }
+        } catch (e) {
+          // non-critical
+        }
+      }
+
       const request = {
         rawTranscript: req.body.rawTranscript,
         patientId: req.body.patientId || "unknown",
@@ -6412,7 +6427,7 @@ ${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified med
         symptoms: req.body.symptoms,
         isWorkComp: req.body.isWorkComp,
         isAmbientMode: req.body.isAmbientMode,
-        visitType: req.body.visitType
+        visitType
       };
 
       const result = await advancedAIScribe.processAdvancedTranscription(request, req.user.id.toString());
@@ -13419,18 +13434,47 @@ PATIENT INFO:
 - Insurance: ${patient.insuranceProvider || 'N/A'}
 ` : '';
 
+      const isPI = patient?.caseType === 'personal_injury' || soapNote.visitType === 'personal_injury' || soapNote.visitType === 'PI';
+
+      const piAnalysisSection = isPI ? `
+PERSONAL INJURY FORMAT COMPLIANCE - CRITICAL:
+This is a Personal Injury case. The note MUST follow the 20-section PI format. Check for ALL of these required sections:
+1. Document Header (clinic info, provider credentials)
+2. Visit Metadata (date, patient name, DOB, case number, date of injury, referral, attorney, interpreter)
+3. Note Title (Initial or Follow-Up PI Evaluation)
+4. Chief Complaint
+5. History of Present Illness (must be physician-authored, narrative, causation-aware)
+6. Mechanism of Injury (SEPARATE section from HPI - critical for PI)
+7. Prior / Immediate Post-Injury Treatment
+8. Review of Systems (structured with positive and negative findings)
+9. Past Medical History (must distinguish pre-existing from post-injury worsening)
+10. Past Surgical History
+11. Medications
+12. Allergies
+13. Social / Functional History (critical for establishing impairment in PI)
+14. Physical Examination (region-based with ROM, provocative tests, neurologic, vascular)
+15. Diagnostic Data / Imaging Review
+16. Assessment (numbered diagnoses with optional causation language)
+17. Medical Decision Making / Causation Narrative (CRITICAL - establishes injury-symptom relationship)
+18. Plan (modular, specialty-specific recommendations)
+19. Follow-Up
+20. Signature Block
+
+Flag ANY missing sections as critical findings. The Mechanism of Injury and Medical Decision Making / Causation Narrative are the most important PI-specific sections.
+` : '';
+
       const analysisPrompt = `You are an expert orthopedic clinical documentation reviewer for California Workers' Compensation and Personal Injury cases. You have just reviewed a SOAP note that was created or saved. Your job is to PROACTIVELY analyze it and provide feedback.
 
 ${noteContent}
 ${patientInfo}
 
 Analyze this note thoroughly and respond with a JSON object containing your findings. Be specific and actionable.
-
+${piAnalysisSection}
 ANALYSIS CHECKLIST:
 1. **Missing Elements**: Are there sections that are empty or too brief? (e.g., missing pertinent negatives, incomplete physical exam, no ROM measurements, missing imaging review)
 2. **Clinical Concerns**: Are there red flags, inconsistencies, or clinical findings that need attention? (e.g., diagnosis doesn't match exam findings, treatment plan inconsistent with assessment)
 3. **Coding Issues**: Are the ICD/CPT codes appropriate? Is the E/M level justified by documentation? Are there missing codes?
-4. **Workers' Comp / PI Compliance**: For WC/PI cases, is MTUS/ACOEM compliance documented? Is causation addressed? Is apportionment noted if relevant? Are work restrictions documented?
+4. **Workers' Comp / PI Compliance**: For WC/PI cases, is MTUS/ACOEM compliance documented? Is causation addressed? Is apportionment noted if relevant? Are work restrictions documented?${isPI ? '\n5. **PI Format Compliance**: Does the note follow the required 20-section Personal Injury format? Are Mechanism of Injury and Medical Decision Making / Causation Narrative sections present and properly written?' : ''}
 5. **Documentation Quality**: Is the note detailed enough to withstand audit? Are there vague terms that should be more specific?
 6. **Suggested Additions**: What should be added to make this a complete, high-quality clinical note?
 
