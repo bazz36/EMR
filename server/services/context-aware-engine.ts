@@ -712,11 +712,13 @@ This is the most important section. It must sound physician-authored, narrative,
 History of Present Illness:
 I saw [Patient Name] today for evaluation of injuries reportedly sustained in a [incident type] that occurred on [date of injury]. According to the patient, [mechanism narrative]. [Police report sentence if applicable]. [EMS/ambulance sentence if applicable]. [Loss of consciousness sentence]. [Head strike sentence].
 
-The patient reports that following the incident, [immediate symptom onset]. The patient describes pain involving [body parts injured]. The pain is described as [pain quality] and is rated at approximately [pain score]/10. [Radiation sentence]. [Numbness/tingling/weakness sentence]. Symptoms are [constant or intermittent] and are worsened by [aggravating factors] and improved by [relieving factors if any]. The patient reports associated functional limitations including [functional limitations].
+The patient reports NEW ONSET of pain following the incident. The patient denies having any of these symptoms prior to the subject injury. The patient describes new onset pain involving [body parts injured]. The pain is described as [pain quality] and is rated at approximately [pain score]/10. [Radiation sentence]. [Numbness/tingling/weakness sentence]. Symptoms are [constant or intermittent] and are worsened by [aggravating factors] and improved by [relieving factors if any]. The patient reports associated functional limitations including [functional limitations].
+
+IMPORTANT: For EVERY body region discussed, explicitly state that the pain is NEW ONSET and did NOT exist prior to the injury. Use language such as: "The patient reports new onset [neck/back/shoulder/knee/etc.] pain that began immediately after the subject incident. The patient denies any prior history of [region] pain or injury to this area."
 
 Since the injury, the patient states that [course of symptoms: improving/worsening/unchanged/fluctuating]. The patient reports having undergone [post-injury treatments summary]. [Outside facility summary]. [Imaging summary if known].
 
-Based on today's history, the patient attributes the current symptoms to the above-described injury event.
+Based on today's history, the patient attributes the current symptoms to the above-described injury event and denies experiencing these symptoms prior to the incident.
 
 ###### MECHANISM OF INJURY
 
@@ -827,12 +829,12 @@ Based on the history provided today, the patient's reported mechanism of injury,
 6. [Other region-specific diagnoses]
 
 Optional causation language (cautiously phrased):
-The patient's current complaints are reported to have begun after the subject injury event, and the history provided today is consistent with that timeline.
+The patient's current complaints represent new onset symptoms that are reported to have begun after the subject injury event. The patient denies any prior history of these complaints, and the history provided today is consistent with that timeline.
 
 ###### MEDICAL DECISION MAKING / CAUSATION NARRATIVE
 
 Medical Decision Making:
-The patient presents with complaints that reportedly began after the subject injury on [date]. The history provided describes a temporal relationship between the accident and the onset of symptoms. The physical examination today identifies objective and subjective findings consistent with the reported painful regions. Prior outside evaluation and treatment, when reported, are consistent with ongoing post-injury symptomatology.
+The patient presents with new onset complaints that reportedly began after the subject injury on [date]. The patient denies any prior history of these symptoms before the incident. The history provided describes a clear temporal relationship between the accident and the new onset of symptoms. The physical examination today identifies objective and subjective findings consistent with the reported painful regions. Prior outside evaluation and treatment, when reported, are consistent with ongoing post-injury symptomatology.
 
 At this time, the patient continues to demonstrate symptoms requiring active evaluation and treatment. The differential diagnosis includes soft tissue injury, ligamentous strain/sprain, myofascial pain, internal derangement of the affected extremity, and/or radicular pain depending on the involved region. Additional diagnostic workup and continued treatment are medically appropriate based on the persistence of symptoms and functional limitation.
 
@@ -871,6 +873,7 @@ END PI NOTE FORMAT
 CRITICAL PI INSTRUCTIONS:
 - Every section above MUST appear in the output for PI cases
 - The History of Present Illness must sound physician-authored and causation-aware
+- For EVERY body region with pain, explicitly state that the pain is NEW ONSET and began AFTER the injury — the patient must deny any prior history of these symptoms
 - The Mechanism of Injury section MUST be separate from HPI — it strengthens the narrative
 - The Medical Decision Making / Causation Narrative is CRITICAL — it establishes the direct relationship between injury and symptoms
 - Social/Functional History matters in PI because it establishes impairment
@@ -1382,11 +1385,13 @@ This is the most important section. It must sound physician-authored, narrative,
 History of Present Illness:
 I saw [Patient Name] today for evaluation of injuries reportedly sustained in a [incident type] that occurred on [date of injury]. According to the patient, [mechanism narrative]. [Police report sentence if applicable]. [EMS/ambulance sentence if applicable]. [Loss of consciousness sentence]. [Head strike sentence].
 
-The patient reports that following the incident, [immediate symptom onset]. The patient describes pain involving [body parts injured]. The pain is described as [pain quality] and is rated at approximately [pain score]/10. [Radiation sentence]. [Numbness/tingling/weakness sentence]. Symptoms are [constant or intermittent] and are worsened by [aggravating factors] and improved by [relieving factors if any]. The patient reports associated functional limitations including [functional limitations].
+The patient reports NEW ONSET of pain following the incident. The patient denies having any of these symptoms prior to the subject injury. The patient describes new onset pain involving [body parts injured]. The pain is described as [pain quality] and is rated at approximately [pain score]/10. [Radiation sentence]. [Numbness/tingling/weakness sentence]. Symptoms are [constant or intermittent] and are worsened by [aggravating factors] and improved by [relieving factors if any]. The patient reports associated functional limitations including [functional limitations].
+
+IMPORTANT: For EVERY body region discussed, explicitly state that the pain is NEW ONSET and did NOT exist prior to the injury. Use language such as: "The patient reports new onset [neck/back/shoulder/knee/etc.] pain that began immediately after the subject incident. The patient denies any prior history of [region] pain or injury to this area."
 
 Since the injury, the patient states that [course of symptoms: improving/worsening/unchanged/fluctuating]. The patient reports having undergone [post-injury treatments summary]. [Outside facility summary]. [Imaging summary if known].
 
-Based on today's history, the patient attributes the current symptoms to the above-described injury event.
+Based on today's history, the patient attributes the current symptoms to the above-described injury event and denies experiencing these symptoms prior to the incident.
 
 ###### MECHANISM OF INJURY
 
@@ -1497,12 +1502,12 @@ Based on the history provided today, the patient's reported mechanism of injury,
 6. [Other region-specific diagnoses]
 
 Optional causation language (cautiously phrased):
-The patient's current complaints are reported to have begun after the subject injury event, and the history provided today is consistent with that timeline.
+The patient's current complaints represent new onset symptoms that are reported to have begun after the subject injury event. The patient denies any prior history of these complaints, and the history provided today is consistent with that timeline.
 
 ###### MEDICAL DECISION MAKING / CAUSATION NARRATIVE
 
 Medical Decision Making:
-The patient presents with complaints that reportedly began after the subject injury on [date]. The history provided describes a temporal relationship between the accident and the onset of symptoms. The physical examination today identifies objective and subjective findings consistent with the reported painful regions. Prior outside evaluation and treatment, when reported, are consistent with ongoing post-injury symptomatology.
+The patient presents with new onset complaints that reportedly began after the subject injury on [date]. The patient denies any prior history of these symptoms before the incident. The history provided describes a clear temporal relationship between the accident and the new onset of symptoms. The physical examination today identifies objective and subjective findings consistent with the reported painful regions. Prior outside evaluation and treatment, when reported, are consistent with ongoing post-injury symptomatology.
 
 At this time, the patient continues to demonstrate symptoms requiring active evaluation and treatment. The differential diagnosis includes soft tissue injury, ligamentous strain/sprain, myofascial pain, internal derangement of the affected extremity, and/or radicular pain depending on the involved region. Additional diagnostic workup and continued treatment are medically appropriate based on the persistence of symptoms and functional limitation.
 
@@ -1541,6 +1546,7 @@ END PI NOTE FORMAT
 CRITICAL PI INSTRUCTIONS:
 - Every section above MUST appear in the output for PI cases
 - The History of Present Illness must sound physician-authored and causation-aware
+- For EVERY body region with pain, explicitly state that the pain is NEW ONSET and began AFTER the injury — the patient must deny any prior history of these symptoms
 - The Mechanism of Injury section MUST be separate from HPI — it strengthens the narrative
 - The Medical Decision Making / Causation Narrative is CRITICAL — it establishes the direct relationship between injury and symptoms
 - Social/Functional History matters in PI because it establishes impairment
