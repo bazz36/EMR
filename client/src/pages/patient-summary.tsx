@@ -250,16 +250,41 @@ export default function PatientSummary() {
     enabled: !!selectedPatient,
   });
 
-  // Fetch transcription for selected visit
-  const { data: selectedTranscription, isLoading: transcriptionLoading } = useQuery<any>({
-    queryKey: [`/api/transcriptions/${selectedVisitId}`],
-    enabled: !!selectedVisitId,
+  const { data: directSoapNote, isLoading: directSoapNoteLoading } = useQuery<any>({
+    queryKey: ["/api/soap-notes", noteIdFromUrl],
+    enabled: !!noteIdFromUrl && selectedVisitId === noteIdFromUrl,
   });
 
-  // Fetch SOAP note for the transcription session (to get soapNoteId)
+  const effectiveSessionId = (noteIdFromUrl && selectedVisitId === noteIdFromUrl && directSoapNote?.sessionId)
+    ? directSoapNote.sessionId
+    : selectedVisitId;
+
+  const { data: selectedTranscription, isLoading: transcriptionLoading } = useQuery<any>({
+    queryKey: [`/api/transcriptions/${effectiveSessionId}`],
+    enabled: !!effectiveSessionId && effectiveSessionId !== noteIdFromUrl,
+  });
+
+  const directNoteContent = directSoapNote
+    ? (directSoapNote.structuredNote || directSoapNote.content || [
+        directSoapNote.chiefComplaint && `Chief Complaint:\n${directSoapNote.chiefComplaint}`,
+        directSoapNote.subjective && `Subjective:\n${directSoapNote.subjective}`,
+        directSoapNote.objective && `Objective:\n${directSoapNote.objective}`,
+        directSoapNote.assessment && `Assessment:\n${directSoapNote.assessment}`,
+        directSoapNote.plan && `Plan:\n${directSoapNote.plan}`,
+      ].filter(Boolean).join('\n\n'))
+    : null;
+
+  const displayedTranscription = (noteIdFromUrl && selectedVisitId === noteIdFromUrl && directNoteContent)
+    ? { content: directNoteContent, sessionId: directSoapNote?.sessionId }
+    : selectedTranscription;
+
+  const isNoteLoading = (noteIdFromUrl && selectedVisitId === noteIdFromUrl)
+    ? directSoapNoteLoading
+    : transcriptionLoading;
+
   const { data: sessionSoapNote } = useQuery<any>({
-    queryKey: ["/api/soap-notes/session", selectedTranscription?.sessionId],
-    enabled: !!selectedTranscription?.sessionId,
+    queryKey: ["/api/soap-notes/session", displayedTranscription?.sessionId],
+    enabled: !!displayedTranscription?.sessionId,
   });
 
   // Fetch treatment recommendation for the selected visit (Workers' Comp only)
@@ -2088,6 +2113,7 @@ export default function PatientSummary() {
                                 key={visit.id} 
                                 className="border border-slate-200 dark:border-slate-700 rounded-lg p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:border-violet-300 transition-colors cursor-pointer"
                                 onClick={() => {
+                                  setNoteIdFromUrl(null);
                                   setSelectedVisitId(visit.id);
                                   setShowNoteDialog(true);
                                 }}
@@ -3758,6 +3784,7 @@ export default function PatientSummary() {
                           className="p-4 border-2 border-slate-200 rounded-lg hover:border-indigo-400 hover:shadow-md transition-all duration-200 cursor-pointer group"
                           data-testid={`visit-card-${visit.id}`}
                           onClick={() => {
+                            setNoteIdFromUrl(null);
                             setSelectedVisitId(visit.id);
                             setShowNoteDialog(true);
                           }}
@@ -3795,6 +3822,7 @@ export default function PatientSummary() {
                             <Button
                               onClick={(e) => {
                                 e.stopPropagation();
+                                setNoteIdFromUrl(null);
                                 setSelectedVisitId(visit.id);
                                 setShowNoteDialog(true);
                               }}
@@ -4340,14 +4368,14 @@ export default function PatientSummary() {
             </DialogDescription>
           </DialogHeader>
           <ScrollArea className="h-[70vh] pr-4">
-            {transcriptionLoading ? (
+            {isNoteLoading ? (
               <div className="flex items-center justify-center py-12">
                 <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
               </div>
-            ) : selectedTranscription?.content ? (
+            ) : displayedTranscription?.content ? (
               <div className="space-y-6">
                 <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap">
-                  {selectedTranscription.content}
+                  {displayedTranscription.content}
                 </div>
 
                 {/* Treatment Recommendation for Workers' Comp Cases */}
