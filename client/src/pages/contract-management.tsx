@@ -51,7 +51,7 @@ export default function ContractManagement() {
     queryKey: ['contract-acceptances', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      const response = await apiRequest(`/api/contracts/acceptances/${user.id}`);
+      const response = await apiRequest("GET", `/api/contracts/acceptances/${user.id}`);
       return response.json() as Promise<ContractAcceptance[]>;
     },
     enabled: !!user?.id
@@ -61,7 +61,7 @@ export default function ContractManagement() {
   const { data: templates, isLoading: templatesLoading } = useQuery({
     queryKey: ['contract-templates'],
     queryFn: async () => {
-      const response = await apiRequest('/api/contracts/templates');
+      const response = await apiRequest('GET', '/api/contracts/templates');
       return response.json() as Promise<ContractTemplate[]>;
     }
   });

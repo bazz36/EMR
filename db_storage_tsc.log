@@ -1,0 +1,71 @@
+
+> rest-express@1.0.0 check
+> tsc
+
+client/src/hooks/use-notification-toast.ts(67,11): error TS1005: '>' expected.
+client/src/hooks/use-notification-toast.ts(67,15): error TS1005: ')' expected.
+client/src/hooks/use-notification-toast.ts(68,11): error TS1005: ':' expected.
+client/src/hooks/use-notification-toast.ts(71,10): error TS1161: Unterminated regular expression literal.
+client/src/hooks/use-notification-toast.ts(72,7): error TS1005: ',' expected.
+client/src/hooks/use-notification-toast.ts(72,9): error TS1005: ';' expected.
+client/src/hooks/use-notification-toast.ts(73,5): error TS1109: Expression expected.
+client/src/hooks/use-notification-toast.ts(73,6): error TS1005: ',' expected.
+client/src/hooks/use-notification-toast.ts(119,1): error TS1128: Declaration or statement expected.
+client/src/pages/dashboard-old.tsx(531,15): error TS2657: JSX expressions must have one parent element.
+client/src/pages/dashboard-old.tsx(544,13): error TS1128: Declaration or statement expected.
+client/src/pages/dashboard-old.tsx(547,18): error TS1005: ';' expected.
+client/src/pages/dashboard-old.tsx(548,15): error TS2657: JSX expressions must have one parent element.
+client/src/pages/dashboard-old.tsx(571,13): error TS1128: Declaration or statement expected.
+client/src/pages/dashboard-old.tsx(572,11): error TS1109: Expression expected.
+client/src/pages/dashboard-old.tsx(575,16): error TS1005: ';' expected.
+client/src/pages/dashboard-old.tsx(580,17): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(580,21): error TS1005: ':' expected.
+client/src/pages/dashboard-old.tsx(580,95): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(581,45): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(582,46): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(584,14): error TS1109: Expression expected.
+client/src/pages/dashboard-old.tsx(589,51): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(590,17): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(590,26): error TS1138: Parameter declaration expected.
+client/src/pages/dashboard-old.tsx(590,28): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(590,35): error TS1005: ';' expected.
+client/src/pages/dashboard-old.tsx(590,60): error TS1005: ';' expected.
+client/src/pages/dashboard-old.tsx(591,17): error TS1128: Declaration or statement expected.
+client/src/pages/dashboard-old.tsx(591,48): error TS1128: Declaration or statement expected.
+client/src/pages/dashboard-old.tsx(592,52): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(593,17): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(593,26): error TS1138: Parameter declaration expected.
+client/src/pages/dashboard-old.tsx(593,28): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(593,35): error TS1005: ';' expected.
+client/src/pages/dashboard-old.tsx(593,61): error TS1005: ';' expected.
+client/src/pages/dashboard-old.tsx(594,17): error TS1128: Declaration or statement expected.
+client/src/pages/dashboard-old.tsx(594,48): error TS1128: Declaration or statement expected.
+client/src/pages/dashboard-old.tsx(596,17): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(596,21): error TS1005: ':' expected.
+client/src/pages/dashboard-old.tsx(596,95): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(596,99): error TS1005: ':' expected.
+client/src/pages/dashboard-old.tsx(597,46): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(598,14): error TS1109: Expression expected.
+client/src/pages/dashboard-old.tsx(605,46): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(606,14): error TS1109: Expression expected.
+client/src/pages/dashboard-old.tsx(613,46): error TS1005: ',' expected.
+client/src/pages/dashboard-old.tsx(614,14): error TS1109: Expression expected.
+client/src/pages/dashboard-old.tsx(615,11): error TS1109: Expression expected.
+client/src/pages/dashboard-old.tsx(616,9): error TS1109: Expression expected.
+client/src/pages/dashboard-old.tsx(620,25): error TS1136: Property assignment expected.
+client/src/pages/dashboard-old.tsx(620,28): error TS1005: ';' expected.
+client/src/pages/dashboard-old.tsx(620,33): error TS1128: Declaration or statement expected.
+client/src/pages/dashboard-old.tsx(622,27): error TS1136: Property assignment expected.
+client/src/pages/dashboard-old.tsx(622,30): error TS1005: ';' expected.
+client/src/pages/dashboard-old.tsx(628,12): error TS1128: Declaration or statement expected.
+client/src/pages/dashboard-old.tsx(629,29): error TS1136: Property assignment expected.
+client/src/pages/dashboard-old.tsx(629,32): error TS1005: ';' expected.
+client/src/pages/dashboard-old.tsx(629,55): error TS1128: Declaration or statement expected.
+client/src/pages/dashboard-old.tsx(630,28): error TS1136: Property assignment expected.
+client/src/pages/dashboard-old.tsx(630,31): error TS1005: ';' expected.
+client/src/pages/dashboard-old.tsx(630,55): error TS1128: Declaration or statement expected.
+client/src/pages/dashboard-old.tsx(632,10): error TS1109: Expression expected.
+client/src/pages/dashboard-old.tsx(633,7): error TS1109: Expression expected.
+client/src/pages/dashboard-old.tsx(634,5): error TS1109: Expression expected.
+client/src/pages/dashboard-old.tsx(635,3): error TS1109: Expression expected.
+client/src/pages/dashboard-old.tsx(636,1): error TS1128: Declaration or statement expected.

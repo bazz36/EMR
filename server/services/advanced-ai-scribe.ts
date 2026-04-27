@@ -2,7 +2,7 @@ import OpenAI from "openai";
 import { contextAwareEngine } from "./context-aware-engine";
 import { orthoEnhancements } from "./ortho-specific-enhancements";
 import { workflowSuperpowers } from "./workflow-superpowers";
-import { storage } from "../firebase-storage";
+import { storage } from "../storage";
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';

@@ -55,9 +55,7 @@ export function NotificationCenter() {
 
   const markAsReadMutation = useMutation({
     mutationFn: async (id: string) => {
-      return apiRequest(`/api/notifications/${id}/read`, {
-        method: "PATCH",
-      });
+      return apiRequest("PATCH", `/api/notifications/${id}/read`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
@@ -68,9 +66,7 @@ export function NotificationCenter() {
 
   const markAllAsReadMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest("/api/notifications/read-all", {
-        method: "PATCH",
-      });
+      return apiRequest("PATCH", "/api/notifications/read-all");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
@@ -85,9 +81,7 @@ export function NotificationCenter() {
 
   const deleteNotificationMutation = useMutation({
     mutationFn: async (id: string) => {
-      return apiRequest(`/api/notifications/${id}`, {
-        method: "DELETE",
-      });
+      return apiRequest("DELETE", `/api/notifications/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
@@ -98,9 +92,7 @@ export function NotificationCenter() {
 
   const deleteAllMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest("/api/notifications", {
-        method: "DELETE",
-      });
+      return apiRequest("DELETE", "/api/notifications");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });

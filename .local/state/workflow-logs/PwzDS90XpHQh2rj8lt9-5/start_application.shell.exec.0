@@ -1,0 +1,16 @@
+
+> rest-express@1.0.0 dev
+> NODE_ENV=development tsx -r dotenv/config server/index.ts
+
+[1G[0K🚀 Server listening on 5000
+Stripe initialized successfully
+EMR connections initialized (Firebase mode)
+✅ [N8N] Integration routes registered
+✅ All routes initialized
+✅ [VoiceAgent] WebSocket server listening on /media-stream
+✅ [VoiceAgent] WebSocket server listening on /media-stream
+✅ [AppointmentReminder] Twilio initialized for SMS reminders
+🔔 [AppointmentReminder] Starting appointment reminder service
+[AppointmentReminder] Checking for appointments requiring reminders...
+[AppointmentReminder] Found 0 appointments requiring reminders
+[server] SIGHUP received — staying alive

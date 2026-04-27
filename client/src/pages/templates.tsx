@@ -145,7 +145,7 @@ export default function Templates() {
     }
   };
 
-  const usedCategories = [...new Set(templates.map(t => t.category))].sort();
+  const usedCategories = Array.from(new Set(templates.map(t => t.category))).sort();
 
   const filteredTemplates = templates.filter(t => {
     const matchesSearch = searchQuery === "" ||

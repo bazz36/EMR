@@ -1,0 +1,15 @@
+Update PI note template to explicitly characterize pain as new onset
+
+Updated the Personal Injury note template in context-aware-engine.ts
+(both instances) to instruct the AI to explicitly describe all post-injury
+pain as "new onset" that did not exist prior to the injury:
+
+- HPI section: States "NEW ONSET of pain following the incident" and
+  denies prior symptoms. Added instruction to explicitly state new onset
+  for every body region discussed.
+- Assessment section: Causation language now includes "new onset symptoms"
+  and denial of prior history.
+- Medical Decision Making / Causation Narrative: Explicitly states
+  "new onset complaints" with denial of prior symptom history.
+- Critical PI Instructions: Added rule requiring new onset language for
+  every body region with pain.

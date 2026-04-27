@@ -1,0 +1,151 @@
+56:export interface IStorage {
+57-  sessionStore: session.SessionStore;
+58-  
+59-  // User management
+60-  getUser(id: number | string): Promise<User | undefined>;
+61-  getUserByEmail(email: string): Promise<User | undefined>;
+62-  createUser(user: InsertUser): Promise<User>;
+63-  updateUser(id: number | string, updates: Partial<User>): Promise<User | undefined>;
+64-  deleteUser(id: number | string): Promise<boolean>;
+65-  
+66-  // Contract management
+67-  getActiveContractByType(type: string): Promise<ContractTemplate | undefined>;
+68-  getRequiredContractsForUser(userId: string): Promise<ContractTemplate[]>;
+69-  recordContractAcceptance(acceptance: InsertContractAcceptance): Promise<ContractAcceptance>;
+70-  getUserContractAcceptances(userId: string): Promise<ContractAcceptance[]>;
+71-  hasUserAcceptedContract(userId: string, contractType: string, requiredVersion?: string): Promise<boolean>;
+72-  createContractTemplate(template: InsertContractTemplate): Promise<ContractTemplate>;
+73-  updateContractTemplate(id: string, updates: Partial<InsertContractTemplate>): Promise<ContractTemplate | undefined>;
+74-  
+75-  // Patient management
+76-  getPatient(id: number): Promise<Patient | undefined>;
+77-  createPatient(patient: InsertPatient): Promise<Patient>;
+78-  updatePatient(id: number, updates: Partial<Patient>): Promise<Patient | undefined>;
+79-  deletePatient(id: number): Promise<boolean>;
+80-  getAllPatients(): Promise<Patient[]>;
+81-  getUserPatients(userId: string): Promise<Patient[]>;
+82-  
+83-  // Templates
+84-  getTemplate(id: number): Promise<ProcedureTemplate | undefined>;
+85-  createTemplate(template: InsertProcedureTemplate): Promise<ProcedureTemplate>;
+86-  updateTemplate(id: number, updates: Partial<ProcedureTemplate>): Promise<ProcedureTemplate | undefined>;
+87-  deleteTemplate(id: number): Promise<boolean>;
+88-  getAllTemplates(): Promise<ProcedureTemplate[]>;
+89-  getUserTemplates(userId: string): Promise<ProcedureTemplate[]>;
+90-  
+91-  // Sessions
+92-  getSession(id: number): Promise<TranscriptionSession | undefined>;
+93-  createSession(session: InsertTranscriptionSession): Promise<TranscriptionSession>;
+94-  updateSession(id: number, updates: Partial<TranscriptionSession>): Promise<TranscriptionSession | undefined>;
+95-  deleteSession(id: number): Promise<boolean>;
+96-  getAllSessions(): Promise<TranscriptionSession[]>;
+97-  getUserSessions(userId: string): Promise<TranscriptionSession[]>;
+98-  
+99-  // Transcriptions
+100-  getTranscription(id: number): Promise<Transcription | undefined>;
+101-  createTranscription(transcription: InsertTranscription): Promise<Transcription>;
+102-  updateTranscription(id: number, updates: Partial<Transcription>): Promise<Transcription | undefined>;
+103-  deleteTranscription(id: number): Promise<boolean>;
+104-  getAllTranscriptions(): Promise<Transcription[]>;
+105-  getSessionTranscriptions(sessionId: number): Promise<Transcription[]>;
+106-  
+107-  // Writing Style Profiles (AI Learning)
+108-  getWritingStyleProfile(userId: string, profileId?: string): Promise<WritingStyleProfile | undefined>;
+109-  createWritingStyleProfile(profile: InsertWritingStyleProfile): Promise<WritingStyleProfile>;
+110-  updateWritingStyleProfile(id: string, updates: Partial<WritingStyleProfile>): Promise<WritingStyleProfile | undefined>;
+111-  deactivateWritingStyleProfile(userId: string, profileId?: string): Promise<boolean>;
+112-  
+113-  // Clinic Settings
+114-  getClinicSettings(userId: number | string): Promise<ClinicSettings | undefined>;
+115-  
+116-  // Appointments (for reminder system)
+117-  getAppointmentsNeedingReminders?(windowStart: Date, windowEnd: Date): Promise<any[]>;
+118-  updateAppointment?(id: string, updates: Partial<any>): Promise<any | undefined>;
+119-}
+120-
+121-export class FirebaseStorage implements IStorage {
+122-  public sessionStore: session.SessionStore;
+123-  
+124-  constructor() {
+125-    this.sessionStore = new MemoryStore({
+126-      checkPeriod: 86400000, // 24 hours
+127-    });
+128-  }
+129-
+130-  // Helper method to generate string IDs for Firebase
+131-  private generateId(): string {
+132-    return (Date.now() + Math.floor(Math.random() * 1000)).toString();
+133-  }
+134-
+135-  // Users and Authentication
+136-  async getUser(id: number | string): Promise<User | undefined> {
+137-    if (!db) {
+138-      console.warn('Firebase not configured, returning undefined for user');
+139-      return undefined;
+140-    }
+141-    
+142-    try {
+143-      const doc = await db.collection('users').doc(id.toString()).get();
+144-      if (!doc.exists) {
+145-        console.log('No user found with ID:', id.toString());
+146-        return undefined;
+147-      }
+148-      const userData = { id: id.toString(), ...doc.data() } as User;
+149-      console.log('Found user with ID:', id.toString());
+150-      return userData;
+151-    } catch (error) {
+152-      console.error('Error getting user:', error);
+153-      return undefined;
+154-    }
+155-  }
+156-
+157-  async getUserByEmail(email: string): Promise<User | undefined> {
+158-    if (!db) {
+159-      console.warn('Firebase not configured, returning undefined for user by email');
+160-      return undefined;
+161-    }
+162-    
+163-    try {
+164-      const snapshot = await db.collection('users').where('email', '==', email).limit(1).get();
+165-      if (snapshot.empty) {
+166-        console.log('No user found with email:', email);
+167-        return undefined;
+168-      }
+169-      const doc = snapshot.docs[0];
+170-      const userData = { id: doc.id, ...doc.data() } as User;
+171-      console.log('Found user with email:', email, 'ID:', doc.id);
+172-      console.log('User data structure:', { ...userData, passwordHash: userData.passwordHash ? '[PRESENT]' : '[MISSING]' });
+173-      
+174-      // Migration fix: If user has no passwordHash, delete the broken record and return undefined
+175-      if (!userData.passwordHash) {
+176-        console.log('User missing passwordHash, deleting broken record and returning undefined');
+177-        await db.collection('users').doc(doc.id).delete();
+178-        console.log('Deleted broken user record:', doc.id);
+179-        return undefined;
+180-      }
+181-      return userData;
+182-    } catch (error) {
+183-      console.error('Error getting user by email:', error);
+184-      return undefined;
+185-    }
+186-  }
+187-
+188-  async createUser(user: InsertUser): Promise<User> {
+189-    if (!db) {
+190-      throw new Error('Firebase not configured. Cannot create user.');
+191-    }
+192-    
+193-    try {
+194-      const id = this.generateId();
+195-      const userData = {
+196-        id,
+197-        email: user.email,
+198-        passwordHash: user.passwordHash, // Ensure passwordHash is properly stored
+199-        firstName: user.firstName,
+200-        lastName: user.lastName,
+201-        isEmailVerified: user.isEmailVerified || false,
+202-        resetToken: user.resetToken || null,
+203-        resetTokenExpiry: user.resetTokenExpiry || null,
+204-        createdAt: new Date(),
+205-        updatedAt: new Date(),
+206-        stripeCustomerId: null,

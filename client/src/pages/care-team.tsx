@@ -17,6 +17,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { UserPlus, Users, Mail, Shield, Trash2, Check, X, Clock, ArrowLeft } from "lucide-react";
 import { type CareTeamMember, type CareTeamInvitation } from "@shared/schema";
 
+type CareTeamMemberResponse = CareTeamMember & { permissions?: string[], specialization?: string, addedAt?: string | Date };
+type CareTeamInvitationResponse = CareTeamInvitation & { specialization?: string };
+
 export default function CareTeamPage() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -33,19 +36,19 @@ export default function CareTeamPage() {
   });
 
   // Fetch care team members
-  const { data: careTeam = [], isLoading: loadingTeam } = useQuery<CareTeamMember[]>({
+  const { data: careTeam = [], isLoading: loadingTeam } = useQuery<CareTeamMemberResponse[]>({
     queryKey: ["/api/care-team"],
     enabled: !!user
   });
 
   // Fetch sent invitations
-  const { data: sentInvitations = [], isLoading: loadingSent } = useQuery<CareTeamInvitation[]>({
+  const { data: sentInvitations = [], isLoading: loadingSent } = useQuery<CareTeamInvitationResponse[]>({
     queryKey: ["/api/care-team/invitations/sent"],
     enabled: !!user
   });
 
   // Fetch pending invitations for current user
-  const { data: pendingInvitations = [], isLoading: loadingPending } = useQuery<CareTeamInvitation[]>({
+  const { data: pendingInvitations = [], isLoading: loadingPending } = useQuery<CareTeamInvitationResponse[]>({
     queryKey: ["/api/care-team/invitations/pending"],
     enabled: !!user
   });
@@ -429,8 +432,8 @@ export default function CareTeamPage() {
                               {member.memberEmail}
                             </CardDescription>
                           </div>
-                          <Badge className={getRoleBadgeColor(member.role)}>
-                            {member.role.replace('_', ' ')}
+                          <Badge className={getRoleBadgeColor((member as any).role)}>
+                            {(member as any).role.replace('_', ' ')}
                           </Badge>
                         </div>
                       </CardHeader>
@@ -444,11 +447,11 @@ export default function CareTeamPage() {
                           <div className="flex items-center gap-2 text-sm">
                             <Shield className="h-4 w-4 text-indigo-500" />
                             <span className="text-slate-600 dark:text-slate-400">
-                              {member.permissions.length} permission{member.permissions.length > 1 ? 's' : ''}
+                              {member.permissions?.length || 0} permission{(member.permissions?.length || 0) > 1 ? 's' : ''}
                             </span>
                           </div>
                           <div className="text-xs text-slate-500">
-                            Added {new Date(member.addedAt).toLocaleDateString()}
+                            Added {member.addedAt ? new Date(member.addedAt).toLocaleDateString() : 'Unknown'}
                           </div>
                         </div>
                         <div className="mt-4">

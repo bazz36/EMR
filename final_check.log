@@ -1,0 +1,1264 @@
+
+> rest-express@1.0.0 check
+> tsc
+
+client/src/components/audio-controls.tsx(99,24): error TS2551: Property 'resumeSession' does not exist on type 'ContinuousSpeechHook'. Did you mean 'resetSession'?
+client/src/components/audio-controls.tsx(104,24): error TS2339: Property 'pauseSession' does not exist on type 'ContinuousSpeechHook'.
+client/src/components/case-comments.tsx(223,20): error TS2367: This comparison appears to be unintentional because the types 'string' and 'number | undefined' have no overlap.
+client/src/components/custom-note-generator.tsx(166,13): error TS2322: Type 'unknown' is not assignable to type 'ReactNode'.
+client/src/components/custom-note-generator.tsx(168,57): error TS2339: Property 'confidence' does not exist on type '{}'.
+client/src/components/custom-note-generator.tsx(199,15): error TS2322: Type 'unknown' is not assignable to type 'ReactNode'.
+client/src/components/custom-note-generator.tsx(336,85): error TS2339: Property 'styleCharacteristics' does not exist on type '{}'.
+client/src/components/custom-note-generator.tsx(339,88): error TS2339: Property 'styleCharacteristics' does not exist on type '{}'.
+client/src/components/custom-note-generator.tsx(342,87): error TS2339: Property 'styleCharacteristics' does not exist on type '{}'.
+client/src/components/custom-note-generator.tsx(345,85): error TS2339: Property 'styleCharacteristics' does not exist on type '{}'.
+client/src/components/custom-note-generator.tsx(351,37): error TS2339: Property 'styleCharacteristics' does not exist on type '{}'.
+client/src/components/custom-note-generator.tsx(366,15): error TS2322: Type 'unknown' is not assignable to type 'ReactNode'.
+client/src/components/custom-note-generator.tsx(366,39): error TS2339: Property 'length' does not exist on type '{}'.
+client/src/components/custom-note-generator.tsx(370,32): error TS2339: Property 'map' does not exist on type '{}'.
+client/src/components/custom-note-generator.tsx(387,53): error TS2554: Expected 1-2 arguments, but got 0.
+client/src/components/notification-center.tsx(58,58): error TS2345: Argument of type '{ method: string; }' is not assignable to parameter of type 'string'.
+client/src/components/notification-center.tsx(71,56): error TS2345: Argument of type '{ method: string; }' is not assignable to parameter of type 'string'.
+client/src/components/notification-center.tsx(88,53): error TS2345: Argument of type '{ method: string; }' is not assignable to parameter of type 'string'.
+client/src/components/notification-center.tsx(101,47): error TS2345: Argument of type '{ method: string; }' is not assignable to parameter of type 'string'.
+client/src/components/rfa-automation-panel.tsx(277,15): error TS2322: Type 'unknown' is not assignable to type 'ReactNode'.
+client/src/components/rfa-automation-panel.tsx(277,43): error TS2339: Property 'length' does not exist on type '{}'.
+client/src/components/rfa-automation-panel.tsx(279,32): error TS2339: Property 'length' does not exist on type '{}'.
+client/src/components/rfa-automation-panel.tsx(514,46): error TS2339: Property 'length' does not exist on type '{}'.
+client/src/components/rfa-automation-panel.tsx(516,32): error TS2339: Property 'map' does not exist on type '{}'.
+client/src/components/simplified-transcription.tsx(41,5): error TS2339: Property 'isPaused' does not exist on type 'ContinuousSpeechHook'.
+client/src/components/simplified-transcription.tsx(45,5): error TS2339: Property 'pauseSession' does not exist on type 'ContinuousSpeechHook'.
+client/src/components/simplified-transcription.tsx(46,5): error TS2339: Property 'resumeSession' does not exist on type 'ContinuousSpeechHook'.
+client/src/components/smart-template-detector.tsx(195,44): error TS2339: Property 'id' does not exist on type 'never'.
+client/src/components/soap-note-editor.tsx(627,36): error TS2339: Property 'primaryDiagnosis' does not exist on type 'SoapNote'.
+client/src/hooks/use-audio-recorder.ts(58,11): error TS2561: Object literal may only specify known properties, but 'googEchoCancellation' does not exist in type 'MediaTrackConstraints'. Did you mean to write 'echoCancellation'?
+client/src/lib/medical-terms.ts(138,14): error TS2802: Type 'Set<string>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+client/src/pages/care-team.tsx(230,39): error TS2339: Property 'specialization' does not exist on type '{ id: string; createdAt: Date; role: string; message: string | null; status: string; permissionLevel: string; expiresAt: Date; inviteeEmail: string; inviteeName: string | null; ... 4 more ...; rejectedAt: Date | null; }'.
+client/src/pages/care-team.tsx(230,74): error TS2339: Property 'specialization' does not exist on type '{ id: string; createdAt: Date; role: string; message: string | null; status: string; permissionLevel: string; expiresAt: Date; inviteeEmail: string; inviteeName: string | null; ... 4 more ...; rejectedAt: Date | null; }'.
+client/src/pages/care-team.tsx(432,70): error TS2339: Property 'role' does not exist on type '{ id: string; userId: string; createdAt: Date; status: string; permissionLevel: string; canComment: boolean; memberUserId: string; memberEmail: string; memberName: string; memberSpecialty: string | null; ... 4 more ...; lastAccessAt: Date | null; }'.
+client/src/pages/care-team.tsx(433,37): error TS2339: Property 'role' does not exist on type '{ id: string; userId: string; createdAt: Date; status: string; permissionLevel: string; canComment: boolean; memberUserId: string; memberEmail: string; memberName: string; memberSpecialty: string | null; ... 4 more ...; lastAccessAt: Date | null; }'.
+client/src/pages/care-team.tsx(438,33): error TS2339: Property 'specialization' does not exist on type '{ id: string; userId: string; createdAt: Date; status: string; permissionLevel: string; canComment: boolean; memberUserId: string; memberEmail: string; memberName: string; memberSpecialty: string | null; ... 4 more ...; lastAccessAt: Date | null; }'.
+client/src/pages/care-team.tsx(440,37): error TS2339: Property 'specialization' does not exist on type '{ id: string; userId: string; createdAt: Date; status: string; permissionLevel: string; canComment: boolean; memberUserId: string; memberEmail: string; memberName: string; memberSpecialty: string | null; ... 4 more ...; lastAccessAt: Date | null; }'.
+client/src/pages/care-team.tsx(447,39): error TS2339: Property 'permissions' does not exist on type '{ id: string; userId: string; createdAt: Date; status: string; permissionLevel: string; canComment: boolean; memberUserId: string; memberEmail: string; memberName: string; memberSpecialty: string | null; ... 4 more ...; lastAccessAt: Date | null; }'.
+client/src/pages/care-team.tsx(447,77): error TS2339: Property 'permissions' does not exist on type '{ id: string; userId: string; createdAt: Date; status: string; permissionLevel: string; canComment: boolean; memberUserId: string; memberEmail: string; memberName: string; memberSpecialty: string | null; ... 4 more ...; lastAccessAt: Date | null; }'.
+client/src/pages/care-team.tsx(525,41): error TS2339: Property 'specialization' does not exist on type '{ id: string; createdAt: Date; role: string; message: string | null; status: string; permissionLevel: string; expiresAt: Date; inviteeEmail: string; inviteeName: string | null; ... 4 more ...; rejectedAt: Date | null; }'.
+client/src/pages/care-team.tsx(525,76): error TS2339: Property 'specialization' does not exist on type '{ id: string; createdAt: Date; role: string; message: string | null; status: string; permissionLevel: string; expiresAt: Date; inviteeEmail: string; inviteeName: string | null; ... 4 more ...; rejectedAt: Date | null; }'.
+client/src/pages/contract-management.tsx(54,30): error TS2554: Expected 2-3 arguments, but got 1.
+client/src/pages/contract-management.tsx(64,30): error TS2554: Expected 2-3 arguments, but got 1.
+client/src/pages/dashboard-optimized.tsx(387,18): error TS2339: Property 'id' does not exist on type '{ chiefComplaint?: string | undefined; subjective?: string | undefined; objective?: string | undefined; assessment?: string | undefined; plan?: string | undefined; content?: string | undefined; }'.
+client/src/pages/dashboard-optimized.tsx(388,18): error TS2339: Property 'soapNoteId' does not exist on type '{ chiefComplaint?: string | undefined; subjective?: string | undefined; objective?: string | undefined; assessment?: string | undefined; plan?: string | undefined; content?: string | undefined; }'.
+client/src/pages/patient-selection.tsx(195,15): error TS2339: Property 'phoneNumber' does not exist on type '{ id: string; name: string; userId: string; profileId: string | null; mrn: string; dateOfBirth: string; caseType: string | null; claimsAdjusterContact: string | null; adjusterNumber: string | null; ... 33 more ...; updatedAt: Date; }'.
+client/src/pages/patient-selection.tsx(923,48): error TS2339: Property 'phoneNumber' does not exist on type '{ id: string; name: string; userId: string; profileId: string | null; mrn: string; dateOfBirth: string; caseType: string | null; claimsAdjusterContact: string | null; adjusterNumber: string | null; ... 33 more ...; updatedAt: Date; }'.
+client/src/pages/patient-selection.tsx(926,48): error TS2339: Property 'phoneNumber' does not exist on type '{ id: string; name: string; userId: string; profileId: string | null; mrn: string; dateOfBirth: string; caseType: string | null; claimsAdjusterContact: string | null; adjusterNumber: string | null; ... 33 more ...; updatedAt: Date; }'.
+client/src/pages/shared-patients.tsx(45,39): error TS2339: Property 'sharedByName' does not exist on type '{ id: string; createdAt: Date; patientId: string; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; permissionLevel: string; canComment: boolean; canViewAllSessions: boolean; ... 4 more ...; revokedAt: Date | null; }'.
+client/src/pages/shared-patients.tsx(59,7): error TS2322: Type 'string | number' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+client/src/pages/shared-patients.tsx(67,56): error TS2339: Property 'sharedByName' does not exist on type '{ id: string; createdAt: Date; patientId: string; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; permissionLevel: string; canComment: boolean; canViewAllSessions: boolean; ... 4 more ...; revokedAt: Date | null; }'.
+client/src/pages/shared-patients.tsx(108,26): error TS2339: Property 'accessLevel' does not exist on type '{ id: string; createdAt: Date; patientId: string; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; permissionLevel: string; canComment: boolean; canViewAllSessions: boolean; ... 4 more ...; revokedAt: Date | null; }'.
+client/src/pages/shared-patients.tsx(179,56): error TS2339: Property 'sharedByUserId' does not exist on type '{ id: string; createdAt: Date; patientId: string; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; permissionLevel: string; canComment: boolean; canViewAllSessions: boolean; ... 4 more ...; revokedAt: Date | null; }'.
+client/src/pages/shared-patients.tsx(232,57): error TS2339: Property 'accessLevel' does not exist on type '{ id: string; createdAt: Date; patientId: string; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; permissionLevel: string; canComment: boolean; canViewAllSessions: boolean; ... 4 more ...; revokedAt: Date | null; }'.
+client/src/pages/shared-patients.tsx(235,79): error TS2339: Property 'sharedByName' does not exist on type '{ id: string; createdAt: Date; patientId: string; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; permissionLevel: string; canComment: boolean; canViewAllSessions: boolean; ... 4 more ...; revokedAt: Date | null; }'.
+client/src/pages/shared-patients.tsx(273,33): error TS2339: Property 'notes' does not exist on type '{ id: string; createdAt: Date; patientId: string; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; permissionLevel: string; canComment: boolean; canViewAllSessions: boolean; ... 4 more ...; revokedAt: Date | null; }'.
+client/src/pages/shared-patients.tsx(277,40): error TS2339: Property 'notes' does not exist on type '{ id: string; createdAt: Date; patientId: string; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; permissionLevel: string; canComment: boolean; canViewAllSessions: boolean; ... 4 more ...; revokedAt: Date | null; }'.
+client/src/pages/shared-patients.tsx(296,59): error TS2339: Property 'accessLevel' does not exist on type '{ id: string; createdAt: Date; patientId: string; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; permissionLevel: string; canComment: boolean; canViewAllSessions: boolean; ... 4 more ...; revokedAt: Date | null; }'.
+client/src/pages/shared-patients.tsx(299,81): error TS2339: Property 'sharedByName' does not exist on type '{ id: string; createdAt: Date; patientId: string; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; permissionLevel: string; canComment: boolean; canViewAllSessions: boolean; ... 4 more ...; revokedAt: Date | null; }'.
+client/src/pages/shared-patients.tsx(335,35): error TS2339: Property 'notes' does not exist on type '{ id: string; createdAt: Date; patientId: string; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; permissionLevel: string; canComment: boolean; canViewAllSessions: boolean; ... 4 more ...; revokedAt: Date | null; }'.
+client/src/pages/shared-patients.tsx(339,42): error TS2339: Property 'notes' does not exist on type '{ id: string; createdAt: Date; patientId: string; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; permissionLevel: string; canComment: boolean; canViewAllSessions: boolean; ... 4 more ...; revokedAt: Date | null; }'.
+client/src/pages/templates.tsx(148,30): error TS2802: Type 'Set<string>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/appointment-reminder.ts(2,15): error TS2305: Module '"./storage"' has no exported member 'IStorage'.
+server/auth.ts(4,10): error TS2305: Module '"./storage"' has no exported member 'storage'.
+server/auth.ts(33,59): error TS2339: Property 'password' does not exist on type '{ email: string; firstName: string; lastName: string; passwordHash: string; id?: string | undefined; createdAt?: Date | undefined; updatedAt?: Date | undefined; enableAIStyleLearning?: boolean | undefined; ... 5 more ...; subscriptionId?: string | ... 1 more ... | undefined; }'.
+server/auth.ts(114,9): error TS2322: Type '"LOGIN_BLOCKED"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/auth.ts(169,7): error TS2322: Type '"RESET_PASSWORD_REQUESTED"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/auth.ts(259,9): error TS2322: Type '"RESET_PASSWORD_SUCCESS"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/db-storage.ts(160,10): error TS2300: Duplicate identifier 'IStorage'.
+server/db-storage.ts(162,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/db-storage.ts(163,10): error TS2300: Duplicate identifier 'IStorage'.
+server/db-storage.ts(164,10): error TS2300: Duplicate identifier 'UserRepository'.
+server/db-storage.ts(165,10): error TS2300: Duplicate identifier 'PatientRepository'.
+server/db-storage.ts(166,10): error TS2300: Duplicate identifier 'AppointmentRepository'.
+server/db-storage.ts(167,10): error TS2300: Duplicate identifier 'BillingRepository'.
+server/db-storage.ts(168,10): error TS2300: Duplicate identifier 'ClinicalDocumentationRepository'.
+server/db-storage.ts(169,10): error TS2300: Duplicate identifier 'TemplateRepository'.
+server/db-storage.ts(170,10): error TS2300: Duplicate identifier 'CareTeamRepository'.
+server/db-storage.ts(171,10): error TS2300: Duplicate identifier 'ContractRepository'.
+server/db-storage.ts(172,10): error TS2300: Duplicate identifier 'NotificationsRepository'.
+server/db-storage.ts(173,10): error TS2300: Duplicate identifier 'AncillaryRepository'.
+server/db-storage.ts(174,10): error TS2300: Duplicate identifier 'DicomRepository'.
+server/db-storage.ts(175,10): error TS2300: Duplicate identifier 'FormsRepository'.
+server/db-storage.ts(177,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/db-storage.ts(178,10): error TS2300: Duplicate identifier 'IStorage'.
+server/db-storage.ts(179,10): error TS2300: Duplicate identifier 'UserRepository'.
+server/db-storage.ts(180,10): error TS2300: Duplicate identifier 'PatientRepository'.
+server/db-storage.ts(181,10): error TS2300: Duplicate identifier 'AppointmentRepository'.
+server/db-storage.ts(182,10): error TS2300: Duplicate identifier 'BillingRepository'.
+server/db-storage.ts(183,10): error TS2300: Duplicate identifier 'ClinicalDocumentationRepository'.
+server/db-storage.ts(184,10): error TS2300: Duplicate identifier 'TemplateRepository'.
+server/db-storage.ts(185,10): error TS2300: Duplicate identifier 'CareTeamRepository'.
+server/db-storage.ts(186,10): error TS2300: Duplicate identifier 'ContractRepository'.
+server/db-storage.ts(187,10): error TS2300: Duplicate identifier 'NotificationsRepository'.
+server/db-storage.ts(188,10): error TS2300: Duplicate identifier 'AncillaryRepository'.
+server/db-storage.ts(189,10): error TS2300: Duplicate identifier 'DicomRepository'.
+server/db-storage.ts(190,10): error TS2300: Duplicate identifier 'FormsRepository'.
+server/db-storage.ts(192,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/db-storage.ts(195,32): error TS2694: Namespace 'session' has no exported member 'SessionStore'.
+server/elevenlabs-agent.ts(7,10): error TS2305: Module '"./storage"' has no exported member 'storage'.
+server/elevenlabs-agent.ts(1407,12): error TS2339: Property 'handle' does not exist on type 'Router'.
+server/firebase-config.ts(14,14): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(16,38): error TS2769: No overload matches this call.
+  Overload 1 of 4, '(arrayBuffer: WithImplicitCoercion<ArrayBuffer | SharedArrayBuffer>, byteOffset?: number | undefined, length?: number | undefined): Buffer', gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'WithImplicitCoercion<ArrayBuffer | SharedArrayBuffer>'.
+      Type 'undefined' is not assignable to type 'WithImplicitCoercion<ArrayBuffer | SharedArrayBuffer>'.
+  Overload 2 of 4, '(str: WithImplicitCoercion<string> | { [Symbol.toPrimitive](hint: "string"): string; }, encoding?: BufferEncoding | undefined): Buffer', gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'WithImplicitCoercion<string> | { [Symbol.toPrimitive](hint: "string"): string; }'.
+      Type 'undefined' is not assignable to type 'WithImplicitCoercion<string> | { [Symbol.toPrimitive](hint: "string"): string; }'.
+server/firebase-config.ts(23,22): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(26,22): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(29,14): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(31,15): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(39,14): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(44,22): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(70,11): error TS2304: Cannot find name 'initializeApp'.
+server/firebase-config.ts(71,19): error TS2304: Cannot find name 'cert'.
+server/firebase-storage.ts(15,8): error TS2305: Module '"@shared/schema"' has no exported member 'SoapNoteVersion'.
+server/firebase-storage.ts(16,8): error TS2724: '"@shared/schema"' has no exported member named 'InsertSoapNoteVersion'. Did you mean 'InsertSoapNote'?
+server/firebase-storage.ts(17,8): error TS2305: Module '"@shared/schema"' has no exported member 'BillingAnalysis'.
+server/firebase-storage.ts(18,8): error TS2724: '"@shared/schema"' has no exported member named 'InsertBillingAnalysis'. Did you mean 'InsertBillingAppeal'?
+server/firebase-storage.ts(19,8): error TS2305: Module '"@shared/schema"' has no exported member 'CptCode'.
+server/firebase-storage.ts(20,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertCptCode'.
+server/firebase-storage.ts(21,8): error TS2305: Module '"@shared/schema"' has no exported member 'Icd10Code'.
+server/firebase-storage.ts(22,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertIcd10Code'.
+server/firebase-storage.ts(23,8): error TS2305: Module '"@shared/schema"' has no exported member 'DoctorPreferences'.
+server/firebase-storage.ts(24,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertDoctorPreferences'.
+server/firebase-storage.ts(25,8): error TS2305: Module '"@shared/schema"' has no exported member 'CustomTemplate'.
+server/firebase-storage.ts(26,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertCustomTemplate'.
+server/firebase-storage.ts(27,8): error TS2305: Module '"@shared/schema"' has no exported member 'CaseHistory'.
+server/firebase-storage.ts(28,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertCaseHistory'.
+server/firebase-storage.ts(29,8): error TS2305: Module '"@shared/schema"' has no exported member 'WritingStyleHistory'.
+server/firebase-storage.ts(30,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertWritingStyleHistory'.
+server/firebase-storage.ts(39,8): error TS2305: Module '"@shared/schema"' has no exported member 'PatientVisitHistory'.
+server/firebase-storage.ts(40,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertPatientVisitHistory'.
+server/firebase-storage.ts(57,25): error TS2694: Namespace 'session' has no exported member 'SessionStore'.
+server/firebase-storage.ts(121,14): error TS2420: Class 'FirebaseStorage' incorrectly implements interface 'IStorage'.
+  Type 'FirebaseStorage' is missing the following properties from type 'IStorage': updatePatient, deletePatient, getUserPatients, getAllTranscriptions
+server/firebase-storage.ts(122,32): error TS2694: Namespace 'session' has no exported member 'SessionStore'.
+server/firebase-storage.ts(143,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(164,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(177,18): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(212,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(228,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(249,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(270,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(281,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(292,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(293,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(314,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(315,14): error TS2352: Conversion of type '{ createdAt: string; updatedAt: string; userId: string; profileName: string; specialty: string; id: string; isDefault?: boolean | undefined; settings?: unknown; licenseNumber?: string | null | undefined; npiNumber?: string | ... 1 more ... | undefined; hospitalAffiliation?: string | ... 1 more ... | undefined; aiSty...' to type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; isDefault: boolean; settings: unknown; profileName: string; specialty: string; licenseNumber: string | null; npiNumber: string | null; hospitalAffiliation: string | null; aiStyleLearningEnabled: boolean; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'createdAt' are incompatible.
+    Type 'string' is not comparable to type 'Date'.
+server/firebase-storage.ts(329,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(339,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(359,22): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(399,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(424,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(425,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(447,22): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(455,24): error TS2339: Property 'batch' does not exist on type 'never'.
+server/firebase-storage.ts(458,29): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(473,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(488,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(527,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(559,19): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(565,42): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(579,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(581,27): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(584,30): error TS7006: Parameter 'p' implicitly has an 'any' type.
+server/firebase-storage.ts(594,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(605,19): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(611,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(620,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(621,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(630,19): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(636,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(653,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(654,14): error TS2352: Conversion of type '{ id: string; createdAt: string; updatedAt: string; name: string; content: string; description: string; category: string; userId?: string | null | undefined; profileId?: string | null | undefined; isDefault?: boolean | undefined; isCustom?: boolean | undefined; }' to type '{ id: string; name: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; content: string; description: string; isDefault: boolean; category: string; isCustom: boolean; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'createdAt' are incompatible.
+    Type 'string' is not comparable to type 'Date'.
+server/firebase-storage.ts(668,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(680,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(696,19): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(701,42): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(725,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(727,14): error TS2352: Conversion of type '{ id: string; createdAt: string; updatedAt: string; status: string; procedure: string; duration?: number | undefined; userId?: string | null | undefined; profileId?: string | null | undefined; ... 8 more ...; confidence?: number | undefined; }' to type '{ duration: number; id: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; status: string; chiefComplaint: string | null; patientId: string | null; ... 7 more ...; confidence: number; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'createdAt' are incompatible.
+    Type 'string' is not comparable to type 'Date'.
+server/firebase-storage.ts(741,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(742,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(754,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(766,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(771,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(792,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(794,14): error TS2352: Conversion of type '{ id: string; createdAt: string; updatedAt: string; content: string; sessionId: string; rawTranscript?: string | null | undefined; isFinalized?: boolean | undefined; medicallyEnhanced?: string | null | undefined; }' to type '{ id: string; createdAt: Date; updatedAt: Date; content: string; sessionId: string; rawTranscript: string | null; isFinalized: boolean; medicallyEnhanced: string | null; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'createdAt' are incompatible.
+    Type 'string' is not comparable to type 'Date'.
+server/firebase-storage.ts(809,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(812,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(831,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(841,48): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(850,57): error TS7006: Parameter 'a' implicitly has an 'any' type.
+server/firebase-storage.ts(850,60): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/firebase-storage.ts(876,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(898,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(915,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(917,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(941,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(962,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(979,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(981,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1004,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1010,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(1024,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1029,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(1051,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1068,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1070,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1082,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1087,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(1109,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1122,29): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(1131,38): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(1163,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1177,22): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1183,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(1205,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1217,25): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1243,25): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1260,32): error TS2345: Argument of type 'string | number' is not assignable to parameter of type 'string | undefined'.
+  Type 'number' is not assignable to type 'string'.
+server/firebase-storage.ts(1264,33): error TS2345: Argument of type 'string | number' is not assignable to parameter of type 'string'.
+  Type 'number' is not assignable to type 'string'.
+server/firebase-storage.ts(1279,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1291,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1303,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1315,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1327,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1354,22): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1363,42): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(1383,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1390,42): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(1415,20): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2444,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2458,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2479,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2483,43): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(2504,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2508,43): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(2538,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2540,14): error TS2352: Conversion of type '{ id: string; createdAt: string; updatedAt: string; userId: string; patientId: string; sessionId: string; title?: string | null | undefined; version?: number | undefined; status?: string | undefined; ... 38 more ...; styleProfileId?: string | ... 1 more ... | undefined; }' to type '{ title: string | null; id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; status: string; subjective: string | null; objective: string | null; assessment: string | null; ... 37 more ...; styleProfileId: string | null; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'createdAt' are incompatible.
+    Type 'string' is not comparable to type 'Date'.
+server/firebase-storage.ts(2552,31): error TS2339: Property 'runTransaction' does not exist on type 'never'.
+server/firebase-storage.ts(2552,53): error TS7006: Parameter 'transaction' implicitly has an 'any' type.
+server/firebase-storage.ts(2554,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(2564,25): error TS2339: Property 'isLocked' does not exist on type '{ title: string | null; id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; status: string; subjective: string | null; objective: string | null; assessment: string | null; ... 37 more ...; styleProfileId: string | null; }'.
+server/firebase-storage.ts(2584,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(2607,11): error TS2322: Type '"soap_note"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/firebase-storage.ts(2609,11): error TS2322: Type 'string | undefined' is not assignable to type 'number | undefined'.
+  Type 'string' is not assignable to type 'number'.
+server/firebase-storage.ts(2631,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2635,42): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(2636,29): error TS7006: Parameter 'a' implicitly has an 'any' type.
+server/firebase-storage.ts(2636,32): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/firebase-storage.ts(2654,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2666,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2687,31): error TS2339: Property 'runTransaction' does not exist on type 'never'.
+server/firebase-storage.ts(2687,53): error TS7006: Parameter 'transaction' implicitly has an 'any' type.
+server/firebase-storage.ts(2688,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(2695,46): error TS2304: Cannot find name 'doc'.
+server/firebase-storage.ts(2697,25): error TS2339: Property 'isLocked' does not exist on type '{ title: string | null; id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; status: string; subjective: string | null; objective: string | null; assessment: string | null; ... 37 more ...; styleProfileId: string | null; }'.
+server/firebase-storage.ts(2738,9): error TS2322: Type '"SIGN"' is not assignable to type '"DELETE" | "CREATE" | "READ" | "UPDATE" | "LOGIN" | "LOGOUT" | "EXPORT" | "ACCESS" | "SEARCH"'.
+server/firebase-storage.ts(2739,9): error TS2322: Type '"soap_note"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/firebase-storage.ts(2741,9): error TS2322: Type 'string' is not assignable to type 'number'.
+server/firebase-storage.ts(2768,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2781,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2799,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2803,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(2822,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2839,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2898,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2912,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2927,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2933,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(2945,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2951,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(2983,26): error TS2551: Property 'signatureHash' does not exist on type '{ title: string | null; id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; status: string; subjective: string | null; objective: string | null; assessment: string | null; ... 37 more ...; styleProfileId: string | null; }'. Did you mean 'signature'?
+server/firebase-storage.ts(2983,49): error TS2339: Property 'isLocked' does not exist on type '{ title: string | null; id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; status: string; subjective: string | null; objective: string | null; assessment: string | null; ... 37 more ...; styleProfileId: string | null; }'.
+server/firebase-storage.ts(2992,25): error TS2339: Property 'signatureTimestamp' does not exist on type '{ title: string | null; id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; status: string; subjective: string | null; objective: string | null; assessment: string | null; ... 37 more ...; styleProfileId: string | null; }'.
+server/firebase-storage.ts(2993,23): error TS2339: Property 'signatureVersion' does not exist on type '{ title: string | null; id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; status: string; subjective: string | null; objective: string | null; assessment: string | null; ... 37 more ...; styleProfileId: string | null; }'.
+server/firebase-storage.ts(3001,36): error TS2551: Property 'signatureHash' does not exist on type '{ title: string | null; id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; status: string; subjective: string | null; objective: string | null; assessment: string | null; ... 37 more ...; styleProfileId: string | null; }'. Did you mean 'signature'?
+server/firebase-storage.ts(3013,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3027,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3054,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3071,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3090,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3094,9): error TS2322: Type 'string' is not assignable to type 'number'.
+server/firebase-storage.ts(3095,9): error TS2322: Type '"CONTRACT_ACCEPTED"' is not assignable to type '"DELETE" | "CREATE" | "READ" | "UPDATE" | "LOGIN" | "LOGOUT" | "EXPORT" | "ACCESS" | "SEARCH"'.
+server/firebase-storage.ts(3117,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3122,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(3133,22): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3155,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3159,46): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(3182,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3204,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3216,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3221,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/history-agent.ts(3,10): error TS2305: Module '"./storage"' has no exported member 'storage'.
+server/history-agent.ts(48,12): error TS2339: Property 'handle' does not exist on type 'Router'.
+server/index.ts(150,13): error TS2339: Property 'storage' does not exist on type 'typeof import("/Users/basemattum/Downloads/Orthopal-prototype/server/storage")'.
+server/memory-storage.ts(11,8): error TS2305: Module '"@shared/schema"' has no exported member 'DoctorPreferences'.
+server/memory-storage.ts(12,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertDoctorPreferences'.
+server/memory-storage.ts(13,8): error TS2305: Module '"@shared/schema"' has no exported member 'CustomTemplate'.
+server/memory-storage.ts(14,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertCustomTemplate'.
+server/memory-storage.ts(15,8): error TS2305: Module '"@shared/schema"' has no exported member 'CaseHistory'.
+server/memory-storage.ts(16,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertCaseHistory'.
+server/memory-storage.ts(17,8): error TS2305: Module '"@shared/schema"' has no exported member 'WritingStyleHistory'.
+server/memory-storage.ts(18,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertWritingStyleHistory'.
+server/memory-storage.ts(45,32): error TS2694: Namespace 'session' has no exported member 'SessionStore'.
+server/memory-storage.ts(88,39): error TS2352: Conversion of type '{ id: number; name: string; category: string; content: string; userId: null; profileId: null; isSystem: boolean; createdAt: string; updatedAt: string; }' to type '{ id: string; name: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; content: string; description: string; isDefault: boolean; category: string; isCustom: boolean; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type '{ id: number; name: string; category: string; content: string; userId: null; profileId: null; isSystem: boolean; createdAt: string; updatedAt: string; }' is missing the following properties from type '{ id: string; name: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; content: string; description: string; isDefault: boolean; category: string; isCustom: boolean; }': description, isDefault, isCustom
+server/memory-storage.ts(98,24): error TS2802: Type 'MapIterator<{ id: string; createdAt: Date; updatedAt: Date; email: string; firstName: string; lastName: string; enableAIStyleLearning: boolean; subscriptionStatus: string; passwordHash: string; ... 4 more ...; subscriptionId: string | null; }>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/memory-storage.ts(107,24): error TS2802: Type 'MapIterator<{ id: string; createdAt: Date; updatedAt: Date; email: string; firstName: string; lastName: string; enableAIStyleLearning: boolean; subscriptionStatus: string; passwordHash: string; ... 4 more ...; subscriptionId: string | null; }>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/memory-storage.ts(118,7): error TS2322: Type 'string | number' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+server/memory-storage.ts(120,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(121,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(136,24): error TS2345: Argument of type '{ updatedAt: string; id: string; createdAt: Date; email: string; firstName: string; lastName: string; enableAIStyleLearning: boolean; subscriptionStatus: string; passwordHash: string; ... 4 more ...; subscriptionId: string | null; }' is not assignable to parameter of type '{ id: string; createdAt: Date; updatedAt: Date; email: string; firstName: string; lastName: string; enableAIStyleLearning: boolean; subscriptionStatus: string; passwordHash: string; ... 4 more ...; subscriptionId: string | null; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(137,5): error TS2322: Type '{ updatedAt: string; id: string; createdAt: Date; email: string; firstName: string; lastName: string; enableAIStyleLearning: boolean; subscriptionStatus: string; passwordHash: string; ... 4 more ...; subscriptionId: string | null; }' is not assignable to type '{ id: string; createdAt: Date; updatedAt: Date; email: string; firstName: string; lastName: string; enableAIStyleLearning: boolean; subscriptionStatus: string; passwordHash: string; ... 4 more ...; subscriptionId: string | null; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(146,69): error TS2367: This comparison appears to be unintentional because the types 'string' and 'number' have no overlap.
+server/memory-storage.ts(152,7): error TS2322: Type 'string | number' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+server/memory-storage.ts(154,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(155,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(170,31): error TS2345: Argument of type '{ updatedAt: string; id: string; userId: string; createdAt: Date; isDefault: boolean; settings: unknown; profileName: string; specialty: string; licenseNumber: string | null; npiNumber: string | null; hospitalAffiliation: string | null; aiStyleLearningEnabled: boolean; }' is not assignable to parameter of type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; isDefault: boolean; settings: unknown; profileName: string; specialty: string; licenseNumber: string | null; npiNumber: string | null; hospitalAffiliation: string | null; aiStyleLearningEnabled: boolean; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(171,5): error TS2322: Type '{ updatedAt: string; id: string; userId: string; createdAt: Date; isDefault: boolean; settings: unknown; profileName: string; specialty: string; licenseNumber: string | null; npiNumber: string | null; hospitalAffiliation: string | null; aiStyleLearningEnabled: boolean; }' is not assignable to type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; isDefault: boolean; settings: unknown; profileName: string; specialty: string; licenseNumber: string | null; npiNumber: string | null; hospitalAffiliation: string | null; aiStyleLearningEnabled: boolean; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(176,18): error TS2367: This comparison appears to be unintentional because the types 'string' and 'number' have no overlap.
+server/memory-storage.ts(217,33): error TS2802: Type 'MapIterator<[string, { id: string; userId: string; profileId: string | null; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; confidence: number; formality: string; ... 9 more ...; qualityScore: number | null; }]>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/memory-storage.ts(244,7): error TS2322: Type 'string | number' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+server/memory-storage.ts(246,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(247,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(256,44): error TS2367: This comparison appears to be unintentional because the types 'string' and 'number' have no overlap.
+server/memory-storage.ts(262,65): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/memory-storage.ts(273,66): error TS2367: This comparison appears to be unintentional because the types 'string' and 'number' have no overlap.
+server/memory-storage.ts(279,76): error TS2339: Property 'isSystem' does not exist on type '{ id: string; name: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; content: string; description: string; isDefault: boolean; category: string; isCustom: boolean; }'.
+server/memory-storage.ts(282,9): error TS2416: Property 'getUserTemplates' in type 'MemoryStorage' is not assignable to the same property in base type 'IStorage'.
+  Type '(userId: number, profileId?: number | undefined) => Promise<{ id: string; name: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; content: string; description: string; isDefault: boolean; category: string; isCustom: boolean; }[]>' is not assignable to type '(userId: string) => Promise<{ id: string; name: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; content: string; description: string; isDefault: boolean; category: string; isCustom: boolean; }[]>'.
+    Types of parameters 'userId' and 'userId' are incompatible.
+      Type 'string' is not assignable to type 'number'.
+server/memory-storage.ts(283,80): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/memory-storage.ts(285,56): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/memory-storage.ts(293,7): error TS2322: Type 'string | number' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+server/memory-storage.ts(295,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(296,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(311,28): error TS2345: Argument of type '{ updatedAt: string; id: string; name: string; userId: string | null; profileId: string | null; createdAt: Date; content: string; description: string; isDefault: boolean; category: string; isCustom: boolean; }' is not assignable to parameter of type '{ id: string; name: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; content: string; description: string; isDefault: boolean; category: string; isCustom: boolean; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(312,5): error TS2322: Type '{ updatedAt: string; id: string; name: string; userId: string | null; profileId: string | null; createdAt: Date; content: string; description: string; isDefault: boolean; category: string; isCustom: boolean; }' is not assignable to type '{ id: string; name: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; content: string; description: string; isDefault: boolean; category: string; isCustom: boolean; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(338,9): error TS2416: Property 'getUserSessions' in type 'MemoryStorage' is not assignable to the same property in base type 'IStorage'.
+  Type '(userId: number, profileId?: number | undefined) => Promise<{ duration: number; id: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; status: string; ... 9 more ...; confidence: number; }[]>' is not assignable to type '(userId: string) => Promise<{ duration: number; id: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; status: string; chiefComplaint: string | null; ... 8 more ...; confidence: number; }[]>'.
+    Types of parameters 'userId' and 'userId' are incompatible.
+      Type 'string' is not assignable to type 'number'.
+server/memory-storage.ts(339,77): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/memory-storage.ts(341,53): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/memory-storage.ts(351,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(352,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(368,30): error TS2345: Argument of type '{ updatedAt: string; duration: number; id: string; userId: string | null; profileId: string | null; createdAt: Date; status: string; chiefComplaint: string | null; patientId: string | null; ... 7 more ...; confidence: number; }' is not assignable to parameter of type '{ duration: number; id: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; status: string; chiefComplaint: string | null; patientId: string | null; ... 7 more ...; confidence: number; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(369,5): error TS2322: Type '{ updatedAt: string; duration: number; id: string; userId: string | null; profileId: string | null; createdAt: Date; status: string; chiefComplaint: string | null; patientId: string | null; ... 7 more ...; confidence: number; }' is not assignable to type '{ duration: number; id: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; status: string; chiefComplaint: string | null; patientId: string | null; ... 7 more ...; confidence: number; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(379,26): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/memory-storage.ts(401,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(402,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(418,36): error TS2345: Argument of type '{ updatedAt: string; id: string; createdAt: Date; content: string; sessionId: string; rawTranscript: string | null; isFinalized: boolean; medicallyEnhanced: string | null; }' is not assignable to parameter of type '{ id: string; createdAt: Date; updatedAt: Date; content: string; sessionId: string; rawTranscript: string | null; isFinalized: boolean; medicallyEnhanced: string | null; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(419,5): error TS2322: Type '{ updatedAt: string; id: string; createdAt: Date; content: string; sessionId: string; rawTranscript: string | null; isFinalized: boolean; medicallyEnhanced: string | null; }' is not assignable to type '{ id: string; createdAt: Date; updatedAt: Date; content: string; sessionId: string; rawTranscript: string | null; isFinalized: boolean; medicallyEnhanced: string | null; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(494,9): error TS2416: Property 'getAllSessions' in type 'MemoryStorage' is not assignable to the same property in base type 'IStorage'.
+  Type '(userId: number) => Promise<{ duration: number; id: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; status: string; chiefComplaint: string | null; ... 8 more ...; confidence: number; }[]>' is not assignable to type '() => Promise<{ duration: number; id: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; status: string; chiefComplaint: string | null; patientId: string | null; ... 7 more ...; confidence: number; }[]>'.
+    Target signature provides too few arguments. Expected 1 or more, but got 0.
+server/memory-storage.ts(507,39): error TS2367: This comparison appears to be unintentional because the types 'string' and 'number' have no overlap.
+server/memory-storage.ts(508,39): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/middleware.ts(5,18): error TS2430: Interface 'AuthenticatedRequest' incorrectly extends interface 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+  Property 'session' is optional in type 'AuthenticatedRequest' but required in type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/n8n-integration.ts(2,10): error TS2305: Module '"./db-storage"' has no exported member 'storage'.
+server/repositories/AncillaryRepository.ts(160,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/AncillaryRepository.ts(162,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/AncillaryRepository.ts(163,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/AncillaryRepository.ts(173,10): error TS2395: Individual declarations in merged declaration 'AncillaryRepository' must be all exported or all local.
+server/repositories/AncillaryRepository.ts(173,10): error TS2440: Import declaration conflicts with local declaration of 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(177,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/AncillaryRepository.ts(179,14): error TS2395: Individual declarations in merged declaration 'AncillaryRepository' must be all exported or all local.
+server/repositories/AncillaryRepository.ts(183,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(189,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(195,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(201,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(207,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(213,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(219,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(225,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(231,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(237,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(243,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(249,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(255,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(261,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(267,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(273,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(279,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(285,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(291,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(297,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(303,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(309,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(315,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(321,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(327,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(333,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(339,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(345,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(351,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(357,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(363,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(369,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(375,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(381,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(387,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(393,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(399,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(405,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(411,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(417,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(423,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(429,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(435,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(441,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(447,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(453,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AncillaryRepository.ts(459,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'AncillaryRepository'.
+server/repositories/AppointmentRepository.ts(160,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/AppointmentRepository.ts(162,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/AppointmentRepository.ts(163,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/AppointmentRepository.ts(166,10): error TS2395: Individual declarations in merged declaration 'AppointmentRepository' must be all exported or all local.
+server/repositories/AppointmentRepository.ts(166,10): error TS2440: Import declaration conflicts with local declaration of 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(177,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/AppointmentRepository.ts(179,14): error TS2395: Individual declarations in merged declaration 'AppointmentRepository' must be all exported or all local.
+server/repositories/AppointmentRepository.ts(183,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(189,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(195,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(201,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(207,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(213,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(219,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(225,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(231,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(237,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(243,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(249,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(255,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(261,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(267,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(273,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(279,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(285,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(291,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(297,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(303,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(309,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(315,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(321,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(327,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(333,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/AppointmentRepository.ts(339,17): error TS2339: Property 'appointmentRepository' does not exist on type 'AppointmentRepository'.
+server/repositories/BillingRepository.ts(160,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/BillingRepository.ts(162,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/BillingRepository.ts(163,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/BillingRepository.ts(167,10): error TS2395: Individual declarations in merged declaration 'BillingRepository' must be all exported or all local.
+server/repositories/BillingRepository.ts(167,10): error TS2440: Import declaration conflicts with local declaration of 'BillingRepository'.
+server/repositories/BillingRepository.ts(177,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/BillingRepository.ts(179,14): error TS2395: Individual declarations in merged declaration 'BillingRepository' must be all exported or all local.
+server/repositories/BillingRepository.ts(183,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(189,17): error TS2339: Property 'patientRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(195,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(201,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(207,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(213,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(219,17): error TS2339: Property 'userRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(225,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(231,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(237,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(243,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(249,17): error TS2339: Property 'userRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(255,17): error TS2339: Property 'patientRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(261,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(267,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(273,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(279,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(285,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(291,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(297,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(303,17): error TS2339: Property 'userRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(309,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(315,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(321,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(327,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(333,17): error TS2339: Property 'userRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(339,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(345,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(351,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(357,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(363,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(369,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(375,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(381,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(387,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(393,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(399,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(405,17): error TS2339: Property 'userRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(411,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(417,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(423,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(429,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(435,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(451,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(457,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(463,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(469,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(475,17): error TS2339: Property 'userRepository' does not exist on type 'BillingRepository'.
+server/repositories/BillingRepository.ts(481,17): error TS2339: Property 'billingRepository' does not exist on type 'BillingRepository'.
+server/repositories/CareTeamRepository.ts(160,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/CareTeamRepository.ts(162,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/CareTeamRepository.ts(163,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/CareTeamRepository.ts(170,10): error TS2395: Individual declarations in merged declaration 'CareTeamRepository' must be all exported or all local.
+server/repositories/CareTeamRepository.ts(170,10): error TS2440: Import declaration conflicts with local declaration of 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(177,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/CareTeamRepository.ts(179,14): error TS2395: Individual declarations in merged declaration 'CareTeamRepository' must be all exported or all local.
+server/repositories/CareTeamRepository.ts(183,17): error TS2339: Property 'careTeamRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(189,17): error TS2339: Property 'careTeamRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(195,17): error TS2339: Property 'careTeamRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(201,17): error TS2339: Property 'careTeamRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(207,17): error TS2339: Property 'careTeamRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(213,17): error TS2339: Property 'careTeamRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(219,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(225,17): error TS2339: Property 'careTeamRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(231,17): error TS2339: Property 'careTeamRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(237,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(243,17): error TS2339: Property 'ancillaryRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(249,17): error TS2339: Property 'careTeamRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(255,17): error TS2339: Property 'patientRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(261,17): error TS2339: Property 'careTeamRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(267,17): error TS2339: Property 'careTeamRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(273,17): error TS2339: Property 'careTeamRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(279,17): error TS2339: Property 'patientRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(285,17): error TS2339: Property 'userRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(291,17): error TS2339: Property 'patientRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(297,17): error TS2339: Property 'patientRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/CareTeamRepository.ts(303,17): error TS2339: Property 'patientRepository' does not exist on type 'CareTeamRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(160,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/ClinicalDocumentationRepository.ts(162,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/ClinicalDocumentationRepository.ts(163,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/ClinicalDocumentationRepository.ts(168,10): error TS2395: Individual declarations in merged declaration 'ClinicalDocumentationRepository' must be all exported or all local.
+server/repositories/ClinicalDocumentationRepository.ts(168,10): error TS2440: Import declaration conflicts with local declaration of 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(177,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/ClinicalDocumentationRepository.ts(179,14): error TS2395: Individual declarations in merged declaration 'ClinicalDocumentationRepository' must be all exported or all local.
+server/repositories/ClinicalDocumentationRepository.ts(183,17): error TS2339: Property 'patientRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(189,17): error TS2339: Property 'patientRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(195,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(201,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(207,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(213,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(219,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(225,17): error TS2339: Property 'userRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(231,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(237,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(243,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(249,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(255,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(261,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(267,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(273,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(279,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(285,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(291,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(297,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(303,17): error TS2339: Property 'patientRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(309,17): error TS2339: Property 'userRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(315,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(321,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(327,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(333,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(339,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(345,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(351,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(357,17): error TS2339: Property 'patientRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(363,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(369,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(375,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(381,17): error TS2339: Property 'userRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(387,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(393,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(399,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(405,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ClinicalDocumentationRepository.ts(411,17): error TS2339: Property 'clinicalDocumentationRepository' does not exist on type 'ClinicalDocumentationRepository'.
+server/repositories/ContractRepository.ts(160,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/ContractRepository.ts(162,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/ContractRepository.ts(163,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/ContractRepository.ts(171,10): error TS2395: Individual declarations in merged declaration 'ContractRepository' must be all exported or all local.
+server/repositories/ContractRepository.ts(171,10): error TS2440: Import declaration conflicts with local declaration of 'ContractRepository'.
+server/repositories/ContractRepository.ts(177,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/ContractRepository.ts(179,14): error TS2395: Individual declarations in merged declaration 'ContractRepository' must be all exported or all local.
+server/repositories/ContractRepository.ts(183,17): error TS2339: Property 'contractRepository' does not exist on type 'ContractRepository'.
+server/repositories/ContractRepository.ts(189,17): error TS2339: Property 'userRepository' does not exist on type 'ContractRepository'.
+server/repositories/ContractRepository.ts(195,17): error TS2339: Property 'contractRepository' does not exist on type 'ContractRepository'.
+server/repositories/ContractRepository.ts(201,17): error TS2339: Property 'userRepository' does not exist on type 'ContractRepository'.
+server/repositories/ContractRepository.ts(207,17): error TS2339: Property 'userRepository' does not exist on type 'ContractRepository'.
+server/repositories/DicomRepository.ts(160,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/DicomRepository.ts(162,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/DicomRepository.ts(163,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/DicomRepository.ts(174,10): error TS2395: Individual declarations in merged declaration 'DicomRepository' must be all exported or all local.
+server/repositories/DicomRepository.ts(174,10): error TS2440: Import declaration conflicts with local declaration of 'DicomRepository'.
+server/repositories/DicomRepository.ts(177,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/DicomRepository.ts(179,14): error TS2395: Individual declarations in merged declaration 'DicomRepository' must be all exported or all local.
+server/repositories/DicomRepository.ts(183,17): error TS2339: Property 'dicomRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(189,17): error TS2339: Property 'dicomRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(195,17): error TS2339: Property 'patientRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(201,17): error TS2339: Property 'userRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(207,17): error TS2339: Property 'dicomRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(213,17): error TS2339: Property 'dicomRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(219,17): error TS2339: Property 'dicomRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(225,17): error TS2339: Property 'dicomRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(231,17): error TS2339: Property 'dicomRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(237,17): error TS2339: Property 'dicomRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(243,17): error TS2339: Property 'dicomRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(249,17): error TS2339: Property 'dicomRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(255,17): error TS2339: Property 'dicomRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(261,17): error TS2339: Property 'dicomRepository' does not exist on type 'DicomRepository'.
+server/repositories/DicomRepository.ts(267,17): error TS2339: Property 'dicomRepository' does not exist on type 'DicomRepository'.
+server/repositories/FormsRepository.ts(160,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/FormsRepository.ts(162,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/FormsRepository.ts(163,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/FormsRepository.ts(175,10): error TS2395: Individual declarations in merged declaration 'FormsRepository' must be all exported or all local.
+server/repositories/FormsRepository.ts(175,10): error TS2440: Import declaration conflicts with local declaration of 'FormsRepository'.
+server/repositories/FormsRepository.ts(177,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/FormsRepository.ts(179,14): error TS2395: Individual declarations in merged declaration 'FormsRepository' must be all exported or all local.
+server/repositories/FormsRepository.ts(183,17): error TS2339: Property 'formsRepository' does not exist on type 'FormsRepository'.
+server/repositories/FormsRepository.ts(189,17): error TS2339: Property 'patientRepository' does not exist on type 'FormsRepository'.
+server/repositories/FormsRepository.ts(195,17): error TS2339: Property 'formsRepository' does not exist on type 'FormsRepository'.
+server/repositories/FormsRepository.ts(201,17): error TS2339: Property 'formsRepository' does not exist on type 'FormsRepository'.
+server/repositories/FormsRepository.ts(207,17): error TS2339: Property 'formsRepository' does not exist on type 'FormsRepository'.
+server/repositories/FormsRepository.ts(213,17): error TS2339: Property 'patientRepository' does not exist on type 'FormsRepository'.
+server/repositories/FormsRepository.ts(219,17): error TS2339: Property 'formsRepository' does not exist on type 'FormsRepository'.
+server/repositories/FormsRepository.ts(225,17): error TS2339: Property 'formsRepository' does not exist on type 'FormsRepository'.
+server/repositories/FormsRepository.ts(231,17): error TS2339: Property 'patientRepository' does not exist on type 'FormsRepository'.
+server/repositories/NotificationsRepository.ts(160,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/NotificationsRepository.ts(162,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/NotificationsRepository.ts(163,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/NotificationsRepository.ts(172,10): error TS2395: Individual declarations in merged declaration 'NotificationsRepository' must be all exported or all local.
+server/repositories/NotificationsRepository.ts(172,10): error TS2440: Import declaration conflicts with local declaration of 'NotificationsRepository'.
+server/repositories/NotificationsRepository.ts(177,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/NotificationsRepository.ts(179,14): error TS2395: Individual declarations in merged declaration 'NotificationsRepository' must be all exported or all local.
+server/repositories/NotificationsRepository.ts(183,17): error TS2339: Property 'notificationsRepository' does not exist on type 'NotificationsRepository'.
+server/repositories/NotificationsRepository.ts(189,17): error TS2339: Property 'notificationsRepository' does not exist on type 'NotificationsRepository'.
+server/repositories/NotificationsRepository.ts(195,17): error TS2339: Property 'notificationsRepository' does not exist on type 'NotificationsRepository'.
+server/repositories/NotificationsRepository.ts(201,17): error TS2339: Property 'notificationsRepository' does not exist on type 'NotificationsRepository'.
+server/repositories/NotificationsRepository.ts(207,17): error TS2339: Property 'notificationsRepository' does not exist on type 'NotificationsRepository'.
+server/repositories/NotificationsRepository.ts(213,17): error TS2339: Property 'notificationsRepository' does not exist on type 'NotificationsRepository'.
+server/repositories/NotificationsRepository.ts(219,17): error TS2339: Property 'notificationsRepository' does not exist on type 'NotificationsRepository'.
+server/repositories/NotificationsRepository.ts(225,17): error TS2339: Property 'notificationsRepository' does not exist on type 'NotificationsRepository'.
+server/repositories/NotificationsRepository.ts(231,17): error TS2339: Property 'notificationsRepository' does not exist on type 'NotificationsRepository'.
+server/repositories/NotificationsRepository.ts(237,17): error TS2339: Property 'notificationsRepository' does not exist on type 'NotificationsRepository'.
+server/repositories/NotificationsRepository.ts(243,17): error TS2339: Property 'notificationsRepository' does not exist on type 'NotificationsRepository'.
+server/repositories/PatientRepository.ts(160,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/PatientRepository.ts(162,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/PatientRepository.ts(163,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/PatientRepository.ts(165,10): error TS2395: Individual declarations in merged declaration 'PatientRepository' must be all exported or all local.
+server/repositories/PatientRepository.ts(165,10): error TS2440: Import declaration conflicts with local declaration of 'PatientRepository'.
+server/repositories/PatientRepository.ts(177,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/PatientRepository.ts(179,14): error TS2395: Individual declarations in merged declaration 'PatientRepository' must be all exported or all local.
+server/repositories/PatientRepository.ts(183,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(189,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(195,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(201,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(207,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(213,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(219,17): error TS2339: Property 'userRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(225,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(231,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(237,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(243,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(249,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(255,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(261,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(267,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(273,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(279,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(285,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(291,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(297,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(303,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(309,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(315,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(321,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(327,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(333,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(339,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(345,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(351,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(357,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(367,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(373,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(379,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(385,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(391,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(397,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(403,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(409,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(415,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(421,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(427,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(433,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(439,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(445,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(451,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(457,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(463,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(469,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(475,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(481,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(487,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(493,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(499,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/PatientRepository.ts(505,17): error TS2339: Property 'patientRepository' does not exist on type 'PatientRepository'.
+server/repositories/TemplateRepository.ts(160,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/TemplateRepository.ts(162,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/TemplateRepository.ts(163,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/TemplateRepository.ts(169,10): error TS2395: Individual declarations in merged declaration 'TemplateRepository' must be all exported or all local.
+server/repositories/TemplateRepository.ts(169,10): error TS2440: Import declaration conflicts with local declaration of 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(177,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/TemplateRepository.ts(179,14): error TS2395: Individual declarations in merged declaration 'TemplateRepository' must be all exported or all local.
+server/repositories/TemplateRepository.ts(183,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(189,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(195,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(201,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(207,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(213,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(219,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(225,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(231,17): error TS2339: Property 'userRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(237,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(243,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(249,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(255,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(261,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(267,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(273,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(279,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(285,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(291,17): error TS2339: Property 'userRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(297,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(303,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(309,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(315,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(321,17): error TS2339: Property 'userRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(327,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(333,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/TemplateRepository.ts(339,17): error TS2339: Property 'templateRepository' does not exist on type 'TemplateRepository'.
+server/repositories/UserRepository.ts(160,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/UserRepository.ts(162,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/UserRepository.ts(163,10): error TS2300: Duplicate identifier 'IStorage'.
+server/repositories/UserRepository.ts(164,10): error TS2395: Individual declarations in merged declaration 'UserRepository' must be all exported or all local.
+server/repositories/UserRepository.ts(164,10): error TS2440: Import declaration conflicts with local declaration of 'UserRepository'.
+server/repositories/UserRepository.ts(177,7): error TS2451: Cannot redeclare block-scoped variable 'MemoryStore'.
+server/repositories/UserRepository.ts(179,14): error TS2395: Individual declarations in merged declaration 'UserRepository' must be all exported or all local.
+server/repositories/UserRepository.ts(183,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(189,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(195,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(201,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(207,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(213,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(219,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(225,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(231,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(237,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(243,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(249,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(255,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(261,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(267,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(273,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(279,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(285,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(291,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(297,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(303,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(309,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(315,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(321,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(327,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(333,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(339,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(345,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(351,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(357,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(363,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/repositories/UserRepository.ts(369,17): error TS2339: Property 'userRepository' does not exist on type 'UserRepository'.
+server/routes-vercel.ts(2,10): error TS2305: Module '"./storage"' has no exported member 'storage'.
+server/routes-vercel.ts(39,9): error TS2353: Object literal may only specify known properties, and 'password' does not exist in type '{ email: string; firstName: string; lastName: string; passwordHash: string; id?: string | undefined; createdAt?: Date | undefined; updatedAt?: Date | undefined; enableAIStyleLearning?: boolean | undefined; ... 5 more ...; subscriptionId?: string | ... 1 more ... | undefined; }'.
+server/routes-vercel.ts(134,95): error TS7006: Parameter 'res' implicitly has an 'any' type.
+server/routes/admin.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/analytics.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/analytics.routes.ts(220,48): error TS7006: Parameter 'session' implicitly has an 'any' type.
+server/routes/analytics.routes.ts(225,54): error TS7006: Parameter 'session' implicitly has an 'any' type.
+server/routes/analytics.routes.ts(230,55): error TS7006: Parameter 'sum' implicitly has an 'any' type.
+server/routes/analytics.routes.ts(230,60): error TS7006: Parameter 'session' implicitly has an 'any' type.
+server/routes/analytics.routes.ts(236,37): error TS7006: Parameter 'sum' implicitly has an 'any' type.
+server/routes/analytics.routes.ts(236,42): error TS7006: Parameter 'session' implicitly has an 'any' type.
+server/routes/analytics.routes.ts(248,61): error TS7006: Parameter 's' implicitly has an 'any' type.
+server/routes/analytics.routes.ts(277,57): error TS2307: Cannot find module './services/advanced-analytics' or its corresponding type declarations.
+server/routes/analytics.routes.ts(301,57): error TS2307: Cannot find module './services/advanced-analytics' or its corresponding type declarations.
+server/routes/analytics.routes.ts(318,57): error TS2307: Cannot find module './services/advanced-analytics' or its corresponding type declarations.
+server/routes/analytics.routes.ts(344,57): error TS2307: Cannot find module './services/advanced-analytics' or its corresponding type declarations.
+server/routes/analytics.routes.ts(495,57): error TS2307: Cannot find module './services/outcome-prediction' or its corresponding type declarations.
+server/routes/analytics.routes.ts(523,57): error TS2307: Cannot find module './services/advanced-analytics' or its corresponding type declarations.
+server/routes/analytics.routes.ts(531,9): error TS2322: Type '"READ"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/analytics.routes.ts(559,57): error TS2307: Cannot find module './services/advanced-analytics' or its corresponding type declarations.
+server/routes/analytics.routes.ts(567,9): error TS2322: Type '"READ"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/analytics.routes.ts(591,57): error TS2307: Cannot find module './services/advanced-analytics' or its corresponding type declarations.
+server/routes/analytics.routes.ts(596,9): error TS2322: Type '"READ"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/analytics.routes.ts(624,57): error TS2307: Cannot find module './services/advanced-analytics' or its corresponding type declarations.
+server/routes/analytics.routes.ts(632,9): error TS2322: Type '"READ"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/appointments.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/appointments.routes.ts(232,9): error TS2322: Type '"appointments"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/routes/appointments.routes.ts(263,9): error TS2322: Type '"READ"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/appointments.routes.ts(293,45): error TS7006: Parameter 'p' implicitly has an 'any' type.
+server/routes/appointments.routes.ts(303,60): error TS7006: Parameter 'apt' implicitly has an 'any' type.
+server/routes/appointments.routes.ts(333,42): error TS7006: Parameter 'blockout' implicitly has an 'any' type.
+server/routes/appointments.routes.ts(372,9): error TS2353: Object literal may only specify known properties, and 'resourceType' does not exist in type '{ userId: number; patientId: number; action: "DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"; details?: any; ipAddress?: string | undefined; userAgent?: string | undefined; }'.
+server/routes/appointments.routes.ts(417,9): error TS2322: Type '"UPDATE"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/appointments.routes.ts(470,9): error TS2322: Type '"APPROVE"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/appointments.routes.ts(520,9): error TS2322: Type '"REJECT"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/appointments.routes.ts(556,9): error TS2353: Object literal may only specify known properties, and 'resourceType' does not exist in type '{ userId: number; patientId: number; action: "DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"; details?: any; ipAddress?: string | undefined; userAgent?: string | undefined; }'.
+server/routes/assistant.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/auth.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/auth.routes.ts(428,9): error TS2353: Object literal may only specify known properties, and 'password' does not exist in type '{ email: string; firstName: string; lastName: string; passwordHash: string; id?: string | undefined; createdAt?: Date | undefined; updatedAt?: Date | undefined; enableAIStyleLearning?: boolean | undefined; ... 5 more ...; subscriptionId?: string | ... 1 more ... | undefined; }'.
+server/routes/auth.routes.ts(439,9): error TS2322: Type '"SIGNUP_PENDING"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/routes/auth.routes.ts(440,9): error TS2322: Type 'string' is not assignable to type 'number'.
+server/routes/auth.routes.ts(478,45): error TS7006: Parameter 'a' implicitly has an 'any' type.
+server/routes/auth.routes.ts(519,9): error TS2322: Type '"ACCOUNT_ACTIVATED"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/routes/billing.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/billing.routes.ts(218,60): error TS2307: Cannot find module './services/clinical-intelligence' or its corresponding type declarations.
+server/routes/billing.routes.ts(247,59): error TS7006: Parameter 'p' implicitly has an 'any' type.
+server/routes/billing.routes.ts(262,53): error TS7006: Parameter 'note' implicitly has an 'any' type.
+server/routes/billing.routes.ts(329,59): error TS7006: Parameter 'p' implicitly has an 'any' type.
+server/routes/billing.routes.ts(344,53): error TS7006: Parameter 'note' implicitly has an 'any' type.
+server/routes/billing.routes.ts(458,59): error TS7006: Parameter 'p' implicitly has an 'any' type.
+server/routes/billing.routes.ts(478,53): error TS7006: Parameter 'note' implicitly has an 'any' type.
+server/routes/billing.routes.ts(502,56): error TS2307: Cannot find module './services/medical-coding-engine' or its corresponding type declarations.
+server/routes/billing.routes.ts(574,57): error TS2307: Cannot find module './services/ai-medical-coding' or its corresponding type declarations.
+server/routes/billing.routes.ts(761,30): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(1075,34): error TS7006: Parameter 'a' implicitly has an 'any' type.
+server/routes/billing.routes.ts(1184,13): error TS2367: This comparison appears to be unintentional because the types '"pending" | "draft" | "submitted" | "partial" | "won" | "lost" | undefined' and '"ibr_filed"' have no overlap.
+server/routes/billing.routes.ts(1700,28): error TS2304: Cannot find name 'parseERA835'.
+server/routes/billing.routes.ts(1859,28): error TS7006: Parameter 'item' implicitly has an 'any' type.
+server/routes/billing.routes.ts(1860,28): error TS7006: Parameter 'item' implicitly has an 'any' type.
+server/routes/billing.routes.ts(1915,40): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(1922,49): error TS7006: Parameter 'item' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2003,47): error TS7006: Parameter 'sum' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2003,52): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2039,40): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2045,49): error TS7006: Parameter 'item' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2049,45): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2165,45): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2176,64): error TS7006: Parameter 't' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2176,99): error TS7006: Parameter 't' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2316,45): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2467,39): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2710,38): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2711,43): error TS7006: Parameter 'sum' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2711,48): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2713,29): error TS7006: Parameter 'sum' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2713,34): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2717,45): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2754,39): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2758,52): error TS7006: Parameter 'sum' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2758,57): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/routes/billing.routes.ts(2904,19): error TS2339: Property 'logResourceAccess' does not exist on type 'AuditLogger'.
+server/routes/billing.routes.ts(2990,19): error TS2339: Property 'logResourceAccess' does not exist on type 'AuditLogger'.
+server/routes/clinical-ai.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/clinical-ai.routes.ts(219,60): error TS2307: Cannot find module './services/clinical-intelligence' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(243,60): error TS2307: Cannot find module './services/clinical-intelligence' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(268,60): error TS2307: Cannot find module './services/clinical-intelligence' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(294,59): error TS2307: Cannot find module './services/live-decision-support' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(320,57): error TS2307: Cannot find module './services/pre-visit-screening' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(340,57): error TS2307: Cannot find module './services/pre-visit-screening' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(361,58): error TS2307: Cannot find module './services/ai-quality-assurance' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(386,58): error TS2307: Cannot find module './services/ai-quality-assurance' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(411,55): error TS2307: Cannot find module './services/ai-medical-coding' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(436,55): error TS2307: Cannot find module './services/ai-medical-coding' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(461,55): error TS2307: Cannot find module './services/ai-medical-coding' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(480,13): error TS7034: Variable 'recentCoding' implicitly has type 'any[]' in some locations where its type cannot be determined.
+server/routes/clinical-ai.routes.ts(482,55): error TS2307: Cannot find module './services/ai-medical-coding' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(483,86): error TS7005: Variable 'recentCoding' implicitly has an 'any[]' type.
+server/routes/clinical-ai.routes.ts(506,56): error TS2307: Cannot find module './services/scholar-search' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(538,67): error TS2307: Cannot find module './services/scholar-search' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(554,50): error TS2307: Cannot find module './services/ortho-specific-enhancements' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(573,50): error TS2307: Cannot find module './services/ortho-specific-enhancements' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(592,52): error TS2307: Cannot find module './services/workflow-superpowers' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(611,52): error TS2307: Cannot find module './services/workflow-superpowers' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(667,53): error TS2307: Cannot find module './services/background-jobs' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(688,53): error TS2307: Cannot find module './services/background-jobs' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(709,57): error TS2307: Cannot find module './services/outcome-prediction' or its corresponding type declarations.
+server/routes/clinical-ai.routes.ts(734,57): error TS2307: Cannot find module './services/outcome-prediction' or its corresponding type declarations.
+server/routes/communications.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/communications.routes.ts(219,61): error TS2307: Cannot find module './services/advanced-voice-commands' or its corresponding type declarations.
+server/routes/communications.routes.ts(235,61): error TS2307: Cannot find module './services/advanced-voice-commands' or its corresponding type declarations.
+server/routes/communications.routes.ts(255,61): error TS2307: Cannot find module './services/advanced-voice-commands' or its corresponding type declarations.
+server/routes/communications.routes.ts(286,9): error TS2322: Type '"voice_call_logs"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/routes/communications.routes.ts(320,9): error TS2322: Type '"voice_call_log"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/routes/communications.routes.ts(480,9): error TS2322: Type 'string' is not assignable to type 'number'.
+server/routes/communications.routes.ts(482,9): error TS2322: Type '"appointment"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/routes/contracts.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/contracts.ts(100,7): error TS2322: Type '"CONTRACT_ACCEPTED"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/routes/contracts.ts(148,7): error TS2322: Type '"CONTRACT_ACCEPTED"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/routes/emr.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/emr.routes.ts(212,3): error TS2304: Cannot find name 'app'.
+server/routes/emr.routes.ts(214,3): error TS2304: Cannot find name 'app'.
+server/routes/emr.ts(21,24): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/emr.ts(28,16): error TS2339: Property 'id' does not exist on type 'never'.
+server/routes/emr.ts(29,23): error TS2339: Property 'emrSystem' does not exist on type 'never'.
+server/routes/emr.ts(30,28): error TS2339: Property 'connectionName' does not exist on type 'never'.
+server/routes/emr.ts(31,21): error TS2339: Property 'baseUrl' does not exist on type 'never'.
+server/routes/emr.ts(32,22): error TS2339: Property 'isActive' does not exist on type 'never'.
+server/routes/emr.ts(33,24): error TS2339: Property 'lastSyncAt' does not exist on type 'never'.
+server/routes/emr.ts(34,23): error TS2339: Property 'createdAt' does not exist on type 'never'.
+server/routes/emr.ts(35,23): error TS2339: Property 'updatedAt' does not exist on type 'never'.
+server/routes/emr.ts(48,24): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/imaging.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/misc.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/misc.routes.ts(210,21): error TS1378: Top-level 'await' expressions are only allowed when the 'module' option is set to 'es2022', 'esnext', 'system', 'node16', 'nodenext', or 'preserve', and the 'target' option is set to 'es2017' or higher.
+server/routes/misc.routes.ts(210,34): error TS7016: Could not find a declaration file for module 'pdf-parse'. '/Users/basemattum/Downloads/Orthopal-prototype/node_modules/pdf-parse/index.js' implicitly has an 'any' type.
+  Try `npm i --save-dev @types/pdf-parse` if it exists or add a new declaration (.d.ts) file containing `declare module 'pdf-parse';`
+server/routes/misc.routes.ts(214,19): error TS1378: Top-level 'await' expressions are only allowed when the 'module' option is set to 'es2022', 'esnext', 'system', 'node16', 'nodenext', or 'preserve', and the 'target' option is set to 'es2017' or higher.
+server/routes/misc.routes.ts(218,25): error TS2304: Cannot find name 'multer'.
+server/routes/misc.routes.ts(230,26): error TS2304: Cannot find name 'multer'.
+server/routes/misc.routes.ts(265,30): error TS2802: Type 'Set<number>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/routes/misc.routes.ts(305,36): error TS2307: Cannot find module './services/openai-client' or its corresponding type declarations.
+server/routes/misc.routes.ts(356,40): error TS7016: Could not find a declaration file for module 'pdf-parse'. '/Users/basemattum/Downloads/Orthopal-prototype/node_modules/pdf-parse/index.js' implicitly has an 'any' type.
+  Try `npm i --save-dev @types/pdf-parse` if it exists or add a new declaration (.d.ts) file containing `declare module 'pdf-parse';`
+server/routes/misc.routes.ts(425,13): error TS2304: Cannot find name 'db'.
+server/routes/misc.routes.ts(425,53): error TS2304: Cannot find name 'eq'.
+server/routes/misc.routes.ts(732,11): error TS2322: Type '"UPDATE"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/misc.routes.ts(868,59): error TS2307: Cannot find module './services/ama-impairment-rating' or its corresponding type declarations.
+server/routes/misc.routes.ts(906,52): error TS2307: Cannot find module './services/ama-impairment-rating' or its corresponding type declarations.
+server/routes/misc.routes.ts(932,59): error TS2307: Cannot find module './services/ama-impairment-rating' or its corresponding type declarations.
+server/routes/misc.routes.ts(1105,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/misc.routes.ts(1136,59): error TS7006: Parameter 'note' implicitly has an 'any' type.
+server/routes/misc.routes.ts(1142,64): error TS2307: Cannot find module './treatment-recommendations' or its corresponding type declarations.
+server/routes/misc.routes.ts(1157,9): error TS2353: Object literal may only specify known properties, and 'resourceType' does not exist in type '{ userId: number; patientId: number; action: "DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"; details?: any; ipAddress?: string | undefined; userAgent?: string | undefined; }'.
+server/routes/misc.routes.ts(1207,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/misc.routes.ts(1217,9): error TS2322: Type '"UPDATE"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/misc.routes.ts(1256,3): error TS2304: Cannot find name 'app'.
+server/routes/misc.routes.ts(1359,3): error TS2304: Cannot find name 'app'.
+server/routes/misc.routes.ts(1365,21): error TS2304: Cannot find name 'app'.
+server/routes/misc.routes.ts(1369,3): error TS2304: Cannot find name 'app'.
+server/routes/misc.routes.ts(1374,35): error TS2304: Cannot find name 'app'.
+server/routes/misc.routes.ts(1378,3): error TS1108: A 'return' statement can only be used within a function body.
+server/routes/notes-generation.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/notes-generation.routes.ts(236,54): error TS2307: Cannot find module './services/ehr-integration' or its corresponding type declarations.
+server/routes/notes-generation.routes.ts(262,59): error TS2307: Cannot find module './services/custom-note-templates' or its corresponding type declarations.
+server/routes/notes-generation.routes.ts(286,59): error TS2307: Cannot find module './services/custom-note-templates' or its corresponding type declarations.
+server/routes/notes-generation.routes.ts(314,59): error TS2307: Cannot find module './services/custom-note-templates' or its corresponding type declarations.
+server/routes/notes-generation.routes.ts(345,59): error TS2307: Cannot find module './services/custom-note-templates' or its corresponding type declarations.
+server/routes/notes-generation.routes.ts(362,59): error TS2307: Cannot find module './services/custom-note-templates' or its corresponding type declarations.
+server/routes/notes-generation.routes.ts(379,59): error TS2307: Cannot find module './services/custom-note-templates' or its corresponding type declarations.
+server/routes/notes-generation.routes.ts(396,59): error TS2307: Cannot find module './services/custom-note-templates' or its corresponding type declarations.
+server/routes/notes-generation.routes.ts(415,49): error TS2307: Cannot find module './services/advanced-ai-scribe' or its corresponding type declarations.
+server/routes/patient-forms.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/patient-forms.routes.ts(223,27): error TS2304: Cannot find name 'patientIntakeWebhookSchema'.
+server/routes/patient-forms.routes.ts(227,48): error TS7006: Parameter 'e' implicitly has an 'any' type.
+server/routes/patient-forms.routes.ts(280,9): error TS2353: Object literal may only specify known properties, and 'resourceType' does not exist in type '{ userId: number; patientId: number; action: "DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"; details?: any; ipAddress?: string | undefined; userAgent?: string | undefined; }'.
+server/routes/patient-forms.routes.ts(309,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/patient-forms.routes.ts(316,9): error TS2322: Type '"READ"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/patient-forms.routes.ts(334,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/patient-forms.routes.ts(341,9): error TS2322: Type '"READ"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/patient-forms.routes.ts(359,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/patient-forms.routes.ts(373,9): error TS2322: Type '"READ"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/patient-forms.routes.ts(391,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/patient-forms.routes.ts(397,27): error TS2304: Cannot find name 'updatePatientIntakeSchema'.
+server/routes/patient-forms.routes.ts(401,48): error TS7006: Parameter 'e' implicitly has an 'any' type.
+server/routes/patient-forms.routes.ts(434,9): error TS2322: Type '"UPDATE"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/patient-forms.routes.ts(452,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/patient-forms.routes.ts(467,9): error TS2353: Object literal may only specify known properties, and 'resourceType' does not exist in type '{ userId: number; patientId: number; action: "DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"; details?: any; ipAddress?: string | undefined; userAgent?: string | undefined; }'.
+server/routes/patient-forms.routes.ts(569,9): error TS2353: Object literal may only specify known properties, and 'resourceType' does not exist in type '{ userId: number; patientId: number; action: "DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"; details?: any; ipAddress?: string | undefined; userAgent?: string | undefined; }'.
+server/routes/patient-forms.routes.ts(608,54): error TS2307: Cannot find module './services/conexem-history-template' or its corresponding type declarations.
+server/routes/patient-forms.routes.ts(621,9): error TS2322: Type '"patient_history"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/routes/patient-forms.routes.ts(663,54): error TS2307: Cannot find module './services/conexem-history-template' or its corresponding type declarations.
+server/routes/patient-forms.routes.ts(676,9): error TS2322: Type '"patient_history"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/routes/patients.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/patients.routes.ts(340,11): error TS2322: Type 'string' is not assignable to type 'number'.
+server/routes/patients.routes.ts(341,11): error TS2322: Type '"UPDATE"' is not assignable to type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"'.
+server/routes/patients.routes.ts(373,43): error TS7006: Parameter 'session' implicitly has an 'any' type.
+server/routes/patients.routes.ts(548,36): error TS2307: Cannot find module './services/openai-client' or its corresponding type declarations.
+server/routes/patients.routes.ts(689,60): error TS2307: Cannot find module './services/lab-extraction' or its corresponding type declarations.
+server/routes/patients.routes.ts(856,52): error TS2307: Cannot find module './services/workflow-superpowers' or its corresponding type declarations.
+server/routes/patients.routes.ts(970,45): error TS7006: Parameter 'access' implicitly has an 'any' type.
+server/routes/patients.routes.ts(1004,45): error TS7006: Parameter 'access' implicitly has an 'any' type.
+server/routes/profiles.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/rfa.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/rfa.routes.ts(219,53): error TS2307: Cannot find module './services/rfa-automation' or its corresponding type declarations.
+server/routes/rfa.routes.ts(244,53): error TS2307: Cannot find module './services/rfa-automation' or its corresponding type declarations.
+server/routes/rfa.routes.ts(259,53): error TS2307: Cannot find module './services/rfa-automation' or its corresponding type declarations.
+server/routes/rfa.routes.ts(277,53): error TS2307: Cannot find module './services/rfa-automation' or its corresponding type declarations.
+server/routes/rfa.routes.ts(296,53): error TS2307: Cannot find module './services/rfa-automation' or its corresponding type declarations.
+server/routes/rfa.routes.ts(396,53): error TS2307: Cannot find module './services/rfa-automation' or its corresponding type declarations.
+server/routes/rfa.routes.ts(534,52): error TS2307: Cannot find module './services/rfa-approval-analyzer' or its corresponding type declarations.
+server/routes/rfa.routes.ts(592,16): error TS18046: 'error' is of type 'unknown'.
+server/routes/stripe.ts(5,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/stripe.ts(165,42): error TS2339: Property 'current_period_start' does not exist on type 'Response<Subscription>'.
+server/routes/stripe.ts(166,40): error TS2339: Property 'current_period_end' does not exist on type 'Response<Subscription>'.
+server/routes/stripe.ts(204,40): error TS2339: Property 'current_period_end' does not exist on type 'Response<Subscription>'.
+server/routes/stripe.ts(238,40): error TS2339: Property 'current_period_end' does not exist on type 'Response<Subscription>'.
+server/routes/system-settings.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/system-settings.routes.ts(411,45): error TS7006: Parameter 'access' implicitly has an 'any' type.
+server/routes/team-collaboration.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/team-collaboration.routes.ts(219,61): error TS2307: Cannot find module './services/real-time-collaboration' or its corresponding type declarations.
+server/routes/team-collaboration.routes.ts(244,61): error TS2307: Cannot find module './services/real-time-collaboration' or its corresponding type declarations.
+server/routes/team-collaboration.routes.ts(270,61): error TS2307: Cannot find module './services/real-time-collaboration' or its corresponding type declarations.
+server/routes/team-collaboration.routes.ts(291,61): error TS2307: Cannot find module './services/real-time-collaboration' or its corresponding type declarations.
+server/routes/team-collaboration.routes.ts(678,42): error TS7006: Parameter 'a' implicitly has an 'any' type.
+server/routes/telehealth.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/templates.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/templates.routes.ts(319,51): error TS7006: Parameter 't' implicitly has an 'any' type.
+server/routes/templates.routes.ts(408,48): error TS7006: Parameter 't' implicitly has an 'any' type.
+server/routes/templates.routes.ts(525,52): error TS7006: Parameter 't' implicitly has an 'any' type.
+server/routes/templates.routes.ts(616,56): error TS7006: Parameter 't' implicitly has an 'any' type.
+server/routes/templates.routes.ts(697,48): error TS7006: Parameter 't' implicitly has an 'any' type.
+server/routes/templates.routes.ts(834,52): error TS7006: Parameter 't' implicitly has an 'any' type.
+server/routes/templates.routes.ts(940,55): error TS7006: Parameter 't' implicitly has an 'any' type.
+server/routes/templates.routes.ts(1069,55): error TS7006: Parameter 't' implicitly has an 'any' type.
+server/routes/templates.routes.ts(1239,46): error TS7006: Parameter 't' implicitly has an 'any' type.
+server/routes/templates.routes.ts(1609,59): error TS2307: Cannot find module './services/mtus-scribe-templates' or its corresponding type declarations.
+server/routes/templates.routes.ts(1621,59): error TS2307: Cannot find module './services/mtus-scribe-templates' or its corresponding type declarations.
+server/routes/templates.routes.ts(1634,59): error TS2307: Cannot find module './services/mtus-scribe-templates' or its corresponding type declarations.
+server/routes/templates.routes.ts(1647,59): error TS2307: Cannot find module './services/mtus-scribe-templates' or its corresponding type declarations.
+server/routes/templates.routes.ts(1659,59): error TS2307: Cannot find module './services/mtus-scribe-templates' or its corresponding type declarations.
+server/routes/templates.routes.ts(1676,59): error TS2307: Cannot find module './services/mtus-scribe-templates' or its corresponding type declarations.
+server/routes/training.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/training.routes.ts(212,5): error TS2304: Cannot find name 'trainingUpload'.
+server/routes/training.routes.ts(230,25): error TS2339: Property 'files' does not exist on type 'AuthenticatedRequest'.
+server/routes/training.routes.ts(230,42): error TS2694: Namespace 'global.Express' has no exported member 'Multer'.
+server/routes/training.routes.ts(253,34): error TS2304: Cannot find name 'mammoth'.
+server/routes/training.routes.ts(256,34): error TS2304: Cannot find name 'pdfParse'.
+server/routes/training.routes.ts(261,33): error TS2304: Cannot find name 'splitMultiNoteText'.
+server/routes/training.routes.ts(369,31): error TS2304: Cannot find name 'splitMultiNoteText'.
+server/routes/training.routes.ts(455,53): error TS2307: Cannot find module './services/background-jobs' or its corresponding type declarations.
+server/routes/training.routes.ts(508,55): error TS2307: Cannot find module './services/context-aware-engine' or its corresponding type declarations.
+server/routes/transcriptions.routes.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/routes/transcriptions.routes.ts(248,39): error TS7006: Parameter 'session' implicitly has an 'any' type.
+server/routes/transcriptions.routes.ts(298,32): error TS7006: Parameter 'session' implicitly has an 'any' type.
+server/routes/transcriptions.routes.ts(474,51): error TS2307: Cannot find module './services/context-aware-engine' or its corresponding type declarations.
+server/routes/transcriptions.routes.ts(479,62): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/transcriptions.routes.ts(491,13): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/transcriptions.routes.ts(720,69): error TS7006: Parameter 'note' implicitly has an 'any' type.
+server/routes/transcriptions.routes.ts(723,74): error TS2307: Cannot find module './treatment-recommendations' or its corresponding type declarations.
+server/routes/transcriptions.routes.ts(802,59): error TS2307: Cannot find module './services/live-speaker-analysis' or its corresponding type declarations.
+server/routes/transcriptions.routes.ts(821,59): error TS2307: Cannot find module './services/live-speaker-analysis' or its corresponding type declarations.
+server/routes/transcriptions.routes.ts(913,49): error TS2307: Cannot find module './services/advanced-ai-scribe' or its corresponding type declarations.
+server/routes/transcriptions.routes.ts(942,87): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/transcriptions.routes.ts(980,23): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/transcriptions.routes.ts(1004,30): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/transcriptions.routes.ts(1010,55): error TS7006: Parameter 'n' implicitly has an 'any' type.
+server/routes/transcriptions.routes.ts(1014,61): error TS2307: Cannot find module './services/background-jobs' or its corresponding type declarations.
+server/routes/transcriptions.routes.ts(1042,49): error TS2307: Cannot find module './services/advanced-ai-scribe' or its corresponding type declarations.
+server/routes/transcriptions.routes.ts(1060,51): error TS2307: Cannot find module './services/context-aware-engine' or its corresponding type declarations.
+server/routes/transcriptions.routes.ts(1129,37): error TS2339: Property 'noteType' does not exist on type '{ userId: string; version: number; status: "draft" | "final" | "signed" | "amended"; patientId: string; sessionId: string; confidence: number; rfaGenerated: boolean; isFinalized: boolean; ... 36 more ...; styleProfileId?: string | undefined; }'.
+server/routes/transcriptions.routes.ts(1297,52): error TS2307: Cannot find module './services/soap-proofreader' or its corresponding type declarations.
+server/routes/transcriptions.routes.ts(1314,11): error TS2322: Type '"VIEW"' is not assignable to type '"DELETE" | "CREATE" | "READ" | "UPDATE" | "LOGIN" | "LOGOUT" | "EXPORT" | "ACCESS" | "SEARCH"'.
+server/routes/transcriptions.routes.ts(1315,11): error TS2322: Type '"soap_note"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/routes/transcriptions.routes.ts(1398,11): error TS2322: Type '"VIEW"' is not assignable to type '"DELETE" | "CREATE" | "READ" | "UPDATE" | "LOGIN" | "LOGOUT" | "EXPORT" | "ACCESS" | "SEARCH"'.
+server/routes/transcriptions.routes.ts(1399,11): error TS2322: Type '"soap_note"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/routes/transcriptions.routes.ts(1586,9): error TS2322: Type '"soap_note"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/routes/transcriptions.routes.ts(1706,9): error TS2322: Type '"soap_note"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/security/audit-logger.ts(2,15): error TS2305: Module '"@shared/schema"' has no exported member 'AuditLog'.
+server/security/audit-logger.ts(60,7): error TS2322: Type '"DELETE" | "CREATE" | "EXPORT" | "VIEW" | "EDIT"' is not assignable to type '"DELETE" | "CREATE" | "READ" | "UPDATE" | "LOGIN" | "LOGOUT" | "EXPORT" | "ACCESS" | "SEARCH"'.
+  Type '"VIEW"' is not assignable to type '"DELETE" | "CREATE" | "READ" | "UPDATE" | "LOGIN" | "LOGOUT" | "EXPORT" | "ACCESS" | "SEARCH"'.
+server/security/audit-logger.ts(86,7): error TS2322: Type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"' is not assignable to type '"DELETE" | "CREATE" | "READ" | "UPDATE" | "LOGIN" | "LOGOUT" | "EXPORT" | "ACCESS" | "SEARCH"'.
+  Type '"LOGIN_FAILED"' is not assignable to type '"DELETE" | "CREATE" | "READ" | "UPDATE" | "LOGIN" | "LOGOUT" | "EXPORT" | "ACCESS" | "SEARCH"'.
+server/security/audit-logger.ts(111,12): error TS2304: Cannot find name 'db'.
+server/security/audit-logger.ts(111,29): error TS2552: Cannot find name 'auditLogs'. Did you mean 'AuditLog'?
+server/security/data-retention.ts(2,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/security/https-enforcer.ts(26,35): error TS2339: Property 'encrypted' does not exist on type 'Socket'.
+server/security/rbac.ts(118,11): error TS2322: Type '"permission"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/security/rbac.ts(135,9): error TS2322: Type '"permission"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/security/rbac.ts(173,11): error TS2322: Type '"permission"' is not assignable to type '"user" | "template" | "system" | "patient" | "session" | "transcription" | "emr"'.
+server/security/session-manager.ts(2,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/security/session-manager.ts(100,7): error TS2322: Type 'string | number' is not assignable to type 'number | undefined'.
+  Type 'string' is not assignable to type 'number'.
+server/security/session-manager.ts(132,36): error TS2802: Type 'MapIterator<[string, any]>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/security/session-manager.ts(140,7): error TS2322: Type 'string | number' is not assignable to type 'number | undefined'.
+  Type 'string' is not assignable to type 'number'.
+server/security/session-manager.ts(158,40): error TS2802: Type 'MapIterator<[string, any]>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/security/session-manager.ts(196,38): error TS2802: Type 'MapIterator<[string, any]>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/services/advanced-ai-scribe.ts(89,42): error TS2339: Property 'getClinicSettings' does not exist on type 'MemoryStorage | FirebaseStorageWithTemplates'.
+  Property 'getClinicSettings' does not exist on type 'MemoryStorage'.
+server/services/advanced-analytics.ts(2,10): error TS2305: Module '"../db-storage"' has no exported member 'storage'.
+server/services/background-jobs.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/services/background-jobs.ts(70,34): error TS2802: Type 'MapIterator<[string, any]>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/services/background-jobs.ts(102,25): error TS18046: 'error' is of type 'unknown'.
+server/services/background-jobs.ts(230,39): error TS7006: Parameter 'n' implicitly has an 'any' type.
+server/services/background-jobs.ts(248,40): error TS7006: Parameter 'n' implicitly has an 'any' type.
+server/services/background-jobs.ts(315,31): error TS2802: Type 'Set<string>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/services/background-jobs.ts(316,32): error TS2802: Type 'Set<string>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/services/context-aware-engine.ts(4,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/services/context-aware-engine.ts(177,30): error TS2339: Property 'preferredTerms' does not exist on type '{}'.
+server/services/context-aware-engine.ts(178,57): error TS2339: Property 'preferredTerms' does not exist on type '{}'.
+server/services/context-aware-engine.ts(180,61): error TS2339: Property 'preferredTerms' does not exist on type '{}'.
+server/services/context-aware-engine.ts(187,17): error TS2339: Property 'sectionStructure' does not exist on type '{ id: string; userId: string; profileId: string | null; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; confidence: number; formality: string; verbosity: string; ... 8 more ...; qualityScore: number | null; }'.
+server/services/context-aware-engine.ts(187,61): error TS2339: Property 'sectionStructure' does not exist on type '{ id: string; userId: string; profileId: string | null; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; confidence: number; formality: string; verbosity: string; ... 8 more ...; qualityScore: number | null; }'.
+server/services/context-aware-engine.ts(188,86): error TS2339: Property 'sectionStructure' does not exist on type '{ id: string; userId: string; profileId: string | null; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; confidence: number; formality: string; verbosity: string; ... 8 more ...; qualityScore: number | null; }'.
+server/services/context-aware-engine.ts(540,107): error TS2551: Property 'confidenceScore' does not exist on type '{ id: string; userId: string; profileId: string | null; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; confidence: number; formality: string; verbosity: string; ... 8 more ...; qualityScore: number | null; }'. Did you mean 'confidence'?
+server/services/context-aware-engine.ts(1307,121): error TS2551: Property 'confidenceScore' does not exist on type '{ id: string; userId: string; profileId: string | null; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; confidence: number; formality: string; verbosity: string; ... 8 more ...; qualityScore: number | null; }'. Did you mean 'confidence'?
+server/services/emr-integration.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/services/emr-integration.ts(4,15): error TS2305: Module '"@shared/schema"' has no exported member 'EmrConnection'.
+server/services/emr-integration.ts(4,30): error TS2305: Module '"@shared/schema"' has no exported member 'EmrSyncLog'.
+server/services/emr-integration.ts(4,42): error TS2305: Module '"@shared/schema"' has no exported member 'FhirEncounter'.
+server/services/emr-integration.ts(281,13): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(281,23): error TS2552: Cannot find name 'emrConnections'. Did you mean 'connection'?
+server/services/emr-integration.ts(288,16): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(288,19): error TS2304: Cannot find name 'emrConnections'.
+server/services/emr-integration.ts(306,34): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(306,44): error TS2552: Cannot find name 'emrConnections'. Did you mean 'connection'?
+server/services/emr-integration.ts(397,31): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(397,48): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(397,64): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(397,67): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(465,35): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(466,13): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(467,14): error TS2304: Cannot find name 'and'.
+server/services/emr-integration.ts(468,9): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(468,12): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(469,9): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(469,12): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(474,13): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(474,23): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(485,13): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(485,23): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(490,16): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(490,19): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(499,27): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(500,13): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(501,14): error TS2304: Cannot find name 'and'.
+server/services/emr-integration.ts(502,9): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(502,12): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(503,9): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(503,12): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(513,37): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(514,13): error TS2304: Cannot find name 'fhirEncounters'.
+server/services/emr-integration.ts(515,14): error TS2304: Cannot find name 'and'.
+server/services/emr-integration.ts(516,9): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(516,12): error TS2304: Cannot find name 'fhirEncounters'.
+server/services/emr-integration.ts(517,9): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(517,12): error TS2304: Cannot find name 'fhirEncounters'.
+server/services/emr-integration.ts(537,13): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(537,23): error TS2304: Cannot find name 'fhirEncounters'.
+server/services/emr-integration.ts(539,13): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(539,23): error TS2304: Cannot find name 'fhirEncounters'.
+server/services/emr-integration.ts(541,16): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(541,19): error TS2304: Cannot find name 'fhirEncounters'.
+server/services/emr-integration.ts(546,29): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(546,39): error TS2304: Cannot find name 'emrSyncLogs'.
+server/services/emr-integration.ts(565,29): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(565,46): error TS2304: Cannot find name 'emrSyncLogs'.
+server/services/emr-integration.ts(565,65): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(565,68): error TS2304: Cannot find name 'emrSyncLogs'.
+server/services/emr-integration.ts(568,32): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(568,42): error TS2304: Cannot find name 'emrSyncLogs'.
+server/services/emr-integration.ts(577,14): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(577,17): error TS2304: Cannot find name 'emrSyncLogs'.
+server/services/emr-integration.ts(584,32): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(585,13): error TS2304: Cannot find name 'emrConnections'.
+server/services/emr-integration.ts(586,14): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(586,17): error TS2304: Cannot find name 'emrConnections'.
+server/services/medical-coding-engine.ts(2,15): error TS2305: Module '"@shared/schema"' has no exported member 'BillingAnalysis'.
+server/services/medical-coding-engine.ts(2,37): error TS2724: '"@shared/schema"' has no exported member named 'InsertBillingAnalysis'. Did you mean 'InsertBillingAppeal'?
+server/services/medical-coding-engine.ts(2,65): error TS2305: Module '"@shared/schema"' has no exported member 'CptCode'.
+server/services/medical-coding-engine.ts(2,79): error TS2305: Module '"@shared/schema"' has no exported member 'Icd10Code'.
+server/services/medical-coding-engine.ts(110,30): error TS2339: Property 'extractCounselingTime' does not exist on type 'MedicalCodingEngine'.
+server/services/medical-coding-engine.ts(141,23): error TS1361: 'VisitType' cannot be used as a value because it was imported using 'import type'.
+server/services/notification-service.ts(1,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/services/outcome-prediction.ts(1,10): error TS2305: Module '"../db-storage"' has no exported member 'storage'.
+server/services/outcome-prediction.ts(350,26): error TS7006: Parameter 'decision' implicitly has an 'any' type.
+server/services/outcome-prediction.ts(373,55): error TS7006: Parameter 'd' implicitly has an 'any' type.
+server/services/outcome-prediction.ts(376,44): error TS7006: Parameter 'd' implicitly has an 'any' type.
+server/services/real-time-collaboration.ts(325,27): error TS2802: Type 'MapIterator<CollaborationSession>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/services/real-time-collaboration.ts(326,53): error TS7006: Parameter 'p' implicitly has an 'any' type.
+server/services/style-extraction.ts(3,10): error TS2305: Module '"../storage"' has no exported member 'storage'.
+server/services/style-extraction.ts(224,38): error TS2339: Property 'includeImaging' does not exist on type '{}'.
+server/services/style-extraction.ts(227,38): error TS2339: Property 'separateAssessmentAndPlan' does not exist on type '{}'.
+server/services/style-extraction.ts(230,38): error TS2339: Property 'pertinentNegativesDetail' does not exist on type '{}'.
+server/services/style-extraction.ts(231,67): error TS2339: Property 'pertinentNegativesDetail' does not exist on type '{}'.
+server/services/style-extraction.ts(236,30): error TS2339: Property 'preferredTerms' does not exist on type '{}'.
+server/services/style-extraction.ts(237,56): error TS2339: Property 'preferredTerms' does not exist on type '{}'.
+server/services/workflow-superpowers.ts(281,41): error TS2554: Expected 1 arguments, but got 0.
+server/services/workflow-superpowers.ts(285,21): error TS2339: Property 'transcription' does not exist on type '{ duration: number; id: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; status: string; chiefComplaint: string | null; patientId: string | null; ... 7 more ...; confidence: number; }'.
+server/services/workflow-superpowers.ts(286,38): error TS2339: Property 'transcription' does not exist on type '{ duration: number; id: string; userId: string | null; profileId: string | null; createdAt: Date; updatedAt: Date; status: string; chiefComplaint: string | null; patientId: string | null; ... 7 more ...; confidence: number; }'.
+server/services/workflow-superpowers.ts(294,19): error TS2322: Type 'Date' is not assignable to type 'string'.
+server/voice-agent.ts(4,10): error TS2305: Module '"./storage"' has no exported member 'storage'.
+shared/schema.ts(278,43): error TS2344: Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodString>; completedAt: ZodOptional<ZodNullable<ZodDate>>; ... 7 more ...; startedAt: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodString>; completedAt: ZodOptional<ZodNullable<ZodDate>>; ... 7 more ...; startedAt: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(280,42): error TS2344: Type 'ZodObject<{ userId: ZodString; wordCount: ZodOptional<ZodInt>; isValid: ZodOptional<ZodBoolean>; fileName: ZodOptional<ZodNullable<ZodString>>; batchId: ZodString; sourceType: ZodString; rawText: ZodString; validationError: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; wordCount: ZodOptional<ZodInt>; isValid: ZodOptional<ZodBoolean>; fileName: ZodOptional<ZodNullable<ZodString>>; batchId: ZodString; sourceType: ZodString; rawText: ZodString; validationError: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(300,47): error TS2344: Type 'ZodObject<{ duration: ZodOptional<ZodNullable<ZodInt>>; status: ZodOptional<ZodString>; patientId: ZodString; doctorId: ZodString; ... 5 more ...; signalingData: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ duration: ZodOptional<ZodNullable<ZodInt>>; status: ZodOptional<ZodString>; patientId: ZodString; doctorId: ZodString; ... 5 more ...; signalingData: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2124,42): error TS2344: Type 'ZodObject<{ address: ZodOptional<ZodNullable<ZodString>>; name: ZodString; userId: ZodString; type: ZodOptional<ZodNullable<ZodString>>; ... 13 more ...; totalDenied: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ address: ZodOptional<ZodNullable<ZodString>>; name: ZodString; userId: ZodString; type: ZodOptional<ZodNullable<ZodString>>; ... 13 more ...; totalDenied: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2126,41): error TS2344: Type 'ZodObject<{ metadata: ZodOptional<ZodNullable<ZodType<Json, unknown, $ZodTypeInternals<Json, unknown>>>>; userId: ZodString; ... 28 more ...; attachments: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ metadata: ZodOptional<ZodNullable<ZodType<Json, unknown, $ZodTypeInternals<Json, unknown>>>>; userId: ZodString; ... 28 more ...; attachments: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2128,44): error TS2344: Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; notes: ZodOptional<ZodNullable<ZodString>>; ... 11 more ...; underpaymentAmount: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; notes: ZodOptional<ZodNullable<ZodString>>; ... 11 more ...; underpaymentAmount: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2130,43): error TS2344: Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; notes: ZodOptional<ZodNullable<ZodString>>; ... 19 more ...; daysOpen: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; notes: ZodOptional<ZodNullable<ZodString>>; ... 19 more ...; daysOpen: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2132,52): error TS2344: Type 'ZodObject<{ description: ZodString; isActive: ZodOptional<ZodNullable<ZodBoolean>>; category: ZodOptional<ZodNullable<ZodString>>; ... 9 more ...; modifier: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ description: ZodString; isActive: ZodOptional<ZodNullable<ZodBoolean>>; category: ZodOptional<ZodNullable<ZodString>>; ... 9 more ...; modifier: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2134,41): error TS2344: Type 'ZodObject<{ title: ZodString; userId: ZodString; description: ZodOptional<ZodNullable<ZodString>>; status: ZodOptional<ZodNullable<ZodString>>; ... 8 more ...; completedBy: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ title: ZodString; userId: ZodString; description: ZodOptional<ZodNullable<ZodString>>; status: ZodOptional<ZodNullable<ZodString>>; ... 8 more ...; completedBy: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2136,47): error TS2344: Type 'ZodObject<{ metadata: ZodOptional<ZodNullable<ZodType<Json, unknown, $ZodTypeInternals<Json, unknown>>>>; userId: ZodString; ... 19 more ...; submittedBy: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ metadata: ZodOptional<ZodNullable<ZodType<Json, unknown, $ZodTypeInternals<Json, unknown>>>>; userId: ZodString; ... 19 more ...; submittedBy: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2138,49): error TS2344: Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; reviewReason: ZodString; payerId: ZodOptional<ZodNullable<ZodString>>; ... 19 more ...; ibrReferenceId: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; reviewReason: ZodString; payerId: ZodOptional<ZodNullable<ZodString>>; ... 19 more ...; ibrReferenceId: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2453,40): error TS2344: Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodString>; patientId: ZodString; patientName: ZodOptional<ZodNullable<ZodString>>; ... 14 more ...; reviewedBy: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodString>; patientId: ZodString; patientName: ZodOptional<ZodNullable<ZodString>>; ... 14 more ...; reviewedBy: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2455,41): error TS2344: Type 'ZodObject<{ modality: ZodOptional<ZodNullable<ZodString>>; numberOfImages: ZodOptional<ZodNullable<ZodInt>>; ... 4 more ...; bodyPartExamined: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ modality: ZodOptional<ZodNullable<ZodString>>; numberOfImages: ZodOptional<ZodNullable<ZodInt>>; ... 4 more ...; bodyPartExamined: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2457,40): error TS2344: Type 'ZodObject<{ columns: ZodOptional<ZodNullable<ZodInt>>; rows: ZodOptional<ZodNullable<ZodInt>>; fileName: ZodOptional<ZodNullable<ZodString>>; ... 11 more ...; bitsAllocated: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ columns: ZodOptional<ZodNullable<ZodInt>>; rows: ZodOptional<ZodNullable<ZodInt>>; fileName: ZodOptional<ZodNullable<ZodString>>; ... 11 more ...; bitsAllocated: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2539,42): error TS2344: Type 'ZodObject<{ title: ZodString; userId: ZodString; description: ZodOptional<ZodNullable<ZodString>>; patientId: ZodString; ... 9 more ...; verifiedAt: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ title: ZodString; userId: ZodString; description: ZodOptional<ZodNullable<ZodString>>; patientId: ZodString; ... 9 more ...; verifiedAt: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2541,42): error TS2344: Type 'ZodObject<{ userId: ZodString; height: ZodOptional<ZodNullable<ZodNumber>>; patientId: ZodString; notes: ZodOptional<ZodNullable<ZodString>>; ... 16 more ...; bloodGlucose: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; height: ZodOptional<ZodNullable<ZodNumber>>; patientId: ZodString; notes: ZodOptional<ZodNullable<ZodString>>; ... 16 more ...; bloodGlucose: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2543,45): error TS2344: Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodString>; patientId: ZodString; referringPhysician: ZodString; notes: ZodOptional<ZodNullable<ZodString>>; ... 14 more ...; authorizationStatus: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodString>; patientId: ZodString; referringPhysician: ZodString; notes: ZodOptional<ZodNullable<ZodString>>; ... 14 more ...; authorizationStatus: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.

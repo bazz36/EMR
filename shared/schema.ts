@@ -275,9 +275,9 @@ export const trainingNotes = pgTable("training_notes", {
 export const insertTrainingBatchSchema = createInsertSchema(trainingBatches).omit({ id: true, createdAt: true });
 export const insertTrainingNoteSchema = createInsertSchema(trainingNotes).omit({ id: true, createdAt: true });
 export type TrainingBatch = typeof trainingBatches.$inferSelect;
-export type InsertTrainingBatch = z.infer<typeof insertTrainingBatchSchema>;
+export type InsertTrainingBatch = typeof trainingBatches.$inferInsert;
 export type TrainingNote = typeof trainingNotes.$inferSelect;
-export type InsertTrainingNote = z.infer<typeof insertTrainingNoteSchema>;
+export type InsertTrainingNote = typeof trainingNotes.$inferInsert;
 
 export const telehealthSessions = pgTable("telehealth_sessions", {
   id: varchar("id").primaryKey().$defaultFn(() => `th-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
@@ -297,7 +297,7 @@ export const telehealthSessions = pgTable("telehealth_sessions", {
 
 export const insertTelehealthSessionSchema = createInsertSchema(telehealthSessions).omit({ id: true, createdAt: true, updatedAt: true });
 export type TelehealthSession = typeof telehealthSessions.$inferSelect;
-export type InsertTelehealthSession = z.infer<typeof insertTelehealthSessionSchema>;
+export type InsertTelehealthSession = typeof telehealthSessions.$inferInsert;
 
 export const contractTemplates = pgTable("contract_templates", {
   id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
@@ -2121,21 +2121,21 @@ export const insertBillingSecondReviewSchema = billingSecondReviewSchema.omit({ 
 
 // Types
 export type BillingPayer = typeof billingPayers.$inferSelect;
-export type InsertBillingPayer = z.infer<typeof insertBillingPayerSchema>;
+export type InsertBillingPayer = typeof billingPayers.$inferInsert;
 export type BillingBill = typeof billingBills.$inferSelect;
-export type InsertBillingBill = z.infer<typeof insertBillingBillSchema>;
+export type InsertBillingBill = typeof billingBills.$inferInsert;
 export type BillingPayment = typeof billingPayments.$inferSelect;
-export type InsertBillingPayment = z.infer<typeof insertBillingPaymentSchema>;
+export type InsertBillingPayment = typeof billingPayments.$inferInsert;
 export type BillingAppeal = typeof billingAppeals.$inferSelect;
-export type InsertBillingAppeal = z.infer<typeof insertBillingAppealSchema>;
+export type InsertBillingAppeal = typeof billingAppeals.$inferInsert;
 export type BillingFeeScheduleItem = typeof billingFeeSchedule.$inferSelect;
-export type InsertBillingFeeScheduleItem = z.infer<typeof insertBillingFeeScheduleSchema>;
+export type InsertBillingFeeScheduleItem = typeof billingFeeSchedule.$inferInsert;
 export type BillingTask = typeof billingTasks.$inferSelect;
-export type InsertBillingTask = z.infer<typeof insertBillingTaskSchema>;
+export type InsertBillingTask = typeof billingTasks.$inferInsert;
 export type BillingSubmission = typeof billingSubmissions.$inferSelect;
-export type InsertBillingSubmission = z.infer<typeof insertBillingSubmissionSchema>;
+export type InsertBillingSubmission = typeof billingSubmissions.$inferInsert;
 export type BillingSecondReview = typeof billingSecondReviews.$inferSelect;
-export type InsertBillingSecondReview = z.infer<typeof insertBillingSecondReviewSchema>;
+export type InsertBillingSecondReview = typeof billingSecondReviews.$inferInsert;
 
 // API Schemas for Billing
 export const createBillingPayerApiSchema = z.object({
@@ -2450,11 +2450,11 @@ export const insertDicomSeriesSchema = createInsertSchema(dicomSeries).omit({ id
 export const insertDicomImageSchema = createInsertSchema(dicomImages).omit({ id: true, createdAt: true });
 
 export type DicomStudy = typeof dicomStudies.$inferSelect;
-export type InsertDicomStudy = z.infer<typeof insertDicomStudySchema>;
+export type InsertDicomStudy = typeof dicomStudies.$inferInsert;
 export type DicomSeriesRecord = typeof dicomSeries.$inferSelect;
-export type InsertDicomSeries = z.infer<typeof insertDicomSeriesSchema>;
+export type InsertDicomSeries = typeof dicomSeries.$inferInsert;
 export type DicomImage = typeof dicomImages.$inferSelect;
-export type InsertDicomImage = z.infer<typeof insertDicomImageSchema>;
+export type InsertDicomImage = typeof dicomImages.$inferInsert;
 
 // Zod schemas for patient alerts, vitals, and referrals
 export const patientAlertSchema = z.object({
@@ -2536,8 +2536,32 @@ export const insertPatientReferralSchema = createInsertSchema(patientReferrals).
 
 // Types
 export type PatientAlert = typeof patientAlerts.$inferSelect;
-export type InsertPatientAlert = z.infer<typeof insertPatientAlertSchema>;
+export type InsertPatientAlert = typeof patientAlerts.$inferInsert;
 export type PatientVital = typeof patientVitals.$inferSelect;
-export type InsertPatientVital = z.infer<typeof insertPatientVitalSchema>;
+export type InsertPatientVital = typeof patientVitals.$inferInsert;
 export type PatientReferral = typeof patientReferrals.$inferSelect;
-export type InsertPatientReferral = z.infer<typeof insertPatientReferralSchema>;
+export type InsertPatientReferral = typeof patientReferrals.$inferInsert;
+
+export const operativeNotes = pgTable("operative_notes", {
+  id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+  patientId: text("patient_id").notNull(),
+  userId: text("user_id").notNull(),
+  preoperativeDiagnosis: text("preoperative_diagnosis"),
+  postoperativeDiagnosis: text("postoperative_diagnosis"),
+  procedurePerformed: text("procedure_performed"),
+  sideOfSurgery: text("side_of_surgery"),
+  surgeonName: text("surgeon_name"),
+  noteStyle: text("note_style").default("academic").notNull(),
+  fullNote: text("full_note"),
+  cptCodes: jsonb("cpt_codes").$type<string[]>(),
+  icd10Codes: jsonb("icd10_codes").$type<string[]>(),
+  billingAnalysis: text("billing_analysis"),
+  rawTranscript: text("raw_transcript"),
+  status: text("status").default("draft").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertOperativeNoteSchema = createInsertSchema(operativeNotes).omit({ id: true, createdAt: true, updatedAt: true });
+export type OperativeNote = typeof operativeNotes.$inferSelect;
+export type InsertOperativeNote = typeof operativeNotes.$inferInsert;

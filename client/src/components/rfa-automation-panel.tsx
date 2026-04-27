@@ -187,7 +187,7 @@ export default function RFAAutomationPanel({
   });
 
   // Get patient RFAs
-  const { data: patientRFAs, isLoading: rfasLoading } = useQuery({
+  const { data: patientRFAs, isLoading: rfasLoading } = useQuery<RFARequest[]>({
     queryKey: ['/api/rfa/patient', currentPatient?.id],
     enabled: !!currentPatient?.id && isVisible,
     refetchInterval: 30000 // Refresh every 30 seconds

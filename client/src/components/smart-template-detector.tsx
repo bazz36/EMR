@@ -175,9 +175,9 @@ export default function SmartTemplateDetector({
     let bestTemplate: ProcedureTemplate | null = null;
     let bestScore = 0;
 
-    availableTemplates.forEach((template: ProcedureTemplate) => {
+    for (const template of availableTemplates) {
       const keywords = procedureKeywords[template.name as keyof typeof procedureKeywords] || [];
-      if (keywords.length === 0) return;
+      if (keywords.length === 0) continue;
       
       const matchCount = keywords.filter(keyword => 
         content.includes(keyword.toLowerCase())
@@ -189,7 +189,7 @@ export default function SmartTemplateDetector({
         bestTemplate = template;
         bestScore = score;
       }
-    });
+    }
 
     if (bestTemplate) {
       if (!currentTemplate || bestTemplate.id !== currentTemplate.id) {

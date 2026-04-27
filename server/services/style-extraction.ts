@@ -220,21 +220,22 @@ Return your analysis as JSON:
     }
     
     // Section preferences
-    if (profile.sectionPreferences) {
-      if (profile.sectionPreferences.includeImaging) {
+    const sectionPrefs = (profile as any).sectionPreferences;
+    if (sectionPrefs) {
+      if (sectionPrefs.includeImaging) {
         instructions.push('- Include a separate Imaging section');
       }
-      if (profile.sectionPreferences.separateAssessmentAndPlan) {
+      if (sectionPrefs.separateAssessmentAndPlan) {
         instructions.push('- Keep Assessment and Plan as separate sections');
       }
-      if (profile.sectionPreferences.pertinentNegativesDetail) {
-        instructions.push(`- Include ${profile.sectionPreferences.pertinentNegativesDetail} level of pertinent negatives`);
+      if (sectionPrefs.pertinentNegativesDetail) {
+        instructions.push(`- Include ${sectionPrefs.pertinentNegativesDetail} level of pertinent negatives`);
       }
     }
     
     // Terminology
-    if (profile.terminology?.preferredTerms) {
-      const terms = Object.entries(profile.terminology.preferredTerms).slice(0, 3);
+    if ((profile.terminology as any)?.preferredTerms) {
+      const terms = Object.entries((profile.terminology as any).preferredTerms).slice(0, 3);
       if (terms.length > 0) {
         instructions.push(`- Preferred terminology: ${terms.map(([k, v]) => `use "${v}" instead of "${k}"`).join(', ')}`);
       }

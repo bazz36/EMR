@@ -21,7 +21,7 @@ router.get('/connections', authenticateToken, async (req, res) => {
     const userId = req.user?.id;
     const profileId = req.query.profileId ? parseInt(req.query.profileId as string) : undefined;
 
-    const connections = await emrService.getConnections(userId, profileId);
+    const connections = await emrService.getConnections(userId as any, profileId);
     
     // Remove sensitive data before sending to client
     const safeConnections = connections.map(conn => ({
@@ -50,7 +50,7 @@ router.post('/connections', authenticateToken, async (req, res) => {
     
     const validatedData = createConnectionSchema.parse(req.body);
     
-    const connection = await emrService.createConnection(userId, profileId, validatedData);
+    const connection = await emrService.createConnection(userId as any, profileId, validatedData);
     
     // Return safe connection data
     const safeConnection = {

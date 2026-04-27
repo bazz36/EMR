@@ -14,8 +14,11 @@ interface ContinuousSpeechHook {
   wordCount: number;
   startSession: () => void;
   stopSession: () => void;
+  pauseSession: () => void;
+  resumeSession: () => void;
   resetSession: () => void;
   isSupported: boolean;
+  isPaused: boolean;
 }
 
 export function useContinuousSpeech({
@@ -24,6 +27,7 @@ export function useContinuousSpeech({
   autoRestartDelay = 1000
 }: ContinuousSpeechOptions): ContinuousSpeechHook {
   const [isActive, setIsActive] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [sessionDuration, setSessionDuration] = useState(0);
   
   // Refs to track current state for timeout callbacks (avoid stale closures)
@@ -35,6 +39,7 @@ export function useContinuousSpeech({
   const lastRestartTime = useRef<number>(0);
   const restartCount = useRef<number>(0);
   const isStopping = useRef<boolean>(false);
+  const isPausedRef = useRef<boolean>(false);
   
   // Keep refs in sync with state
   useEffect(() => {
@@ -85,8 +90,8 @@ export function useContinuousSpeech({
   // Monitor speech recognition state and restart if needed (but not when manually stopped)
   useEffect(() => {
     // CRITICAL: Check stopping flag FIRST before any logic
-    if (isStopping.current) {
-      console.log('⛔ Stopping in progress - skipping auto-restart logic');
+    if (isStopping.current || isPausedRef.current) {
+      console.log('⛔ Stopping or paused - skipping auto-restart logic');
       return;
     }
     
@@ -205,6 +210,18 @@ export function useContinuousSpeech({
     console.log('✅ New session started - ready to record');
   }, [speechRecognition]);
 
+  const pauseSession = useCallback(() => {
+    setIsPaused(true);
+    isPausedRef.current = true;
+    speechRecognition.stopListening();
+  }, [speechRecognition]);
+
+  const resumeSession = useCallback(() => {
+    setIsPaused(false);
+    isPausedRef.current = false;
+    speechRecognition.startListening();
+  }, [speechRecognition]);
+
   const stopSession = useCallback(() => {
     console.log('🛑 STOP BUTTON CLICKED - Stopping continuous speech session', {
       duration: sessionDuration,
@@ -220,6 +237,8 @@ export function useContinuousSpeech({
     
     // 2. Update React state IMMEDIATELY to prevent useEffect from scheduling new timeouts
     setIsActive(false);
+    setIsPaused(false);
+    isPausedRef.current = false;
     console.log('✅ State updated - isActive=false');
     
     // 3. Update refs immediately so timeout callbacks see the change
@@ -292,7 +311,10 @@ export function useContinuousSpeech({
     wordCount,
     startSession,
     stopSession,
+    pauseSession,
+    resumeSession,
     resetSession,
-    isSupported: speechRecognition.isSupported
+    isSupported: speechRecognition.isSupported,
+    isPaused
   };
 }

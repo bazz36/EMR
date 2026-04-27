@@ -4,7 +4,8 @@ import { auditLogger } from './security/audit-logger';
 
 export interface AuthenticatedRequest extends Request {
   user?: any;
-  session?: any;
+  session: any;
+  userId?: string;
   ipAddress?: string;
 }
 
@@ -45,7 +46,7 @@ export const authenticateToken = async (
 
     req.user = sessionData.user;
     req.session = sessionData.session;
-    (req as any).userId = sessionData.user.id;
+    req.userId = sessionData.user.id;
     next();
   } catch (error) {
     await auditLogger.logAction({
@@ -76,7 +77,7 @@ export const optionalAuth = async (
       if (sessionData) {
         req.user = sessionData.user;
         req.session = sessionData.session;
-        (req as any).userId = sessionData.user.id;
+        req.userId = sessionData.user.id;
       }
     } catch (error) {
       // Silently fail for optional auth

@@ -1,0 +1,6 @@
+
+> rest-express@1.0.0 check
+> tsc
+
+server/routes-vercel.ts(198,13): error TS1109: Expression expected.
+server/routes.ts(8337,9): error TS1005: ',' expected.

@@ -99,7 +99,7 @@ export class BackgroundJobService {
           } catch (error) {
             console.error(`[BackgroundJob] Job ${jobId} failed:`, error);
             job.status = 'failed';
-            job.error = error.message;
+            job.error = (error as Error).message;
           }
         }
       }
@@ -285,7 +285,7 @@ export class BackgroundJobService {
       console.error(`[BackgroundJob] Bulk training error for user ${userId}:`, error);
       await storage.updateTrainingBatch(batchId, {
         status: 'failed',
-        errorMessage: error.message || 'Unknown error during training',
+        errorMessage: (error as Error).message || 'Unknown error during training',
         completedAt: new Date()
       });
     }

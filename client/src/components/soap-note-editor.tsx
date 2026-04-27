@@ -624,7 +624,7 @@ export default function SoapNoteEditor({
 
           <TabsContent value="literature" className="mt-6">
             <ScholarSearchPanel
-              diagnosis={soapNote?.primaryDiagnosis || soapNote?.assessment?.split("\n")[0] || ""}
+              diagnosis={(soapNote as any)?.primaryDiagnosis || soapNote?.assessment?.split("\n")[0] || ""}
               treatment={soapNote?.plan?.split("\n")[0] || ""}
               onInsertCitation={(text) => {
                 if (!isEditing) {

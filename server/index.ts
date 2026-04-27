@@ -54,7 +54,7 @@ if (process.env.NODE_ENV !== "development") {
 }
 
 // ─── START LISTENING IMMEDIATELY ──────────────────────────────────────────────
-const port = Number(process.env.PORT) || 5000;
+const port = Number(process.env.PORT) || 5001;
 const server = http.createServer(app);
 server.on("error", (err: any) => {
   if (err.code === "EADDRINUSE") {

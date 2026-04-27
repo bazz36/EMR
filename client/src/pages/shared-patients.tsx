@@ -13,6 +13,15 @@ import { Users, Eye, FileText, Share2, UserCheck, Calendar, Activity, ArrowLeft 
 import { type SharedPatientAccess, type Patient } from "@shared/schema";
 import { useLocation } from "wouter";
 
+type SharedPatientAccessResponse = SharedPatientAccess & {
+  sharedByName?: string;
+  accessLevel: string;
+  sharedByUserId?: string;
+  notes?: string;
+  lastAccessedAt?: string | Date;
+  sharedAt: Date;
+};
+
 export default function SharedPatientsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -21,7 +30,7 @@ export default function SharedPatientsPage() {
   const [, navigate] = useLocation();
 
   // Fetch shared patients
-  const { data: sharedAccess = [], isLoading } = useQuery<SharedPatientAccess[]>({
+  const { data: sharedAccess = [], isLoading } = useQuery<SharedPatientAccessResponse[]>({
     queryKey: ["/api/shared-patients"],
     enabled: !!user
   });
@@ -34,7 +43,7 @@ export default function SharedPatientsPage() {
     }
   });
 
-  const handleViewPatient = async (access: SharedPatientAccess) => {
+  const handleViewPatient = async (access: SharedPatientAccessResponse) => {
     // Update last access time
     await updateAccessTimeMutation.mutateAsync(access.id);
     
@@ -56,9 +65,9 @@ export default function SharedPatientsPage() {
       currentMedications: "",
       createdAt: access.sharedAt,
       updatedAt: access.sharedAt,
-      userId: user?.id || "",
+      userId: String(user?.id || ""),
       profileId: null
-    };
+    } as any as Patient;
     
     setSelectedPatient(patient);
     
@@ -109,7 +118,7 @@ export default function SharedPatientsPage() {
     if (!acc[level]) acc[level] = [];
     acc[level].push(access);
     return acc;
-  }, {} as Record<string, SharedPatientAccess[]>);
+  }, {} as Record<string, SharedPatientAccessResponse[]>);
 
   return (
     <div className="flex h-screen bg-gradient-to-br from-slate-50 via-white to-violet-50 dark:from-slate-900 dark:via-slate-800 dark:to-violet-950">

@@ -1246,9 +1246,23 @@ router.post('/webhooks/call-end', async (req: Request, res: Response) => {
           `${historyData.activitiesOfDailyLiving.sleep?.hoursWithMedication || '?'} hrs with medication.` : '';
 
         const intakeOwnerId = await getOwnerUserId();
+        
+        // Attempt to find patient by caller number
+        let matchedPatientId = null;
+        if (caller_number) {
+          try {
+            const allPatients = await storage.getPatients(intakeOwnerId);
+            const cleanCaller = caller_number.replace(/\D/g, '');
+            const matched = allPatients.find((p: any) => p.phone && p.phone.replace(/\D/g, '') === cleanCaller);
+            if (matched) matchedPatientId = matched.id;
+          } catch (e) {
+            console.error('[ElevenLabs Agent] Error matching patient by phone:', e);
+          }
+        }
+
         const intake = await storage.createPatientHistoryIntake({
           userId: intakeOwnerId,
-          patientId: null,
+          patientId: matchedPatientId,
           patientPhone: caller_number || '',
           patientName: pName !== 'Unknown Patient' ? pName : null,
           rawDocBody: formattedHistory,
@@ -1298,7 +1312,7 @@ router.post('/tools/log-patient-details', async (req: Request, res: Response) =>
       type: 'patient_intake',
       title: `Patient Details: ${patient_name || 'Unknown'}`,
       message: `Insurance: ${insurance_provider || 'N/A'}. Concern: ${patient_question_concern || 'None'}. Appointment: ${start_timestamp || 'N/A'}`,
-      read: false,
+      isRead: false,
     });
     
     res.json({ success: true, message: "Patient details logged successfully." });
@@ -1322,7 +1336,7 @@ router.post('/tools/log-assessment-answers', async (req: Request, res: Response)
       type: 'assessment',
       title: `Assessment: ${patient_name || 'Unknown'} - ${category || 'General'}`,
       message: `Q: ${question || 'N/A'} A: ${answer || 'N/A'}`,
-      read: false,
+      isRead: false,
     });
     
     res.json({ success: true, message: "Assessment answer logged." });
@@ -1371,7 +1385,7 @@ router.post('/tools/log-admin-request', async (req: Request, res: Response) => {
       type: 'admin_request',
       title: `${requester_type || 'Unknown'} Request`,
       message: `From: ${contact_info || 'N/A'}. Reason: ${reason || 'N/A'}. Details: ${request_details || 'N/A'}`,
-      read: false,
+      isRead: false,
     });
     
     res.json({ success: true, message: "Request has been logged and our team will follow up." });
@@ -1404,7 +1418,7 @@ router.post('/unified-webhook', async (req: Request, res: Response) => {
     }
 
     req.url = targetPath;
-    router.handle(req, res, () => {
+    (router as any).handle(req, res, () => {
       res.json({ success: false, message: "Route not found" });
     });
   } catch (error) {

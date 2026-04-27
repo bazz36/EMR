@@ -46,14 +46,30 @@ export default function CustomNoteGenerator({
 
   const { toast } = useToast();
 
+interface WritingStyle {
+  confidence: number;
+  styleCharacteristics: {
+    formality: string;
+    verbosity: string;
+    terminology: string;
+    structure: string;
+    commonPhrases: string[];
+  };
+}
+
+interface Template {
+  id: string;
+  name: string;
+}
+
   // Get doctor's writing style
-  const { data: writingStyle, isLoading: styleLoading } = useQuery({
+  const { data: writingStyle, isLoading: styleLoading } = useQuery<WritingStyle>({
     queryKey: ['/api/notes/doctor-style', doctorId],
     enabled: isVisible
   });
 
   // Get doctor's templates
-  const { data: templates, isLoading: templatesLoading } = useQuery({
+  const { data: templates = [], isLoading: templatesLoading } = useQuery<Template[]>({
     queryKey: ['/api/notes/templates', doctorId],
     enabled: isVisible
   });
@@ -384,7 +400,7 @@ export default function CustomNoteGenerator({
               )}
 
               <Button
-                onClick={() => generateNoteMutation.mutate()}
+                onClick={() => generateNoteMutation.mutate(undefined)}
                 disabled={generateNoteMutation.isPending || !transcript || !writingStyle}
                 className="w-full bg-green-600 hover:bg-green-700"
               >

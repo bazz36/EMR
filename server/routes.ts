@@ -1752,6 +1752,210 @@ Return ONLY valid JSON, no markdown formatting, no explanation.`;
     }
   );
 
+  // History Intake Routes
+  app.post("/api/patients/:id/trigger-history-call", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const patientId = req.params.id;
+      const patient = await storage.getPatient(patientId);
+      
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      const anyPatient = patient as any;
+      if (!anyPatient.phone) {
+        return res.status(400).json({ error: "Patient does not have a phone number on file" });
+      }
+
+      const apiKey = process.env.ELEVENLABS_API_KEY;
+      // You can define a specific agent ID in env, or use a default one
+      const agentId = process.env.HISTORY_AGENT_ID || process.env.ELEVENLABS_AGENT_ID;
+      
+      if (!apiKey || !agentId) {
+        return res.status(500).json({ 
+          error: "ElevenLabs API Key or Agent ID is not configured. Please add them to your .env file." 
+        });
+      }
+
+      // Format phone number to E.164
+      let formattedPhone = anyPatient.phone.replace(/\D/g, '');
+      if (formattedPhone.length === 10) {
+        formattedPhone = '+1' + formattedPhone;
+      } else if (!formattedPhone.startsWith('+')) {
+        formattedPhone = '+' + formattedPhone;
+      }
+
+      // Trigger ElevenLabs Outbound Call
+      const response = await fetch(`https://api.elevenlabs.io/v1/convai/phone/create-call`, {
+        method: 'POST',
+        headers: {
+          'xi-api-key': apiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          agent_id: agentId,
+          recipient_phone_number: formattedPhone
+        })
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        console.error("ElevenLabs Outbound Call Error:", errText);
+        return res.status(500).json({ error: "Failed to initiate call via ElevenLabs" });
+      }
+
+      res.json({ success: true, message: "Call initiated successfully" });
+    } catch (error) {
+      console.error("Trigger history call error:", error);
+      res.status(500).json({ error: "Failed to trigger history call" });
+    }
+  });
+
+  app.get("/api/patients/:id/pending-intakes", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const patientId = req.params.id;
+      const { db } = await import("./db");
+      const { patientHistoryIntakes } = await import("@shared/schema");
+      const { eq, and } = await import("drizzle-orm");
+      
+      const intakes = await db.select().from(patientHistoryIntakes)
+        .where(
+          and(
+            eq(patientHistoryIntakes.patientId, patientId as any),
+            eq(patientHistoryIntakes.status, "pending")
+          )
+        );
+        
+      res.json(intakes);
+    } catch (error) {
+      console.error("Get pending intakes error:", error);
+      res.status(500).json({ error: "Failed to fetch pending intakes" });
+    }
+  });
+
+  app.post("/api/patients/:id/convert-intake-to-note", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id?.toString();
+      const patientId = req.params.id;
+      const { intakeId } = req.body;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { db } = await import("./db");
+      const { patientHistoryIntakes } = await import("@shared/schema");
+      const { eq } = await import("drizzle-orm");
+      
+      const [intake] = await db.select().from(patientHistoryIntakes)
+        .where(eq(patientHistoryIntakes.id, intakeId));
+
+      if (!intake) {
+        return res.status(404).json({ error: "Intake not found" });
+      }
+
+      const anyIntake = intake as any;
+      
+      // Convert Intake to SOAP Note Subjective Section
+      const hpi = anyIntake.historyOfInjury || anyIntake.chiefComplaint || "History obtained via AI Agent.";
+      const pmh = anyIntake.pastMedicalHistory || "None reported.";
+      const psh = anyIntake.pastSurgicalHistory || "None reported.";
+      const meds = anyIntake.medications || "None reported.";
+      const allg = anyIntake.allergies || "NKDA.";
+      const ros = anyIntake.reviewOfSystems || "See AI transcript.";
+      const social = anyIntake.activitiesOfDailyLiving || "Not noted.";
+
+      const structuredSubjective = `
+**Chief Complaint:** ${anyIntake.chiefComplaint || 'Unknown'}
+**History of Present Illness:** ${hpi}
+
+**Past Medical History:** ${pmh}
+**Past Surgical History:** ${psh}
+**Medications:** ${meds}
+**Allergies:** ${allg}
+
+**Social/ADL History:** ${social}
+**Review of Systems:** ${ros}
+      `.trim();
+
+      // Create Draft SOAP Note
+      const newNote = await storage.createSoapNote({
+        userId,
+        patientId,
+        chiefComplaint: anyIntake.chiefComplaint || "Initial Consultation via AI Intake",
+        subjective: structuredSubjective,
+        objective: "",
+        assessment: "",
+        plan: "",
+        sessionId: `intake-${intakeId}`,
+        status: "draft",
+        confidence: 1.0,
+        isFinalized: false
+      });
+
+      // Mark intake as completed
+      await db.update(patientHistoryIntakes)
+        .set({ status: "completed" })
+        .where(eq(patientHistoryIntakes.id, intakeId));
+
+      res.json(newNote);
+    } catch (error) {
+      console.error("Convert intake to note error:", error);
+      res.status(500).json({ error: "Failed to convert intake to note" });
+    }
+  });
+
+  // Operative Notes Routes
+  app.post("/api/operative-notes/generate", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { transcript, noteStyle } = req.body;
+      if (!transcript) {
+        return res.status(400).json({ error: "Transcript is required" });
+      }
+      
+      const { generateOperativeNote } = await import("./services/operative-notes");
+      const generatedNote = await generateOperativeNote(transcript, noteStyle);
+      
+      res.json(generatedNote);
+    } catch (error) {
+      console.error("Generate operative note error:", error);
+      res.status(500).json({ error: "Failed to generate operative note" });
+    }
+  });
+
+  app.post("/api/operative-notes", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user?.id?.toString();
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      
+      const { saveOperativeNote } = await import("./services/operative-notes");
+      const noteData = {
+        ...req.body,
+        userId
+      };
+      
+      const savedNote = await saveOperativeNote(noteData);
+      res.json(savedNote);
+    } catch (error) {
+      console.error("Save operative note error:", error);
+      res.status(500).json({ error: "Failed to save operative note" });
+    }
+  });
+
+  app.get("/api/patients/:id/operative-notes", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const patientId = req.params.id;
+      const { getPatientOperativeNotes } = await import("./services/operative-notes");
+      
+      const notes = await getPatientOperativeNotes(patientId);
+      res.json(notes);
+    } catch (error) {
+      console.error("Get operative notes error:", error);
+      res.status(500).json({ error: "Failed to fetch operative notes" });
+    }
+  });
+
   // Get patient lab results
   app.get("/api/patients/:id/lab-results",
     authenticateToken,
@@ -6399,6 +6603,23 @@ ${savedCodes.icdCodes.length > 0 ? 'IMPORTANT: Use the previously identified med
   app.use("/api/compliance", complianceRoutes);
 
   // Advanced AI Scribe API endpoints - Sully AI Level Features
+  // Real-time AI Scribe Processing
+  app.post("/api/scribe/process", authenticateToken, async (req, res) => {
+    try {
+      const { transcript, previousState } = req.body;
+      const { extractClinicalFieldsStream } = await import("./services/realtime-extraction");
+      
+      const newState = await extractClinicalFieldsStream(transcript || "", previousState || {
+        hpi: "", ros: "", physicalExam: "", assessment: "", plan: "", flags: []
+      });
+      
+      res.json(newState);
+    } catch (error) {
+      console.error('Real-time scribe process error:', error);
+      res.status(500).json({ error: 'Failed to process scribe text' });
+    }
+  });
+
   app.post("/api/transcriptions/advanced", authenticateToken, async (req, res) => {
     try {
       const { advancedAIScribe } = await import("./services/advanced-ai-scribe");

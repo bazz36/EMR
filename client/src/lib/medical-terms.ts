@@ -135,7 +135,7 @@ export function getOrthopedicSuggestions(word: string): string[] {
     }
   });
   
-  return [...new Set(suggestions)].slice(0, 10); // Remove duplicates and limit to 10
+  return Array.from(new Set(suggestions)).slice(0, 10); // Remove duplicates and limit to 10
 }
 
 export function correctSpelling(word: string): string {

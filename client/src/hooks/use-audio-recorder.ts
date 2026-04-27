@@ -64,7 +64,7 @@ export function useAudioRecorder(): AudioRecorderHook {
           googTypingNoiseDetection: false,
           googBeamforming: true, // Better directional audio pickup
           googArrayGeometry: true // Enhanced microphone array processing
-        } 
+        } as any
       });
       
       streamRef.current = stream;

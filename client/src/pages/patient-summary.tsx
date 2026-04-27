@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { RealtimeScribePanel } from "@/components/realtime-scribe-panel";
+import { OpNoteGenerator } from "@/components/op-note-generator";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -16,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { usePatient } from "@/contexts/PatientContext";
-import { Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles, FileX, Clock, ImageIcon, FolderOpen, Plus, Edit2, X, Download, Loader2, FileArchive } from "lucide-react";
+import { Mic, Calendar, FileText, Activity, Image, TestTube, Upload, ArrowRight, ClipboardList, User, Shield, Briefcase, AlertTriangle, CalendarCheck, Stethoscope, Mail, Pill, Filter, FileSpreadsheet, CheckCircle, XCircle, Building2, MessageSquare, Send, Trash2, FileCheck, Sparkles, FileX, Clock, ImageIcon, FolderOpen, Plus, Edit2, X, Download, Loader2, FileArchive, Phone, AlertCircle } from "lucide-react";
 import Sidebar from "@/components/sidebar";
 import { format } from "date-fns";
 import LabResultsDisplay from "@/components/lab-results-display";
@@ -237,6 +239,53 @@ export default function PatientSummary() {
       setLocation("/");
     }
   }, [selectedPatient, setLocation]);
+
+  // AI Intake queries and mutations
+  const { data: pendingIntakes = [] } = useQuery<any[]>({
+    queryKey: [`/api/patients/${selectedPatient?.id}/pending-intakes`],
+    enabled: !!selectedPatient?.id,
+  });
+
+  const triggerHistoryCallMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", `/api/patients/${selectedPatient?.id}/trigger-history-call`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Call Initiated",
+        description: "The AI agent is now calling the patient for their history intake.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to initiate call",
+        description: error.message || "An error occurred.",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const convertIntakeToNoteMutation = useMutation({
+    mutationFn: async (intakeId: string) => {
+      await apiRequest("POST", `/api/patients/${selectedPatient?.id}/convert-intake-to-note`, { intakeId });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Intake Converted",
+        description: "The AI intake history was successfully imported into a new clinic note.",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/patients/${selectedPatient?.id}/pending-intakes`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/patients/${selectedPatient?.id}/soap-notes`] });
+      setActiveTab("clinical");
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to convert intake",
+        description: error.message || "An error occurred.",
+        variant: "destructive",
+      });
+    }
+  });
 
   // Fetch patient's visit history
   const { data: rawSessions = [], isLoading: sessionsLoading } = useQuery<VisitSummary[]>({
@@ -1748,10 +1797,66 @@ export default function PatientSummary() {
               </Button>
             </div>
 
+            {/* AI Intake Actions */}
+            <div className="flex flex-col gap-2 bg-indigo-50/50 p-4 rounded-lg border border-indigo-100">
+              <h4 className="text-sm font-semibold text-indigo-900 mb-1">AI History Agent</h4>
+              <Button 
+                variant="outline"
+                className="w-full flex items-center justify-start gap-3 bg-white hover:bg-indigo-50 border-indigo-200 text-indigo-700"
+                onClick={() => triggerHistoryCallMutation.mutate()}
+                disabled={triggerHistoryCallMutation.isPending}
+              >
+                {triggerHistoryCallMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <span className="text-sm font-medium">Initiating Call...</span>
+                  </>
+                ) : (
+                  <>
+                    <Phone className="h-5 w-5" />
+                    <span className="text-sm font-medium">Trigger History Intake Call</span>
+                  </>
+                )}
+              </Button>
+
+              {pendingIntakes.length > 0 && (
+                <div className="mt-2 space-y-2">
+                  <div className="text-xs font-medium text-amber-600 bg-amber-50 p-2 rounded flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4" />
+                    Pending Intake Available
+                  </div>
+                  {pendingIntakes.map((intake: any) => (
+                    <Button
+                      key={intake.id}
+                      variant="default"
+                      className="w-full flex items-center justify-start gap-3 bg-indigo-600 hover:bg-indigo-700 text-white"
+                      onClick={() => convertIntakeToNoteMutation.mutate(intake.id)}
+                      disabled={convertIntakeToNoteMutation.isPending}
+                    >
+                      {convertIntakeToNoteMutation.isPending ? (
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                      ) : (
+                        <FileText className="h-5 w-5" />
+                      )}
+                      <span className="text-sm font-medium">Import to Clinic Note</span>
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Tabbed Navigation */}
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <div className="overflow-x-auto pb-2 mb-4">
                 <TabsList className="inline-flex h-auto p-1 gap-1 min-w-max bg-slate-100 dark:bg-slate-800 rounded-lg">
+                  <TabsTrigger value="realtime-scribe" className="text-xs px-3 py-2 whitespace-nowrap text-indigo-700 bg-indigo-50 border border-indigo-200">
+                    <Mic className="h-4 w-4 mr-1 text-indigo-600 animate-pulse" />
+                    Live Scribe
+                  </TabsTrigger>
+                  <TabsTrigger value="op-note" className="text-xs px-3 py-2 whitespace-nowrap text-emerald-700 bg-emerald-50 border border-emerald-200">
+                    <FileText className="h-4 w-4 mr-1 text-emerald-600" />
+                    Op Note
+                  </TabsTrigger>
                   <TabsTrigger value="summary" className="text-xs px-3 py-2 whitespace-nowrap">
                     <ClipboardList className="h-4 w-4 mr-1" />
                     Summary
@@ -1823,7 +1928,28 @@ export default function PatientSummary() {
                 </TabsList>
               </div>
 
-              {/* Summary Tab - Last Visit & Pre-visit Summary */}
+              {/* Real-time Scribe Tab Content */}
+              <TabsContent value="realtime-scribe" className="mt-0 space-y-4">
+                <RealtimeScribePanel onSave={(state) => {
+                  toast({
+                    title: "Live Scribe Data Saved",
+                    description: "The structured note has been committed to the patient's record.",
+                  });
+                  queryClient.invalidateQueries({ queryKey: [`/api/patients/${selectedPatient?.id}/soap-notes`] });
+                }} />
+              </TabsContent>
+
+              {/* Op Note Tab Content */}
+              <TabsContent value="op-note" className="mt-0 space-y-4">
+                <OpNoteGenerator 
+                  patientId={selectedPatient?.id || ""} 
+                  onSave={() => {
+                    queryClient.invalidateQueries({ queryKey: [`/api/patients/${selectedPatient?.id}/operative-notes`] });
+                  }} 
+                />
+              </TabsContent>
+
+              {/* Summary Tab Content */}
               <TabsContent value="summary">
                 <div className="space-y-6">
                   {/* Last Visit Summary */}

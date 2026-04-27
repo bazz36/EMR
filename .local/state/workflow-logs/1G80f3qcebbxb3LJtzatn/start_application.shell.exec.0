@@ -1,0 +1,54 @@
+
+> rest-express@1.0.0 dev
+> NODE_ENV=development tsx -r dotenv/config server/index.ts
+
+[1G[0K🚀 Server listening on 5000
+Stripe initialized successfully
+EMR connections initialized (Firebase mode)
+✅ [N8N] Integration routes registered
+✅ All routes initialized
+✅ [VoiceAgent] WebSocket server listening on /media-stream
+✅ [VoiceAgent] WebSocket server listening on /media-stream
+✅ [AppointmentReminder] Twilio initialized for SMS reminders
+🔔 [AppointmentReminder] Starting appointment reminder service
+[AppointmentReminder] Checking for appointments requiring reminders...
+[AppointmentReminder] Found 0 appointments requiring reminders
+[AUDIT] {"timestamp":"2026-04-08T19:09:45.278Z","action":"DELETE","resourceType":"system","details":{"task":"data_retention_cleanup_started"}}
+[RETENTION] No old sessions to delete
+[RETENTION] No old sessions to delete
+[AUDIT] {"timestamp":"2026-04-08T19:09:45.297Z","action":"DELETE","resourceType":"transcription","details":{"old_transcriptions_deleted":0,"old_sessions_deleted":0,"retention_policy":"7_years","cutoff_date":"2019-04-10T19:09:45.297Z","phi_disposed":true}}
+[RETENTION] Deleted 0 old transcriptions and 0 old sessions
+[RETENTION] No old audit logs to delete
+[AUDIT] {"timestamp":"2026-04-08T19:09:45.297Z","action":"DELETE","resourceType":"system","details":{"task":"data_retention_cleanup_completed"}}
+[N8N] Schedule availability request - resolved userId: 1760846780427-3tk7v92lq
+[N8N] Found 462 days with available slots
+POST /api/n8n/schedule/availability 200 in 92ms
+[AppointmentReminder] Checking for appointments requiring reminders...
+[AppointmentReminder] Found 0 appointments requiring reminders
+[N8N] Schedule availability request - resolved userId: 1760846780427-3tk7v92lq
+[N8N] Found 462 days with available slots
+POST /api/n8n/schedule/availability 200 in 76ms
+[N8N] Schedule availability request - resolved userId: 1760846780427-3tk7v92lq
+[N8N] Found 462 days with available slots
+POST /api/n8n/schedule/availability 200 in 65ms
+[N8N] Schedule availability request - resolved userId: 1760846780427-3tk7v92lq
+[N8N] Found 462 days with available slots
+POST /api/n8n/schedule/availability 200 in 63ms
+[N8N] Schedule availability request - resolved userId: 1760846780427-3tk7v92lq
+[N8N] Found 462 days with available slots
+POST /api/n8n/schedule/availability 200 in 65ms
+[AppointmentReminder] Checking for appointments requiring reminders...
+[AppointmentReminder] Found 0 appointments requiring reminders
+[N8N] Schedule availability request - resolved userId: 1760846780427-3tk7v92lq
+[N8N] Found 462 days with available slots
+POST /api/n8n/schedule/availability 200 in 67ms
+[AppointmentReminder] Checking for appointments requiring reminders...
+[AppointmentReminder] Found 0 appointments requiring reminders
+[AppointmentReminder] Checking for appointments requiring reminders...
+[AppointmentReminder] Found 0 appointments requiring reminders
+[N8N] Schedule availability request - resolved userId: 1760846780427-3tk7v92lq
+[N8N] Found 462 days with available slots
+POST /api/n8n/schedule/availability 200 in 60ms
+[N8N] Schedule availability request - resolved userId: 1760846780427-3tk7v92lq
+[N8N] Found 462 days with available slots
+POST /api/n8n/schedule/availability 200 in 64ms

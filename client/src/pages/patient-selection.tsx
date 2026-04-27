@@ -192,7 +192,7 @@ export default function PatientSelection() {
       patient.name.toLowerCase().includes(search) ||
       patient.mrn?.toLowerCase().includes(search) ||
       patient.dateOfBirth?.includes(search) ||
-      patient.phoneNumber?.toLowerCase().includes(search)
+      (patient as any).phoneNumber?.toLowerCase().includes(search)
     );
   });
 
@@ -345,25 +345,111 @@ export default function PatientSelection() {
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <Dialog open={isAddDialogOpen} onOpenChange={(open) => {
-                        setIsAddDialogOpen(open);
-                        if (!open) {
-                          setAddPatientTab("manual");
-                          setReferralFile(null);
-                          setExtractedFields([]);
-                        }
-                      }}>
-                      <DialogTrigger asChild>
-                        <Button 
+                    <Button 
                           size="lg" 
                           className="w-full h-16 text-lg bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 shadow-md hover:shadow-lg transition-all duration-200 active:scale-95 hover:scale-105"
                           data-testid="button-add-new-patient"
+                          onClick={() => setIsAddDialogOpen(true)}
                         >
                           <UserPlus className="mr-2 h-6 w-6" />
                           Add New Patient
                         </Button>
-                      </DialogTrigger>
-                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto backdrop-blur-xl bg-white/95 dark:bg-slate-900/95">
+                </CardContent>
+              </Card>
+              </div>
+            </div>
+            )}
+
+            {/* Patient List */}
+            {searchTerm && (
+              <div className="animate-fadeInUp">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Search Results ({filteredPatients.length})</CardTitle>
+                    <CardDescription>
+                      {filteredPatients.length === 0 
+                        ? "No patients found matching your search"
+                        : "Click on a patient to select them"}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {isLoading ? (
+                      <div className="text-center py-8">
+                        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
+                        <p className="text-slate-600 mt-4">Loading patients...</p>
+                      </div>
+                    ) : filteredPatients.length === 0 ? (
+                      <EmptyState
+                        icon={Users}
+                        title="No Patients Found"
+                        description="No patients match your search criteria. Try adjusting your search term or add a new patient to get started."
+                        actionLabel="Add New Patient"
+                        onAction={() => setIsAddDialogOpen(true)}
+                      />
+                    ) : (
+                      <div className="space-y-2">
+                        {filteredPatients.map((patient, index) => (
+                          <div
+                            key={patient.id}
+                            className="animate-slideInLeft"
+                            style={{ animationDelay: `${index * 50}ms` }}
+                          >
+                            <button
+                              onClick={() => handleSelectPatient(patient)}
+                              className="w-full p-4 text-left border-2 rounded-lg hover:border-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all duration-200 group hover:scale-[1.01] hover:translate-x-1 active:scale-[0.98]"
+                              data-testid={`patient-${patient.id}`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-4">
+                                  <div className="p-3 bg-gradient-to-br from-teal-500 to-teal-600 rounded-lg group-hover:shadow-lg group-hover:rotate-[360deg] group-hover:scale-110 transition-all duration-500">
+                                    <User className="h-6 w-6 text-white" />
+                                  </div>
+                                  <div>
+                                    <p className="font-semibold text-lg text-slate-800 dark:text-slate-200">
+                                      {patient.name}
+                                    </p>
+                                    <div className="flex items-center space-x-4 mt-1 text-sm text-slate-600 dark:text-slate-400">
+                                      <span className="flex items-center">
+                                        <span className="font-medium mr-1">MRN:</span>
+                                        {patient.mrn}
+                                      </span>
+                                      <span className="flex items-center">
+                                        <Calendar className="h-3 w-3 mr-1" />
+                                        {patient.dateOfBirth}
+                                      </span>
+                                      {(patient as any).phoneNumber && (
+                                        <span className="flex items-center">
+                                      <Phone className="h-3 w-3 mr-1" />
+                                      {(patient as any).phoneNumber}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="text-teal-600 group-hover:translate-x-2 transition-transform">
+                              →
+                            </div>
+                          </div>
+                        </button>
+                      </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+            )}
+
+            {/* Global Dialog for Add Patient */}
+            <Dialog open={isAddDialogOpen} onOpenChange={(open) => {
+              setIsAddDialogOpen(open);
+              if (!open) {
+                setAddPatientTab("manual");
+                setReferralFile(null);
+                setExtractedFields([]);
+              }
+            }}>
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto backdrop-blur-xl bg-white/95 dark:bg-slate-900/95">
                       <DialogHeader>
                         <DialogTitle>Add New Patient</DialogTitle>
                         <DialogDescription>
@@ -856,92 +942,8 @@ export default function PatientSelection() {
                         </TabsContent>
                       </Tabs>
                     </DialogContent>
-                  </Dialog>
-                </CardContent>
-              </Card>
-              </div>
-            </div>
-            )}
+            </Dialog>
 
-            {/* Patient List */}
-            {searchTerm && (
-              <div className="animate-fadeInUp">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Search Results ({filteredPatients.length})</CardTitle>
-                    <CardDescription>
-                      {filteredPatients.length === 0 
-                        ? "No patients found matching your search"
-                        : "Click on a patient to select them"}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {isLoading ? (
-                      <div className="text-center py-8">
-                        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
-                        <p className="text-slate-600 mt-4">Loading patients...</p>
-                      </div>
-                    ) : filteredPatients.length === 0 ? (
-                      <EmptyState
-                        icon={Users}
-                        title="No Patients Found"
-                        description="No patients match your search criteria. Try adjusting your search term or add a new patient to get started."
-                        actionLabel="Add New Patient"
-                        onAction={() => setIsAddDialogOpen(true)}
-                      />
-                    ) : (
-                      <div className="space-y-2">
-                        {filteredPatients.map((patient, index) => (
-                          <div
-                            key={patient.id}
-                            className="animate-slideInLeft"
-                            style={{ animationDelay: `${index * 50}ms` }}
-                          >
-                            <button
-                              onClick={() => handleSelectPatient(patient)}
-                              className="w-full p-4 text-left border-2 rounded-lg hover:border-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all duration-200 group hover:scale-[1.01] hover:translate-x-1 active:scale-[0.98]"
-                              data-testid={`patient-${patient.id}`}
-                            >
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center space-x-4">
-                                  <div className="p-3 bg-gradient-to-br from-teal-500 to-teal-600 rounded-lg group-hover:shadow-lg group-hover:rotate-[360deg] group-hover:scale-110 transition-all duration-500">
-                                    <User className="h-6 w-6 text-white" />
-                                  </div>
-                                  <div>
-                                    <p className="font-semibold text-lg text-slate-800 dark:text-slate-200">
-                                      {patient.name}
-                                    </p>
-                                    <div className="flex items-center space-x-4 mt-1 text-sm text-slate-600 dark:text-slate-400">
-                                      <span className="flex items-center">
-                                        <span className="font-medium mr-1">MRN:</span>
-                                        {patient.mrn}
-                                      </span>
-                                      <span className="flex items-center">
-                                        <Calendar className="h-3 w-3 mr-1" />
-                                        {patient.dateOfBirth}
-                                      </span>
-                                      {patient.phoneNumber && (
-                                        <span className="flex items-center">
-                                      <Phone className="h-3 w-3 mr-1" />
-                                      {patient.phoneNumber}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                            <div className="text-teal-600 group-hover:translate-x-2 transition-transform">
-                              →
-                            </div>
-                          </div>
-                        </button>
-                      </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-            )}
           </div>
         </div>
       </div>

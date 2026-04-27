@@ -45,7 +45,7 @@ router.post('/unified-webhook', async (req: Request, res: Response) => {
       return res.json({ success: false, message: `Unknown tool: ${tool}` });
     }
 
-    router.handle(req, res, () => {
+    (router as any).handle(req, res, () => {
       res.json({ success: false, message: "Route not found" });
     });
   } catch (error) {
@@ -172,7 +172,7 @@ router.post('/tools/finalize', async (req: Request, res: Response) => {
       type: 'patient_intake',
       title: `New Patient History: ${patient_name}`,
       message: `History intake completed via AI agent. ${Object.keys(session.sections).length} sections collected. Ready for review.`,
-      read: false,
+      isRead: false,
     });
 
     activeSessions.delete(key);

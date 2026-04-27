@@ -1,0 +1,678 @@
+
+> rest-express@1.0.0 check
+> tsc
+
+client/src/components/case-comments.tsx(223,20): error TS2367: This comparison appears to be unintentional because the types 'string' and 'number | undefined' have no overlap.
+client/src/components/notification-center.tsx(58,58): error TS2345: Argument of type '{ method: string; }' is not assignable to parameter of type 'string'.
+client/src/components/notification-center.tsx(71,56): error TS2345: Argument of type '{ method: string; }' is not assignable to parameter of type 'string'.
+client/src/components/notification-center.tsx(88,53): error TS2345: Argument of type '{ method: string; }' is not assignable to parameter of type 'string'.
+client/src/components/notification-center.tsx(101,47): error TS2345: Argument of type '{ method: string; }' is not assignable to parameter of type 'string'.
+client/src/components/smart-template-detector.tsx(195,44): error TS2339: Property 'id' does not exist on type 'never'.
+client/src/components/soap-note-editor.tsx(627,36): error TS2339: Property 'primaryDiagnosis' does not exist on type 'SoapNote'.
+client/src/lib/medical-terms.ts(138,14): error TS2802: Type 'Set<string>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+client/src/pages/care-team.tsx(435,70): error TS2339: Property 'role' does not exist on type 'CareTeamMemberResponse'.
+client/src/pages/care-team.tsx(436,37): error TS2339: Property 'role' does not exist on type 'CareTeamMemberResponse'.
+client/src/pages/contract-management.tsx(54,30): error TS2554: Expected 2-3 arguments, but got 1.
+client/src/pages/contract-management.tsx(64,30): error TS2554: Expected 2-3 arguments, but got 1.
+client/src/pages/dashboard-optimized.tsx(391,24): error TS2345: Argument of type '{ id?: string | number | undefined; soapNoteId?: string | number | undefined; chiefComplaint?: string | undefined; subjective?: string | undefined; objective?: string | undefined; assessment?: string | undefined; plan?: string | undefined; content?: string | undefined; }' is not assignable to parameter of type 'SetStateAction<{ id?: string | undefined; soapNoteId?: string | undefined; chiefComplaint?: string | undefined; subjective?: string | undefined; objective?: string | undefined; assessment?: string | undefined; plan?: string | undefined; content?: string | undefined; } | null>'.
+  Type '{ id?: string | number | undefined; soapNoteId?: string | number | undefined; chiefComplaint?: string | undefined; subjective?: string | undefined; objective?: string | undefined; assessment?: string | undefined; plan?: string | undefined; content?: string | undefined; }' is not assignable to type '{ id?: string | undefined; soapNoteId?: string | undefined; chiefComplaint?: string | undefined; subjective?: string | undefined; objective?: string | undefined; assessment?: string | undefined; plan?: string | undefined; content?: string | undefined; }'.
+    Types of property 'id' are incompatible.
+      Type 'string | number | undefined' is not assignable to type 'string | undefined'.
+        Type 'number' is not assignable to type 'string'.
+client/src/pages/patient-selection.tsx(923,48): error TS2339: Property 'phoneNumber' does not exist on type '{ name: string; mrn: string; dateOfBirth: string; caseType: string | null; caseStatus: string | null; claimsAdjusterContact: string | null; adjusterNumber: string | null; claimNumber: string | null; ... 34 more ...; updatedAt: Date; }'.
+client/src/pages/patient-selection.tsx(926,48): error TS2339: Property 'phoneNumber' does not exist on type '{ name: string; mrn: string; dateOfBirth: string; caseType: string | null; caseStatus: string | null; claimsAdjusterContact: string | null; adjusterNumber: string | null; claimNumber: string | null; ... 34 more ...; updatedAt: Date; }'.
+client/src/pages/shared-patients.tsx(56,7): error TS2353: Object literal may only specify known properties, and 'phone' does not exist in type '{ name: string; mrn: string; dateOfBirth: string; caseType: string | null; caseStatus: string | null; claimsAdjusterContact: string | null; adjusterNumber: string | null; claimNumber: string | null; ... 34 more ...; updatedAt: Date; }'.
+client/src/pages/templates.tsx(148,30): error TS2802: Type 'Set<string>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/appointment-reminder.ts(2,15): error TS2724: '"./storage"' has no exported member named 'IStorage'. Did you mean 'storage'?
+server/auth.ts(33,59): error TS2339: Property 'password' does not exist on type '{ email: string; passwordHash: string; firstName: string; lastName: string; id?: string | undefined; createdAt?: Date | undefined; updatedAt?: Date | undefined; isEmailVerified?: boolean | undefined; ... 5 more ...; enableAIStyleLearning?: boolean | undefined; }'.
+server/auth.ts(85,9): error TS2322: Type 'string' is not assignable to type 'number'.
+server/auth.ts(100,9): error TS2322: Type 'string' is not assignable to type 'number'.
+server/auth.ts(113,9): error TS2322: Type 'string' is not assignable to type 'number'.
+server/auth.ts(114,9): error TS2322: Type '"LOGIN_BLOCKED"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/auth.ts(127,7): error TS2322: Type 'string' is not assignable to type 'number'.
+server/auth.ts(168,7): error TS2322: Type 'string' is not assignable to type 'number'.
+server/auth.ts(169,7): error TS2322: Type '"RESET_PASSWORD_REQUESTED"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/auth.ts(258,9): error TS2322: Type 'string' is not assignable to type 'number'.
+server/auth.ts(259,9): error TS2322: Type '"RESET_PASSWORD_SUCCESS"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/db-storage.ts(165,32): error TS2694: Namespace 'session' has no exported member 'SessionStore'.
+server/elevenlabs-agent.ts(1301,7): error TS2353: Object literal may only specify known properties, and 'read' does not exist in type '{ userId: string; type: string; title: string; message: string; id?: string | undefined; priority?: string | undefined; actionUrl?: string | null | undefined; relatedEntityId?: string | null | undefined; relatedEntityType?: string | ... 1 more ... | undefined; isRead?: boolean | undefined; readAt?: Date | ... 1 more...'.
+server/elevenlabs-agent.ts(1325,7): error TS2353: Object literal may only specify known properties, and 'read' does not exist in type '{ userId: string; type: string; title: string; message: string; id?: string | undefined; priority?: string | undefined; actionUrl?: string | null | undefined; relatedEntityId?: string | null | undefined; relatedEntityType?: string | ... 1 more ... | undefined; isRead?: boolean | undefined; readAt?: Date | ... 1 more...'.
+server/elevenlabs-agent.ts(1374,7): error TS2353: Object literal may only specify known properties, and 'read' does not exist in type '{ userId: string; type: string; title: string; message: string; id?: string | undefined; priority?: string | undefined; actionUrl?: string | null | undefined; relatedEntityId?: string | null | undefined; relatedEntityType?: string | ... 1 more ... | undefined; isRead?: boolean | undefined; readAt?: Date | ... 1 more...'.
+server/elevenlabs-agent.ts(1407,12): error TS2339: Property 'handle' does not exist on type 'Router'.
+server/firebase-config.ts(14,14): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(16,38): error TS2769: No overload matches this call.
+  Overload 1 of 4, '(arrayBuffer: WithImplicitCoercion<ArrayBuffer | SharedArrayBuffer>, byteOffset?: number | undefined, length?: number | undefined): Buffer', gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'WithImplicitCoercion<ArrayBuffer | SharedArrayBuffer>'.
+      Type 'undefined' is not assignable to type 'WithImplicitCoercion<ArrayBuffer | SharedArrayBuffer>'.
+  Overload 2 of 4, '(str: WithImplicitCoercion<string> | { [Symbol.toPrimitive](hint: "string"): string; }, encoding?: BufferEncoding | undefined): Buffer', gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'WithImplicitCoercion<string> | { [Symbol.toPrimitive](hint: "string"): string; }'.
+      Type 'undefined' is not assignable to type 'WithImplicitCoercion<string> | { [Symbol.toPrimitive](hint: "string"): string; }'.
+server/firebase-config.ts(23,22): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(26,22): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(29,14): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(31,15): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(39,14): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(44,22): error TS18048: 'privateKey' is possibly 'undefined'.
+server/firebase-config.ts(70,11): error TS2304: Cannot find name 'initializeApp'.
+server/firebase-config.ts(71,19): error TS2304: Cannot find name 'cert'.
+server/firebase-storage.ts(15,8): error TS2305: Module '"@shared/schema"' has no exported member 'SoapNoteVersion'.
+server/firebase-storage.ts(16,8): error TS2724: '"@shared/schema"' has no exported member named 'InsertSoapNoteVersion'. Did you mean 'InsertSoapNote'?
+server/firebase-storage.ts(17,8): error TS2305: Module '"@shared/schema"' has no exported member 'BillingAnalysis'.
+server/firebase-storage.ts(18,8): error TS2724: '"@shared/schema"' has no exported member named 'InsertBillingAnalysis'. Did you mean 'InsertBillingAppeal'?
+server/firebase-storage.ts(19,8): error TS2305: Module '"@shared/schema"' has no exported member 'CptCode'.
+server/firebase-storage.ts(20,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertCptCode'.
+server/firebase-storage.ts(21,8): error TS2305: Module '"@shared/schema"' has no exported member 'Icd10Code'.
+server/firebase-storage.ts(22,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertIcd10Code'.
+server/firebase-storage.ts(23,8): error TS2305: Module '"@shared/schema"' has no exported member 'DoctorPreferences'.
+server/firebase-storage.ts(24,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertDoctorPreferences'.
+server/firebase-storage.ts(25,8): error TS2305: Module '"@shared/schema"' has no exported member 'CustomTemplate'.
+server/firebase-storage.ts(26,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertCustomTemplate'.
+server/firebase-storage.ts(27,8): error TS2305: Module '"@shared/schema"' has no exported member 'CaseHistory'.
+server/firebase-storage.ts(28,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertCaseHistory'.
+server/firebase-storage.ts(29,8): error TS2305: Module '"@shared/schema"' has no exported member 'WritingStyleHistory'.
+server/firebase-storage.ts(30,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertWritingStyleHistory'.
+server/firebase-storage.ts(39,8): error TS2305: Module '"@shared/schema"' has no exported member 'PatientVisitHistory'.
+server/firebase-storage.ts(40,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertPatientVisitHistory'.
+server/firebase-storage.ts(57,25): error TS2694: Namespace 'session' has no exported member 'SessionStore'.
+server/firebase-storage.ts(121,14): error TS2420: Class 'FirebaseStorage' incorrectly implements interface 'IStorage'.
+  Type 'FirebaseStorage' is missing the following properties from type 'IStorage': updatePatient, deletePatient, getUserPatients, getAllTranscriptions
+server/firebase-storage.ts(122,32): error TS2694: Namespace 'session' has no exported member 'SessionStore'.
+server/firebase-storage.ts(143,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(164,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(177,18): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(212,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(228,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(249,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(270,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(281,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(292,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(293,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(314,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(315,14): error TS2352: Conversion of type '{ createdAt: string; updatedAt: string; userId: string; profileName: string; specialty: string; id: string; isDefault?: boolean | undefined; licenseNumber?: string | null | undefined; npiNumber?: string | ... 1 more ... | undefined; hospitalAffiliation?: string | ... 1 more ... | undefined; settings?: unknown; aiSty...' to type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; isDefault: boolean; profileName: string; specialty: string; licenseNumber: string | null; npiNumber: string | null; hospitalAffiliation: string | null; settings: unknown; aiStyleLearningEnabled: boolean; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'createdAt' are incompatible.
+    Type 'string' is not comparable to type 'Date'.
+server/firebase-storage.ts(329,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(339,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(359,22): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(399,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(424,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(425,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(447,22): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(455,24): error TS2339: Property 'batch' does not exist on type 'never'.
+server/firebase-storage.ts(458,29): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(473,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(488,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(527,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(559,19): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(565,42): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(579,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(581,27): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(584,30): error TS7006: Parameter 'p' implicitly has an 'any' type.
+server/firebase-storage.ts(594,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(605,19): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(611,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(620,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(621,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(630,19): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(636,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(653,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(654,14): error TS2352: Conversion of type '{ id: string; createdAt: string; updatedAt: string; name: string; content: string; description: string; category: string; userId?: string | null | undefined; profileId?: string | null | undefined; isDefault?: boolean | undefined; isCustom?: boolean | undefined; }' to type '{ id: string; name: string; userId: string | null; createdAt: Date; updatedAt: Date; content: string; profileId: string | null; description: string; category: string; isDefault: boolean; isCustom: boolean; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'createdAt' are incompatible.
+    Type 'string' is not comparable to type 'Date'.
+server/firebase-storage.ts(668,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(680,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(696,19): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(701,42): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(725,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(727,14): error TS2352: Conversion of type '{ id: string; createdAt: string; updatedAt: string; procedure: string; status: string; duration?: number | undefined; userId?: string | null | undefined; profileId?: string | null | undefined; ... 8 more ...; confidence?: number | undefined; }' to type '{ duration: number; id: string; userId: string | null; createdAt: Date; updatedAt: Date; profileId: string | null; patientId: string | null; templateId: string | null; procedure: string; ... 7 more ...; confidence: number; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'createdAt' are incompatible.
+    Type 'string' is not comparable to type 'Date'.
+server/firebase-storage.ts(741,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(742,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(754,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(766,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(771,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(792,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(794,14): error TS2352: Conversion of type '{ id: string; createdAt: string; updatedAt: string; content: string; sessionId: string; rawTranscript?: string | null | undefined; medicallyEnhanced?: string | null | undefined; isFinalized?: boolean | undefined; }' to type '{ id: string; createdAt: Date; updatedAt: Date; content: string; sessionId: string; rawTranscript: string | null; medicallyEnhanced: string | null; isFinalized: boolean; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'createdAt' are incompatible.
+    Type 'string' is not comparable to type 'Date'.
+server/firebase-storage.ts(809,13): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(812,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(831,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(841,48): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(850,57): error TS7006: Parameter 'a' implicitly has an 'any' type.
+server/firebase-storage.ts(850,60): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/firebase-storage.ts(876,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(898,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(915,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(917,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(941,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(962,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(979,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(981,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1004,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1010,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(1024,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1029,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(1051,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1068,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1070,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1082,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1087,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(1109,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1122,29): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(1131,38): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(1163,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1177,22): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1183,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(1205,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1217,25): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1243,25): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1260,32): error TS2345: Argument of type 'string | number' is not assignable to parameter of type 'string | undefined'.
+  Type 'number' is not assignable to type 'string'.
+server/firebase-storage.ts(1264,33): error TS2345: Argument of type 'string | number' is not assignable to parameter of type 'string'.
+  Type 'number' is not assignable to type 'string'.
+server/firebase-storage.ts(1279,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1291,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1303,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1315,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1327,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1354,22): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1363,42): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(1383,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(1390,42): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(1415,20): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2444,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2458,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2479,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2483,43): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(2504,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2508,43): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(2538,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2540,14): error TS2352: Conversion of type '{ id: string; createdAt: string; updatedAt: string; userId: string; patientId: string; sessionId: string; title?: string | null | undefined; version?: number | undefined; chiefComplaint?: string | null | undefined; ... 38 more ...; styleProfileId?: string | ... 1 more ... | undefined; }' to type '{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Types of property 'createdAt' are incompatible.
+    Type 'string' is not comparable to type 'Date'.
+server/firebase-storage.ts(2552,31): error TS2339: Property 'runTransaction' does not exist on type 'never'.
+server/firebase-storage.ts(2552,53): error TS7006: Parameter 'transaction' implicitly has an 'any' type.
+server/firebase-storage.ts(2554,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(2564,25): error TS2339: Property 'isLocked' does not exist on type '{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }'.
+server/firebase-storage.ts(2584,30): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(2607,11): error TS2322: Type '"soap_note"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/firebase-storage.ts(2609,11): error TS2322: Type 'string | undefined' is not assignable to type 'number | undefined'.
+  Type 'string' is not assignable to type 'number'.
+server/firebase-storage.ts(2631,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2635,42): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(2636,29): error TS7006: Parameter 'a' implicitly has an 'any' type.
+server/firebase-storage.ts(2636,32): error TS7006: Parameter 'b' implicitly has an 'any' type.
+server/firebase-storage.ts(2654,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2666,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2687,31): error TS2339: Property 'runTransaction' does not exist on type 'never'.
+server/firebase-storage.ts(2687,53): error TS7006: Parameter 'transaction' implicitly has an 'any' type.
+server/firebase-storage.ts(2688,25): error TS18047: 'db' is possibly 'null'.
+server/firebase-storage.ts(2695,46): error TS2304: Cannot find name 'doc'.
+server/firebase-storage.ts(2697,25): error TS2339: Property 'isLocked' does not exist on type '{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }'.
+server/firebase-storage.ts(2738,9): error TS2322: Type '"SIGN"' is not assignable to type '"LOGIN" | "LOGOUT" | "CREATE" | "DELETE" | "EXPORT" | "UPDATE" | "READ" | "ACCESS" | "SEARCH"'.
+server/firebase-storage.ts(2739,9): error TS2322: Type '"soap_note"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/firebase-storage.ts(2741,9): error TS2322: Type 'string' is not assignable to type 'number'.
+server/firebase-storage.ts(2768,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2781,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2799,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2803,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(2822,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2839,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2898,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2912,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2927,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2933,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(2945,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(2951,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(2983,26): error TS2551: Property 'signatureHash' does not exist on type '{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }'. Did you mean 'signature'?
+server/firebase-storage.ts(2983,49): error TS2339: Property 'isLocked' does not exist on type '{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }'.
+server/firebase-storage.ts(2992,25): error TS2339: Property 'signatureTimestamp' does not exist on type '{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }'.
+server/firebase-storage.ts(2993,23): error TS2339: Property 'signatureVersion' does not exist on type '{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }'.
+server/firebase-storage.ts(3001,36): error TS2551: Property 'signatureHash' does not exist on type '{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }'. Did you mean 'signature'?
+server/firebase-storage.ts(3013,28): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3027,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3054,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3071,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3090,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3094,9): error TS2322: Type 'string' is not assignable to type 'number'.
+server/firebase-storage.ts(3095,9): error TS2322: Type '"CONTRACT_ACCEPTED"' is not assignable to type '"LOGIN" | "LOGOUT" | "CREATE" | "DELETE" | "EXPORT" | "UPDATE" | "READ" | "ACCESS" | "SEARCH"'.
+server/firebase-storage.ts(3117,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3122,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(3133,22): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3155,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3159,46): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/firebase-storage.ts(3182,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3204,16): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3216,33): error TS2339: Property 'collection' does not exist on type 'never'.
+server/firebase-storage.ts(3221,32): error TS7006: Parameter 'doc' implicitly has an 'any' type.
+server/history-agent.ts(48,12): error TS2339: Property 'handle' does not exist on type 'Router'.
+server/history-agent.ts(175,7): error TS2353: Object literal may only specify known properties, and 'read' does not exist in type '{ userId: string; type: string; title: string; message: string; id?: string | undefined; priority?: string | undefined; actionUrl?: string | null | undefined; relatedEntityId?: string | null | undefined; relatedEntityType?: string | ... 1 more ... | undefined; isRead?: boolean | undefined; readAt?: Date | ... 1 more...'.
+server/memory-storage.ts(11,8): error TS2305: Module '"@shared/schema"' has no exported member 'DoctorPreferences'.
+server/memory-storage.ts(12,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertDoctorPreferences'.
+server/memory-storage.ts(13,8): error TS2305: Module '"@shared/schema"' has no exported member 'CustomTemplate'.
+server/memory-storage.ts(14,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertCustomTemplate'.
+server/memory-storage.ts(15,8): error TS2305: Module '"@shared/schema"' has no exported member 'CaseHistory'.
+server/memory-storage.ts(16,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertCaseHistory'.
+server/memory-storage.ts(17,8): error TS2305: Module '"@shared/schema"' has no exported member 'WritingStyleHistory'.
+server/memory-storage.ts(18,8): error TS2305: Module '"@shared/schema"' has no exported member 'InsertWritingStyleHistory'.
+server/memory-storage.ts(45,32): error TS2694: Namespace 'session' has no exported member 'SessionStore'.
+server/memory-storage.ts(88,39): error TS2352: Conversion of type '{ id: number; name: string; category: string; content: string; userId: null; profileId: null; isSystem: boolean; createdAt: string; updatedAt: string; }' to type '{ id: string; name: string; userId: string | null; createdAt: Date; updatedAt: Date; content: string; profileId: string | null; description: string; category: string; isDefault: boolean; isCustom: boolean; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type '{ id: number; name: string; category: string; content: string; userId: null; profileId: null; isSystem: boolean; createdAt: string; updatedAt: string; }' is missing the following properties from type '{ id: string; name: string; userId: string | null; createdAt: Date; updatedAt: Date; content: string; profileId: string | null; description: string; category: string; isDefault: boolean; isCustom: boolean; }': description, isDefault, isCustom
+server/memory-storage.ts(98,24): error TS2802: Type 'MapIterator<{ id: string; createdAt: Date; updatedAt: Date; email: string; passwordHash: string; firstName: string; lastName: string; isEmailVerified: boolean; resetToken: string | null; ... 4 more ...; enableAIStyleLearning: boolean; }>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/memory-storage.ts(107,24): error TS2802: Type 'MapIterator<{ id: string; createdAt: Date; updatedAt: Date; email: string; passwordHash: string; firstName: string; lastName: string; isEmailVerified: boolean; resetToken: string | null; ... 4 more ...; enableAIStyleLearning: boolean; }>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/memory-storage.ts(118,7): error TS2322: Type 'string | number' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+server/memory-storage.ts(120,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(121,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(136,24): error TS2345: Argument of type '{ updatedAt: string; id: string; createdAt: Date; email: string; passwordHash: string; firstName: string; lastName: string; isEmailVerified: boolean; resetToken: string | null; resetTokenExpiry: Date | null; stripeCustomerId: string | null; subscriptionStatus: string; subscriptionId: string | null; enableAIStyleLear...' is not assignable to parameter of type '{ id: string; createdAt: Date; updatedAt: Date; email: string; passwordHash: string; firstName: string; lastName: string; isEmailVerified: boolean; resetToken: string | null; resetTokenExpiry: Date | null; stripeCustomerId: string | null; subscriptionStatus: string; subscriptionId: string | null; enableAIStyleLearni...'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(137,5): error TS2322: Type '{ updatedAt: string; id: string; createdAt: Date; email: string; passwordHash: string; firstName: string; lastName: string; isEmailVerified: boolean; resetToken: string | null; resetTokenExpiry: Date | null; stripeCustomerId: string | null; subscriptionStatus: string; subscriptionId: string | null; enableAIStyleLear...' is not assignable to type '{ id: string; createdAt: Date; updatedAt: Date; email: string; passwordHash: string; firstName: string; lastName: string; isEmailVerified: boolean; resetToken: string | null; resetTokenExpiry: Date | null; stripeCustomerId: string | null; subscriptionStatus: string; subscriptionId: string | null; enableAIStyleLearni...'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(146,69): error TS2367: This comparison appears to be unintentional because the types 'string' and 'number' have no overlap.
+server/memory-storage.ts(152,7): error TS2322: Type 'string | number' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+server/memory-storage.ts(154,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(155,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(170,31): error TS2345: Argument of type '{ updatedAt: string; id: string; userId: string; createdAt: Date; isDefault: boolean; profileName: string; specialty: string; licenseNumber: string | null; npiNumber: string | null; hospitalAffiliation: string | null; settings: unknown; aiStyleLearningEnabled: boolean; }' is not assignable to parameter of type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; isDefault: boolean; profileName: string; specialty: string; licenseNumber: string | null; npiNumber: string | null; hospitalAffiliation: string | null; settings: unknown; aiStyleLearningEnabled: boolean; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(171,5): error TS2322: Type '{ updatedAt: string; id: string; userId: string; createdAt: Date; isDefault: boolean; profileName: string; specialty: string; licenseNumber: string | null; npiNumber: string | null; hospitalAffiliation: string | null; settings: unknown; aiStyleLearningEnabled: boolean; }' is not assignable to type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; isDefault: boolean; profileName: string; specialty: string; licenseNumber: string | null; npiNumber: string | null; hospitalAffiliation: string | null; settings: unknown; aiStyleLearningEnabled: boolean; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(176,18): error TS2367: This comparison appears to be unintentional because the types 'string' and 'number' have no overlap.
+server/memory-storage.ts(217,33): error TS2802: Type 'MapIterator<[string, { id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; profileId: string | null; confidence: number; formality: string; ... 9 more ...; qualityScore: number | null; }]>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/memory-storage.ts(244,7): error TS2322: Type 'string | number' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+server/memory-storage.ts(246,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(247,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(256,44): error TS2367: This comparison appears to be unintentional because the types 'string' and 'number' have no overlap.
+server/memory-storage.ts(262,65): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/memory-storage.ts(273,66): error TS2367: This comparison appears to be unintentional because the types 'string' and 'number' have no overlap.
+server/memory-storage.ts(279,76): error TS2339: Property 'isSystem' does not exist on type '{ id: string; name: string; userId: string | null; createdAt: Date; updatedAt: Date; content: string; profileId: string | null; description: string; category: string; isDefault: boolean; isCustom: boolean; }'.
+server/memory-storage.ts(282,9): error TS2416: Property 'getUserTemplates' in type 'MemoryStorage' is not assignable to the same property in base type 'IStorage'.
+  Type '(userId: number, profileId?: number | undefined) => Promise<{ id: string; name: string; userId: string | null; createdAt: Date; updatedAt: Date; content: string; profileId: string | null; description: string; category: string; isDefault: boolean; isCustom: boolean; }[]>' is not assignable to type '(userId: string) => Promise<{ id: string; name: string; userId: string | null; createdAt: Date; updatedAt: Date; content: string; profileId: string | null; description: string; category: string; isDefault: boolean; isCustom: boolean; }[]>'.
+    Types of parameters 'userId' and 'userId' are incompatible.
+      Type 'string' is not assignable to type 'number'.
+server/memory-storage.ts(283,80): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/memory-storage.ts(285,56): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/memory-storage.ts(293,7): error TS2322: Type 'string | number' is not assignable to type 'string'.
+  Type 'number' is not assignable to type 'string'.
+server/memory-storage.ts(295,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(296,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(311,28): error TS2345: Argument of type '{ updatedAt: string; id: string; name: string; userId: string | null; createdAt: Date; content: string; profileId: string | null; description: string; category: string; isDefault: boolean; isCustom: boolean; }' is not assignable to parameter of type '{ id: string; name: string; userId: string | null; createdAt: Date; updatedAt: Date; content: string; profileId: string | null; description: string; category: string; isDefault: boolean; isCustom: boolean; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(312,5): error TS2322: Type '{ updatedAt: string; id: string; name: string; userId: string | null; createdAt: Date; content: string; profileId: string | null; description: string; category: string; isDefault: boolean; isCustom: boolean; }' is not assignable to type '{ id: string; name: string; userId: string | null; createdAt: Date; updatedAt: Date; content: string; profileId: string | null; description: string; category: string; isDefault: boolean; isCustom: boolean; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(338,9): error TS2416: Property 'getUserSessions' in type 'MemoryStorage' is not assignable to the same property in base type 'IStorage'.
+  Type '(userId: number, profileId?: number | undefined) => Promise<{ duration: number; id: string; userId: string | null; createdAt: Date; updatedAt: Date; profileId: string | null; patientId: string | null; ... 9 more ...; confidence: number; }[]>' is not assignable to type '(userId: string) => Promise<{ duration: number; id: string; userId: string | null; createdAt: Date; updatedAt: Date; profileId: string | null; patientId: string | null; templateId: string | null; ... 8 more ...; confidence: number; }[]>'.
+    Types of parameters 'userId' and 'userId' are incompatible.
+      Type 'string' is not assignable to type 'number'.
+server/memory-storage.ts(339,77): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/memory-storage.ts(341,53): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/memory-storage.ts(351,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(352,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(368,30): error TS2345: Argument of type '{ updatedAt: string; duration: number; id: string; userId: string | null; createdAt: Date; profileId: string | null; patientId: string | null; templateId: string | null; procedure: string; ... 7 more ...; confidence: number; }' is not assignable to parameter of type '{ duration: number; id: string; userId: string | null; createdAt: Date; updatedAt: Date; profileId: string | null; patientId: string | null; templateId: string | null; procedure: string; ... 7 more ...; confidence: number; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(369,5): error TS2322: Type '{ updatedAt: string; duration: number; id: string; userId: string | null; createdAt: Date; profileId: string | null; patientId: string | null; templateId: string | null; procedure: string; ... 7 more ...; confidence: number; }' is not assignable to type '{ duration: number; id: string; userId: string | null; createdAt: Date; updatedAt: Date; profileId: string | null; patientId: string | null; templateId: string | null; procedure: string; ... 7 more ...; confidence: number; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(379,26): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/memory-storage.ts(401,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(402,7): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(418,36): error TS2345: Argument of type '{ updatedAt: string; id: string; createdAt: Date; content: string; sessionId: string; rawTranscript: string | null; medicallyEnhanced: string | null; isFinalized: boolean; }' is not assignable to parameter of type '{ id: string; createdAt: Date; updatedAt: Date; content: string; sessionId: string; rawTranscript: string | null; medicallyEnhanced: string | null; isFinalized: boolean; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(419,5): error TS2322: Type '{ updatedAt: string; id: string; createdAt: Date; content: string; sessionId: string; rawTranscript: string | null; medicallyEnhanced: string | null; isFinalized: boolean; }' is not assignable to type '{ id: string; createdAt: Date; updatedAt: Date; content: string; sessionId: string; rawTranscript: string | null; medicallyEnhanced: string | null; isFinalized: boolean; }'.
+  Types of property 'updatedAt' are incompatible.
+    Type 'string' is not assignable to type 'Date'.
+server/memory-storage.ts(494,9): error TS2416: Property 'getAllSessions' in type 'MemoryStorage' is not assignable to the same property in base type 'IStorage'.
+  Type '(userId: number) => Promise<{ duration: number; id: string; userId: string | null; createdAt: Date; updatedAt: Date; profileId: string | null; patientId: string | null; templateId: string | null; ... 8 more ...; confidence: number; }[]>' is not assignable to type '() => Promise<{ duration: number; id: string; userId: string | null; createdAt: Date; updatedAt: Date; profileId: string | null; patientId: string | null; templateId: string | null; ... 8 more ...; confidence: number; }[]>'.
+    Target signature provides too few arguments. Expected 1 or more, but got 0.
+server/memory-storage.ts(507,39): error TS2367: This comparison appears to be unintentional because the types 'string' and 'number' have no overlap.
+server/memory-storage.ts(508,39): error TS2367: This comparison appears to be unintentional because the types 'string | null' and 'number' have no overlap.
+server/middleware.ts(5,18): error TS2430: Interface 'AuthenticatedRequest' incorrectly extends interface 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+  Property 'session' is optional in type 'AuthenticatedRequest' but required in type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes-vercel.ts(39,9): error TS2353: Object literal may only specify known properties, and 'password' does not exist in type '{ email: string; passwordHash: string; firstName: string; lastName: string; id?: string | undefined; createdAt?: Date | undefined; updatedAt?: Date | undefined; isEmailVerified?: boolean | undefined; ... 5 more ...; enableAIStyleLearning?: boolean | undefined; }'.
+server/routes-vercel.ts(134,95): error TS7006: Parameter 'res' implicitly has an 'any' type.
+server/routes-vercel.ts(187,35): error TS2339: Property 'getTodayStats' does not exist on type 'DatabaseStorage'.
+server/routes-vercel.ts(198,21): error TS2339: Property 'cleanupExpiredSessions' does not exist on type 'DatabaseStorage'.
+server/routes.ts(719,34): error TS7016: Could not find a declaration file for module 'pdf-parse'. '/Users/basemattum/Downloads/Orthopal-prototype/node_modules/pdf-parse/index.js' implicitly has an 'any' type.
+  Try `npm i --save-dev @types/pdf-parse` if it exists or add a new declaration (.d.ts) file containing `declare module 'pdf-parse';`
+server/routes.ts(759,30): error TS2802: Type 'Set<number>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/routes.ts(1114,9): error TS2353: Object literal may only specify known properties, and 'password' does not exist in type '{ email: string; passwordHash: string; firstName: string; lastName: string; id?: string | undefined; createdAt?: Date | undefined; updatedAt?: Date | undefined; isEmailVerified?: boolean | undefined; ... 5 more ...; enableAIStyleLearning?: boolean | undefined; }'.
+server/routes.ts(1125,9): error TS2322: Type '"SIGNUP_PENDING"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/routes.ts(1126,9): error TS2322: Type 'string' is not assignable to type 'number'.
+server/routes.ts(1204,9): error TS2322: Type '"ACCOUNT_ACTIVATED"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/routes.ts(1438,11): error TS2322: Type 'string' is not assignable to type 'number'.
+server/routes.ts(1527,40): error TS7016: Could not find a declaration file for module 'pdf-parse'. '/Users/basemattum/Downloads/Orthopal-prototype/node_modules/pdf-parse/index.js' implicitly has an 'any' type.
+  Try `npm i --save-dev @types/pdf-parse` if it exists or add a new declaration (.d.ts) file containing `declare module 'pdf-parse';`
+server/routes.ts(1663,11): error TS2322: Type 'string' is not assignable to type 'number'.
+server/routes.ts(1664,11): error TS2322: Type '"UPDATE"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(1876,65): error TS2339: Property 'default' does not exist on type 'typeof import("/Users/basemattum/Downloads/Orthopal-prototype/server/services/openai-client")'.
+server/routes.ts(2001,13): error TS2304: Cannot find name 'db'.
+server/routes.ts(2001,53): error TS2304: Cannot find name 'eq'.
+server/routes.ts(2342,11): error TS2322: Type '"UPDATE"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(3928,64): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/routes.ts(4234,62): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes.ts(4246,13): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes.ts(4406,25): error TS2554: Expected 2 arguments, but got 1.
+server/routes.ts(4589,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes.ts(4641,9): error TS2353: Object literal may only specify known properties, and 'resourceType' does not exist in type '{ userId: number; patientId: number; action: "CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"; details?: any; ipAddress?: string | undefined; userAgent?: string | undefined; }'.
+server/routes.ts(4682,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes.ts(4692,9): error TS2322: Type '"UPDATE"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(4782,9): error TS2322: Type 'string' is not assignable to type 'number'.
+server/routes.ts(4816,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes.ts(4823,9): error TS2322: Type '"READ"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(4838,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes.ts(4845,9): error TS2322: Type '"READ"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(4860,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes.ts(4874,9): error TS2322: Type '"READ"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(4889,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes.ts(4932,9): error TS2322: Type '"UPDATE"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(4947,26): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes.ts(4962,9): error TS2353: Object literal may only specify known properties, and 'resourceType' does not exist in type '{ userId: number; patientId: number; action: "CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"; details?: any; ipAddress?: string | undefined; userAgent?: string | undefined; }'.
+server/routes.ts(5037,66): error TS2339: Property 'firstName' does not exist on type '{ id: string; name: string; userId: string; createdAt: Date; updatedAt: Date; profileId: string | null; mrn: string; dateOfBirth: string; caseType: string | null; claimsAdjusterContact: string | null; ... 32 more ...; supportsToCareSummary: string | null; }'.
+server/routes.ts(5037,92): error TS2339: Property 'lastName' does not exist on type '{ id: string; name: string; userId: string; createdAt: Date; updatedAt: Date; profileId: string | null; mrn: string; dateOfBirth: string; caseType: string | null; claimsAdjusterContact: string | null; ... 32 more ...; supportsToCareSummary: string | null; }'.
+server/routes.ts(5061,9): error TS2353: Object literal may only specify known properties, and 'resourceType' does not exist in type '{ userId: number; patientId: number; action: "CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"; details?: any; ipAddress?: string | undefined; userAgent?: string | undefined; }'.
+server/routes.ts(5600,9): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+server/routes.ts(5620,55): error TS2554: Expected 2 arguments, but got 1.
+server/routes.ts(5737,13): error TS7034: Variable 'recentCoding' implicitly has type 'any[]' in some locations where its type cannot be determined.
+server/routes.ts(5740,86): error TS7005: Variable 'recentCoding' implicitly has an 'any[]' type.
+server/routes.ts(6093,15): error TS2322: Type 'string | null' is not assignable to type 'string | undefined'.
+  Type 'null' is not assignable to type 'string | undefined'.
+server/routes.ts(6095,15): error TS2740: Type '{}' is missing the following properties from type 'any[]': length, pop, push, concat, and 35 more.
+server/routes.ts(6252,16): error TS18046: 'error' is of type 'unknown'.
+server/routes.ts(6433,87): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes.ts(6471,23): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes.ts(6495,30): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes.ts(6500,48): error TS2551: Property 'getAllSoapNotes' does not exist on type 'DatabaseStorage'. Did you mean 'getSoapNote'?
+server/routes.ts(6501,55): error TS7006: Parameter 'n' implicitly has an 'any' type.
+server/routes.ts(6518,11): error TS2322: Type 'string' is not assignable to type 'Date'.
+server/routes.ts(6797,44): error TS2551: Property 'createOrUpdateClinicSettings' does not exist on type 'DatabaseStorage'. Did you mean 'createClinicSettings'?
+server/routes.ts(6826,44): error TS2551: Property 'createOrUpdateClinicSettings' does not exist on type 'DatabaseStorage'. Did you mean 'createClinicSettings'?
+server/routes.ts(6884,11): error TS2353: Object literal may only specify known properties, and 'authorId' does not exist in type '{ userId: string; patientId: string; sessionId: string; id?: string | undefined; title?: string | null | undefined; createdAt?: Date | undefined; updatedAt?: Date | undefined; ... 40 more ...; styleProfileId?: string | ... 1 more ... | undefined; }'.
+server/routes.ts(6897,37): error TS2339: Property 'noteType' does not exist on type '{ userId: string; version: number; patientId: string; status: "draft" | "final" | "signed" | "amended"; confidence: number; sessionId: string; isFinalized: boolean; rfaGenerated: boolean; ... 36 more ...; styleProfileId?: string | undefined; }'.
+server/routes.ts(6928,26): error TS2339: Property 'isLocked' does not exist on type '{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }'.
+server/routes.ts(6932,26): error TS2339: Property 'isSigned' does not exist on type '{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }'.
+server/routes.ts(6976,26): error TS2339: Property 'isSigned' does not exist on type '{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }'.
+server/routes.ts(6982,11): error TS2353: Object literal may only specify known properties, and 'isSigned' does not exist in type 'Partial<{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }>'.
+server/routes.ts(6994,41): error TS2551: Property 'signatureHash' does not exist on type '{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }'. Did you mean 'signature'?
+server/routes.ts(7358,11): error TS2322: Type 'string | null' is not assignable to type 'string | undefined'.
+  Type 'null' is not assignable to type 'string | undefined'.
+server/routes.ts(7359,11): error TS2322: Type 'string | null' is not assignable to type 'string | undefined'.
+  Type 'null' is not assignable to type 'string | undefined'.
+server/routes.ts(7360,11): error TS2322: Type 'string | null' is not assignable to type 'string | undefined'.
+  Type 'null' is not assignable to type 'string | undefined'.
+server/routes.ts(7361,11): error TS2322: Type 'string | null' is not assignable to type 'string | undefined'.
+  Type 'null' is not assignable to type 'string | undefined'.
+server/routes.ts(7362,11): error TS2322: Type 'string | null' is not assignable to type 'string | undefined'.
+  Type 'null' is not assignable to type 'string | undefined'.
+server/routes.ts(7367,11): error TS2322: Type '"VIEW"' is not assignable to type '"LOGIN" | "LOGOUT" | "CREATE" | "DELETE" | "EXPORT" | "UPDATE" | "READ" | "ACCESS" | "SEARCH"'.
+server/routes.ts(7368,11): error TS2322: Type '"soap_note"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/routes.ts(7450,11): error TS2322: Type '"VIEW"' is not assignable to type '"LOGIN" | "LOGOUT" | "CREATE" | "DELETE" | "EXPORT" | "UPDATE" | "READ" | "ACCESS" | "SEARCH"'.
+server/routes.ts(7451,11): error TS2322: Type '"soap_note"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/routes.ts(7486,24): error TS2339: Property 'transcription' does not exist on type '{ duration: number; id: string; userId: string | null; createdAt: Date; updatedAt: Date; profileId: string | null; patientId: string | null; templateId: string | null; procedure: string; ... 7 more ...; confidence: number; }'.
+server/routes.ts(7488,39): error TS2339: Property 'transcription' does not exist on type '{ duration: number; id: string; userId: string | null; createdAt: Date; updatedAt: Date; profileId: string | null; patientId: string | null; templateId: string | null; procedure: string; ... 7 more ...; confidence: number; }'.
+server/routes.ts(7489,43): error TS2339: Property 'transcription' does not exist on type '{ duration: number; id: string; userId: string | null; createdAt: Date; updatedAt: Date; profileId: string | null; patientId: string | null; templateId: string | null; procedure: string; ... 7 more ...; confidence: number; }'.
+server/routes.ts(7941,9): error TS2353: Object literal may only specify known properties, and 'specialization' does not exist in type '{ userId: string; memberUserId: string; memberEmail: string; memberName: string; memberRole: string; id?: string | undefined; createdAt?: Date | undefined; status?: string | undefined; ... 6 more ...; lastAccessAt?: Date | ... 1 more ... | undefined; }'.
+server/routes.ts(7976,62): error TS2559: Type '{ role?: "primary_care" | "specialist" | "consultant" | "resident" | undefined; specialization?: string | undefined; permissions?: string[] | undefined; }' has no properties in common with type 'Partial<{ id: string; userId: string; createdAt: Date; status: string; memberUserId: string; memberEmail: string; memberName: string; memberSpecialty: string | null; memberRole: string; permissionLevel: string; ... 4 more ...; lastAccessAt: Date | null; }>'.
+server/routes.ts(8068,9): error TS2353: Object literal may only specify known properties, and 'specialization' does not exist in type '{ inviterId: string; inviterName: string; inviterEmail: string; inviteeEmail: string; role: string; expiresAt: Date; id?: string | undefined; message?: string | null | undefined; createdAt?: Date | undefined; ... 4 more ...; rejectedAt?: Date | ... 1 more ... | undefined; }'.
+server/routes.ts(8112,9): error TS2322: Type 'string | null' is not assignable to type 'string'.
+  Type 'null' is not assignable to type 'string'.
+server/routes.ts(8114,36): error TS2339: Property 'specialization' does not exist on type '{ id: string; message: string | null; createdAt: Date; acceptedAt: Date | null; status: string; permissionLevel: string; inviterId: string; inviterName: string; inviterEmail: string; ... 4 more ...; rejectedAt: Date | null; }'.
+server/routes.ts(8116,33): error TS2339: Property 'permissions' does not exist on type '{ id: string; message: string | null; createdAt: Date; acceptedAt: Date | null; status: string; permissionLevel: string; inviterId: string; inviterName: string; inviterEmail: string; ... 4 more ...; rejectedAt: Date | null; }'.
+server/routes.ts(8210,9): error TS2353: Object literal may only specify known properties, and 'mentionedUserIds' does not exist in type '{ userId: string; patientId: string; sessionId: string; userEmail: string; userName: string; comment: string; id?: string | undefined; createdAt?: Date | undefined; updatedAt?: Date | undefined; userSpecialty?: string | ... 1 more ... | undefined; commentType?: string | undefined; isPrivate?: boolean | undefined; pa...'.
+server/routes.ts(8334,9): error TS2353: Object literal may only specify known properties, and 'sharedByUserId' does not exist in type '{ patientId: string; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; id?: string | undefined; createdAt?: Date | undefined; permissionLevel?: string | undefined; ... 6 more ...; revokedAt?: Date | ... 1 more ... | undefined; }'.
+server/routes.ts(8375,18): error TS2339: Property 'sharedByUserId' does not exist on type '{ id: string; createdAt: Date; patientId: string; permissionLevel: string; canComment: boolean; expiresAt: Date | null; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; ... 4 more ...; revokedAt: Date | null; }'.
+server/routes.ts(8379,67): error TS2559: Type '{ notes?: string | undefined; accessLevel?: "comment" | "edit" | "view" | undefined; }' has no properties in common with type 'Partial<{ id: string; createdAt: Date; patientId: string; permissionLevel: string; canComment: boolean; expiresAt: Date | null; ownerId: string; sharedWithUserId: string; sharedWithEmail: string; ... 4 more ...; revokedAt: Date | null; }>'.
+server/routes.ts(8535,62): error TS2345: Argument of type '{ patientId?: string | undefined; procedure?: string | undefined; sessionId?: string | undefined; notes?: string | undefined; treatmentType?: string | undefined; diagnosis?: string | undefined; ... 10 more ...; reoperation?: boolean | undefined; }' is not assignable to parameter of type 'Partial<{ id: string; userId: string; createdAt: Date; updatedAt: Date; patientId: string; procedure: string | null; sessionId: string | null; notes: string | null; treatmentType: string; ... 12 more ...; anonymizedData: unknown; }>'.
+  Types of property 'outcomeDate' are incompatible.
+    Type 'string | undefined' is not assignable to type 'Date | undefined'.
+      Type 'string' is not assignable to type 'Date'.
+server/routes.ts(8674,62): error TS2345: Argument of type '{ id: string; userId: any; createdAt: Date; updatedAt: Date; patientId: string; sessionId: string; decisionType: string; decisionMade: string; outcomeId?: string | undefined; clinicalScenario?: any; ... 6 more ...; decisionQuality?: string | undefined; }' is not assignable to parameter of type '{ userId: string; patientId: string; sessionId: string; clinicalScenario: unknown; decisionType: string; decisionMade: string; id?: string | undefined; createdAt?: Date | undefined; updatedAt?: Date | undefined; ... 7 more ...; decisionQuality?: string | ... 1 more ... | undefined; }'.
+  Property 'clinicalScenario' is optional in type '{ id: string; userId: any; createdAt: Date; updatedAt: Date; patientId: string; sessionId: string; decisionType: string; decisionMade: string; outcomeId?: string | undefined; clinicalScenario?: any; ... 6 more ...; decisionQuality?: string | undefined; }' but required in type '{ userId: string; patientId: string; sessionId: string; clinicalScenario: unknown; decisionType: string; decisionMade: string; id?: string | undefined; createdAt?: Date | undefined; updatedAt?: Date | undefined; ... 7 more ...; decisionQuality?: string | ... 1 more ... | undefined; }'.
+server/routes.ts(8794,9): error TS2322: Type '"READ"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(8827,9): error TS2322: Type '"READ"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(8853,9): error TS2322: Type '"READ"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(8886,9): error TS2322: Type '"READ"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(8919,9): error TS2322: Type '"appointments"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/routes.ts(8949,9): error TS2322: Type '"READ"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(9017,39): error TS2339: Property 'getBlockoutsByUser' does not exist on type 'DatabaseStorage'.
+server/routes.ts(9018,42): error TS7006: Parameter 'blockout' implicitly has an 'any' type.
+server/routes.ts(9057,9): error TS2353: Object literal may only specify known properties, and 'resourceType' does not exist in type '{ userId: number; patientId: number; action: "CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"; details?: any; ipAddress?: string | undefined; userAgent?: string | undefined; }'.
+server/routes.ts(9097,70): error TS2345: Argument of type '{ caseType?: string | undefined; claimNumber?: string | undefined; insuranceProvider?: string | undefined; chiefComplaint?: string | undefined; status?: "scheduled" | "completed" | "confirmed" | "cancelled" | "no_show" | undefined; ... 13 more ...; checkedInAt?: string | ... 1 more ... | undefined; }' is not assignable to parameter of type 'Partial<{ duration: number; id: string; userId: string; createdAt: Date; updatedAt: Date; profileId: string | null; dateOfBirth: string | null; caseType: string | null; claimNumber: string | null; ... 25 more ...; checkedInAt: Date | null; }>'.
+  Types of property 'appointmentDate' are incompatible.
+    Type 'string | undefined' is not assignable to type 'Date | undefined'.
+      Type 'string' is not assignable to type 'Date'.
+server/routes.ts(9101,9): error TS2322: Type '"UPDATE"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(9153,9): error TS2322: Type '"APPROVE"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(9202,9): error TS2322: Type '"REJECT"' is not assignable to type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"'.
+server/routes.ts(9237,9): error TS2353: Object literal may only specify known properties, and 'resourceType' does not exist in type '{ userId: number; patientId: number; action: "CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"; details?: any; ipAddress?: string | undefined; userAgent?: string | undefined; }'.
+server/routes.ts(9433,9): error TS2322: Type '"voice_call_logs"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/routes.ts(9464,9): error TS2322: Type '"voice_call_log"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/routes.ts(9508,9): error TS2322: Type '"patient_history"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/routes.ts(9540,20): error TS2339: Property 'transcript' does not exist on type '{ id: string; userId: string; createdAt: Date; profileId: string | null; errorMessage: string | null; metadata: unknown; appointmentId: string | null; callSid: string | null; callerNumber: string; ... 9 more ...; errorOccurred: boolean; }'.
+server/routes.ts(9544,35): error TS2339: Property 'patientName' does not exist on type '{ id: string; userId: string; createdAt: Date; profileId: string | null; errorMessage: string | null; metadata: unknown; appointmentId: string | null; callSid: string | null; callerNumber: string; ... 9 more ...; errorOccurred: boolean; }'.
+server/routes.ts(9550,17): error TS2339: Property 'transcript' does not exist on type '{ id: string; userId: string; createdAt: Date; profileId: string | null; errorMessage: string | null; metadata: unknown; appointmentId: string | null; callSid: string | null; callerNumber: string; ... 9 more ...; errorOccurred: boolean; }'.
+server/routes.ts(9560,9): error TS2322: Type '"patient_history"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/routes.ts(9821,38): error TS2551: Property 'getSoapNoteById' does not exist on type 'DatabaseStorage'. Did you mean 'getSoapNote'?
+server/routes.ts(9835,37): error TS2551: Property 'getPatientById' does not exist on type 'DatabaseStorage'. Did you mean 'getPatient'?
+server/routes.ts(9923,9): error TS2322: Type '"soap_note"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/routes.ts(9941,38): error TS2551: Property 'getSoapNoteById' does not exist on type 'DatabaseStorage'. Did you mean 'getSoapNote'?
+server/routes.ts(9955,37): error TS2551: Property 'getPatientById' does not exist on type 'DatabaseStorage'. Did you mean 'getPatient'?
+server/routes.ts(10042,9): error TS2322: Type '"soap_note"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/routes.ts(10280,37): error TS18048: 'updated' is possibly 'undefined'.
+server/routes.ts(10297,32): error TS18048: 'updated' is possibly 'undefined'.
+server/routes.ts(10300,15): error TS2353: Object literal may only specify known properties, and 'category' does not exist in type '{ userId: string; type: string; title: string; message: string; id?: string | undefined; priority?: string | undefined; actionUrl?: string | null | undefined; relatedEntityId?: string | null | undefined; relatedEntityType?: string | ... 1 more ... | undefined; isRead?: boolean | undefined; readAt?: Date | ... 1 more...'.
+server/routes.ts(10304,52): error TS2551: Property 'getClinicSettingsByUser' does not exist on type 'DatabaseStorage'. Did you mean 'getClinicSettings'?
+server/routes.ts(10312,93): error TS18048: 'updated' is possibly 'undefined'.
+server/routes.ts(10313,117): error TS18048: 'updated' is possibly 'undefined'.
+server/routes.ts(10313,482): error TS18048: 'updated' is possibly 'undefined'.
+server/routes.ts(10313,540): error TS18048: 'updated' is possibly 'undefined'.
+server/routes.ts(10423,58): error TS2345: Argument of type '{ userId: any; paymentDate: Date; billId: string; paymentAmount: number; notes?: string | undefined; payerId?: string | undefined; paymentMethod?: "check" | "eft" | "credit_card" | undefined; checkNumber?: string | undefined; eftReference?: string | undefined; eobReference?: string | undefined; paymentDetails?: { .....' is not assignable to parameter of type '{ userId: string; billId: string; paymentDate: Date; paymentAmount: number; status?: string | null | undefined; notes?: string | null | undefined; payerId?: string | null | undefined; ... 7 more ...; underpaymentAmount?: number | ... 1 more ... | undefined; }'.
+  Types of property 'paymentDetails' are incompatible.
+    Type '{ cptCode: string; allowedAmount: number; paidAmount: number; chargedAmount: number; adjustmentReason?: string | undefined; }[] | undefined' is not assignable to type '{ cptCode: string; chargedAmount: number; allowedAmount: number; paidAmount: number; adjustmentReason: string; }[] | null | undefined'.
+      Type '{ cptCode: string; allowedAmount: number; paidAmount: number; chargedAmount: number; adjustmentReason?: string | undefined; }[]' is not assignable to type '{ cptCode: string; chargedAmount: number; allowedAmount: number; paidAmount: number; adjustmentReason: string; }[]'.
+        Type '{ cptCode: string; allowedAmount: number; paidAmount: number; chargedAmount: number; adjustmentReason?: string | undefined; }' is not assignable to type '{ cptCode: string; chargedAmount: number; allowedAmount: number; paidAmount: number; adjustmentReason: string; }'.
+          Types of property 'adjustmentReason' are incompatible.
+            Type 'string | undefined' is not assignable to type 'string'.
+              Type 'undefined' is not assignable to type 'string'.
+server/routes.ts(10579,13): error TS2367: This comparison appears to be unintentional because the types '"pending" | "draft" | "submitted" | "partial" | "won" | "lost" | undefined' and '"ibr_filed"' have no overlap.
+server/routes.ts(11350,73): error TS2551: Property 'denialReasonCode' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: string[] | n...'. Did you mean 'denialReason'?
+server/routes.ts(11350,95): error TS2551: Property 'denialReasonCode' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: string[] | n...'. Did you mean 'denialReason'?
+server/routes.ts(11367,29): error TS2551: Property 'denialReasonCode' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: string[] | n...'. Did you mean 'denialReason'?
+server/routes.ts(11373,18): error TS2339: Property 'denialReasonDescription' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: string[] | n...'.
+server/routes.ts(11374,58): error TS2339: Property 'denialReasonDescription' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: string[] | n...'.
+server/routes.ts(11377,28): error TS2339: Property 'payerName' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: string[] | n...'.
+server/routes.ts(11471,72): error TS2551: Property 'denialReasonCode' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: string[] | n...'. Did you mean 'denialReason'?
+server/routes.ts(11482,18): error TS2339: Property 'payerName' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: string[] | n...'.
+server/routes.ts(11483,19): error TS2551: Property 'denialReasonCode' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: string[] | n...'. Did you mean 'denialReason'?
+server/routes.ts(11484,24): error TS2339: Property 'denialReasonDescription' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: string[] | n...'.
+server/routes.ts(11683,78): error TS2339: Property 'denialReasonDescription' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: string[] | n...'.
+server/routes.ts(11683,110): error TS2551: Property 'denialReasonCode' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: string[] | n...'. Did you mean 'denialReason'?
+server/routes.ts(11825,48): error TS2551: Property 'getClinicSettingsByUser' does not exist on type 'DatabaseStorage'. Did you mean 'getClinicSettings'?
+server/routes.ts(11836,13): error TS2561: Object literal may only specify known properties, but 'ediContent' does not exist in type '{ userId: string; submissionMethod: string; billId: string; submissionType: string; status?: string | null | undefined; metadata?: Json | undefined; processedAt?: Date | null | undefined; ... 14 more ...; submittedBy?: string | ... 1 more ... | undefined; }'. Did you mean to write 'edi837Content'?
+server/routes.ts(11843,13): error TS2353: Object literal may only specify known properties, and 'submissionDate' does not exist in type 'Partial<{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: stri...'.
+server/routes.ts(11854,15): error TS2561: Object literal may only specify known properties, but 'responseDate' does not exist in type 'Partial<{ id: string; userId: string; createdAt: Date; status: string | null; metadata: unknown; processedAt: Date | null; payerId: string | null; submissionMethod: string; billId: string; ... 14 more ...; submittedBy: string | null; }>'. Did you mean to write 'responseCode'?
+server/routes.ts(11950,38): error TS2551: Property 'getBillingSecondReview' does not exist on type 'DatabaseStorage'. Did you mean 'getSecondReview'?
+server/routes.ts(12040,32): error TS2339: Property 'payerName' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; claimNumber: string | null; patientId: string; status: string | null; notes: string | null; cptCodes: { code: string; description: string; units: number; chargeAmount: number; allowedAmount: number; }[] | null; ... 24 more ...; attachments: string[] | n...'.
+server/routes.ts(12216,37): error TS2339: Property 'billingCodes' does not exist on type '{ id: string; userId: string; title: string | null; createdAt: Date; updatedAt: Date; version: number; patientId: string; chiefComplaint: string | null; status: string; confidence: number; ... 37 more ...; styleProfileId: string | null; }'.
+server/routes.ts(12303,19): error TS2339: Property 'logResourceAccess' does not exist on type 'AuditLogger'.
+server/routes.ts(12378,77): error TS2345: Argument of type '{ status?: "draft" | "submitted" | "denied" | "under_review" | "approved" | "partially_approved" | "closed" | undefined; reasonDescription?: string | undefined; feeScheduleReference?: string | undefined; ... 6 more ...; ibrReferenceId?: string | undefined; }' is not assignable to parameter of type 'Partial<{ id: string; userId: string; createdAt: Date; updatedAt: Date; status: string | null; payerId: string | null; billId: string; originalAmountBilled: number; originalAmountPaid: number; ... 17 more ...; ibrReferenceId: string | null; }>'.
+  Types of property 'responseDate' are incompatible.
+    Type 'string | undefined' is not assignable to type 'Date | null | undefined'.
+      Type 'string' is not assignable to type 'Date'.
+server/routes.ts(12380,19): error TS2339: Property 'logResourceAccess' does not exist on type 'AuditLogger'.
+server/routes.ts(13612,9): error TS2322: Type 'string' is not assignable to type 'number'.
+server/routes.ts(13614,9): error TS2322: Type '"appointment"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/routes/contracts.ts(100,7): error TS2322: Type '"CONTRACT_ACCEPTED"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/routes/contracts.ts(101,7): error TS2322: Type 'string' is not assignable to type 'number'.
+server/routes/contracts.ts(148,7): error TS2322: Type '"CONTRACT_ACCEPTED"' is not assignable to type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"'.
+server/routes/contracts.ts(149,7): error TS2322: Type 'string' is not assignable to type 'number'.
+server/routes/emr.ts(21,24): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/emr.ts(28,16): error TS2339: Property 'id' does not exist on type 'never'.
+server/routes/emr.ts(29,23): error TS2339: Property 'emrSystem' does not exist on type 'never'.
+server/routes/emr.ts(30,28): error TS2339: Property 'connectionName' does not exist on type 'never'.
+server/routes/emr.ts(31,21): error TS2339: Property 'baseUrl' does not exist on type 'never'.
+server/routes/emr.ts(32,22): error TS2339: Property 'isActive' does not exist on type 'never'.
+server/routes/emr.ts(33,24): error TS2339: Property 'lastSyncAt' does not exist on type 'never'.
+server/routes/emr.ts(34,23): error TS2339: Property 'createdAt' does not exist on type 'never'.
+server/routes/emr.ts(35,23): error TS2339: Property 'updatedAt' does not exist on type 'never'.
+server/routes/emr.ts(48,24): error TS2339: Property 'user' does not exist on type 'Request<ParamsDictionary, any, any, ParsedQs, Record<string, any>>'.
+server/routes/stripe.ts(165,42): error TS2339: Property 'current_period_start' does not exist on type 'Response<Subscription>'.
+server/routes/stripe.ts(166,40): error TS2339: Property 'current_period_end' does not exist on type 'Response<Subscription>'.
+server/routes/stripe.ts(204,40): error TS2339: Property 'current_period_end' does not exist on type 'Response<Subscription>'.
+server/routes/stripe.ts(238,40): error TS2339: Property 'current_period_end' does not exist on type 'Response<Subscription>'.
+server/security/audit-logger.ts(2,15): error TS2305: Module '"@shared/schema"' has no exported member 'AuditLog'.
+server/security/audit-logger.ts(60,7): error TS2322: Type '"CREATE" | "VIEW" | "EDIT" | "DELETE" | "EXPORT"' is not assignable to type '"LOGIN" | "LOGOUT" | "CREATE" | "DELETE" | "EXPORT" | "UPDATE" | "READ" | "ACCESS" | "SEARCH"'.
+  Type '"VIEW"' is not assignable to type '"LOGIN" | "LOGOUT" | "CREATE" | "DELETE" | "EXPORT" | "UPDATE" | "READ" | "ACCESS" | "SEARCH"'.
+server/security/audit-logger.ts(86,7): error TS2322: Type '"LOGIN" | "LOGOUT" | "LOGIN_FAILED" | "PASSWORD_RESET" | "ACCOUNT_LOCKED"' is not assignable to type '"LOGIN" | "LOGOUT" | "CREATE" | "DELETE" | "EXPORT" | "UPDATE" | "READ" | "ACCESS" | "SEARCH"'.
+  Type '"LOGIN_FAILED"' is not assignable to type '"LOGIN" | "LOGOUT" | "CREATE" | "DELETE" | "EXPORT" | "UPDATE" | "READ" | "ACCESS" | "SEARCH"'.
+server/security/audit-logger.ts(111,12): error TS2304: Cannot find name 'db'.
+server/security/audit-logger.ts(111,29): error TS2304: Cannot find name 'auditLogs'.
+server/security/https-enforcer.ts(26,35): error TS2339: Property 'encrypted' does not exist on type 'Socket'.
+server/security/rbac.ts(118,11): error TS2322: Type '"permission"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/security/rbac.ts(135,9): error TS2322: Type '"permission"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/security/rbac.ts(173,11): error TS2322: Type '"permission"' is not assignable to type '"session" | "user" | "patient" | "template" | "transcription" | "system" | "emr"'.
+server/security/session-manager.ts(100,7): error TS2322: Type 'string | number' is not assignable to type 'number | undefined'.
+  Type 'string' is not assignable to type 'number'.
+server/security/session-manager.ts(132,36): error TS2802: Type 'MapIterator<[string, any]>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/security/session-manager.ts(140,7): error TS2322: Type 'string | number' is not assignable to type 'number | undefined'.
+  Type 'string' is not assignable to type 'number'.
+server/security/session-manager.ts(158,40): error TS2802: Type 'MapIterator<[string, any]>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/security/session-manager.ts(196,38): error TS2802: Type 'MapIterator<[string, any]>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/services/advanced-ai-scribe.ts(89,42): error TS2339: Property 'getClinicSettings' does not exist on type 'FirebaseStorageWithTemplates | MemoryStorage'.
+  Property 'getClinicSettings' does not exist on type 'MemoryStorage'.
+server/services/background-jobs.ts(70,34): error TS2802: Type 'MapIterator<[string, any]>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/services/background-jobs.ts(102,25): error TS18046: 'error' is of type 'unknown'.
+server/services/background-jobs.ts(315,31): error TS2802: Type 'Set<string>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/services/background-jobs.ts(316,32): error TS2802: Type 'Set<string>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/services/context-aware-engine.ts(30,5): error TS2322: Type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; profileId: string | null; confidence: number; formality: string; verbosity: string; ... 8 more ...; qualityScore: number | null; } | undefined' is not assignable to type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; profileId: string | null; confidence: number; formality: string; verbosity: string; ... 8 more ...; qualityScore: number | null; } | null'.
+  Type 'undefined' is not assignable to type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; profileId: string | null; confidence: number; formality: string; verbosity: string; ... 8 more ...; qualityScore: number | null; } | null'.
+server/services/context-aware-engine.ts(177,30): error TS2339: Property 'preferredTerms' does not exist on type '{}'.
+server/services/context-aware-engine.ts(178,57): error TS2339: Property 'preferredTerms' does not exist on type '{}'.
+server/services/context-aware-engine.ts(180,61): error TS2339: Property 'preferredTerms' does not exist on type '{}'.
+server/services/context-aware-engine.ts(187,17): error TS2339: Property 'sectionStructure' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; profileId: string | null; confidence: number; formality: string; verbosity: string; ... 8 more ...; qualityScore: number | null; }'.
+server/services/context-aware-engine.ts(187,61): error TS2339: Property 'sectionStructure' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; profileId: string | null; confidence: number; formality: string; verbosity: string; ... 8 more ...; qualityScore: number | null; }'.
+server/services/context-aware-engine.ts(188,86): error TS2339: Property 'sectionStructure' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; profileId: string | null; confidence: number; formality: string; verbosity: string; ... 8 more ...; qualityScore: number | null; }'.
+server/services/context-aware-engine.ts(540,107): error TS2551: Property 'confidenceScore' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; profileId: string | null; confidence: number; formality: string; verbosity: string; ... 8 more ...; qualityScore: number | null; }'. Did you mean 'confidence'?
+server/services/context-aware-engine.ts(1307,121): error TS2551: Property 'confidenceScore' does not exist on type '{ id: string; userId: string; createdAt: Date; updatedAt: Date; version: number; isActive: boolean; profileId: string | null; confidence: number; formality: string; verbosity: string; ... 8 more ...; qualityScore: number | null; }'. Did you mean 'confidence'?
+server/services/emr-integration.ts(4,15): error TS2305: Module '"@shared/schema"' has no exported member 'EmrConnection'.
+server/services/emr-integration.ts(4,30): error TS2305: Module '"@shared/schema"' has no exported member 'EmrSyncLog'.
+server/services/emr-integration.ts(4,42): error TS2305: Module '"@shared/schema"' has no exported member 'FhirEncounter'.
+server/services/emr-integration.ts(281,13): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(281,23): error TS2304: Cannot find name 'emrConnections'.
+server/services/emr-integration.ts(288,16): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(288,19): error TS2304: Cannot find name 'emrConnections'.
+server/services/emr-integration.ts(306,34): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(306,44): error TS2552: Cannot find name 'emrConnections'. Did you mean 'connection'?
+server/services/emr-integration.ts(397,31): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(397,48): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(397,64): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(397,67): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(465,35): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(466,13): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(467,14): error TS2304: Cannot find name 'and'.
+server/services/emr-integration.ts(468,9): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(468,12): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(469,9): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(469,12): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(474,13): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(474,23): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(485,13): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(485,23): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(490,16): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(490,19): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(499,27): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(500,13): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(501,14): error TS2304: Cannot find name 'and'.
+server/services/emr-integration.ts(502,9): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(502,12): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(503,9): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(503,12): error TS2304: Cannot find name 'patients'.
+server/services/emr-integration.ts(513,37): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(514,13): error TS2304: Cannot find name 'fhirEncounters'.
+server/services/emr-integration.ts(515,14): error TS2304: Cannot find name 'and'.
+server/services/emr-integration.ts(516,9): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(516,12): error TS2304: Cannot find name 'fhirEncounters'.
+server/services/emr-integration.ts(517,9): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(517,12): error TS2304: Cannot find name 'fhirEncounters'.
+server/services/emr-integration.ts(537,13): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(537,23): error TS2304: Cannot find name 'fhirEncounters'.
+server/services/emr-integration.ts(539,13): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(539,23): error TS2304: Cannot find name 'fhirEncounters'.
+server/services/emr-integration.ts(541,16): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(541,19): error TS2304: Cannot find name 'fhirEncounters'.
+server/services/emr-integration.ts(546,29): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(546,39): error TS2304: Cannot find name 'emrSyncLogs'.
+server/services/emr-integration.ts(565,29): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(565,46): error TS2304: Cannot find name 'emrSyncLogs'.
+server/services/emr-integration.ts(565,65): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(565,68): error TS2304: Cannot find name 'emrSyncLogs'.
+server/services/emr-integration.ts(568,32): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(568,42): error TS2304: Cannot find name 'emrSyncLogs'.
+server/services/emr-integration.ts(577,14): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(577,17): error TS2304: Cannot find name 'emrSyncLogs'.
+server/services/emr-integration.ts(584,32): error TS2304: Cannot find name 'db'.
+server/services/emr-integration.ts(585,13): error TS2304: Cannot find name 'emrConnections'.
+server/services/emr-integration.ts(586,14): error TS2304: Cannot find name 'eq'.
+server/services/emr-integration.ts(586,17): error TS2304: Cannot find name 'emrConnections'.
+server/services/medical-coding-engine.ts(2,15): error TS2305: Module '"@shared/schema"' has no exported member 'BillingAnalysis'.
+server/services/medical-coding-engine.ts(2,37): error TS2724: '"@shared/schema"' has no exported member named 'InsertBillingAnalysis'. Did you mean 'InsertBillingAppeal'?
+server/services/medical-coding-engine.ts(2,65): error TS2305: Module '"@shared/schema"' has no exported member 'CptCode'.
+server/services/medical-coding-engine.ts(2,79): error TS2305: Module '"@shared/schema"' has no exported member 'Icd10Code'.
+server/services/medical-coding-engine.ts(110,30): error TS2339: Property 'extractCounselingTime' does not exist on type 'MedicalCodingEngine'.
+server/services/medical-coding-engine.ts(141,23): error TS1361: 'VisitType' cannot be used as a value because it was imported using 'import type'.
+server/services/real-time-collaboration.ts(325,27): error TS2802: Type 'MapIterator<CollaborationSession>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+server/services/real-time-collaboration.ts(326,53): error TS7006: Parameter 'p' implicitly has an 'any' type.
+server/services/style-extraction.ts(224,38): error TS2339: Property 'includeImaging' does not exist on type '{}'.
+server/services/style-extraction.ts(227,38): error TS2339: Property 'separateAssessmentAndPlan' does not exist on type '{}'.
+server/services/style-extraction.ts(230,38): error TS2339: Property 'pertinentNegativesDetail' does not exist on type '{}'.
+server/services/style-extraction.ts(231,67): error TS2339: Property 'pertinentNegativesDetail' does not exist on type '{}'.
+server/services/style-extraction.ts(236,30): error TS2339: Property 'preferredTerms' does not exist on type '{}'.
+server/services/style-extraction.ts(237,56): error TS2339: Property 'preferredTerms' does not exist on type '{}'.
+server/services/workflow-superpowers.ts(281,41): error TS2554: Expected 1 arguments, but got 0.
+server/services/workflow-superpowers.ts(285,21): error TS2339: Property 'transcription' does not exist on type '{ duration: number; id: string; userId: string | null; createdAt: Date; updatedAt: Date; profileId: string | null; patientId: string | null; templateId: string | null; procedure: string; ... 7 more ...; confidence: number; }'.
+server/services/workflow-superpowers.ts(286,38): error TS2339: Property 'transcription' does not exist on type '{ duration: number; id: string; userId: string | null; createdAt: Date; updatedAt: Date; profileId: string | null; patientId: string | null; templateId: string | null; procedure: string; ... 7 more ...; confidence: number; }'.
+server/services/workflow-superpowers.ts(294,19): error TS2322: Type 'Date' is not assignable to type 'string'.
+shared/schema.ts(278,43): error TS2344: Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodString>; totalNotes: ZodOptional<ZodInt>; processedNotes: ZodOptional<ZodInt>; ... 6 more ...; completedAt: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodString>; totalNotes: ZodOptional<ZodInt>; processedNotes: ZodOptional<ZodInt>; ... 6 more ...; completedAt: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(280,42): error TS2344: Type 'ZodObject<{ userId: ZodString; isValid: ZodOptional<ZodBoolean>; wordCount: ZodOptional<ZodInt>; batchId: ZodString; sourceType: ZodString; fileName: ZodOptional<...>; rawText: ZodString; validationError: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; isValid: ZodOptional<ZodBoolean>; wordCount: ZodOptional<ZodInt>; batchId: ZodString; sourceType: ZodString; fileName: ZodOptional<...>; rawText: ZodString; validationError: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(300,47): error TS2344: Type 'ZodObject<{ duration: ZodOptional<ZodNullable<ZodInt>>; patientId: ZodString; status: ZodOptional<ZodString>; startedAt: ZodOptional<...>; ... 5 more ...; signalingData: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ duration: ZodOptional<ZodNullable<ZodInt>>; patientId: ZodString; status: ZodOptional<ZodString>; startedAt: ZodOptional<...>; ... 5 more ...; signalingData: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2124,42): error TS2344: Type 'ZodObject<{ name: ZodString; userId: ZodString; type: ZodOptional<ZodNullable<ZodString>>; email: ZodOptional<ZodNullable<ZodString>>; ... 13 more ...; totalDenied: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ name: ZodString; userId: ZodString; type: ZodOptional<ZodNullable<ZodString>>; email: ZodOptional<ZodNullable<ZodString>>; ... 13 more ...; totalDenied: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2126,41): error TS2344: Type 'ZodObject<{ userId: ZodString; claimNumber: ZodOptional<ZodNullable<ZodString>>; patientId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; ... 26 more ...; attachments: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; claimNumber: ZodOptional<ZodNullable<ZodString>>; patientId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; ... 26 more ...; attachments: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2128,44): error TS2344: Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; notes: ZodOptional<ZodNullable<ZodString>>; ... 11 more ...; underpaymentAmount: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; notes: ZodOptional<ZodNullable<ZodString>>; ... 11 more ...; underpaymentAmount: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2130,43): error TS2344: Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; notes: ZodOptional<ZodNullable<ZodString>>; ... 19 more ...; daysOpen: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; notes: ZodOptional<ZodNullable<ZodString>>; ... 19 more ...; daysOpen: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2132,52): error TS2344: Type 'ZodObject<{ isActive: ZodOptional<ZodNullable<ZodBoolean>>; effectiveDate: ZodDate; description: ZodString; category: ZodOptional<ZodNullable<ZodString>>; ... 8 more ...; modifier: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ isActive: ZodOptional<ZodNullable<ZodBoolean>>; effectiveDate: ZodDate; description: ZodString; category: ZodOptional<ZodNullable<ZodString>>; ... 8 more ...; modifier: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2134,41): error TS2344: Type 'ZodObject<{ userId: ZodString; priority: ZodOptional<ZodNullable<ZodString>>; title: ZodString; description: ZodOptional<ZodNullable<ZodString>>; ... 8 more ...; completedBy: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; priority: ZodOptional<ZodNullable<ZodString>>; title: ZodString; description: ZodOptional<ZodNullable<ZodString>>; ... 8 more ...; completedBy: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2136,47): error TS2344: Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; metadata: ZodOptional<ZodNullable<ZodType<Json, unknown, $ZodTypeInternals<Json, unknown>>>>; ... 18 more ...; submittedBy: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; metadata: ZodOptional<ZodNullable<ZodType<Json, unknown, $ZodTypeInternals<Json, unknown>>>>; ... 18 more ...; submittedBy: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2138,49): error TS2344: Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; payerId: ZodOptional<ZodNullable<ZodString>>; ... 20 more ...; ibrReferenceId: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; status: ZodOptional<ZodNullable<ZodString>>; payerId: ZodOptional<ZodNullable<ZodString>>; ... 20 more ...; ibrReferenceId: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2453,40): error TS2344: Type 'ZodObject<{ userId: ZodString; patientId: ZodString; status: ZodOptional<ZodString>; patientName: ZodOptional<ZodNullable<ZodString>>; ... 14 more ...; reviewedBy: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; patientId: ZodString; status: ZodOptional<ZodString>; patientName: ZodOptional<ZodNullable<ZodString>>; ... 14 more ...; reviewedBy: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2455,41): error TS2344: Type 'ZodObject<{ modality: ZodOptional<ZodNullable<ZodString>>; numberOfImages: ZodOptional<ZodNullable<ZodInt>>; ... 4 more ...; bodyPartExamined: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ modality: ZodOptional<ZodNullable<ZodString>>; numberOfImages: ZodOptional<ZodNullable<ZodInt>>; ... 4 more ...; bodyPartExamined: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2457,40): error TS2344: Type 'ZodObject<{ columns: ZodOptional<ZodNullable<ZodInt>>; fileName: ZodOptional<ZodNullable<ZodString>>; fileSize: ZodOptional<...>; ... 11 more ...; bitsAllocated: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ columns: ZodOptional<ZodNullable<ZodInt>>; fileName: ZodOptional<ZodNullable<ZodString>>; fileSize: ZodOptional<...>; ... 11 more ...; bitsAllocated: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2539,42): error TS2344: Type 'ZodObject<{ userId: ZodString; title: ZodString; isActive: ZodOptional<ZodBoolean>; description: ZodOptional<ZodNullable<ZodString>>; ... 9 more ...; verifiedAt: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; title: ZodString; isActive: ZodOptional<ZodBoolean>; description: ZodOptional<ZodNullable<ZodString>>; ... 9 more ...; verifiedAt: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2541,42): error TS2344: Type 'ZodObject<{ userId: ZodString; patientId: ZodString; notes: ZodOptional<ZodNullable<ZodString>>; soapNoteId: ZodOptional<ZodNullable<ZodString>>; ... 16 more ...; bloodGlucose: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; patientId: ZodString; notes: ZodOptional<ZodNullable<ZodString>>; soapNoteId: ZodOptional<ZodNullable<ZodString>>; ... 16 more ...; bloodGlucose: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.
+shared/schema.ts(2543,45): error TS2344: Type 'ZodObject<{ userId: ZodString; patientId: ZodString; status: ZodOptional<ZodString>; appointmentDate: ZodOptional<ZodNullable<ZodString>>; ... 15 more ...; authorizationStatus: ZodOptional<...>; }, { ...; }>' does not satisfy the constraint 'ZodType<any, any, any>'.
+  Type 'ZodObject<{ userId: ZodString; patientId: ZodString; status: ZodOptional<ZodString>; appointmentDate: ZodOptional<ZodNullable<ZodString>>; ... 15 more ...; authorizationStatus: ZodOptional<...>; }, { ...; }>' is missing the following properties from type 'ZodType<any, any, any>': _type, _parse, _getType, _getOrReturnCtx, and 7 more.

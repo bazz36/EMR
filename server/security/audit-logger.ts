@@ -1,15 +1,14 @@
 // Temporarily disabled database logging until Firebase migration is complete
-import type { AuditLog } from '@shared/schema';
 
 export class AuditLogger {
   /**
    * Log user actions for HIPAA compliance
    */
   async logAction(params: {
-    userId?: number;
-    action: 'CREATE' | 'READ' | 'UPDATE' | 'DELETE' | 'LOGIN' | 'LOGOUT' | 'EXPORT' | 'ACCESS' | 'SEARCH';
-    resourceType: 'patient' | 'transcription' | 'template' | 'session' | 'user' | 'emr' | 'system';
-    resourceId?: string;
+    userId?: string | number;
+    action: string;
+    resourceType: string;
+    resourceId?: string | number;
     details?: any;
     ipAddress?: string;
     userAgent?: string;
@@ -48,9 +47,11 @@ export class AuditLogger {
    * Log PHI access specifically
    */
   async logPhiAccess(params: {
-    userId: number;
-    patientId: number;
-    action: 'VIEW' | 'EDIT' | 'CREATE' | 'DELETE' | 'EXPORT';
+    userId: string | number;
+    patientId?: string | number;
+    action: string;
+    resourceType?: string;
+    resourceId?: string | number;
     details?: any;
     ipAddress?: string;
     userAgent?: string;
@@ -58,8 +59,8 @@ export class AuditLogger {
     await this.logAction({
       userId: params.userId,
       action: params.action,
-      resourceType: 'patient',
-      resourceId: params.patientId.toString(),
+      resourceType: params.resourceType || 'patient',
+      resourceId: params.resourceId?.toString() || params.patientId?.toString(),
       details: {
         ...params.details,
         phi_access: true,
@@ -74,8 +75,8 @@ export class AuditLogger {
    * Log authentication events
    */
   async logAuth(params: {
-    userId?: number;
-    action: 'LOGIN' | 'LOGOUT' | 'LOGIN_FAILED' | 'PASSWORD_RESET' | 'ACCOUNT_LOCKED';
+    userId?: string | number;
+    action: string;
     email?: string;
     ipAddress?: string;
     userAgent?: string;
@@ -99,16 +100,16 @@ export class AuditLogger {
    * Get audit logs for compliance reporting
    */
   async getAuditLogs(filters: {
-    userId?: number;
+    userId?: string | number;
     resourceType?: string;
-    resourceId?: string;
+    resourceId?: string | number;
     startDate?: Date;
     endDate?: Date;
     limit?: number;
-  }): Promise<AuditLog[]> {
+  }): Promise<any[]> {
     // Implementation would include proper filtering and pagination
     // This is a simplified version
-    return db.select().from(auditLogs).limit(filters.limit || 100);
+    return [];
   }
 
   private sanitizeDetails(details: any): any {

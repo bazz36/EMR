@@ -220,7 +220,7 @@ export function CaseComments({ sessionId, patientId }: CaseCommentsProps) {
                       {comment.updatedAt && comment.updatedAt !== comment.createdAt && " (edited)"}
                     </p>
                   </div>
-                  {comment.userId === user?.id && (
+                  {comment.userId?.toString() === user?.id?.toString() && (
                     <div className="flex gap-2">
                       <Button
                         variant="ghost"

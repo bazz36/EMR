@@ -1,0 +1,22 @@
+
+> rest-express@1.0.0 dev
+> NODE_ENV=development tsx -r dotenv/config server/index.ts
+
+[1G[0K🚀 Server listening on 5000
+Stripe initialized successfully
+EMR connections initialized (Firebase mode)
+✅ [N8N] Integration routes registered
+✅ All routes initialized
+✅ [VoiceAgent] WebSocket server listening on /media-stream
+✅ [VoiceAgent] WebSocket server listening on /media-stream
+✅ [AppointmentReminder] Twilio initialized for SMS reminders
+🔔 [AppointmentReminder] Starting appointment reminder service
+[AppointmentReminder] Checking for appointments requiring reminders...
+[AppointmentReminder] Found 0 appointments requiring reminders
+[AUDIT] {"timestamp":"2026-04-09T03:19:00.373Z","action":"DELETE","resourceType":"system","details":{"task":"data_retention_cleanup_started"}}
+[RETENTION] No old sessions to delete
+[RETENTION] No old sessions to delete
+[AUDIT] {"timestamp":"2026-04-09T03:19:00.394Z","action":"DELETE","resourceType":"transcription","details":{"old_transcriptions_deleted":0,"old_sessions_deleted":0,"retention_policy":"7_years","cutoff_date":"2019-04-11T03:19:00.394Z","phi_disposed":true}}
+[RETENTION] Deleted 0 old transcriptions and 0 old sessions
+[RETENTION] No old audit logs to delete
+[AUDIT] {"timestamp":"2026-04-09T03:19:00.394Z","action":"DELETE","resourceType":"system","details":{"task":"data_retention_cleanup_completed"}}

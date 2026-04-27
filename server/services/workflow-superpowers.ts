@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import { storage } from "../firebase-storage";
+import { storage } from "../storage";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || ""
@@ -200,14 +200,14 @@ PLAN:
         if (assessmentText || planText) {
           memory.pastNotes.push({
             date: noteDate,
-            procedure: note.visitType || note.procedureType || 'N/A',
+            procedure: (note as any).visitType || (note as any).procedureType || 'N/A',
             assessment: assessmentText,
             plan: planText
           });
         }
 
-        if (note.icdCodes && Array.isArray(note.icdCodes)) {
-          for (const code of note.icdCodes) {
+        if ((note as any).icdCodes && Array.isArray((note as any).icdCodes)) {
+          for (const code of (note as any).icdCodes) {
             const codeStr = typeof code === 'string' ? code : '';
             const codeMatch = codeStr.match(/([A-Z]\d{2,3}(?:\.\d{1,4})?)/);
             const icdCode = codeMatch?.[1] || '';
@@ -218,8 +218,8 @@ PLAN:
           }
         }
 
-        if (note.secondaryDiagnoses && Array.isArray(note.secondaryDiagnoses)) {
-          for (const code of note.secondaryDiagnoses) {
+        if ((note as any).secondaryDiagnoses && Array.isArray((note as any).secondaryDiagnoses)) {
+          for (const code of (note as any).secondaryDiagnoses) {
             const codeStr = typeof code === 'string' ? code : '';
             const codeMatch = codeStr.match(/([A-Z]\d{2,3}(?:\.\d{1,4})?)/);
             const icdCode = codeMatch?.[1] || '';
@@ -278,12 +278,12 @@ PLAN:
         };
       }
 
-      const allSessions = await storage.getSessions();
-      const sessions = allSessions.filter(s => s.patientId === patientId);
+      const allSessions = await (storage.getSessions as any)();
+      const sessions = allSessions.filter((s: any) => s.patientId === patientId);
 
       for (const session of sessions) {
-        if (session.transcription) {
-          const transcript = session.transcription.content;
+        if ((session as any).transcription) {
+          const transcript = (session as any).transcription.content;
           
           if (memory.priorImaging.length === 0) {
             const imagingMatches = transcript.match(/(MRI|CT|X-ray|Ultrasound).*?(?:\n|$)/g);
@@ -291,7 +291,7 @@ PLAN:
               imagingMatches.forEach((match: string) => {
                 memory.priorImaging.push({
                   type: match.split(' ')[0],
-                  date: session.createdAt,
+                  date: session.createdAt ? session.createdAt.toISOString() : new Date().toISOString(),
                   findings: match,
                   followUp: "Referenced in current visit"
                 });

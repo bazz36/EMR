@@ -23,7 +23,7 @@ export const enforceHttps = (req: Request, res: Response, next: NextFunction) =>
   // Check if request is secure
   const isSecure = req.secure || 
                    req.headers['x-forwarded-proto'] === 'https' ||
-                   req.connection.encrypted;
+                   (req.connection as any).encrypted;
 
   if (!isSecure) {
     // Redirect to HTTPS

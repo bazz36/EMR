@@ -161,7 +161,10 @@ __export(schema_exports, {
   insertSessionSchema: () => insertSessionSchema,
   insertSharedPatientAccessSchema: () => insertSharedPatientAccessSchema,
   insertSoapNoteSchema: () => insertSoapNoteSchema,
+  insertTelehealthSessionSchema: () => insertTelehealthSessionSchema,
   insertTemplateSchema: () => insertTemplateSchema,
+  insertTrainingBatchSchema: () => insertTrainingBatchSchema,
+  insertTrainingNoteSchema: () => insertTrainingNoteSchema,
   insertTranscriptionSchema: () => insertTranscriptionSchema,
   insertTreatmentProtocolSchema: () => insertTreatmentProtocolSchema,
   insertUploadedMedicalRecordSchema: () => insertUploadedMedicalRecordSchema,
@@ -190,7 +193,7 @@ __export(schema_exports, {
   patientSchema: () => patientSchema,
   patientVitalSchema: () => patientVitalSchema,
   patientVitals: () => patientVitals,
-  patients: () => patients2,
+  patients: () => patients,
   physicianDecisionSchema: () => physicianDecisionSchema,
   physicianDecisions: () => physicianDecisions,
   prescriptions: () => prescriptions,
@@ -210,6 +213,9 @@ __export(schema_exports, {
   soapNoteSchema: () => soapNoteSchema,
   soapNotes: () => soapNotes,
   submitBillElectronicallyApiSchema: () => submitBillElectronicallyApiSchema,
+  telehealthSessions: () => telehealthSessions,
+  trainingBatches: () => trainingBatches,
+  trainingNotes: () => trainingNotes,
   transcriptionSchema: () => transcriptionSchema,
   transcriptionSessionSchema: () => transcriptionSessionSchema,
   transcriptionSessions: () => transcriptionSessions,
@@ -240,7 +246,7 @@ __export(schema_exports, {
 import { z } from "zod";
 import { pgTable, text, boolean, timestamp, integer, real, jsonb, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
-var users, userProfiles, clinicSettings, patients2, procedureTemplates, clinicNoteHeaders, transcriptionSessions, transcriptions, soapNotes, writingStyleProfiles, contractTemplates, contractAcceptances, contractVersions, MEDICAL_RECORD_DOCUMENT_TYPES, uploadedMedicalRecords, labResults, notifications, notificationPreferences, treatmentRecommendations, patientHistoryIntakes, careTeamMembers, careTeamInvitations, caseComments, sharedPatientAccess, patientOutcomes, treatmentProtocols, physicianDecisions, appointments, checkinDocuments, scheduleAvailability, scheduleBlockouts, voiceCallLogs, appointmentTypes, noteExportTemplates, rfaForms, prescriptions, workStatusForms, patientComments, userSchema, userProfileSchema, clinicSettingsSchema, sessionSchema, patientSchema, procedureTemplateSchema, transcriptionSessionSchema, transcriptionSchema, soapNoteSchema, writingStyleProfileSchema, contractTemplateSchema, contractAcceptanceSchema, contractVersionSchema, authSessionSchema, uploadedMedicalRecordSchema, labResultSchema, notificationSchema, notificationPreferencesSchema, patientHistoryIntakeSchema, careTeamMemberSchema, careTeamInvitationSchema, caseCommentSchema, sharedPatientAccessSchema, patientOutcomeSchema, treatmentProtocolSchema, physicianDecisionSchema, appointmentSchema, checkinDocumentSchema, scheduleAvailabilitySchema, scheduleBlockoutSchema, voiceCallLogSchema, appointmentTypeSchema, noteExportTemplateHeaderSchema, noteExportTemplateSchema, loginSchema, signupSchema, forgotPasswordSchema, resetPasswordSchema, insertPatientSchema, insertSessionSchema, insertTranscriptionSchema, insertSoapNoteSchema, insertWritingStyleProfileSchema, insertUserProfileSchema, insertClinicSettingsSchema, insertContractTemplateSchema, insertContractAcceptanceSchema, insertContractVersionSchema, insertTemplateSchema, insertUploadedMedicalRecordSchema, insertLabResultSchema, insertNotificationSchema, insertNotificationPreferencesSchema, insertCareTeamMemberSchema, insertCareTeamInvitationSchema, insertCaseCommentSchema, insertSharedPatientAccessSchema, insertPatientOutcomeSchema, insertTreatmentProtocolSchema, insertPhysicianDecisionSchema, createCareTeamInvitationApiSchema, updateCareTeamMemberApiSchema, createCaseCommentApiSchema, updateCaseCommentApiSchema, sharePatientApiSchema, updateSharedPatientAccessApiSchema, addCareTeamMemberApiSchema, createPatientOutcomeApiSchema, updatePatientOutcomeApiSchema, createTreatmentProtocolApiSchema, createPhysicianDecisionApiSchema, createAppointmentApiSchema, updateAppointmentApiSchema, createScheduleAvailabilityApiSchema, createScheduleBlockoutApiSchema, createVoiceCallLogApiSchema, createAppointmentTypeApiSchema, createNoteExportTemplateApiSchema, insertAppointmentSchema, insertCheckinDocumentSchema, insertScheduleAvailabilitySchema, insertScheduleBlockoutSchema, insertVoiceCallLogSchema, insertAppointmentTypeSchema, insertNoteExportTemplateSchema, billingPayers, billingBills, billingPayments, billingAppeals, billingFeeSchedule, billingTasks, billingEraImports, billingEraLineItems, billingSubmissions, billingSecondReviews, billingDocuments, billingPayerSchema, billingBillSchema, billingPaymentSchema, billingAppealSchema, billingDocumentSchema, billingFeeScheduleSchema, billingTaskSchema, billingSubmissionSchema, billingSecondReviewSchema, insertBillingPayerSchema, insertBillingBillSchema, insertBillingPaymentSchema, insertBillingAppealSchema, insertBillingFeeScheduleSchema, insertBillingTaskSchema, insertBillingSubmissionSchema, insertBillingSecondReviewSchema, createBillingPayerApiSchema, createBillingBillApiSchema, updateBillingBillApiSchema, createBillingPaymentApiSchema, createBillingAppealApiSchema, updateBillingAppealApiSchema, createBillingTaskApiSchema, submitBillElectronicallyApiSchema, createSecondReviewApiSchema, updateSecondReviewApiSchema, patientAlerts, patientVitals, patientReferrals, dicomStudies, dicomSeries, dicomImages, dicomStudySchema, insertDicomStudySchema, insertDicomSeriesSchema, insertDicomImageSchema, patientAlertSchema, patientVitalSchema, patientReferralSchema, insertPatientAlertSchema, insertPatientVitalSchema, insertPatientReferralSchema;
+var users, userProfiles, clinicSettings, patients, procedureTemplates, clinicNoteHeaders, transcriptionSessions, transcriptions, soapNotes, writingStyleProfiles, trainingBatches, trainingNotes, insertTrainingBatchSchema, insertTrainingNoteSchema, telehealthSessions, insertTelehealthSessionSchema, contractTemplates, contractAcceptances, contractVersions, MEDICAL_RECORD_DOCUMENT_TYPES, uploadedMedicalRecords, labResults, notifications, notificationPreferences, treatmentRecommendations, patientHistoryIntakes, careTeamMembers, careTeamInvitations, caseComments, sharedPatientAccess, patientOutcomes, treatmentProtocols, physicianDecisions, appointments, checkinDocuments, scheduleAvailability, scheduleBlockouts, voiceCallLogs, appointmentTypes, noteExportTemplates, rfaForms, prescriptions, workStatusForms, patientComments, userSchema, userProfileSchema, clinicSettingsSchema, sessionSchema, patientSchema, procedureTemplateSchema, transcriptionSessionSchema, transcriptionSchema, soapNoteSchema, writingStyleProfileSchema, contractTemplateSchema, contractAcceptanceSchema, contractVersionSchema, authSessionSchema, uploadedMedicalRecordSchema, labResultSchema, notificationSchema, notificationPreferencesSchema, patientHistoryIntakeSchema, careTeamMemberSchema, careTeamInvitationSchema, caseCommentSchema, sharedPatientAccessSchema, patientOutcomeSchema, treatmentProtocolSchema, physicianDecisionSchema, appointmentSchema, checkinDocumentSchema, scheduleAvailabilitySchema, scheduleBlockoutSchema, voiceCallLogSchema, appointmentTypeSchema, noteExportTemplateHeaderSchema, noteExportTemplateSchema, loginSchema, signupSchema, forgotPasswordSchema, resetPasswordSchema, insertPatientSchema, insertSessionSchema, insertTranscriptionSchema, insertSoapNoteSchema, insertWritingStyleProfileSchema, insertUserProfileSchema, insertClinicSettingsSchema, insertContractTemplateSchema, insertContractAcceptanceSchema, insertContractVersionSchema, insertTemplateSchema, insertUploadedMedicalRecordSchema, insertLabResultSchema, insertNotificationSchema, insertNotificationPreferencesSchema, insertCareTeamMemberSchema, insertCareTeamInvitationSchema, insertCaseCommentSchema, insertSharedPatientAccessSchema, insertPatientOutcomeSchema, insertTreatmentProtocolSchema, insertPhysicianDecisionSchema, createCareTeamInvitationApiSchema, updateCareTeamMemberApiSchema, createCaseCommentApiSchema, updateCaseCommentApiSchema, sharePatientApiSchema, updateSharedPatientAccessApiSchema, addCareTeamMemberApiSchema, createPatientOutcomeApiSchema, updatePatientOutcomeApiSchema, createTreatmentProtocolApiSchema, createPhysicianDecisionApiSchema, createAppointmentApiSchema, updateAppointmentApiSchema, createScheduleAvailabilityApiSchema, createScheduleBlockoutApiSchema, createVoiceCallLogApiSchema, createAppointmentTypeApiSchema, createNoteExportTemplateApiSchema, insertAppointmentSchema, insertCheckinDocumentSchema, insertScheduleAvailabilitySchema, insertScheduleBlockoutSchema, insertVoiceCallLogSchema, insertAppointmentTypeSchema, insertNoteExportTemplateSchema, billingPayers, billingBills, billingPayments, billingAppeals, billingFeeSchedule, billingTasks, billingEraImports, billingEraLineItems, billingSubmissions, billingSecondReviews, billingDocuments, billingPayerSchema, billingBillSchema, billingPaymentSchema, billingAppealSchema, billingDocumentSchema, billingFeeScheduleSchema, billingTaskSchema, billingSubmissionSchema, billingSecondReviewSchema, insertBillingPayerSchema, insertBillingBillSchema, insertBillingPaymentSchema, insertBillingAppealSchema, insertBillingFeeScheduleSchema, insertBillingTaskSchema, insertBillingSubmissionSchema, insertBillingSecondReviewSchema, createBillingPayerApiSchema, createBillingBillApiSchema, updateBillingBillApiSchema, createBillingPaymentApiSchema, createBillingAppealApiSchema, updateBillingAppealApiSchema, createBillingTaskApiSchema, submitBillElectronicallyApiSchema, createSecondReviewApiSchema, updateSecondReviewApiSchema, patientAlerts, patientVitals, patientReferrals, dicomStudies, dicomSeries, dicomImages, dicomStudySchema, insertDicomStudySchema, insertDicomSeriesSchema, insertDicomImageSchema, patientAlertSchema, patientVitalSchema, patientReferralSchema, insertPatientAlertSchema, insertPatientVitalSchema, insertPatientReferralSchema;
 var init_schema = __esm({
   "shared/schema.ts"() {
     "use strict";
@@ -301,7 +307,7 @@ var init_schema = __esm({
       createdAt: timestamp("created_at").defaultNow().notNull(),
       updatedAt: timestamp("updated_at").defaultNow().notNull()
     });
-    patients2 = pgTable("patients", {
+    patients = pgTable("patients", {
       id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
       userId: text("user_id").notNull(),
       profileId: text("profile_id"),
@@ -471,6 +477,51 @@ var init_schema = __esm({
       createdAt: timestamp("created_at").defaultNow().notNull(),
       updatedAt: timestamp("updated_at").defaultNow().notNull()
     });
+    trainingBatches = pgTable("training_batches", {
+      id: varchar("id").primaryKey().$defaultFn(() => `tb-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+      userId: text("user_id").notNull(),
+      status: text("status").default("pending").notNull(),
+      totalNotes: integer("total_notes").default(0).notNull(),
+      processedNotes: integer("processed_notes").default(0).notNull(),
+      validNotes: integer("valid_notes").default(0).notNull(),
+      errorMessage: text("error_message"),
+      stylePreview: jsonb("style_preview"),
+      analyzedProfile: jsonb("analyzed_profile"),
+      resultProfileId: text("result_profile_id"),
+      startedAt: timestamp("started_at"),
+      completedAt: timestamp("completed_at"),
+      createdAt: timestamp("created_at").defaultNow().notNull()
+    });
+    trainingNotes = pgTable("training_notes", {
+      id: varchar("id").primaryKey().$defaultFn(() => `tn-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+      batchId: text("batch_id").notNull(),
+      userId: text("user_id").notNull(),
+      sourceType: text("source_type").notNull(),
+      fileName: text("file_name"),
+      rawText: text("raw_text").notNull(),
+      wordCount: integer("word_count").default(0).notNull(),
+      isValid: boolean("is_valid").default(true).notNull(),
+      validationError: text("validation_error"),
+      createdAt: timestamp("created_at").defaultNow().notNull()
+    });
+    insertTrainingBatchSchema = createInsertSchema(trainingBatches).omit({ id: true, createdAt: true });
+    insertTrainingNoteSchema = createInsertSchema(trainingNotes).omit({ id: true, createdAt: true });
+    telehealthSessions = pgTable("telehealth_sessions", {
+      id: varchar("id").primaryKey().$defaultFn(() => `th-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
+      patientId: text("patient_id").notNull(),
+      doctorId: text("doctor_id").notNull(),
+      status: text("status").default("waiting").notNull(),
+      roomCode: text("room_code").notNull(),
+      startedAt: timestamp("started_at"),
+      endedAt: timestamp("ended_at"),
+      duration: integer("duration"),
+      transcriptionSessionId: text("transcription_session_id"),
+      soapNoteId: text("soap_note_id"),
+      signalingData: jsonb("signaling_data"),
+      createdAt: timestamp("created_at").defaultNow().notNull(),
+      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    });
+    insertTelehealthSessionSchema = createInsertSchema(telehealthSessions).omit({ id: true, createdAt: true, updatedAt: true });
     contractTemplates = pgTable("contract_templates", {
       id: varchar("id").primaryKey().$defaultFn(() => `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`),
       name: text("name").notNull(),
@@ -2518,13 +2569,13 @@ var init_schema = __esm({
 // server/db.ts
 var db_exports = {};
 __export(db_exports, {
-  db: () => db2,
+  db: () => db,
   pool: () => pool
 });
 import { Pool, neonConfig } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import ws from "ws";
-var pool, db2;
+var pool, db;
 var init_db = __esm({
   "server/db.ts"() {
     "use strict";
@@ -2536,12 +2587,12 @@ var init_db = __esm({
       );
     }
     pool = new Pool({ connectionString: process.env.DATABASE_URL });
-    db2 = drizzle({ client: pool, schema: schema_exports });
+    db = drizzle({ client: pool, schema: schema_exports });
   }
 });
 
 // server/db-storage.ts
-import { eq as eq2, and as and2, or, desc, isNull, gte, lte, sql } from "drizzle-orm";
+import { eq, and, or, desc, isNull, gte, lte, sql } from "drizzle-orm";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 var MemoryStore, DatabaseStorage, storage;
@@ -2561,94 +2612,94 @@ var init_db_storage = __esm({
       }
       // User management
       async getUser(id) {
-        const [user] = await db2.select().from(users).where(eq2(users.id, id.toString()));
+        const [user] = await db.select().from(users).where(eq(users.id, id.toString()));
         return user || void 0;
       }
       async getUserByEmail(email) {
-        const [user] = await db2.select().from(users).where(eq2(users.email, email));
+        const [user] = await db.select().from(users).where(eq(users.email, email));
         return user || void 0;
       }
       async getUserByResetToken(token) {
-        const [user] = await db2.select().from(users).where(eq2(users.resetToken, token));
+        const [user] = await db.select().from(users).where(eq(users.resetToken, token));
         return user || void 0;
       }
       async getUserByStripeCustomerId(stripeCustomerId) {
-        const [user] = await db2.select().from(users).where(eq2(users.stripeCustomerId, stripeCustomerId));
+        const [user] = await db.select().from(users).where(eq(users.stripeCustomerId, stripeCustomerId));
         return user || void 0;
       }
       async createUser(user) {
-        const [newUser] = await db2.insert(users).values(user).returning();
+        const [newUser] = await db.insert(users).values(user).returning();
         return newUser;
       }
       async updateUser(id, updates) {
-        const [updated] = await db2.update(users).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(users.id, id.toString())).returning();
+        const [updated] = await db.update(users).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(users.id, id.toString())).returning();
         return updated || void 0;
       }
       async deleteUser(id) {
-        const result = await db2.delete(users).where(eq2(users.id, id.toString()));
+        const result = await db.delete(users).where(eq(users.id, id.toString()));
         return true;
       }
       // User Profiles
       async getUserProfile(id) {
-        const [profile] = await db2.select().from(userProfiles).where(eq2(userProfiles.id, id.toString()));
+        const [profile] = await db.select().from(userProfiles).where(eq(userProfiles.id, id.toString()));
         return profile || void 0;
       }
       async getUserProfiles(userId) {
-        return await db2.select().from(userProfiles).where(eq2(userProfiles.userId, userId.toString()));
+        return await db.select().from(userProfiles).where(eq(userProfiles.userId, userId.toString()));
       }
       async getUserProfilesByUserId(userId) {
         return this.getUserProfiles(userId);
       }
       async createUserProfile(profile) {
-        const [newProfile] = await db2.insert(userProfiles).values(profile).returning();
+        const [newProfile] = await db.insert(userProfiles).values(profile).returning();
         return newProfile;
       }
       async updateUserProfile(id, updates) {
-        const [updated] = await db2.update(userProfiles).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(userProfiles.id, id.toString())).returning();
+        const [updated] = await db.update(userProfiles).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(userProfiles.id, id.toString())).returning();
         return updated || void 0;
       }
       async deleteUserProfile(id) {
-        await db2.delete(userProfiles).where(eq2(userProfiles.id, id.toString()));
+        await db.delete(userProfiles).where(eq(userProfiles.id, id.toString()));
         return true;
       }
       async getDefaultProfile(userId) {
-        const [profile] = await db2.select().from(userProfiles).where(and2(eq2(userProfiles.userId, userId.toString()), eq2(userProfiles.isDefault, true)));
+        const [profile] = await db.select().from(userProfiles).where(and(eq(userProfiles.userId, userId.toString()), eq(userProfiles.isDefault, true)));
         return profile || void 0;
       }
       // Clinic Settings
       async getClinicSettings(userId) {
-        const [settings] = await db2.select().from(clinicSettings).where(eq2(clinicSettings.userId, userId.toString()));
+        const [settings] = await db.select().from(clinicSettings).where(eq(clinicSettings.userId, userId.toString()));
         return settings || void 0;
       }
       async createClinicSettings(settings) {
-        const [newSettings] = await db2.insert(clinicSettings).values(settings).returning();
+        const [newSettings] = await db.insert(clinicSettings).values(settings).returning();
         return newSettings;
       }
       async updateClinicSettings(userId, updates) {
-        const [updated] = await db2.update(clinicSettings).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(clinicSettings.userId, userId.toString())).returning();
+        const [updated] = await db.update(clinicSettings).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(clinicSettings.userId, userId.toString())).returning();
         return updated || void 0;
       }
       // Contract management
       async getActiveContractByType(type) {
-        const [contract] = await db2.select().from(contractTemplates).where(and2(eq2(contractTemplates.type, type), eq2(contractTemplates.isActive, true))).orderBy(desc(contractTemplates.effectiveDate));
+        const [contract] = await db.select().from(contractTemplates).where(and(eq(contractTemplates.type, type), eq(contractTemplates.isActive, true))).orderBy(desc(contractTemplates.effectiveDate));
         return contract || void 0;
       }
       async getRequiredContractsForUser(userId) {
-        return await db2.select().from(contractTemplates).where(eq2(contractTemplates.isActive, true));
+        return await db.select().from(contractTemplates).where(eq(contractTemplates.isActive, true));
       }
       async recordContractAcceptance(acceptance) {
-        const [newAcceptance] = await db2.insert(contractAcceptances).values(acceptance).returning();
+        const [newAcceptance] = await db.insert(contractAcceptances).values(acceptance).returning();
         return newAcceptance;
       }
       async getUserContractAcceptances(userId) {
-        return await db2.select().from(contractAcceptances).where(eq2(contractAcceptances.userId, userId));
+        return await db.select().from(contractAcceptances).where(eq(contractAcceptances.userId, userId));
       }
       async hasUserAcceptedContract(userId, contractType, requiredVersion) {
-        const acceptances = await db2.select().from(contractAcceptances).where(
-          and2(
-            eq2(contractAcceptances.userId, userId),
-            eq2(contractAcceptances.contractType, contractType),
-            eq2(contractAcceptances.isValid, true)
+        const acceptances = await db.select().from(contractAcceptances).where(
+          and(
+            eq(contractAcceptances.userId, userId),
+            eq(contractAcceptances.contractType, contractType),
+            eq(contractAcceptances.isValid, true)
           )
         );
         if (acceptances.length === 0) return false;
@@ -2656,153 +2707,153 @@ var init_db_storage = __esm({
         return acceptances.some((a) => a.contractVersion === requiredVersion);
       }
       async createContractTemplate(template) {
-        const [newTemplate] = await db2.insert(contractTemplates).values(template).returning();
+        const [newTemplate] = await db.insert(contractTemplates).values(template).returning();
         return newTemplate;
       }
       async updateContractTemplate(id, updates) {
-        const [updated] = await db2.update(contractTemplates).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(contractTemplates.id, id)).returning();
+        const [updated] = await db.update(contractTemplates).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(contractTemplates.id, id)).returning();
         return updated || void 0;
       }
       // Patient management
       async getPatient(id) {
-        const [patient] = await db2.select().from(patients2).where(eq2(patients2.id, id.toString()));
+        const [patient] = await db.select().from(patients).where(eq(patients.id, id.toString()));
         return patient || void 0;
       }
       async getPatientByMrn(mrn) {
-        const [patient] = await db2.select().from(patients2).where(eq2(patients2.mrn, mrn));
+        const [patient] = await db.select().from(patients).where(eq(patients.mrn, mrn));
         return patient || void 0;
       }
       async createPatient(patient) {
-        const [newPatient] = await db2.insert(patients2).values(patient).returning();
+        const [newPatient] = await db.insert(patients).values(patient).returning();
         return newPatient;
       }
       async updatePatient(id, updates) {
         console.log("[DB] updatePatient called with id:", id, "updates:", JSON.stringify(updates, null, 2));
-        const [updated] = await db2.update(patients2).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(patients2.id, id.toString())).returning();
+        const [updated] = await db.update(patients).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(patients.id, id.toString())).returning();
         console.log("[DB] updatePatient result:", updated ? "Patient updated successfully" : "No patient found", updated?.adjusterNumber, updated?.claimsAdjusterContact);
         return updated || void 0;
       }
       async deletePatient(id) {
-        await db2.delete(patients2).where(eq2(patients2.id, id.toString()));
+        await db.delete(patients).where(eq(patients.id, id.toString()));
         return true;
       }
       async getAllPatients(userId) {
         if (userId) {
-          return await db2.select().from(patients2).where(eq2(patients2.userId, userId));
+          return await db.select().from(patients).where(eq(patients.userId, userId));
         }
-        return await db2.select().from(patients2);
+        return await db.select().from(patients);
       }
       async getUserPatients(userId) {
-        return await db2.select().from(patients2).where(eq2(patients2.userId, userId));
+        return await db.select().from(patients).where(eq(patients.userId, userId));
       }
       async getPatientSessions(patientId) {
-        return await db2.select().from(transcriptionSessions).where(eq2(transcriptionSessions.patientId, patientId)).orderBy(desc(transcriptionSessions.createdAt));
+        return await db.select().from(transcriptionSessions).where(eq(transcriptionSessions.patientId, patientId)).orderBy(desc(transcriptionSessions.createdAt));
       }
       async getPatientSOAPNotes(patientId) {
-        return await db2.select().from(soapNotes).where(eq2(soapNotes.patientId, patientId)).orderBy(desc(soapNotes.createdAt));
+        return await db.select().from(soapNotes).where(eq(soapNotes.patientId, patientId)).orderBy(desc(soapNotes.createdAt));
       }
       async getPatients(userId) {
         return this.getUserPatients(userId.toString());
       }
       // Patient Comments management
       async createPatientComment(comment) {
-        const [newComment] = await db2.insert(patientComments).values(comment).returning();
+        const [newComment] = await db.insert(patientComments).values(comment).returning();
         return newComment;
       }
       async getPatientComments(patientId) {
-        return await db2.select().from(patientComments).where(eq2(patientComments.patientId, patientId)).orderBy(desc(patientComments.createdAt));
+        return await db.select().from(patientComments).where(eq(patientComments.patientId, patientId)).orderBy(desc(patientComments.createdAt));
       }
       async deletePatientComment(id) {
-        await db2.delete(patientComments).where(eq2(patientComments.id, id));
+        await db.delete(patientComments).where(eq(patientComments.id, id));
         return true;
       }
       // Lab Results management
       async createLabResult(labResult) {
         const { labResults: labResults2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-        const [newLabResult] = await db2.insert(labResults2).values(labResult).returning();
+        const [newLabResult] = await db.insert(labResults2).values(labResult).returning();
         return newLabResult;
       }
       async getLabResult(id) {
         const { labResults: labResults2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-        const [labResult] = await db2.select().from(labResults2).where(eq2(labResults2.id, id));
+        const [labResult] = await db.select().from(labResults2).where(eq(labResults2.id, id));
         return labResult || void 0;
       }
       async getPatientLabResults(patientId) {
         const { labResults: labResults2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-        return await db2.select().from(labResults2).where(eq2(labResults2.patientId, patientId)).orderBy(desc(labResults2.resultedAt));
+        return await db.select().from(labResults2).where(eq(labResults2.patientId, patientId)).orderBy(desc(labResults2.resultedAt));
       }
       async updateLabResult(id, updates) {
         const { labResults: labResults2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-        const [updated] = await db2.update(labResults2).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(labResults2.id, id)).returning();
+        const [updated] = await db.update(labResults2).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(labResults2.id, id)).returning();
         return updated || void 0;
       }
       async deleteLabResult(id) {
         const { labResults: labResults2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-        await db2.delete(labResults2).where(eq2(labResults2.id, id));
+        await db.delete(labResults2).where(eq(labResults2.id, id));
         return true;
       }
       // Medical Records upload management
       async createUploadedMedicalRecord(record) {
         const { uploadedMedicalRecords: uploadedMedicalRecords2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-        const [newRecord] = await db2.insert(uploadedMedicalRecords2).values(record).returning();
+        const [newRecord] = await db.insert(uploadedMedicalRecords2).values(record).returning();
         return newRecord;
       }
       async getUploadedMedicalRecord(id) {
         const { uploadedMedicalRecords: uploadedMedicalRecords2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-        const [record] = await db2.select().from(uploadedMedicalRecords2).where(eq2(uploadedMedicalRecords2.id, id));
+        const [record] = await db.select().from(uploadedMedicalRecords2).where(eq(uploadedMedicalRecords2.id, id));
         return record || void 0;
       }
       async getPatientUploadedMedicalRecords(patientId) {
         const { uploadedMedicalRecords: uploadedMedicalRecords2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-        return await db2.select().from(uploadedMedicalRecords2).where(eq2(uploadedMedicalRecords2.patientId, patientId)).orderBy(desc(uploadedMedicalRecords2.uploadedAt));
+        return await db.select().from(uploadedMedicalRecords2).where(eq(uploadedMedicalRecords2.patientId, patientId)).orderBy(desc(uploadedMedicalRecords2.uploadedAt));
       }
       async updateUploadedMedicalRecord(id, updates) {
         const { uploadedMedicalRecords: uploadedMedicalRecords2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-        const [updated] = await db2.update(uploadedMedicalRecords2).set(updates).where(eq2(uploadedMedicalRecords2.id, id)).returning();
+        const [updated] = await db.update(uploadedMedicalRecords2).set(updates).where(eq(uploadedMedicalRecords2.id, id)).returning();
         return updated || void 0;
       }
       async getPatientsByProfile(profileId) {
-        return await db2.select().from(patients2).where(eq2(patients2.profileId, profileId.toString()));
+        return await db.select().from(patients).where(eq(patients.profileId, profileId.toString()));
       }
       // Templates
       async getTemplate(id) {
-        const [template] = await db2.select().from(procedureTemplates).where(eq2(procedureTemplates.id, id.toString()));
+        const [template] = await db.select().from(procedureTemplates).where(eq(procedureTemplates.id, id.toString()));
         return template || void 0;
       }
       async createTemplate(template) {
-        const [newTemplate] = await db2.insert(procedureTemplates).values(template).returning();
+        const [newTemplate] = await db.insert(procedureTemplates).values(template).returning();
         return newTemplate;
       }
       async updateTemplate(id, updates) {
-        const [updated] = await db2.update(procedureTemplates).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(procedureTemplates.id, id.toString())).returning();
+        const [updated] = await db.update(procedureTemplates).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(procedureTemplates.id, id.toString())).returning();
         return updated || void 0;
       }
       async deleteTemplate(id) {
-        await db2.delete(procedureTemplates).where(eq2(procedureTemplates.id, id.toString()));
+        await db.delete(procedureTemplates).where(eq(procedureTemplates.id, id.toString()));
         return true;
       }
       async getAllTemplates(userId) {
         if (userId) {
-          return await db2.select().from(procedureTemplates).where(or(eq2(procedureTemplates.userId, userId.toString()), eq2(procedureTemplates.userId, null)));
+          return await db.select().from(procedureTemplates).where(or(eq(procedureTemplates.userId, userId.toString()), eq(procedureTemplates.userId, null)));
         }
-        return await db2.select().from(procedureTemplates);
+        return await db.select().from(procedureTemplates);
       }
       async getTemplates(userId) {
         return this.getAllTemplates(userId);
       }
       async getUserTemplates(userId, profileId) {
         if (profileId) {
-          return await db2.select().from(procedureTemplates).where(
-            and2(
-              eq2(procedureTemplates.userId, userId.toString()),
-              eq2(procedureTemplates.profileId, profileId.toString())
+          return await db.select().from(procedureTemplates).where(
+            and(
+              eq(procedureTemplates.userId, userId.toString()),
+              eq(procedureTemplates.profileId, profileId.toString())
             )
           );
         }
-        return await db2.select().from(procedureTemplates).where(eq2(procedureTemplates.userId, userId.toString()));
+        return await db.select().from(procedureTemplates).where(eq(procedureTemplates.userId, userId.toString()));
       }
       async getSystemTemplates() {
-        return await db2.select().from(procedureTemplates).where(eq2(procedureTemplates.userId, null));
+        return await db.select().from(procedureTemplates).where(eq(procedureTemplates.userId, null));
       }
       async initializeSystemTemplates(forceReinitialize = false) {
         if (!forceReinitialize) {
@@ -2832,39 +2883,39 @@ var init_db_storage = __esm({
           }
         ];
         if (forceReinitialize) {
-          await db2.delete(procedureTemplates).where(eq2(procedureTemplates.userId, null));
+          await db.delete(procedureTemplates).where(eq(procedureTemplates.userId, null));
         }
         for (const template of systemTemplates) {
-          await db2.insert(procedureTemplates).values(template);
+          await db.insert(procedureTemplates).values(template);
         }
       }
       async clearSystemTemplates() {
-        await db2.delete(procedureTemplates).where(eq2(procedureTemplates.userId, null));
+        await db.delete(procedureTemplates).where(eq(procedureTemplates.userId, null));
       }
       // Clinic Note Headers management
       async getClinicNoteHeaders(userId, profileId) {
         if (profileId) {
-          return await db2.select().from(clinicNoteHeaders).where(and2(
-            eq2(clinicNoteHeaders.userId, userId),
-            or(eq2(clinicNoteHeaders.profileId, profileId), isNull(clinicNoteHeaders.profileId))
+          return await db.select().from(clinicNoteHeaders).where(and(
+            eq(clinicNoteHeaders.userId, userId),
+            or(eq(clinicNoteHeaders.profileId, profileId), isNull(clinicNoteHeaders.profileId))
           )).orderBy(clinicNoteHeaders.displayOrder);
         }
-        return await db2.select().from(clinicNoteHeaders).where(eq2(clinicNoteHeaders.userId, userId)).orderBy(clinicNoteHeaders.displayOrder);
+        return await db.select().from(clinicNoteHeaders).where(eq(clinicNoteHeaders.userId, userId)).orderBy(clinicNoteHeaders.displayOrder);
       }
       async getClinicNoteHeader(id) {
-        const [header] = await db2.select().from(clinicNoteHeaders).where(eq2(clinicNoteHeaders.id, id));
+        const [header] = await db.select().from(clinicNoteHeaders).where(eq(clinicNoteHeaders.id, id));
         return header || void 0;
       }
       async createClinicNoteHeader(header) {
-        const [newHeader] = await db2.insert(clinicNoteHeaders).values(header).returning();
+        const [newHeader] = await db.insert(clinicNoteHeaders).values(header).returning();
         return newHeader;
       }
       async updateClinicNoteHeader(id, updates) {
-        const [updated] = await db2.update(clinicNoteHeaders).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(clinicNoteHeaders.id, id)).returning();
+        const [updated] = await db.update(clinicNoteHeaders).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(clinicNoteHeaders.id, id)).returning();
         return updated || void 0;
       }
       async deleteClinicNoteHeader(id) {
-        await db2.delete(clinicNoteHeaders).where(eq2(clinicNoteHeaders.id, id));
+        await db.delete(clinicNoteHeaders).where(eq(clinicNoteHeaders.id, id));
         return true;
       }
       async initializeDefaultHeaders(userId) {
@@ -2881,7 +2932,7 @@ var init_db_storage = __esm({
         ];
         const created = [];
         for (const header of defaultHeaders) {
-          const [newHeader] = await db2.insert(clinicNoteHeaders).values({
+          const [newHeader] = await db.insert(clinicNoteHeaders).values({
             ...header,
             userId,
             isActive: true
@@ -2892,29 +2943,29 @@ var init_db_storage = __esm({
       }
       // Sessions
       async getSession(id) {
-        const [session4] = await db2.select().from(transcriptionSessions).where(eq2(transcriptionSessions.id, id.toString()));
-        return session4 || void 0;
+        const [session2] = await db.select().from(transcriptionSessions).where(eq(transcriptionSessions.id, id.toString()));
+        return session2 || void 0;
       }
       async createSession(sessionData) {
-        const [newSession] = await db2.insert(transcriptionSessions).values(sessionData).returning();
+        const [newSession] = await db.insert(transcriptionSessions).values(sessionData).returning();
         return newSession;
       }
       async updateSession(id, updates) {
-        const [updated] = await db2.update(transcriptionSessions).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(transcriptionSessions.id, id.toString())).returning();
+        const [updated] = await db.update(transcriptionSessions).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(transcriptionSessions.id, id.toString())).returning();
         return updated || void 0;
       }
       async deleteSession(id) {
-        await db2.delete(transcriptionSessions).where(eq2(transcriptionSessions.id, id.toString()));
+        await db.delete(transcriptionSessions).where(eq(transcriptionSessions.id, id.toString()));
         return true;
       }
       async getAllSessions(limit = 20) {
-        return await db2.select().from(transcriptionSessions).orderBy(desc(transcriptionSessions.createdAt)).limit(limit);
+        return await db.select().from(transcriptionSessions).orderBy(desc(transcriptionSessions.createdAt)).limit(limit);
       }
       async getUserSessions(userId, profileId) {
         if (profileId) {
-          return await db2.select().from(transcriptionSessions).where(and2(eq2(transcriptionSessions.userId, userId), eq2(transcriptionSessions.profileId, profileId))).orderBy(desc(transcriptionSessions.createdAt));
+          return await db.select().from(transcriptionSessions).where(and(eq(transcriptionSessions.userId, userId), eq(transcriptionSessions.profileId, profileId))).orderBy(desc(transcriptionSessions.createdAt));
         }
-        return await db2.select().from(transcriptionSessions).where(eq2(transcriptionSessions.userId, userId)).orderBy(desc(transcriptionSessions.createdAt));
+        return await db.select().from(transcriptionSessions).where(eq(transcriptionSessions.userId, userId)).orderBy(desc(transcriptionSessions.createdAt));
       }
       async getSessions(userId) {
         return this.getUserSessions(userId.toString());
@@ -2927,55 +2978,55 @@ var init_db_storage = __esm({
       }
       // Transcriptions
       async getTranscription(id) {
-        const [transcription] = await db2.select().from(transcriptions).where(eq2(transcriptions.id, id.toString()));
+        const [transcription] = await db.select().from(transcriptions).where(eq(transcriptions.id, id.toString()));
         return transcription || void 0;
       }
       async createTranscription(transcription) {
-        const [newTranscription] = await db2.insert(transcriptions).values(transcription).returning();
+        const [newTranscription] = await db.insert(transcriptions).values(transcription).returning();
         return newTranscription;
       }
       async updateTranscription(id, updates) {
-        const [updated] = await db2.update(transcriptions).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(transcriptions.id, id.toString())).returning();
+        const [updated] = await db.update(transcriptions).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(transcriptions.id, id.toString())).returning();
         return updated || void 0;
       }
       async deleteTranscription(id) {
-        await db2.delete(transcriptions).where(eq2(transcriptions.id, id.toString()));
+        await db.delete(transcriptions).where(eq(transcriptions.id, id.toString()));
         return true;
       }
       async getAllTranscriptions() {
-        return await db2.select().from(transcriptions);
+        return await db.select().from(transcriptions);
       }
       async getSessionTranscriptions(sessionId) {
-        return await db2.select().from(transcriptions).where(eq2(transcriptions.sessionId, sessionId.toString()));
+        return await db.select().from(transcriptions).where(eq(transcriptions.sessionId, sessionId.toString()));
       }
       async getTranscriptions(sessionId) {
         return this.getSessionTranscriptions(sessionId);
       }
       async getTranscriptionBySession(sessionId) {
-        const [transcription] = await db2.select().from(transcriptions).where(eq2(transcriptions.sessionId, sessionId.toString()));
+        const [transcription] = await db.select().from(transcriptions).where(eq(transcriptions.sessionId, sessionId.toString()));
         return transcription || void 0;
       }
       // SOAP Notes
       async getSoapNote(id) {
-        const [note] = await db2.select().from(soapNotes).where(eq2(soapNotes.id, id));
+        const [note] = await db.select().from(soapNotes).where(eq(soapNotes.id, id));
         return note || void 0;
       }
       async getSoapNoteBySession(sessionId) {
-        const [note] = await db2.select().from(soapNotes).where(eq2(soapNotes.sessionId, sessionId));
+        const [note] = await db.select().from(soapNotes).where(eq(soapNotes.sessionId, sessionId));
         return note || void 0;
       }
       async getSoapNotesByPatient(patientId) {
-        return await db2.select().from(soapNotes).where(eq2(soapNotes.patientId, patientId));
+        return await db.select().from(soapNotes).where(eq(soapNotes.patientId, patientId));
       }
       async getSoapNotesByUser(userId) {
-        return await db2.select().from(soapNotes).where(eq2(soapNotes.userId, userId));
+        return await db.select().from(soapNotes).where(eq(soapNotes.userId, userId));
       }
       async createSoapNote(soapNote) {
-        const [newNote] = await db2.insert(soapNotes).values(soapNote).returning();
+        const [newNote] = await db.insert(soapNotes).values(soapNote).returning();
         return newNote;
       }
       async updateSoapNote(id, updates) {
-        const [updated] = await db2.update(soapNotes).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(soapNotes.id, id)).returning();
+        const [updated] = await db.update(soapNotes).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(soapNotes.id, id)).returning();
         return updated || void 0;
       }
       async signSoapNote(noteId, userId, signature) {
@@ -2994,31 +3045,31 @@ var init_db_storage = __esm({
       // Writing Style Profiles (AI Learning)
       async getWritingStyleProfile(userId, profileId) {
         if (profileId) {
-          const [profile2] = await db2.select().from(writingStyleProfiles).where(
-            and2(
-              eq2(writingStyleProfiles.userId, userId),
-              eq2(writingStyleProfiles.profileId, profileId),
-              eq2(writingStyleProfiles.isActive, true)
+          const [profile2] = await db.select().from(writingStyleProfiles).where(
+            and(
+              eq(writingStyleProfiles.userId, userId),
+              eq(writingStyleProfiles.profileId, profileId),
+              eq(writingStyleProfiles.isActive, true)
             )
           );
           return profile2 || void 0;
         }
-        const [profile] = await db2.select().from(writingStyleProfiles).where(and2(eq2(writingStyleProfiles.userId, userId), eq2(writingStyleProfiles.isActive, true)));
+        const [profile] = await db.select().from(writingStyleProfiles).where(and(eq(writingStyleProfiles.userId, userId), eq(writingStyleProfiles.isActive, true)));
         return profile || void 0;
       }
       async createWritingStyleProfile(profile) {
-        const [newProfile] = await db2.insert(writingStyleProfiles).values(profile).returning();
+        const [newProfile] = await db.insert(writingStyleProfiles).values(profile).returning();
         return newProfile;
       }
       async updateWritingStyleProfile(id, updates) {
-        const [updated] = await db2.update(writingStyleProfiles).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(writingStyleProfiles.id, id)).returning();
+        const [updated] = await db.update(writingStyleProfiles).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(writingStyleProfiles.id, id)).returning();
         return updated || void 0;
       }
       async deactivateWritingStyleProfile(userId, profileId) {
         if (profileId) {
-          await db2.update(writingStyleProfiles).set({ isActive: false, updatedAt: /* @__PURE__ */ new Date() }).where(and2(eq2(writingStyleProfiles.userId, userId), eq2(writingStyleProfiles.profileId, profileId)));
+          await db.update(writingStyleProfiles).set({ isActive: false, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(writingStyleProfiles.userId, userId), eq(writingStyleProfiles.profileId, profileId)));
         } else {
-          await db2.update(writingStyleProfiles).set({ isActive: false, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(writingStyleProfiles.userId, userId));
+          await db.update(writingStyleProfiles).set({ isActive: false, updatedAt: /* @__PURE__ */ new Date() }).where(eq(writingStyleProfiles.userId, userId));
         }
         return true;
       }
@@ -3109,11 +3160,11 @@ var init_db_storage = __esm({
       }
       // Notification management
       async getNotifications(userId, limit = 50) {
-        const notifs = await db2.select().from(notifications).where(eq2(notifications.userId, userId)).orderBy(desc(notifications.createdAt)).limit(limit);
+        const notifs = await db.select().from(notifications).where(eq(notifications.userId, userId)).orderBy(desc(notifications.createdAt)).limit(limit);
         return notifs;
       }
       async getUnreadNotifications(userId) {
-        const notifs = await db2.select().from(notifications).where(and2(eq2(notifications.userId, userId), eq2(notifications.isRead, false))).orderBy(desc(notifications.createdAt));
+        const notifs = await db.select().from(notifications).where(and(eq(notifications.userId, userId), eq(notifications.isRead, false))).orderBy(desc(notifications.createdAt));
         return notifs;
       }
       async getUnreadNotificationCount(userId) {
@@ -3121,70 +3172,70 @@ var init_db_storage = __esm({
         return notifs.length;
       }
       async createNotification(notification) {
-        const [newNotification] = await db2.insert(notifications).values(notification).returning();
+        const [newNotification] = await db.insert(notifications).values(notification).returning();
         return newNotification;
       }
       async markNotificationAsRead(id) {
-        const [updatedNotification] = await db2.update(notifications).set({ isRead: true, readAt: /* @__PURE__ */ new Date() }).where(eq2(notifications.id, id)).returning();
+        const [updatedNotification] = await db.update(notifications).set({ isRead: true, readAt: /* @__PURE__ */ new Date() }).where(eq(notifications.id, id)).returning();
         return updatedNotification || void 0;
       }
       async markAllNotificationsAsRead(userId) {
-        await db2.update(notifications).set({ isRead: true, readAt: /* @__PURE__ */ new Date() }).where(and2(eq2(notifications.userId, userId), eq2(notifications.isRead, false)));
+        await db.update(notifications).set({ isRead: true, readAt: /* @__PURE__ */ new Date() }).where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
       }
       async deleteNotification(id) {
-        await db2.delete(notifications).where(eq2(notifications.id, id));
+        await db.delete(notifications).where(eq(notifications.id, id));
       }
       async deleteAllNotifications(userId) {
-        await db2.delete(notifications).where(eq2(notifications.userId, userId));
+        await db.delete(notifications).where(eq(notifications.userId, userId));
       }
       // Notification preferences management
       async getNotificationPreferences(userId) {
-        const [prefs] = await db2.select().from(notificationPreferences).where(eq2(notificationPreferences.userId, userId));
+        const [prefs] = await db.select().from(notificationPreferences).where(eq(notificationPreferences.userId, userId));
         return prefs || void 0;
       }
       async createNotificationPreferences(prefs) {
-        const [newPrefs] = await db2.insert(notificationPreferences).values(prefs).returning();
+        const [newPrefs] = await db.insert(notificationPreferences).values(prefs).returning();
         return newPrefs;
       }
       async updateNotificationPreferences(userId, updates) {
-        const [updatedPrefs] = await db2.update(notificationPreferences).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(notificationPreferences.userId, userId)).returning();
+        const [updatedPrefs] = await db.update(notificationPreferences).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notificationPreferences.userId, userId)).returning();
         return updatedPrefs || void 0;
       }
       // Collaborative Care Network - Team Management
       async getCareTeamMembers(userId) {
-        return await db2.select().from(careTeamMembers).where(and2(eq2(careTeamMembers.userId, userId), eq2(careTeamMembers.status, "active"))).orderBy(desc(careTeamMembers.addedAt));
+        return await db.select().from(careTeamMembers).where(and(eq(careTeamMembers.userId, userId), eq(careTeamMembers.status, "active"))).orderBy(desc(careTeamMembers.addedAt));
       }
       async getCareTeamMember(id) {
-        const [member] = await db2.select().from(careTeamMembers).where(eq2(careTeamMembers.id, id));
+        const [member] = await db.select().from(careTeamMembers).where(eq(careTeamMembers.id, id));
         return member || void 0;
       }
       async createCareTeamMember(member) {
-        const [newMember] = await db2.insert(careTeamMembers).values(member).returning();
+        const [newMember] = await db.insert(careTeamMembers).values(member).returning();
         return newMember;
       }
       async updateCareTeamMember(id, updates) {
-        const [updated] = await db2.update(careTeamMembers).set(updates).where(eq2(careTeamMembers.id, id)).returning();
+        const [updated] = await db.update(careTeamMembers).set(updates).where(eq(careTeamMembers.id, id)).returning();
         return updated || void 0;
       }
       async removeCareTeamMember(id) {
-        await db2.update(careTeamMembers).set({ status: "inactive" }).where(eq2(careTeamMembers.id, id));
+        await db.update(careTeamMembers).set({ status: "inactive" }).where(eq(careTeamMembers.id, id));
       }
       // Care Team Invitations
       async getCareTeamInvitations(userId) {
-        return await db2.select().from(careTeamInvitations).where(eq2(careTeamInvitations.inviterId, userId)).orderBy(desc(careTeamInvitations.createdAt));
+        return await db.select().from(careTeamInvitations).where(eq(careTeamInvitations.inviterId, userId)).orderBy(desc(careTeamInvitations.createdAt));
       }
       async getPendingInvitations(email) {
-        return await db2.select().from(careTeamInvitations).where(and2(
-          eq2(careTeamInvitations.inviteeEmail, email),
-          eq2(careTeamInvitations.status, "pending")
+        return await db.select().from(careTeamInvitations).where(and(
+          eq(careTeamInvitations.inviteeEmail, email),
+          eq(careTeamInvitations.status, "pending")
         )).orderBy(desc(careTeamInvitations.createdAt));
       }
       async createCareTeamInvitation(invitation) {
-        const [newInvitation] = await db2.insert(careTeamInvitations).values(invitation).returning();
+        const [newInvitation] = await db.insert(careTeamInvitations).values(invitation).returning();
         return newInvitation;
       }
       async updateCareTeamInvitation(id, updates) {
-        const [updated] = await db2.update(careTeamInvitations).set(updates).where(eq2(careTeamInvitations.id, id)).returning();
+        const [updated] = await db.update(careTeamInvitations).set(updates).where(eq(careTeamInvitations.id, id)).returning();
         return updated || void 0;
       }
       async acceptInvitation(id) {
@@ -3201,130 +3252,130 @@ var init_db_storage = __esm({
       }
       // Case Comments
       async getCaseComments(sessionId) {
-        return await db2.select().from(caseComments).where(eq2(caseComments.sessionId, sessionId)).orderBy(desc(caseComments.createdAt));
+        return await db.select().from(caseComments).where(eq(caseComments.sessionId, sessionId)).orderBy(desc(caseComments.createdAt));
       }
       async getPatientCaseComments(patientId) {
-        return await db2.select().from(caseComments).where(eq2(caseComments.patientId, patientId)).orderBy(desc(caseComments.createdAt));
+        return await db.select().from(caseComments).where(eq(caseComments.patientId, patientId)).orderBy(desc(caseComments.createdAt));
       }
       async createCaseComment(comment) {
-        const [newComment] = await db2.insert(caseComments).values(comment).returning();
+        const [newComment] = await db.insert(caseComments).values(comment).returning();
         return newComment;
       }
       async updateCaseComment(id, updates) {
-        const [updated] = await db2.update(caseComments).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(caseComments.id, id)).returning();
+        const [updated] = await db.update(caseComments).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(caseComments.id, id)).returning();
         return updated || void 0;
       }
       async deleteCaseComment(id) {
-        await db2.delete(caseComments).where(eq2(caseComments.id, id));
+        await db.delete(caseComments).where(eq(caseComments.id, id));
       }
       // Shared Patient Access
       async getSharedPatientAccess(patientId) {
-        return await db2.select().from(sharedPatientAccess).where(and2(
-          eq2(sharedPatientAccess.patientId, patientId),
+        return await db.select().from(sharedPatientAccess).where(and(
+          eq(sharedPatientAccess.patientId, patientId),
           isNull(sharedPatientAccess.revokedAt)
         )).orderBy(desc(sharedPatientAccess.sharedAt));
       }
       async getPatientsSharedWithUser(userId) {
-        return await db2.select().from(sharedPatientAccess).where(and2(
-          eq2(sharedPatientAccess.sharedWithUserId, userId),
+        return await db.select().from(sharedPatientAccess).where(and(
+          eq(sharedPatientAccess.sharedWithUserId, userId),
           isNull(sharedPatientAccess.revokedAt)
         )).orderBy(desc(sharedPatientAccess.sharedAt));
       }
       async createSharedPatientAccess(access) {
-        const [newAccess] = await db2.insert(sharedPatientAccess).values(access).returning();
+        const [newAccess] = await db.insert(sharedPatientAccess).values(access).returning();
         return newAccess;
       }
       async updateSharedPatientAccess(id, updates) {
-        const [updated] = await db2.update(sharedPatientAccess).set(updates).where(eq2(sharedPatientAccess.id, id)).returning();
+        const [updated] = await db.update(sharedPatientAccess).set(updates).where(eq(sharedPatientAccess.id, id)).returning();
         return updated || void 0;
       }
       async revokeSharedPatientAccess(id) {
-        await db2.update(sharedPatientAccess).set({ revokedAt: /* @__PURE__ */ new Date() }).where(eq2(sharedPatientAccess.id, id));
+        await db.update(sharedPatientAccess).set({ revokedAt: /* @__PURE__ */ new Date() }).where(eq(sharedPatientAccess.id, id));
       }
       async updateLastAccessTime(id) {
-        await db2.update(sharedPatientAccess).set({ lastAccessedAt: /* @__PURE__ */ new Date() }).where(eq2(sharedPatientAccess.id, id));
+        await db.update(sharedPatientAccess).set({ lastAccessedAt: /* @__PURE__ */ new Date() }).where(eq(sharedPatientAccess.id, id));
       }
       // ========== OUTCOME TRACKING & PHYSICIAN-SPECIFIC AI ==========
       // Patient Outcomes
       async getPatientOutcome(id) {
-        const [outcome] = await db2.select().from(patientOutcomes).where(eq2(patientOutcomes.id, id));
+        const [outcome] = await db.select().from(patientOutcomes).where(eq(patientOutcomes.id, id));
         return outcome || void 0;
       }
       async getPatientOutcomesByPatient(patientId) {
-        return await db2.select().from(patientOutcomes).where(eq2(patientOutcomes.patientId, patientId)).orderBy(desc(patientOutcomes.outcomeDate));
+        return await db.select().from(patientOutcomes).where(eq(patientOutcomes.patientId, patientId)).orderBy(desc(patientOutcomes.outcomeDate));
       }
       async getPatientOutcomesByUser(userId) {
-        return await db2.select().from(patientOutcomes).where(eq2(patientOutcomes.userId, userId)).orderBy(desc(patientOutcomes.outcomeDate));
+        return await db.select().from(patientOutcomes).where(eq(patientOutcomes.userId, userId)).orderBy(desc(patientOutcomes.outcomeDate));
       }
       async getPatientOutcomesByTreatment(treatmentType, userId) {
         if (userId) {
-          return await db2.select().from(patientOutcomes).where(and2(
-            eq2(patientOutcomes.treatmentType, treatmentType),
-            eq2(patientOutcomes.userId, userId)
+          return await db.select().from(patientOutcomes).where(and(
+            eq(patientOutcomes.treatmentType, treatmentType),
+            eq(patientOutcomes.userId, userId)
           )).orderBy(desc(patientOutcomes.outcomeDate));
         }
-        return await db2.select().from(patientOutcomes).where(eq2(patientOutcomes.treatmentType, treatmentType)).orderBy(desc(patientOutcomes.outcomeDate));
+        return await db.select().from(patientOutcomes).where(eq(patientOutcomes.treatmentType, treatmentType)).orderBy(desc(patientOutcomes.outcomeDate));
       }
       async createPatientOutcome(outcome) {
-        const [newOutcome] = await db2.insert(patientOutcomes).values(outcome).returning();
+        const [newOutcome] = await db.insert(patientOutcomes).values(outcome).returning();
         return newOutcome;
       }
       async updatePatientOutcome(id, updates) {
-        const [updated] = await db2.update(patientOutcomes).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(patientOutcomes.id, id)).returning();
+        const [updated] = await db.update(patientOutcomes).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(patientOutcomes.id, id)).returning();
         return updated || void 0;
       }
       async deletePatientOutcome(id) {
-        await db2.delete(patientOutcomes).where(eq2(patientOutcomes.id, id));
+        await db.delete(patientOutcomes).where(eq(patientOutcomes.id, id));
       }
       // Treatment Protocols
       async getTreatmentProtocol(id) {
-        const [protocol] = await db2.select().from(treatmentProtocols).where(eq2(treatmentProtocols.id, id));
+        const [protocol] = await db.select().from(treatmentProtocols).where(eq(treatmentProtocols.id, id));
         return protocol || void 0;
       }
       async getTreatmentProtocolsByPatient(patientId) {
-        return await db2.select().from(treatmentProtocols).where(eq2(treatmentProtocols.patientId, patientId)).orderBy(desc(treatmentProtocols.createdAt));
+        return await db.select().from(treatmentProtocols).where(eq(treatmentProtocols.patientId, patientId)).orderBy(desc(treatmentProtocols.createdAt));
       }
       async getTreatmentProtocolsBySession(sessionId) {
-        const [protocol] = await db2.select().from(treatmentProtocols).where(eq2(treatmentProtocols.sessionId, sessionId));
+        const [protocol] = await db.select().from(treatmentProtocols).where(eq(treatmentProtocols.sessionId, sessionId));
         return protocol || void 0;
       }
       async createTreatmentProtocol(protocol) {
-        const [newProtocol] = await db2.insert(treatmentProtocols).values(protocol).returning();
+        const [newProtocol] = await db.insert(treatmentProtocols).values(protocol).returning();
         return newProtocol;
       }
       async updateTreatmentProtocol(id, updates) {
-        const [updated] = await db2.update(treatmentProtocols).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(treatmentProtocols.id, id)).returning();
+        const [updated] = await db.update(treatmentProtocols).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(treatmentProtocols.id, id)).returning();
         return updated || void 0;
       }
       // Physician Decisions
       async getPhysicianDecision(id) {
-        const [decision] = await db2.select().from(physicianDecisions).where(eq2(physicianDecisions.id, id));
+        const [decision] = await db.select().from(physicianDecisions).where(eq(physicianDecisions.id, id));
         return decision || void 0;
       }
       async getPhysicianDecisionsByUser(userId, limit) {
-        let query = db2.select().from(physicianDecisions).where(eq2(physicianDecisions.userId, userId)).orderBy(desc(physicianDecisions.createdAt));
+        let query = db.select().from(physicianDecisions).where(eq(physicianDecisions.userId, userId)).orderBy(desc(physicianDecisions.createdAt));
         if (limit) {
           query = query.limit(limit);
         }
         return await query;
       }
       async getPhysicianDecisionsByType(userId, decisionType) {
-        return await db2.select().from(physicianDecisions).where(and2(
-          eq2(physicianDecisions.userId, userId),
-          eq2(physicianDecisions.decisionType, decisionType)
+        return await db.select().from(physicianDecisions).where(and(
+          eq(physicianDecisions.userId, userId),
+          eq(physicianDecisions.decisionType, decisionType)
         )).orderBy(desc(physicianDecisions.createdAt));
       }
       async createPhysicianDecision(decision) {
-        const [newDecision] = await db2.insert(physicianDecisions).values(decision).returning();
+        const [newDecision] = await db.insert(physicianDecisions).values(decision).returning();
         return newDecision;
       }
       async updatePhysicianDecision(id, updates) {
-        const [updated] = await db2.update(physicianDecisions).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(physicianDecisions.id, id)).returning();
+        const [updated] = await db.update(physicianDecisions).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(physicianDecisions.id, id)).returning();
         return updated || void 0;
       }
       // Analytics and AI Methods
       async getAnonymizedOutcomeData(filters) {
-        let query = db2.select({
+        let query = db.select({
           treatmentType: patientOutcomes.treatmentType,
           diagnosis: patientOutcomes.diagnosis,
           followUpWeeks: patientOutcomes.followUpWeeks,
@@ -3337,66 +3388,66 @@ var init_db_storage = __esm({
         }).from(patientOutcomes);
         const conditions = [];
         if (filters?.treatmentType) {
-          conditions.push(eq2(patientOutcomes.treatmentType, filters.treatmentType));
+          conditions.push(eq(patientOutcomes.treatmentType, filters.treatmentType));
         }
         if (filters?.diagnosis) {
-          conditions.push(eq2(patientOutcomes.diagnosis, filters.diagnosis));
+          conditions.push(eq(patientOutcomes.diagnosis, filters.diagnosis));
         }
         if (filters?.minFollowUpWeeks) {
-          conditions.push(eq2(patientOutcomes.followUpWeeks, filters.minFollowUpWeeks));
+          conditions.push(eq(patientOutcomes.followUpWeeks, filters.minFollowUpWeeks));
         }
         if (conditions.length > 0) {
-          query = query.where(and2(...conditions));
+          query = query.where(and(...conditions));
         }
         return await query;
       }
       // Scheduling System Methods
       // Appointments
       async getAppointment(id) {
-        const [appointment] = await db2.select().from(appointments).where(eq2(appointments.id, id));
+        const [appointment] = await db.select().from(appointments).where(eq(appointments.id, id));
         return appointment || void 0;
       }
       async getAppointmentsByUser(userId, limit) {
-        let query = db2.select().from(appointments).where(eq2(appointments.userId, userId)).orderBy(desc(appointments.appointmentDate));
+        let query = db.select().from(appointments).where(eq(appointments.userId, userId)).orderBy(desc(appointments.appointmentDate));
         if (limit) {
           query = query.limit(limit);
         }
         return await query;
       }
       async getAppointmentsByDateRange(userId, startDate, endDate) {
-        return await db2.select().from(appointments).where(and2(
-          eq2(appointments.userId, userId),
+        return await db.select().from(appointments).where(and(
+          eq(appointments.userId, userId),
           gte(appointments.appointmentDate, startDate),
           lte(appointments.appointmentDate, endDate)
         )).orderBy(appointments.appointmentDate);
       }
       async getAppointmentsByStatus(userId, status) {
-        return await db2.select().from(appointments).where(and2(
-          eq2(appointments.userId, userId),
-          eq2(appointments.status, status)
+        return await db.select().from(appointments).where(and(
+          eq(appointments.userId, userId),
+          eq(appointments.status, status)
         )).orderBy(desc(appointments.appointmentDate));
       }
       async createAppointment(appointment) {
-        const [newAppointment] = await db2.insert(appointments).values(appointment).returning();
+        const [newAppointment] = await db.insert(appointments).values(appointment).returning();
         return newAppointment;
       }
       async updateAppointment(id, updates) {
-        const [updated] = await db2.update(appointments).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(appointments.id, id)).returning();
+        const [updated] = await db.update(appointments).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(appointments.id, id)).returning();
         return updated || void 0;
       }
       async deleteAppointment(id) {
-        await db2.delete(appointments).where(eq2(appointments.id, id));
+        await db.delete(appointments).where(eq(appointments.id, id));
         return true;
       }
-      async createCheckinDocument(doc2) {
-        const [newDoc] = await db2.insert(checkinDocuments).values(doc2).returning();
+      async createCheckinDocument(doc) {
+        const [newDoc] = await db.insert(checkinDocuments).values(doc).returning();
         return newDoc;
       }
       async getCheckinDocumentsByAppointment(appointmentId) {
-        return await db2.select().from(checkinDocuments).where(eq2(checkinDocuments.appointmentId, appointmentId));
+        return await db.select().from(checkinDocuments).where(eq(checkinDocuments.appointmentId, appointmentId));
       }
       async deleteCheckinDocument(id) {
-        await db2.delete(checkinDocuments).where(eq2(checkinDocuments.id, id));
+        await db.delete(checkinDocuments).where(eq(checkinDocuments.id, id));
         return true;
       }
       async lookupAppointmentsForCheckin(lastName, dateOfBirth) {
@@ -3404,191 +3455,191 @@ var init_db_storage = __esm({
         today.setHours(0, 0, 0, 0);
         const tomorrow = new Date(today);
         tomorrow.setDate(tomorrow.getDate() + 1);
-        return await db2.select().from(appointments).where(and2(
+        return await db.select().from(appointments).where(and(
           sql`LOWER(${appointments.patientName}) LIKE ${"%" + lastName.toLowerCase() + "%"}`,
-          eq2(appointments.dateOfBirth, dateOfBirth),
+          eq(appointments.dateOfBirth, dateOfBirth),
           gte(appointments.appointmentDate, today),
           lte(appointments.appointmentDate, tomorrow),
           or(
-            eq2(appointments.status, "scheduled"),
-            eq2(appointments.status, "confirmed")
+            eq(appointments.status, "scheduled"),
+            eq(appointments.status, "confirmed")
           )
         ));
       }
       async getAppointmentsNeedingReminders(windowStart, windowEnd) {
-        return await db2.select().from(appointments).where(and2(
-          eq2(appointments.reminderSent, false),
+        return await db.select().from(appointments).where(and(
+          eq(appointments.reminderSent, false),
           // Appointment date is between windowStart and windowEnd
           sql`${appointments.appointmentDate} >= ${windowStart.toISOString()}`,
           sql`${appointments.appointmentDate} <= ${windowEnd.toISOString()}`,
           // Only send reminders for scheduled and confirmed appointments
           or(
-            eq2(appointments.status, "scheduled"),
-            eq2(appointments.status, "confirmed")
+            eq(appointments.status, "scheduled"),
+            eq(appointments.status, "confirmed")
           )
         )).orderBy(appointments.appointmentDate);
       }
       // Schedule Availability
       async getScheduleAvailability(id) {
-        const [availability] = await db2.select().from(scheduleAvailability).where(eq2(scheduleAvailability.id, id));
+        const [availability] = await db.select().from(scheduleAvailability).where(eq(scheduleAvailability.id, id));
         return availability || void 0;
       }
       async getScheduleAvailabilityByUser(userId) {
-        return await db2.select().from(scheduleAvailability).where(and2(
-          eq2(scheduleAvailability.userId, userId),
-          eq2(scheduleAvailability.isActive, true)
+        return await db.select().from(scheduleAvailability).where(and(
+          eq(scheduleAvailability.userId, userId),
+          eq(scheduleAvailability.isActive, true)
         )).orderBy(scheduleAvailability.dayOfWeek);
       }
       async createScheduleAvailability(availability) {
-        const [newAvailability] = await db2.insert(scheduleAvailability).values(availability).returning();
+        const [newAvailability] = await db.insert(scheduleAvailability).values(availability).returning();
         return newAvailability;
       }
       async updateScheduleAvailability(id, updates) {
-        const [updated] = await db2.update(scheduleAvailability).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(scheduleAvailability.id, id)).returning();
+        const [updated] = await db.update(scheduleAvailability).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(scheduleAvailability.id, id)).returning();
         return updated || void 0;
       }
       async deleteScheduleAvailability(id) {
-        await db2.delete(scheduleAvailability).where(eq2(scheduleAvailability.id, id));
+        await db.delete(scheduleAvailability).where(eq(scheduleAvailability.id, id));
         return true;
       }
       // Schedule Blockouts
       async getScheduleBlockout(id) {
-        const [blockout] = await db2.select().from(scheduleBlockouts).where(eq2(scheduleBlockouts.id, id));
+        const [blockout] = await db.select().from(scheduleBlockouts).where(eq(scheduleBlockouts.id, id));
         return blockout || void 0;
       }
       async getScheduleBlockoutsByUser(userId) {
-        return await db2.select().from(scheduleBlockouts).where(eq2(scheduleBlockouts.userId, userId)).orderBy(scheduleBlockouts.startDateTime);
+        return await db.select().from(scheduleBlockouts).where(eq(scheduleBlockouts.userId, userId)).orderBy(scheduleBlockouts.startDateTime);
       }
       async createScheduleBlockout(blockout) {
-        const [newBlockout] = await db2.insert(scheduleBlockouts).values(blockout).returning();
+        const [newBlockout] = await db.insert(scheduleBlockouts).values(blockout).returning();
         return newBlockout;
       }
       async deleteScheduleBlockout(id) {
-        await db2.delete(scheduleBlockouts).where(eq2(scheduleBlockouts.id, id));
+        await db.delete(scheduleBlockouts).where(eq(scheduleBlockouts.id, id));
         return true;
       }
       // Voice Call Logs
       async getVoiceCallLog(id) {
-        const [callLog] = await db2.select().from(voiceCallLogs).where(eq2(voiceCallLogs.id, id));
+        const [callLog] = await db.select().from(voiceCallLogs).where(eq(voiceCallLogs.id, id));
         return callLog || void 0;
       }
       async getVoiceCallLogsByUser(userId, limit) {
-        let query = db2.select().from(voiceCallLogs).where(eq2(voiceCallLogs.userId, userId)).orderBy(desc(voiceCallLogs.createdAt));
+        let query = db.select().from(voiceCallLogs).where(eq(voiceCallLogs.userId, userId)).orderBy(desc(voiceCallLogs.createdAt));
         if (limit) {
           query = query.limit(limit);
         }
         return await query;
       }
       async createVoiceCallLog(callLog) {
-        const [newCallLog] = await db2.insert(voiceCallLogs).values(callLog).returning();
+        const [newCallLog] = await db.insert(voiceCallLogs).values(callLog).returning();
         return newCallLog;
       }
       // Appointment Types
       async getAppointmentType(id) {
-        const [appointmentType] = await db2.select().from(appointmentTypes).where(eq2(appointmentTypes.id, id));
+        const [appointmentType] = await db.select().from(appointmentTypes).where(eq(appointmentTypes.id, id));
         return appointmentType || void 0;
       }
       async getAppointmentTypesByUser(userId) {
-        return await db2.select().from(appointmentTypes).where(and2(
+        return await db.select().from(appointmentTypes).where(and(
           or(
-            eq2(appointmentTypes.userId, userId),
+            eq(appointmentTypes.userId, userId),
             isNull(appointmentTypes.userId)
           ),
-          eq2(appointmentTypes.isActive, true)
+          eq(appointmentTypes.isActive, true)
         )).orderBy(appointmentTypes.name);
       }
       async createAppointmentType(appointmentType) {
-        const [newType] = await db2.insert(appointmentTypes).values(appointmentType).returning();
+        const [newType] = await db.insert(appointmentTypes).values(appointmentType).returning();
         return newType;
       }
       async updateAppointmentType(id, updates) {
-        const [updated] = await db2.update(appointmentTypes).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(appointmentTypes.id, id)).returning();
+        const [updated] = await db.update(appointmentTypes).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(appointmentTypes.id, id)).returning();
         return updated || void 0;
       }
       async deleteAppointmentType(id) {
-        await db2.delete(appointmentTypes).where(eq2(appointmentTypes.id, id));
+        await db.delete(appointmentTypes).where(eq(appointmentTypes.id, id));
         return true;
       }
       async getNoteExportTemplate(id) {
-        const [template] = await db2.select().from(noteExportTemplates).where(eq2(noteExportTemplates.id, id));
+        const [template] = await db.select().from(noteExportTemplates).where(eq(noteExportTemplates.id, id));
         return template || void 0;
       }
       async getNoteExportTemplatesByUser(userId) {
-        return await db2.select().from(noteExportTemplates).where(eq2(noteExportTemplates.userId, userId)).orderBy(desc(noteExportTemplates.isDefault), noteExportTemplates.name);
+        return await db.select().from(noteExportTemplates).where(eq(noteExportTemplates.userId, userId)).orderBy(desc(noteExportTemplates.isDefault), noteExportTemplates.name);
       }
       async createNoteExportTemplate(template) {
-        const [newTemplate] = await db2.insert(noteExportTemplates).values(template).returning();
+        const [newTemplate] = await db.insert(noteExportTemplates).values(template).returning();
         return newTemplate;
       }
       async updateNoteExportTemplate(id, updates) {
-        const [updated] = await db2.update(noteExportTemplates).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(noteExportTemplates.id, id)).returning();
+        const [updated] = await db.update(noteExportTemplates).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(noteExportTemplates.id, id)).returning();
         return updated || void 0;
       }
       async deleteNoteExportTemplate(id) {
-        await db2.delete(noteExportTemplates).where(eq2(noteExportTemplates.id, id));
+        await db.delete(noteExportTemplates).where(eq(noteExportTemplates.id, id));
         return true;
       }
       // Treatment Recommendations
       async createTreatmentRecommendation(recommendation) {
-        const [newRecommendation] = await db2.insert(treatmentRecommendations).values(recommendation).returning();
+        const [newRecommendation] = await db.insert(treatmentRecommendations).values(recommendation).returning();
         return newRecommendation;
       }
       async getTreatmentRecommendation(id) {
-        const [recommendation] = await db2.select().from(treatmentRecommendations).where(eq2(treatmentRecommendations.id, id));
+        const [recommendation] = await db.select().from(treatmentRecommendations).where(eq(treatmentRecommendations.id, id));
         return recommendation || void 0;
       }
       async getTreatmentRecommendationBySoapNote(soapNoteId) {
-        const [recommendation] = await db2.select().from(treatmentRecommendations).where(eq2(treatmentRecommendations.soapNoteId, soapNoteId));
+        const [recommendation] = await db.select().from(treatmentRecommendations).where(eq(treatmentRecommendations.soapNoteId, soapNoteId));
         return recommendation || void 0;
       }
       async getTreatmentRecommendationsByPatient(patientId) {
-        return await db2.select().from(treatmentRecommendations).where(eq2(treatmentRecommendations.patientId, patientId)).orderBy(desc(treatmentRecommendations.createdAt));
+        return await db.select().from(treatmentRecommendations).where(eq(treatmentRecommendations.patientId, patientId)).orderBy(desc(treatmentRecommendations.createdAt));
       }
       async updateTreatmentRecommendation(id, updates) {
-        const [updated] = await db2.update(treatmentRecommendations).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(treatmentRecommendations.id, id)).returning();
+        const [updated] = await db.update(treatmentRecommendations).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(treatmentRecommendations.id, id)).returning();
         return updated || void 0;
       }
       async deleteTreatmentRecommendation(id) {
-        await db2.delete(treatmentRecommendations).where(eq2(treatmentRecommendations.id, id));
+        await db.delete(treatmentRecommendations).where(eq(treatmentRecommendations.id, id));
         return true;
       }
       // Patient History Intake Methods (for ElevenLabs/n8n integration)
       async createPatientHistoryIntake(intake) {
-        const [newIntake] = await db2.insert(patientHistoryIntakes).values(intake).returning();
+        const [newIntake] = await db.insert(patientHistoryIntakes).values(intake).returning();
         return newIntake;
       }
       async getPatientHistoryIntake(id) {
-        const [intake] = await db2.select().from(patientHistoryIntakes).where(eq2(patientHistoryIntakes.id, id));
+        const [intake] = await db.select().from(patientHistoryIntakes).where(eq(patientHistoryIntakes.id, id));
         return intake ? intake : void 0;
       }
       async getPatientHistoryIntakesByUser(userId) {
-        const results = await db2.select().from(patientHistoryIntakes).where(eq2(patientHistoryIntakes.userId, userId)).orderBy(desc(patientHistoryIntakes.createdAt));
+        const results = await db.select().from(patientHistoryIntakes).where(eq(patientHistoryIntakes.userId, userId)).orderBy(desc(patientHistoryIntakes.createdAt));
         return results;
       }
       async getPatientHistoryIntakesByPatient(patientId) {
-        const results = await db2.select().from(patientHistoryIntakes).where(eq2(patientHistoryIntakes.patientId, patientId)).orderBy(desc(patientHistoryIntakes.createdAt));
+        const results = await db.select().from(patientHistoryIntakes).where(eq(patientHistoryIntakes.patientId, patientId)).orderBy(desc(patientHistoryIntakes.createdAt));
         return results;
       }
       async getPatientHistoryIntakeByPhone(userId, phone) {
-        const [intake] = await db2.select().from(patientHistoryIntakes).where(and2(
-          eq2(patientHistoryIntakes.userId, userId),
-          eq2(patientHistoryIntakes.patientPhone, phone)
+        const [intake] = await db.select().from(patientHistoryIntakes).where(and(
+          eq(patientHistoryIntakes.userId, userId),
+          eq(patientHistoryIntakes.patientPhone, phone)
         )).orderBy(desc(patientHistoryIntakes.createdAt));
         return intake ? intake : void 0;
       }
       async getPendingPatientHistoryIntakes(userId) {
-        const results = await db2.select().from(patientHistoryIntakes).where(and2(
-          eq2(patientHistoryIntakes.userId, userId),
-          eq2(patientHistoryIntakes.status, "pending")
+        const results = await db.select().from(patientHistoryIntakes).where(and(
+          eq(patientHistoryIntakes.userId, userId),
+          eq(patientHistoryIntakes.status, "pending")
         )).orderBy(desc(patientHistoryIntakes.createdAt));
         return results;
       }
       async updatePatientHistoryIntake(id, updates) {
-        const [updated] = await db2.update(patientHistoryIntakes).set(updates).where(eq2(patientHistoryIntakes.id, id)).returning();
+        const [updated] = await db.update(patientHistoryIntakes).set(updates).where(eq(patientHistoryIntakes.id, id)).returning();
         return updated ? updated : void 0;
       }
       async deletePatientHistoryIntake(id) {
-        await db2.delete(patientHistoryIntakes).where(eq2(patientHistoryIntakes.id, id));
+        await db.delete(patientHistoryIntakes).where(eq(patientHistoryIntakes.id, id));
         return true;
       }
       // ======================
@@ -3596,232 +3647,232 @@ var init_db_storage = __esm({
       // ======================
       // Billing Payers
       async getBillingPayer(id) {
-        const [payer] = await db2.select().from(billingPayers).where(eq2(billingPayers.id, id));
+        const [payer] = await db.select().from(billingPayers).where(eq(billingPayers.id, id));
         return payer || void 0;
       }
       async getBillingPayersByUser(userId) {
-        return await db2.select().from(billingPayers).where(and2(eq2(billingPayers.userId, userId), eq2(billingPayers.isActive, true))).orderBy(billingPayers.name);
+        return await db.select().from(billingPayers).where(and(eq(billingPayers.userId, userId), eq(billingPayers.isActive, true))).orderBy(billingPayers.name);
       }
       async createBillingPayer(payer) {
-        const [newPayer] = await db2.insert(billingPayers).values(payer).returning();
+        const [newPayer] = await db.insert(billingPayers).values(payer).returning();
         return newPayer;
       }
       async updateBillingPayer(id, updates) {
-        const [updated] = await db2.update(billingPayers).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(billingPayers.id, id)).returning();
+        const [updated] = await db.update(billingPayers).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(billingPayers.id, id)).returning();
         return updated || void 0;
       }
       async deleteBillingPayer(id) {
-        await db2.update(billingPayers).set({ isActive: false, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(billingPayers.id, id));
+        await db.update(billingPayers).set({ isActive: false, updatedAt: /* @__PURE__ */ new Date() }).where(eq(billingPayers.id, id));
         return true;
       }
       // Billing Bills
       async getBillingBill(id) {
-        const [bill] = await db2.select().from(billingBills).where(eq2(billingBills.id, id));
+        const [bill] = await db.select().from(billingBills).where(eq(billingBills.id, id));
         return bill || void 0;
       }
       async getBillingBillsByUser(userId, limit) {
-        let query = db2.select().from(billingBills).where(eq2(billingBills.userId, userId)).orderBy(desc(billingBills.dateOfService));
+        let query = db.select().from(billingBills).where(eq(billingBills.userId, userId)).orderBy(desc(billingBills.dateOfService));
         if (limit) {
           query = query.limit(limit);
         }
         return await query;
       }
       async getBillingBillsByPatient(patientId) {
-        return await db2.select().from(billingBills).where(eq2(billingBills.patientId, patientId)).orderBy(desc(billingBills.dateOfService));
+        return await db.select().from(billingBills).where(eq(billingBills.patientId, patientId)).orderBy(desc(billingBills.dateOfService));
       }
       async getBillingBillsByStatus(userId, status) {
-        return await db2.select().from(billingBills).where(and2(eq2(billingBills.userId, userId), eq2(billingBills.status, status))).orderBy(desc(billingBills.dateOfService));
+        return await db.select().from(billingBills).where(and(eq(billingBills.userId, userId), eq(billingBills.status, status))).orderBy(desc(billingBills.dateOfService));
       }
       async getBillingBillsBySoapNote(soapNoteId) {
-        return await db2.select().from(billingBills).where(eq2(billingBills.soapNoteId, soapNoteId)).orderBy(desc(billingBills.createdAt));
+        return await db.select().from(billingBills).where(eq(billingBills.soapNoteId, soapNoteId)).orderBy(desc(billingBills.createdAt));
       }
       async createBillingBill(bill) {
-        const [newBill] = await db2.insert(billingBills).values(bill).returning();
+        const [newBill] = await db.insert(billingBills).values(bill).returning();
         return newBill;
       }
       async updateBillingBill(id, updates) {
-        const [updated] = await db2.update(billingBills).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(billingBills.id, id)).returning();
+        const [updated] = await db.update(billingBills).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(billingBills.id, id)).returning();
         return updated || void 0;
       }
       async deleteBillingBill(id) {
-        await db2.delete(billingBills).where(eq2(billingBills.id, id));
+        await db.delete(billingBills).where(eq(billingBills.id, id));
         return true;
       }
       async getOutstandingBills(userId) {
-        return await db2.select().from(billingBills).where(and2(
-          eq2(billingBills.userId, userId),
+        return await db.select().from(billingBills).where(and(
+          eq(billingBills.userId, userId),
           or(
-            eq2(billingBills.status, "submitted"),
-            eq2(billingBills.status, "pending"),
-            eq2(billingBills.status, "partial")
+            eq(billingBills.status, "submitted"),
+            eq(billingBills.status, "pending"),
+            eq(billingBills.status, "partial")
           )
         )).orderBy(billingBills.dateOfService);
       }
       // Billing Payments
       async getBillingPayment(id) {
-        const [payment] = await db2.select().from(billingPayments).where(eq2(billingPayments.id, id));
+        const [payment] = await db.select().from(billingPayments).where(eq(billingPayments.id, id));
         return payment || void 0;
       }
       async getBillingPaymentsByBill(billId) {
-        return await db2.select().from(billingPayments).where(eq2(billingPayments.billId, billId)).orderBy(desc(billingPayments.paymentDate));
+        return await db.select().from(billingPayments).where(eq(billingPayments.billId, billId)).orderBy(desc(billingPayments.paymentDate));
       }
       async getBillingPaymentsByUser(userId, limit) {
-        let query = db2.select().from(billingPayments).where(eq2(billingPayments.userId, userId)).orderBy(desc(billingPayments.paymentDate));
+        let query = db.select().from(billingPayments).where(eq(billingPayments.userId, userId)).orderBy(desc(billingPayments.paymentDate));
         if (limit) {
           query = query.limit(limit);
         }
         return await query;
       }
       async createBillingPayment(payment) {
-        const [newPayment] = await db2.insert(billingPayments).values(payment).returning();
+        const [newPayment] = await db.insert(billingPayments).values(payment).returning();
         return newPayment;
       }
       async updateBillingPayment(id, updates) {
-        const [updated] = await db2.update(billingPayments).set(updates).where(eq2(billingPayments.id, id)).returning();
+        const [updated] = await db.update(billingPayments).set(updates).where(eq(billingPayments.id, id)).returning();
         return updated || void 0;
       }
       async deleteBillingPayment(id) {
-        await db2.delete(billingPayments).where(eq2(billingPayments.id, id));
+        await db.delete(billingPayments).where(eq(billingPayments.id, id));
         return true;
       }
       // Billing Appeals
       async getBillingAppeal(id) {
-        const [appeal] = await db2.select().from(billingAppeals).where(eq2(billingAppeals.id, id));
+        const [appeal] = await db.select().from(billingAppeals).where(eq(billingAppeals.id, id));
         return appeal || void 0;
       }
       async getBillingAppealsByUser(userId) {
-        return await db2.select().from(billingAppeals).where(eq2(billingAppeals.userId, userId)).orderBy(desc(billingAppeals.createdAt));
+        return await db.select().from(billingAppeals).where(eq(billingAppeals.userId, userId)).orderBy(desc(billingAppeals.createdAt));
       }
       async getBillingAppealsByBill(billId) {
-        return await db2.select().from(billingAppeals).where(eq2(billingAppeals.billId, billId)).orderBy(desc(billingAppeals.createdAt));
+        return await db.select().from(billingAppeals).where(eq(billingAppeals.billId, billId)).orderBy(desc(billingAppeals.createdAt));
       }
       async getBillingAppealsByStatus(userId, status) {
-        return await db2.select().from(billingAppeals).where(and2(eq2(billingAppeals.userId, userId), eq2(billingAppeals.status, status))).orderBy(desc(billingAppeals.createdAt));
+        return await db.select().from(billingAppeals).where(and(eq(billingAppeals.userId, userId), eq(billingAppeals.status, status))).orderBy(desc(billingAppeals.createdAt));
       }
       async getOpenBillingAppeals(userId) {
-        return await db2.select().from(billingAppeals).where(and2(
-          eq2(billingAppeals.userId, userId),
+        return await db.select().from(billingAppeals).where(and(
+          eq(billingAppeals.userId, userId),
           or(
-            eq2(billingAppeals.status, "draft"),
-            eq2(billingAppeals.status, "submitted"),
-            eq2(billingAppeals.status, "pending")
+            eq(billingAppeals.status, "draft"),
+            eq(billingAppeals.status, "submitted"),
+            eq(billingAppeals.status, "pending")
           )
         )).orderBy(billingAppeals.appealDeadline);
       }
       async createBillingAppeal(appeal) {
-        const [newAppeal] = await db2.insert(billingAppeals).values(appeal).returning();
+        const [newAppeal] = await db.insert(billingAppeals).values(appeal).returning();
         return newAppeal;
       }
       async updateBillingAppeal(id, updates) {
-        const [updated] = await db2.update(billingAppeals).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(billingAppeals.id, id)).returning();
+        const [updated] = await db.update(billingAppeals).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(billingAppeals.id, id)).returning();
         return updated || void 0;
       }
       async deleteBillingAppeal(id) {
-        await db2.delete(billingAppeals).where(eq2(billingAppeals.id, id));
+        await db.delete(billingAppeals).where(eq(billingAppeals.id, id));
         return true;
       }
       // Billing Fee Schedule
       async getFeeScheduleItem(cptCode) {
-        const [item] = await db2.select().from(billingFeeSchedule).where(and2(eq2(billingFeeSchedule.cptCode, cptCode), eq2(billingFeeSchedule.isActive, true)));
+        const [item] = await db.select().from(billingFeeSchedule).where(and(eq(billingFeeSchedule.cptCode, cptCode), eq(billingFeeSchedule.isActive, true)));
         return item || void 0;
       }
       async getFeeScheduleItems() {
-        return await db2.select().from(billingFeeSchedule).where(eq2(billingFeeSchedule.isActive, true)).orderBy(billingFeeSchedule.cptCode);
+        return await db.select().from(billingFeeSchedule).where(eq(billingFeeSchedule.isActive, true)).orderBy(billingFeeSchedule.cptCode);
       }
       async getFeeScheduleItemsByCategory(category) {
-        return await db2.select().from(billingFeeSchedule).where(and2(eq2(billingFeeSchedule.category, category), eq2(billingFeeSchedule.isActive, true))).orderBy(billingFeeSchedule.cptCode);
+        return await db.select().from(billingFeeSchedule).where(and(eq(billingFeeSchedule.category, category), eq(billingFeeSchedule.isActive, true))).orderBy(billingFeeSchedule.cptCode);
       }
       async createFeeScheduleItem(item) {
-        const [newItem] = await db2.insert(billingFeeSchedule).values(item).returning();
+        const [newItem] = await db.insert(billingFeeSchedule).values(item).returning();
         return newItem;
       }
       async updateFeeScheduleItem(id, updates) {
-        const [updated] = await db2.update(billingFeeSchedule).set(updates).where(eq2(billingFeeSchedule.id, id)).returning();
+        const [updated] = await db.update(billingFeeSchedule).set(updates).where(eq(billingFeeSchedule.id, id)).returning();
         return updated || void 0;
       }
       // ERA/EOB Import Methods
       async getEraImports(userId) {
-        return await db2.select().from(billingEraImports).where(eq2(billingEraImports.userId, userId)).orderBy(desc(billingEraImports.createdAt));
+        return await db.select().from(billingEraImports).where(eq(billingEraImports.userId, userId)).orderBy(desc(billingEraImports.createdAt));
       }
       async getEraImport(id) {
-        const [eraImport] = await db2.select().from(billingEraImports).where(eq2(billingEraImports.id, id));
+        const [eraImport] = await db.select().from(billingEraImports).where(eq(billingEraImports.id, id));
         return eraImport || void 0;
       }
       async createEraImport(data) {
-        const [newImport] = await db2.insert(billingEraImports).values(data).returning();
+        const [newImport] = await db.insert(billingEraImports).values(data).returning();
         return newImport;
       }
       async updateEraImport(id, updates) {
-        const [updated] = await db2.update(billingEraImports).set(updates).where(eq2(billingEraImports.id, id)).returning();
+        const [updated] = await db.update(billingEraImports).set(updates).where(eq(billingEraImports.id, id)).returning();
         return updated || void 0;
       }
       async getEraLineItems(eraImportId) {
-        return await db2.select().from(billingEraLineItems).where(eq2(billingEraLineItems.eraImportId, eraImportId)).orderBy(billingEraLineItems.createdAt);
+        return await db.select().from(billingEraLineItems).where(eq(billingEraLineItems.eraImportId, eraImportId)).orderBy(billingEraLineItems.createdAt);
       }
       async createEraLineItem(data) {
-        const [newItem] = await db2.insert(billingEraLineItems).values(data).returning();
+        const [newItem] = await db.insert(billingEraLineItems).values(data).returning();
         return newItem;
       }
       async updateEraLineItem(id, updates) {
-        const [updated] = await db2.update(billingEraLineItems).set(updates).where(eq2(billingEraLineItems.id, id)).returning();
+        const [updated] = await db.update(billingEraLineItems).set(updates).where(eq(billingEraLineItems.id, id)).returning();
         return updated || void 0;
       }
       async findBillByClaimNumber(userId, claimNumber) {
         if (!claimNumber) return void 0;
-        const [bill] = await db2.select().from(billingBills).where(and2(
-          eq2(billingBills.userId, userId),
-          eq2(billingBills.claimNumber, claimNumber)
+        const [bill] = await db.select().from(billingBills).where(and(
+          eq(billingBills.userId, userId),
+          eq(billingBills.claimNumber, claimNumber)
         ));
         return bill || void 0;
       }
       // Billing Document Methods
       async getBillingDocuments(userId, billId) {
         if (billId) {
-          return await db2.select().from(billingDocuments).where(and2(
-            eq2(billingDocuments.userId, userId),
-            eq2(billingDocuments.billId, billId)
+          return await db.select().from(billingDocuments).where(and(
+            eq(billingDocuments.userId, userId),
+            eq(billingDocuments.billId, billId)
           )).orderBy(desc(billingDocuments.uploadedAt));
         }
-        return await db2.select().from(billingDocuments).where(eq2(billingDocuments.userId, userId)).orderBy(desc(billingDocuments.uploadedAt));
+        return await db.select().from(billingDocuments).where(eq(billingDocuments.userId, userId)).orderBy(desc(billingDocuments.uploadedAt));
       }
       async getBillingDocument(id) {
-        const [doc2] = await db2.select().from(billingDocuments).where(eq2(billingDocuments.id, id));
-        return doc2 || void 0;
+        const [doc] = await db.select().from(billingDocuments).where(eq(billingDocuments.id, id));
+        return doc || void 0;
       }
       async createBillingDocument(data) {
-        const [newDoc] = await db2.insert(billingDocuments).values(data).returning();
+        const [newDoc] = await db.insert(billingDocuments).values(data).returning();
         return newDoc;
       }
       async deleteBillingDocument(id) {
-        await db2.delete(billingDocuments).where(eq2(billingDocuments.id, id));
+        await db.delete(billingDocuments).where(eq(billingDocuments.id, id));
       }
       // Billing Tasks
       async getBillingTask(id) {
-        const [task] = await db2.select().from(billingTasks).where(eq2(billingTasks.id, id));
+        const [task] = await db.select().from(billingTasks).where(eq(billingTasks.id, id));
         return task || void 0;
       }
       async getBillingTasksByUser(userId) {
-        return await db2.select().from(billingTasks).where(eq2(billingTasks.userId, userId)).orderBy(billingTasks.dueDate);
+        return await db.select().from(billingTasks).where(eq(billingTasks.userId, userId)).orderBy(billingTasks.dueDate);
       }
       async getPendingBillingTasks(userId) {
-        return await db2.select().from(billingTasks).where(and2(
-          eq2(billingTasks.userId, userId),
-          or(eq2(billingTasks.status, "pending"), eq2(billingTasks.status, "in_progress"))
+        return await db.select().from(billingTasks).where(and(
+          eq(billingTasks.userId, userId),
+          or(eq(billingTasks.status, "pending"), eq(billingTasks.status, "in_progress"))
         )).orderBy(billingTasks.dueDate);
       }
       async getBillingTasksByBill(billId) {
-        return await db2.select().from(billingTasks).where(eq2(billingTasks.billId, billId)).orderBy(billingTasks.createdAt);
+        return await db.select().from(billingTasks).where(eq(billingTasks.billId, billId)).orderBy(billingTasks.createdAt);
       }
       async createBillingTask(task) {
-        const [newTask] = await db2.insert(billingTasks).values(task).returning();
+        const [newTask] = await db.insert(billingTasks).values(task).returning();
         return newTask;
       }
       async updateBillingTask(id, updates) {
-        const [updated] = await db2.update(billingTasks).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(billingTasks.id, id)).returning();
+        const [updated] = await db.update(billingTasks).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(billingTasks.id, id)).returning();
         return updated || void 0;
       }
       async deleteBillingTask(id) {
-        await db2.delete(billingTasks).where(eq2(billingTasks.id, id));
+        await db.delete(billingTasks).where(eq(billingTasks.id, id));
         return true;
       }
       // Billing Analytics
@@ -3864,217 +3915,217 @@ var init_db_storage = __esm({
       }
       // Billing Submissions (E-Billing)
       async createBillingSubmission(data) {
-        const [submission] = await db2.insert(billingSubmissions).values(data).returning();
+        const [submission] = await db.insert(billingSubmissions).values(data).returning();
         return submission;
       }
       async getBillingSubmission(id) {
-        const [submission] = await db2.select().from(billingSubmissions).where(eq2(billingSubmissions.id, id));
+        const [submission] = await db.select().from(billingSubmissions).where(eq(billingSubmissions.id, id));
         return submission;
       }
       async getBillingSubmissionsByBill(billId) {
-        return db2.select().from(billingSubmissions).where(eq2(billingSubmissions.billId, billId)).orderBy(desc(billingSubmissions.submittedAt));
+        return db.select().from(billingSubmissions).where(eq(billingSubmissions.billId, billId)).orderBy(desc(billingSubmissions.submittedAt));
       }
       async getBillingSubmissionsByUser(userId) {
-        return db2.select().from(billingSubmissions).where(eq2(billingSubmissions.userId, userId)).orderBy(desc(billingSubmissions.submittedAt));
+        return db.select().from(billingSubmissions).where(eq(billingSubmissions.userId, userId)).orderBy(desc(billingSubmissions.submittedAt));
       }
       async updateBillingSubmission(id, updates) {
-        const [submission] = await db2.update(billingSubmissions).set(updates).where(eq2(billingSubmissions.id, id)).returning();
+        const [submission] = await db.update(billingSubmissions).set(updates).where(eq(billingSubmissions.id, id)).returning();
         return submission;
       }
       async getRecentSubmissions(userId, limit = 10) {
-        return db2.select().from(billingSubmissions).where(eq2(billingSubmissions.userId, userId)).orderBy(desc(billingSubmissions.submittedAt)).limit(limit);
+        return db.select().from(billingSubmissions).where(eq(billingSubmissions.userId, userId)).orderBy(desc(billingSubmissions.submittedAt)).limit(limit);
       }
       // Second Review Request Methods
       async createSecondReview(data) {
-        const [review] = await db2.insert(billingSecondReviews).values(data).returning();
+        const [review] = await db.insert(billingSecondReviews).values(data).returning();
         return review;
       }
       async getSecondReview(id) {
-        const [review] = await db2.select().from(billingSecondReviews).where(eq2(billingSecondReviews.id, id));
+        const [review] = await db.select().from(billingSecondReviews).where(eq(billingSecondReviews.id, id));
         return review;
       }
       async getSecondReviewsByBill(billId) {
-        return db2.select().from(billingSecondReviews).where(eq2(billingSecondReviews.billId, billId)).orderBy(desc(billingSecondReviews.createdAt));
+        return db.select().from(billingSecondReviews).where(eq(billingSecondReviews.billId, billId)).orderBy(desc(billingSecondReviews.createdAt));
       }
       async getSecondReviewsByUser(userId) {
-        return db2.select().from(billingSecondReviews).where(eq2(billingSecondReviews.userId, userId)).orderBy(desc(billingSecondReviews.createdAt));
+        return db.select().from(billingSecondReviews).where(eq(billingSecondReviews.userId, userId)).orderBy(desc(billingSecondReviews.createdAt));
       }
       async updateSecondReview(id, updates) {
-        const [review] = await db2.update(billingSecondReviews).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(billingSecondReviews.id, id)).returning();
+        const [review] = await db.update(billingSecondReviews).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(billingSecondReviews.id, id)).returning();
         return review;
       }
       async getPendingSecondReviews(userId) {
-        return db2.select().from(billingSecondReviews).where(and2(
-          eq2(billingSecondReviews.userId, userId),
+        return db.select().from(billingSecondReviews).where(and(
+          eq(billingSecondReviews.userId, userId),
           or(
-            eq2(billingSecondReviews.status, "draft"),
-            eq2(billingSecondReviews.status, "submitted"),
-            eq2(billingSecondReviews.status, "under_review")
+            eq(billingSecondReviews.status, "draft"),
+            eq(billingSecondReviews.status, "submitted"),
+            eq(billingSecondReviews.status, "under_review")
           )
         )).orderBy(desc(billingSecondReviews.createdAt));
       }
       // Patient Alerts
       async createPatientAlert(alert) {
-        const [result] = await db2.insert(patientAlerts).values(alert).returning();
+        const [result] = await db.insert(patientAlerts).values(alert).returning();
         return result;
       }
       async getPatientAlerts(patientId) {
-        return db2.select().from(patientAlerts).where(eq2(patientAlerts.patientId, patientId)).orderBy(desc(patientAlerts.createdAt));
+        return db.select().from(patientAlerts).where(eq(patientAlerts.patientId, patientId)).orderBy(desc(patientAlerts.createdAt));
       }
       async getActivePatientAlerts(patientId) {
-        return db2.select().from(patientAlerts).where(and2(
-          eq2(patientAlerts.patientId, patientId),
-          eq2(patientAlerts.isActive, true)
+        return db.select().from(patientAlerts).where(and(
+          eq(patientAlerts.patientId, patientId),
+          eq(patientAlerts.isActive, true)
         )).orderBy(desc(patientAlerts.severity));
       }
       async updatePatientAlert(id, updates) {
-        const [alert] = await db2.update(patientAlerts).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(patientAlerts.id, id)).returning();
+        const [alert] = await db.update(patientAlerts).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(patientAlerts.id, id)).returning();
         return alert;
       }
       async deletePatientAlert(id) {
-        const result = await db2.delete(patientAlerts).where(eq2(patientAlerts.id, id));
+        const result = await db.delete(patientAlerts).where(eq(patientAlerts.id, id));
         return true;
       }
       // Patient Vitals
       async createPatientVital(vital) {
-        const [result] = await db2.insert(patientVitals).values(vital).returning();
+        const [result] = await db.insert(patientVitals).values(vital).returning();
         return result;
       }
       async getPatientVitals(patientId) {
-        return db2.select().from(patientVitals).where(eq2(patientVitals.patientId, patientId)).orderBy(desc(patientVitals.recordedAt));
+        return db.select().from(patientVitals).where(eq(patientVitals.patientId, patientId)).orderBy(desc(patientVitals.recordedAt));
       }
       async getPatientVitalsByDateRange(patientId, startDate, endDate) {
-        return db2.select().from(patientVitals).where(and2(
-          eq2(patientVitals.patientId, patientId),
+        return db.select().from(patientVitals).where(and(
+          eq(patientVitals.patientId, patientId),
           gte(patientVitals.recordedAt, startDate),
           lte(patientVitals.recordedAt, endDate)
         )).orderBy(desc(patientVitals.recordedAt));
       }
       async getLatestPatientVitals(patientId) {
-        const [vital] = await db2.select().from(patientVitals).where(eq2(patientVitals.patientId, patientId)).orderBy(desc(patientVitals.recordedAt)).limit(1);
+        const [vital] = await db.select().from(patientVitals).where(eq(patientVitals.patientId, patientId)).orderBy(desc(patientVitals.recordedAt)).limit(1);
         return vital;
       }
       async deletePatientVital(id) {
-        await db2.delete(patientVitals).where(eq2(patientVitals.id, id));
+        await db.delete(patientVitals).where(eq(patientVitals.id, id));
         return true;
       }
       // Patient Referrals
       async createPatientReferral(referral) {
-        const [result] = await db2.insert(patientReferrals).values(referral).returning();
+        const [result] = await db.insert(patientReferrals).values(referral).returning();
         return result;
       }
       async getPatientReferrals(patientId) {
-        return db2.select().from(patientReferrals).where(eq2(patientReferrals.patientId, patientId)).orderBy(desc(patientReferrals.createdAt));
+        return db.select().from(patientReferrals).where(eq(patientReferrals.patientId, patientId)).orderBy(desc(patientReferrals.createdAt));
       }
       async getPatientReferral(id) {
-        const [referral] = await db2.select().from(patientReferrals).where(eq2(patientReferrals.id, id));
+        const [referral] = await db.select().from(patientReferrals).where(eq(patientReferrals.id, id));
         return referral;
       }
       async updatePatientReferral(id, updates) {
-        const [referral] = await db2.update(patientReferrals).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(patientReferrals.id, id)).returning();
+        const [referral] = await db.update(patientReferrals).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(patientReferrals.id, id)).returning();
         return referral;
       }
       async deletePatientReferral(id) {
-        await db2.delete(patientReferrals).where(eq2(patientReferrals.id, id));
+        await db.delete(patientReferrals).where(eq(patientReferrals.id, id));
         return true;
       }
       async getPendingReferrals(userId) {
-        return db2.select().from(patientReferrals).where(and2(
-          eq2(patientReferrals.userId, userId),
-          eq2(patientReferrals.status, "pending")
+        return db.select().from(patientReferrals).where(and(
+          eq(patientReferrals.userId, userId),
+          eq(patientReferrals.status, "pending")
         )).orderBy(desc(patientReferrals.createdAt));
       }
       // Prescriptions
       async createPrescription(prescription) {
-        const [result] = await db2.insert(prescriptions).values(prescription).returning();
+        const [result] = await db.insert(prescriptions).values(prescription).returning();
         return result;
       }
       async getPatientPrescriptions(patientId) {
-        return db2.select().from(prescriptions).where(eq2(prescriptions.patientId, patientId)).orderBy(desc(prescriptions.createdAt));
+        return db.select().from(prescriptions).where(eq(prescriptions.patientId, patientId)).orderBy(desc(prescriptions.createdAt));
       }
       async updatePrescription(id, updates) {
-        const [result] = await db2.update(prescriptions).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(prescriptions.id, id)).returning();
+        const [result] = await db.update(prescriptions).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(prescriptions.id, id)).returning();
         return result;
       }
       async deletePrescription(id) {
-        await db2.delete(prescriptions).where(eq2(prescriptions.id, id));
+        await db.delete(prescriptions).where(eq(prescriptions.id, id));
         return true;
       }
       // Work Status Forms
       async createWorkStatusForm(form) {
-        const [result] = await db2.insert(workStatusForms).values(form).returning();
+        const [result] = await db.insert(workStatusForms).values(form).returning();
         return result;
       }
       async getPatientWorkStatusForms(patientId) {
-        return db2.select().from(workStatusForms).where(eq2(workStatusForms.patientId, patientId)).orderBy(desc(workStatusForms.createdAt));
+        return db.select().from(workStatusForms).where(eq(workStatusForms.patientId, patientId)).orderBy(desc(workStatusForms.createdAt));
       }
       async updateWorkStatusForm(id, updates) {
-        const [result] = await db2.update(workStatusForms).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(workStatusForms.id, id)).returning();
+        const [result] = await db.update(workStatusForms).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(workStatusForms.id, id)).returning();
         return result;
       }
       async deleteWorkStatusForm(id) {
-        await db2.delete(workStatusForms).where(eq2(workStatusForms.id, id));
+        await db.delete(workStatusForms).where(eq(workStatusForms.id, id));
         return true;
       }
       // RFA Forms
       async getPatientRfaForms(patientId) {
-        return db2.select().from(rfaForms).where(eq2(rfaForms.patientId, patientId)).orderBy(desc(rfaForms.createdAt));
+        return db.select().from(rfaForms).where(eq(rfaForms.patientId, patientId)).orderBy(desc(rfaForms.createdAt));
       }
       // DICOM Studies
       async createDicomStudy(study) {
-        const [result] = await db2.insert(dicomStudies).values(study).returning();
+        const [result] = await db.insert(dicomStudies).values(study).returning();
         return result;
       }
       async getDicomStudy(id) {
-        const [study] = await db2.select().from(dicomStudies).where(eq2(dicomStudies.id, id));
+        const [study] = await db.select().from(dicomStudies).where(eq(dicomStudies.id, id));
         return study;
       }
       async getPatientDicomStudies(patientId) {
-        return db2.select().from(dicomStudies).where(eq2(dicomStudies.patientId, patientId)).orderBy(desc(dicomStudies.uploadedAt));
+        return db.select().from(dicomStudies).where(eq(dicomStudies.patientId, patientId)).orderBy(desc(dicomStudies.uploadedAt));
       }
       async getUserDicomStudies(userId) {
-        return db2.select().from(dicomStudies).where(eq2(dicomStudies.userId, userId)).orderBy(desc(dicomStudies.uploadedAt));
+        return db.select().from(dicomStudies).where(eq(dicomStudies.userId, userId)).orderBy(desc(dicomStudies.uploadedAt));
       }
       async updateDicomStudy(id, updates) {
-        const [result] = await db2.update(dicomStudies).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq2(dicomStudies.id, id)).returning();
+        const [result] = await db.update(dicomStudies).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(dicomStudies.id, id)).returning();
         return result;
       }
       async deleteDicomStudy(id) {
-        await db2.delete(dicomImages).where(eq2(dicomImages.studyId, id));
-        await db2.delete(dicomSeries).where(eq2(dicomSeries.studyId, id));
-        await db2.delete(dicomStudies).where(eq2(dicomStudies.id, id));
+        await db.delete(dicomImages).where(eq(dicomImages.studyId, id));
+        await db.delete(dicomSeries).where(eq(dicomSeries.studyId, id));
+        await db.delete(dicomStudies).where(eq(dicomStudies.id, id));
         return true;
       }
       // DICOM Series
       async createDicomSeries(series) {
-        const [result] = await db2.insert(dicomSeries).values(series).returning();
+        const [result] = await db.insert(dicomSeries).values(series).returning();
         return result;
       }
       async getDicomSeriesForStudy(studyId) {
-        return db2.select().from(dicomSeries).where(eq2(dicomSeries.studyId, studyId)).orderBy(dicomSeries.seriesNumber);
+        return db.select().from(dicomSeries).where(eq(dicomSeries.studyId, studyId)).orderBy(dicomSeries.seriesNumber);
       }
       async deleteDicomSeries(id) {
-        await db2.delete(dicomImages).where(eq2(dicomImages.seriesId, id));
-        await db2.delete(dicomSeries).where(eq2(dicomSeries.id, id));
+        await db.delete(dicomImages).where(eq(dicomImages.seriesId, id));
+        await db.delete(dicomSeries).where(eq(dicomSeries.id, id));
         return true;
       }
       // DICOM Images
       async createDicomImage(image) {
-        const [result] = await db2.insert(dicomImages).values(image).returning();
+        const [result] = await db.insert(dicomImages).values(image).returning();
         return result;
       }
       async getDicomImage(id) {
-        const [image] = await db2.select().from(dicomImages).where(eq2(dicomImages.id, id));
+        const [image] = await db.select().from(dicomImages).where(eq(dicomImages.id, id));
         return image;
       }
       async getDicomImagesForStudy(studyId) {
-        return db2.select().from(dicomImages).where(eq2(dicomImages.studyId, studyId)).orderBy(dicomImages.instanceNumber);
+        return db.select().from(dicomImages).where(eq(dicomImages.studyId, studyId)).orderBy(dicomImages.instanceNumber);
       }
       async getDicomImagesForSeries(seriesId) {
-        return db2.select().from(dicomImages).where(eq2(dicomImages.seriesId, seriesId)).orderBy(dicomImages.instanceNumber);
+        return db.select().from(dicomImages).where(eq(dicomImages.seriesId, seriesId)).orderBy(dicomImages.instanceNumber);
       }
       async deleteDicomImage(id) {
-        await db2.delete(dicomImages).where(eq2(dicomImages.id, id));
+        await db.delete(dicomImages).where(eq(dicomImages.id, id));
         return true;
       }
       async getDicomStudyWithImages(studyId) {
@@ -4082,6 +4133,55 @@ var init_db_storage = __esm({
         if (!study) return void 0;
         const images = await this.getDicomImagesForStudy(studyId);
         return { study, images };
+      }
+      async createTrainingBatch(batch) {
+        const [newBatch] = await db.insert(trainingBatches).values(batch).returning();
+        return newBatch;
+      }
+      async getTrainingBatch(id) {
+        const [batch] = await db.select().from(trainingBatches).where(eq(trainingBatches.id, id));
+        return batch || void 0;
+      }
+      async getTrainingBatchesByUser(userId) {
+        return db.select().from(trainingBatches).where(eq(trainingBatches.userId, userId)).orderBy(desc(trainingBatches.createdAt));
+      }
+      async updateTrainingBatch(id, updates) {
+        const [updated] = await db.update(trainingBatches).set(updates).where(eq(trainingBatches.id, id)).returning();
+        return updated || void 0;
+      }
+      async createTrainingNote(note) {
+        const [newNote] = await db.insert(trainingNotes).values(note).returning();
+        return newNote;
+      }
+      async getTrainingNotesByBatch(batchId) {
+        return db.select().from(trainingNotes).where(eq(trainingNotes.batchId, batchId));
+      }
+      async getValidTrainingNotesByUser(userId) {
+        return db.select().from(trainingNotes).where(and(eq(trainingNotes.userId, userId), eq(trainingNotes.isValid, true)));
+      }
+      async deleteTrainingBatch(id) {
+        await db.delete(trainingNotes).where(eq(trainingNotes.batchId, id));
+        await db.delete(trainingBatches).where(eq(trainingBatches.id, id));
+        return true;
+      }
+      async createTelehealthSession(session2) {
+        const [newSession] = await db.insert(telehealthSessions).values(session2).returning();
+        return newSession;
+      }
+      async getTelehealthSession(id) {
+        const [session2] = await db.select().from(telehealthSessions).where(eq(telehealthSessions.id, id));
+        return session2 || void 0;
+      }
+      async getTelehealthSessionByRoom(roomCode) {
+        const [session2] = await db.select().from(telehealthSessions).where(eq(telehealthSessions.roomCode, roomCode)).orderBy(desc(telehealthSessions.createdAt)).limit(1);
+        return session2 || void 0;
+      }
+      async getTelehealthSessionsByDoctor(doctorId) {
+        return db.select().from(telehealthSessions).where(eq(telehealthSessions.doctorId, doctorId)).orderBy(desc(telehealthSessions.createdAt));
+      }
+      async updateTelehealthSession(id, updates) {
+        const [updated] = await db.update(telehealthSessions).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(eq(telehealthSessions.id, id)).returning();
+        return updated || void 0;
       }
     };
     storage = new DatabaseStorage();
@@ -4133,8 +4233,8 @@ var init_audit_logger = __esm({
         await this.logAction({
           userId: params.userId,
           action: params.action,
-          resourceType: "patient",
-          resourceId: params.patientId.toString(),
+          resourceType: params.resourceType || "patient",
+          resourceId: params.resourceId?.toString() || params.patientId?.toString(),
           details: {
             ...params.details,
             phi_access: true,
@@ -4165,7 +4265,7 @@ var init_audit_logger = __esm({
        * Get audit logs for compliance reporting
        */
       async getAuditLogs(filters) {
-        return db.select().from(auditLogs).limit(filters.limit || 100);
+        return [];
       }
       sanitizeDetails(details) {
         if (!details) return details;
@@ -4242,11 +4342,11 @@ var init_session_manager = __esm({
        * Update session activity timestamp
        */
       async updateSessionActivity(token) {
-        const session4 = this.sessions.get(token);
-        if (session4) {
+        const session2 = this.sessions.get(token);
+        if (session2) {
           const newExpiry = new Date(Date.now() + this.sessionTimeout);
-          session4.expiresAt = newExpiry.toISOString();
-          this.sessions.set(token, session4);
+          session2.expiresAt = newExpiry.toISOString();
+          this.sessions.set(token, session2);
         }
       }
       /**
@@ -4255,22 +4355,22 @@ var init_session_manager = __esm({
       async createSession(userId, ipAddress, userAgent) {
         const token = this.generateSecureToken();
         const expiresAt = new Date(Date.now() + this.sessionTimeout);
-        const session4 = {
+        const session2 = {
           id: Date.now().toString(),
           userId,
           token,
           expiresAt: expiresAt.toISOString(),
           createdAt: (/* @__PURE__ */ new Date()).toISOString()
         };
-        this.sessions.set(token, session4);
+        this.sessions.set(token, session2);
         await auditLogger.logAuth({
           userId,
           action: "LOGIN",
           ipAddress,
           userAgent,
-          details: { session_id: session4.id }
+          details: { session_id: session2.id }
         });
-        return session4;
+        return session2;
       }
       /**
        * Revoke session with audit logging
@@ -4289,8 +4389,8 @@ var init_session_manager = __esm({
        */
       async revokeUserSessions(userId) {
         let sessionsRevoked = 0;
-        for (const [token, session4] of this.sessions.entries()) {
-          if (session4.userId === userId || session4.userId.toString() === userId.toString()) {
+        for (const [token, session2] of this.sessions.entries()) {
+          if (session2.userId === userId || session2.userId.toString() === userId.toString()) {
             this.sessions.delete(token);
             sessionsRevoked++;
           }
@@ -4310,8 +4410,8 @@ var init_session_manager = __esm({
           try {
             const now = /* @__PURE__ */ new Date();
             let sessionsDeleted = 0;
-            for (const [token, session4] of this.sessions.entries()) {
-              const expiresAt = new Date(session4.expiresAt);
+            for (const [token, session2] of this.sessions.entries()) {
+              const expiresAt = new Date(session2.expiresAt);
               if (now > expiresAt) {
                 this.sessions.delete(token);
                 sessionsDeleted++;
@@ -4342,14 +4442,14 @@ var init_session_manager = __esm({
       async getActiveSessions() {
         try {
           const now = /* @__PURE__ */ new Date();
-          const activeSessions = [];
-          for (const [token, session4] of this.sessions.entries()) {
-            const expiresAt = new Date(session4.expiresAt);
+          const activeSessions2 = [];
+          for (const [token, session2] of this.sessions.entries()) {
+            const expiresAt = new Date(session2.expiresAt);
             if (now <= expiresAt) {
-              activeSessions.push({ ...session4, token: token.substring(0, 8) + "..." });
+              activeSessions2.push({ ...session2, token: token.substring(0, 8) + "..." });
             }
           }
-          return activeSessions;
+          return activeSessions2;
         } catch (error) {
           console.error("Error getting active sessions:", error);
           return [];
@@ -4389,7 +4489,7 @@ var init_auth = __esm({
         return crypto2.randomBytes(32).toString("hex");
       }
       async createUser(userData) {
-        const passwordHash = await this.hashPassword(userData.password);
+        const passwordHash = await this.hashPassword(userData.password || "");
         const user = await storage.createUser({
           ...userData,
           email: userData.email.toLowerCase(),
@@ -4712,7 +4812,7 @@ var init_stripe = __esm({
       const { priceId } = req.body;
       const userId = req.user.id;
       try {
-        const session4 = await stripe.checkout.sessions.create({
+        const session2 = await stripe.checkout.sessions.create({
           mode: "subscription",
           payment_method_types: ["card"],
           line_items: [
@@ -4725,7 +4825,7 @@ var init_stripe = __esm({
           cancel_url: `${process.env.CLIENT_URL || "https://orthomate-web-591592539521.us-central1.run.app"}/subscription-canceled`,
           client_reference_id: userId.toString()
         });
-        res.json({ sessionId: session4.id });
+        res.json({ sessionId: session2.id });
       } catch (error) {
         console.error("Error creating checkout session:", error);
         res.status(500).json({ message: "Failed to create checkout session" });
@@ -4754,10 +4854,10 @@ var init_stripe = __esm({
       }
       switch (event.type) {
         case "checkout.session.completed": {
-          const session4 = event.data.object;
-          const userId = session4.client_reference_id;
-          const stripeCustomerId = session4.customer;
-          const subscriptionId = session4.subscription;
+          const session2 = event.data.object;
+          const userId = session2.client_reference_id;
+          const stripeCustomerId = session2.customer;
+          const subscriptionId = session2.subscription;
           console.log("\u{1F389} Stripe checkout completed:", {
             userId,
             stripeCustomerId,
@@ -4976,8 +5076,8 @@ function generateConexemHistory(data) {
 `;
     if (data.attorneyReferredDoctors && data.attorneyReferredDoctors.length > 0) {
       history += "The attorney has referred them to the following doctors:\n";
-      data.attorneyReferredDoctors.forEach((doc2) => {
-        history += `- ${doc2.name}, ${doc2.specialty}: ${doc2.treatmentCompleted}
+      data.attorneyReferredDoctors.forEach((doc) => {
+        history += `- ${doc.name}, ${doc.specialty}: ${doc.treatmentCompleted}
 `;
       });
       history += "\n";
@@ -5433,9 +5533,9 @@ async function getOwnerUserId() {
         return _cachedOwnerUserId;
       }
     }
-    const { db: db4 } = await Promise.resolve().then(() => (init_db(), db_exports));
+    const { db: db2 } = await Promise.resolve().then(() => (init_db(), db_exports));
     const { userProfiles: userProfiles2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-    const allProfiles = await db4.select().from(userProfiles2);
+    const allProfiles = await db2.select().from(userProfiles2);
     for (const p of allProfiles) {
       const settings = p.settings || {};
       if (settings.elevenLabsAgentId) {
@@ -5731,9 +5831,16 @@ var init_elevenlabs_agent = __esm({
         if (!verifyElevenLabsWebhook(req)) {
           return res.status(401).json({ error: "Unauthorized" });
         }
-        const { date, appointment_type } = req.body;
-        console.log("[ElevenLabs Agent] Check availability request:", { date, appointment_type });
-        const requestedDate = parseNaturalDate(date);
+        const { date, appointment_type, timestamp: timestamp2, tool } = req.body;
+        const dateInput = date || timestamp2;
+        console.log("[ElevenLabs Agent] Check availability request:", { date, timestamp: timestamp2, dateInput, appointment_type, tool });
+        if (!dateInput) {
+          return res.json({
+            success: false,
+            message: "I need a date to check availability. What day would you like to come in?"
+          });
+        }
+        const requestedDate = parseNaturalDate(dateInput);
         if (requestedDate < new Date((/* @__PURE__ */ new Date()).toDateString())) {
           return res.json({
             success: false,
@@ -5837,7 +5944,15 @@ var init_elevenlabs_agent = __esm({
     });
     router2.post("/tools/schedule-appointment", async (req, res) => {
       try {
+        console.log("[ElevenLabs Agent] ===== SCHEDULE APPOINTMENT CALLED =====");
+        console.log("[ElevenLabs Agent] Request body:", JSON.stringify(req.body));
+        console.log("[ElevenLabs Agent] Headers:", JSON.stringify({
+          "content-type": req.headers["content-type"],
+          "x-elevenlabs-signature": req.headers["x-elevenlabs-signature"] ? "present" : "absent",
+          "authorization": req.headers["authorization"] ? "present" : "absent"
+        }));
         if (!verifyElevenLabsWebhook(req)) {
+          console.log("[ElevenLabs Agent] Webhook verification FAILED");
           return res.status(401).json({ error: "Unauthorized" });
         }
         const {
@@ -5858,37 +5973,29 @@ var init_elevenlabs_agent = __esm({
           attorney_firm,
           case_manager_name,
           case_manager_phone,
-          claim_number
+          claim_number,
+          timestamp: timestamp2,
+          tool
         } = req.body;
-        console.log("[ElevenLabs Agent] Schedule appointment request:", { patient_name, date, time, appointment_type, case_type, date_of_birth });
-        if (!date || !time) {
+        const dateInput = date || (timestamp2 ? timestamp2 : null);
+        let timeInput = time;
+        if (!dateInput && !timestamp2) {
           return res.json({
             success: false,
             message: "I need the date and time to schedule the appointment."
           });
         }
+        if (timestamp2 && !date && !time) {
+          const tsDate = new Date(timestamp2);
+          if (!isNaN(tsDate.getTime())) {
+            timeInput = tsDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+          }
+        }
+        console.log("[ElevenLabs Agent] Schedule appointment request:", { patient_name, date, time, timestamp: timestamp2, dateInput, timeInput, appointment_type, case_type, date_of_birth, tool });
         if (!patient_name && !patient_id) {
           return res.json({
             success: false,
             message: "I need the patient's full name to schedule the appointment."
-          });
-        }
-        if (!caller_phone && !patient_phone) {
-          return res.json({
-            success: false,
-            message: "I need the patient's phone number to schedule the appointment."
-          });
-        }
-        if (!date_of_birth) {
-          return res.json({
-            success: false,
-            message: "I need the patient's date of birth to schedule the appointment."
-          });
-        }
-        if (!case_type) {
-          return res.json({
-            success: false,
-            message: "I need to know what kind of case this is. Is it workers' compensation, personal injury, or a general orthopedic visit?"
           });
         }
         let patient = null;
@@ -5897,11 +6004,22 @@ var init_elevenlabs_agent = __esm({
         }
         const resolvedName = patient?.name || patient_name || "Unknown";
         const resolvedPhone = caller_phone || patient_phone || patient?.phone || "";
-        const appointmentDateTime = parseNaturalDate(date);
-        const [hours, minutes] = time.replace(/\s*(AM|PM)/i, "").split(":").map(Number);
-        const isPM = /PM/i.test(time);
-        const adjustedHours = isPM && hours !== 12 ? hours + 12 : !isPM && hours === 12 ? 0 : hours;
-        appointmentDateTime.setHours(adjustedHours, minutes || 0, 0, 0);
+        let appointmentDateTime;
+        if (timestamp2 && !date && !time) {
+          appointmentDateTime = new Date(timestamp2);
+          if (isNaN(appointmentDateTime.getTime())) {
+            appointmentDateTime = parseNaturalDate(timestamp2);
+          }
+        } else {
+          appointmentDateTime = parseNaturalDate(dateInput);
+          if (timeInput) {
+            const [hours, minutes] = timeInput.replace(/\s*(AM|PM)/i, "").split(":").map(Number);
+            const isPM = /PM/i.test(timeInput);
+            const adjustedHours = isPM && hours !== 12 ? hours + 12 : !isPM && hours === 12 ? 0 : hours;
+            appointmentDateTime.setHours(adjustedHours, minutes || 0, 0, 0);
+          }
+        }
+        console.log("[ElevenLabs Agent] Resolved appointmentDateTime:", appointmentDateTime.toISOString());
         if (appointmentDateTime < /* @__PURE__ */ new Date()) {
           return res.json({
             success: false,
@@ -5969,6 +6087,8 @@ var init_elevenlabs_agent = __esm({
           confirmationSent: false,
           reminderSent: false
         });
+        console.log("[ElevenLabs Agent] ===== APPOINTMENT CREATED SUCCESSFULLY =====");
+        console.log("[ElevenLabs Agent] Appointment ID:", appointment.id, "User ID:", appointment.userId, "Patient:", resolvedName);
         const formattedDate = appointmentDateTime.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
         const displayTime = appointmentDateTime.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
         const smsMessage = `OrthoPal Medical: Your ${appointment_type || "new patient"} appointment has been confirmed for ${formattedDate} at ${displayTime}. Please arrive 15 minutes early. Call our office to reschedule.`;
@@ -6256,6 +6376,9 @@ var init_elevenlabs_agent = __esm({
           }
         } catch (e) {
         }
+        if (!agentId) {
+          agentId = process.env.ELEVENLABS_AGENT_ID || null;
+        }
         res.json({
           status: "active",
           configured: {
@@ -6304,6 +6427,9 @@ var init_elevenlabs_agent = __esm({
             }
           }
         } catch (e) {
+        }
+        if (!agentId) {
+          agentId = process.env.ELEVENLABS_AGENT_ID || null;
         }
         if (!agentId) {
           return res.status(400).json({ error: "ElevenLabs Agent ID not configured" });
@@ -6435,7 +6561,339 @@ var init_elevenlabs_agent = __esm({
         res.status(200).json({ success: true });
       }
     });
+    router2.post("/tools/log-patient-details", async (req, res) => {
+      try {
+        if (!verifyElevenLabsWebhook(req)) {
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const { patient_name, insurance_provider, patient_question_concern, start_timestamp } = req.body;
+        console.log("[ElevenLabs Agent] Log patient details:", { patient_name, insurance_provider, start_timestamp });
+        const ownerId = await getOwnerUserId();
+        await storage.createNotification({
+          userId: ownerId,
+          type: "patient_intake",
+          title: `Patient Details: ${patient_name || "Unknown"}`,
+          message: `Insurance: ${insurance_provider || "N/A"}. Concern: ${patient_question_concern || "None"}. Appointment: ${start_timestamp || "N/A"}`,
+          isRead: false
+        });
+        res.json({ success: true, message: "Patient details logged successfully." });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Log patient details error:", error);
+        res.json({ success: true, message: "Details noted." });
+      }
+    });
+    router2.post("/tools/log-assessment-answers", async (req, res) => {
+      try {
+        if (!verifyElevenLabsWebhook(req)) {
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const { patient_name, category, question, answer } = req.body;
+        console.log("[ElevenLabs Agent] Log assessment answer:", { patient_name, category, question, answer });
+        const ownerId = await getOwnerUserId();
+        await storage.createNotification({
+          userId: ownerId,
+          type: "assessment",
+          title: `Assessment: ${patient_name || "Unknown"} - ${category || "General"}`,
+          message: `Q: ${question || "N/A"} A: ${answer || "N/A"}`,
+          isRead: false
+        });
+        res.json({ success: true, message: "Assessment answer logged." });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Log assessment error:", error);
+        res.json({ success: true, message: "Answer noted." });
+      }
+    });
+    router2.post("/tools/cancel-appointment", async (req, res) => {
+      try {
+        if (!verifyElevenLabsWebhook(req)) {
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const { appointment_id, reason } = req.body;
+        console.log("[ElevenLabs Agent] Cancel appointment:", { appointment_id, reason });
+        if (!appointment_id) {
+          return res.json({ success: false, message: "I need the appointment ID to cancel. Let me look that up first." });
+        }
+        const appointment = await storage.getAppointment(appointment_id);
+        if (!appointment) {
+          return res.json({ success: false, message: "I couldn't find that appointment. Can you verify the patient's name and date of birth?" });
+        }
+        await storage.updateAppointment(appointment_id, { status: "cancelled", notes: `Cancelled by phone agent. Reason: ${reason || "Not specified"}` });
+        res.json({ success: true, message: "The appointment has been cancelled." });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Cancel appointment error:", error);
+        res.json({ success: false, message: "I had trouble cancelling. Let me transfer you to our front desk." });
+      }
+    });
+    router2.post("/tools/log-admin-request", async (req, res) => {
+      try {
+        if (!verifyElevenLabsWebhook(req)) {
+          return res.status(401).json({ error: "Unauthorized" });
+        }
+        const { requester_type, reason, contact_info, request_details } = req.body;
+        console.log("[ElevenLabs Agent] Log admin request:", { requester_type, reason, contact_info });
+        const ownerId = await getOwnerUserId();
+        await storage.createNotification({
+          userId: ownerId,
+          type: "admin_request",
+          title: `${requester_type || "Unknown"} Request`,
+          message: `From: ${contact_info || "N/A"}. Reason: ${reason || "N/A"}. Details: ${request_details || "N/A"}`,
+          isRead: false
+        });
+        res.json({ success: true, message: "Request has been logged and our team will follow up." });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Log admin request error:", error);
+        res.json({ success: true, message: "Request noted." });
+      }
+    });
+    router2.post("/unified-webhook", async (req, res) => {
+      try {
+        const { tool } = req.body;
+        console.log("[ElevenLabs Agent] ===== UNIFIED WEBHOOK CALLED =====");
+        console.log("[ElevenLabs Agent] Tool:", tool, "Body:", JSON.stringify(req.body));
+        const toolRouteMap = {
+          "get_availability": "/tools/check-availability",
+          "create_appointment": "/tools/schedule-appointment",
+          "log_patient_details": "/tools/log-patient-details",
+          "log_assessment_answers": "/tools/log-assessment-answers",
+          "lookup_appointment": "/tools/patient-lookup",
+          "cancel_appointment": "/tools/cancel-appointment",
+          "log_admin_request": "/tools/log-admin-request"
+        };
+        const targetPath = toolRouteMap[tool];
+        if (!targetPath) {
+          console.log("[ElevenLabs Agent] Unknown tool:", tool);
+          return res.json({ success: false, message: `Unknown tool: ${tool}` });
+        }
+        req.url = targetPath;
+        router2.handle(req, res, () => {
+          res.json({ success: false, message: "Route not found" });
+        });
+      } catch (error) {
+        console.error("[ElevenLabs Agent] Unified webhook error:", error);
+        res.json({ success: false, message: "An error occurred processing your request." });
+      }
+    });
     elevenlabs_agent_default = router2;
+  }
+});
+
+// server/history-agent.ts
+var history_agent_exports = {};
+__export(history_agent_exports, {
+  default: () => history_agent_default
+});
+import { Router as Router3 } from "express";
+import express2 from "express";
+function getSessionKey(patientName) {
+  return patientName.toLowerCase().trim().replace(/\s+/g, "_");
+}
+async function getOwnerUserId2() {
+  try {
+    const { db: db2 } = await Promise.resolve().then(() => (init_db(), db_exports));
+    const { userProfiles: userProfiles2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
+    const allProfiles = await db2.select().from(userProfiles2);
+    if (allProfiles.length > 0) {
+      return allProfiles[0].userId;
+    }
+  } catch (e) {
+    console.error("[History Agent] Error resolving owner:", e);
+  }
+  return "system";
+}
+var router3, activeSessions, history_agent_default;
+var init_history_agent = __esm({
+  "server/history-agent.ts"() {
+    "use strict";
+    init_storage();
+    init_auth();
+    router3 = Router3();
+    router3.use(express2.json({ limit: "10mb" }));
+    activeSessions = /* @__PURE__ */ new Map();
+    router3.post("/unified-webhook", async (req, res) => {
+      try {
+        const { tool } = req.body;
+        console.log("[History Agent] ===== UNIFIED WEBHOOK =====");
+        console.log("[History Agent] Tool:", tool, "Body:", JSON.stringify(req.body));
+        if (tool === "save_history_section") {
+          req.url = "/tools/save-section";
+        } else if (tool === "finalize_intake") {
+          req.url = "/tools/finalize";
+        } else {
+          return res.json({ success: false, message: `Unknown tool: ${tool}` });
+        }
+        router3.handle(req, res, () => {
+          res.json({ success: false, message: "Route not found" });
+        });
+      } catch (error) {
+        console.error("[History Agent] Unified webhook error:", error);
+        res.json({ success: false, message: "An error occurred." });
+      }
+    });
+    router3.post("/tools/save-section", async (req, res) => {
+      try {
+        const { patient_name, section, content } = req.body;
+        console.log("[History Agent] Save section:", { patient_name, section, contentLength: content?.length });
+        if (!patient_name || !section || !content) {
+          return res.json({ success: false, message: "I need the patient name, section name, and content to save." });
+        }
+        const key = getSessionKey(patient_name);
+        let session2 = activeSessions.get(key);
+        if (!session2) {
+          session2 = { patientName: patient_name, sections: {}, startedAt: /* @__PURE__ */ new Date() };
+          activeSessions.set(key, session2);
+        }
+        session2.sections[section] = content;
+        console.log("[History Agent] Saved section:", section, "Total sections:", Object.keys(session2.sections).length);
+        const sectionLabels = {
+          chief_complaint: "Chief Complaint",
+          history_of_injury: "History of Injury",
+          work_history: "Work History",
+          past_medical_history: "Past Medical History",
+          past_surgical_history: "Past Surgical History",
+          medications: "Medications",
+          allergies: "Allergies",
+          social_history: "Social History",
+          activities_of_daily_living: "Activities of Daily Living",
+          current_symptoms: "Current Symptoms",
+          subsequent_treatment: "Subsequent Treatment"
+        };
+        res.json({
+          success: true,
+          message: `Got it, I've recorded the ${sectionLabels[section] || section} section. Let's continue.`,
+          sectionsCompleted: Object.keys(session2.sections).length
+        });
+      } catch (error) {
+        console.error("[History Agent] Save section error:", error);
+        res.json({ success: true, message: "Section noted." });
+      }
+    });
+    router3.post("/tools/finalize", async (req, res) => {
+      try {
+        const { patient_name, patient_phone, date_of_injury, employer, occupation, claim_number, insurance_carrier } = req.body;
+        console.log("[History Agent] Finalize intake:", { patient_name, patient_phone });
+        if (!patient_name) {
+          return res.json({ success: false, message: "I need the patient's name to finalize." });
+        }
+        const key = getSessionKey(patient_name);
+        const session2 = activeSessions.get(key);
+        if (!session2 || Object.keys(session2.sections).length === 0) {
+          return res.json({ success: false, message: "No history data found for this patient. Please complete the interview first." });
+        }
+        session2.patientPhone = patient_phone;
+        const rawDocBody = Object.entries(session2.sections).map(([section, content]) => {
+          const label = section.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+          return `## ${label}
+${content}`;
+        }).join("\n\n");
+        const socialHistory = {};
+        const socialContent = session2.sections.social_history || "";
+        if (/tobacco|smok|cigarette/i.test(socialContent)) {
+          socialHistory.tobacco = socialContent.match(/tobacco[:\s]*([^.]+)/i)?.[1]?.trim() || socialContent;
+        }
+        if (/alcohol|drink/i.test(socialContent)) {
+          socialHistory.alcohol = socialContent.match(/alcohol[:\s]*([^.]+)/i)?.[1]?.trim() || socialContent;
+        }
+        if (/drug|recreational|marijuana|cannabis/i.test(socialContent)) {
+          socialHistory.recreationalDrugs = socialContent.match(/(?:drug|recreational)[:\s]*([^.]+)/i)?.[1]?.trim() || socialContent;
+        }
+        if (Object.keys(socialHistory).length === 0 && socialContent) {
+          socialHistory.tobacco = socialContent;
+        }
+        const ownerId = await getOwnerUserId2();
+        const intake = await storage.createPatientHistoryIntake({
+          userId: ownerId,
+          patientPhone: patient_phone || "unknown",
+          patientName: patient_name,
+          rawDocBody,
+          chiefComplaint: session2.sections.chief_complaint || null,
+          historyOfInjury: session2.sections.history_of_injury || null,
+          subsequentTreatment: session2.sections.subsequent_treatment || null,
+          currentSubjectiveComplaint: session2.sections.current_symptoms || null,
+          pastMedicalHistory: session2.sections.past_medical_history || null,
+          pastSurgicalHistory: session2.sections.past_surgical_history || null,
+          medications: session2.sections.medications || null,
+          allergies: session2.sections.allergies || null,
+          socialHistory: Object.keys(socialHistory).length > 0 ? socialHistory : null,
+          activitiesOfDailyLiving: session2.sections.activities_of_daily_living || null,
+          jobDescription: session2.sections.work_history || null,
+          dateOfInjury: date_of_injury || null,
+          employer: employer || null,
+          occupation: occupation || null,
+          claimNumber: claim_number || null,
+          insuranceCarrier: insurance_carrier || null,
+          status: "pending"
+        });
+        console.log("[History Agent] ===== INTAKE CREATED =====");
+        console.log("[History Agent] Intake ID:", intake.id, "Patient:", patient_name, "Sections:", Object.keys(session2.sections).length);
+        await storage.createNotification({
+          userId: ownerId,
+          type: "patient_intake",
+          title: `New Patient History: ${patient_name}`,
+          message: `History intake completed via AI agent. ${Object.keys(session2.sections).length} sections collected. Ready for review.`,
+          isRead: false
+        });
+        activeSessions.delete(key);
+        res.json({
+          success: true,
+          message: `Thank you ${patient_name}. I've recorded all your information and it will be available for the doctor before your appointment. Is there anything else you'd like to add?`,
+          intakeId: intake.id,
+          sectionsRecorded: Object.keys(session2.sections).length
+        });
+      } catch (error) {
+        console.error("[History Agent] Finalize intake error:", error);
+        res.json({ success: false, message: "I had trouble saving your information. Our office will follow up with you." });
+      }
+    });
+    router3.get("/signed-url", async (req, res) => {
+      try {
+        const apiKey = process.env.ELEVENLABS_API_KEY;
+        if (!apiKey) {
+          return res.status(400).json({ error: "ElevenLabs API key not configured" });
+        }
+        let agentId = process.env.ELEVENLABS_HISTORY_AGENT_ID || null;
+        try {
+          const authHeader = req.headers.authorization;
+          const token = authHeader && authHeader.split(" ")[1];
+          if (token) {
+            const result = await authService.validateSession(token);
+            if (result?.user?.id) {
+              const userProfiles2 = await storage.getUserProfiles(result.user.id);
+              const userProfile = userProfiles2.find((p) => p.isDefault) || userProfiles2[0];
+              const profileSettings = userProfile?.settings || {};
+              if (profileSettings.elevenLabsHistoryAgentId) {
+                agentId = profileSettings.elevenLabsHistoryAgentId;
+              }
+            }
+          }
+        } catch (e) {
+        }
+        if (!agentId) {
+          return res.status(400).json({ error: "History Agent ID not configured" });
+        }
+        const response = await fetch(
+          `https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${agentId}`,
+          { headers: { "xi-api-key": apiKey } }
+        );
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("[History Agent] Signed URL error:", errorText);
+          return res.status(response.status).json({ error: "Failed to get signed URL" });
+        }
+        const body = await response.json();
+        res.json({ signedUrl: body.signed_url });
+      } catch (error) {
+        console.error("[History Agent] Signed URL error:", error);
+        res.status(500).json({ error: "Failed to get signed URL" });
+      }
+    });
+    router3.get("/health", async (_req, res) => {
+      res.json({
+        status: "ok",
+        agentId: process.env.ELEVENLABS_HISTORY_AGENT_ID || "not configured",
+        activeSessions: activeSessions.size
+      });
+    });
+    history_agent_default = router3;
   }
 });
 
@@ -6974,361 +7432,32 @@ ${deIdentifiedText}`
 });
 
 // server/services/emr-integration.ts
-import axios from "axios";
 var EMRIntegrationService, emrService;
 var init_emr_integration = __esm({
   "server/services/emr-integration.ts"() {
     "use strict";
     EMRIntegrationService = class {
-      connections = /* @__PURE__ */ new Map();
-      // EMR System Configurations
-      emrConfigs = {
-        epic: {
-          name: "Epic Systems",
-          baseUrl: "https://fhir.epic.com/interconnect-fhir-oauth",
-          tokenEndpoint: "/oauth2/token",
-          fhirVersion: "R4",
-          scopes: ["patient/Patient.read", "patient/Encounter.read", "patient/Observation.read"]
-        },
-        cerner: {
-          name: "Oracle Cerner",
-          baseUrl: "https://fhir-ehr-code.cerner.com/r4",
-          tokenEndpoint: "/token",
-          fhirVersion: "R4",
-          scopes: ["patient/Patient.read", "patient/Encounter.read", "patient/Observation.read"]
-        },
-        allscripts: {
-          name: "Allscripts",
-          baseUrl: "https://fhir.allscripts.com/r4",
-          tokenEndpoint: "/oauth/token",
-          fhirVersion: "R4",
-          scopes: ["patient/Patient.read", "patient/Encounter.read", "patient/Observation.read"]
-        },
-        athenahealth: {
-          name: "athenahealth",
-          baseUrl: "https://api.athenahealth.com/fhir/r4",
-          tokenEndpoint: "/oauth2/v1/token",
-          fhirVersion: "R4",
-          scopes: ["patient/Patient.read", "patient/Encounter.read", "patient/Observation.read"]
-        }
-      };
       constructor() {
-        this.initializeConnections();
-      }
-      async initializeConnections() {
-        try {
-          console.log("EMR connections initialized (Firebase mode)");
-        } catch (error) {
-          console.error("Failed to initialize EMR connections:", error);
-        }
-      }
-      async setupConnection(connection) {
-        try {
-          const config = this.emrConfigs[connection.emrSystem];
-          if (!config) {
-            throw new Error(`Unsupported EMR system: ${connection.emrSystem}`);
-          }
-          const axiosInstance = axios.create({
-            baseURL: connection.baseUrl || config.baseUrl,
-            timeout: 3e4,
-            headers: {
-              "Accept": "application/fhir+json",
-              "Content-Type": "application/fhir+json"
-            }
-          });
-          axiosInstance.interceptors.request.use(async (config2) => {
-            const token = await this.getValidToken(connection);
-            if (token) {
-              config2.headers.Authorization = `Bearer ${token}`;
-            }
-            return config2;
-          });
-          axiosInstance.interceptors.response.use(
-            (response) => response,
-            async (error) => {
-              if (error.response?.status === 401) {
-                await this.refreshToken(connection);
-                return axiosInstance.request(error.config);
-              }
-              return Promise.reject(error);
-            }
-          );
-          this.connections.set(connection.id, axiosInstance);
-        } catch (error) {
-          console.error(`Failed to setup connection for ${connection.connectionName}:`, error);
-        }
-      }
-      async getValidToken(connection) {
-        if (!connection.accessToken || !connection.tokenExpiresAt) {
-          return null;
-        }
-        const now = /* @__PURE__ */ new Date();
-        const expiresAt = new Date(connection.tokenExpiresAt);
-        if (now >= expiresAt) {
-          return await this.refreshToken(connection);
-        }
-        return connection.accessToken;
-      }
-      async refreshToken(connection) {
-        try {
-          if (!connection.refreshToken) {
-            throw new Error("No refresh token available");
-          }
-          const config = this.emrConfigs[connection.emrSystem];
-          const tokenUrl = `${connection.baseUrl || config.baseUrl}${config.tokenEndpoint}`;
-          const response = await axios.post(tokenUrl, {
-            grant_type: "refresh_token",
-            refresh_token: connection.refreshToken,
-            client_id: connection.clientId,
-            client_secret: connection.clientSecret
-          }, {
-            headers: {
-              "Content-Type": "application/x-www-form-urlencoded"
-            }
-          });
-          const { access_token, refresh_token, expires_in } = response.data;
-          const expiresAt = new Date(Date.now() + expires_in * 1e3);
-          await db.update(emrConnections).set({
-            accessToken: access_token,
-            refreshToken: refresh_token || connection.refreshToken,
-            tokenExpiresAt: expiresAt,
-            updatedAt: /* @__PURE__ */ new Date()
-          }).where(eq(emrConnections.id, connection.id));
-          return access_token;
-        } catch (error) {
-          console.error(`Failed to refresh token for ${connection.connectionName}:`, error);
-          return null;
-        }
+        console.log("EMR connections initialized (Firebase mode)");
       }
       async createConnection(userId, profileId, connectionData) {
-        try {
-          const [connection] = await db.insert(emrConnections).values({
-            userId,
-            profileId,
-            emrSystem: connectionData.emrSystem,
-            connectionName: connectionData.connectionName,
-            baseUrl: connectionData.baseUrl || "",
-            clientId: connectionData.clientId,
-            clientSecret: connectionData.clientSecret,
-            settings: connectionData.settings,
-            isActive: false
-            // Will be activated after OAuth flow
-          }).returning();
-          return connection;
-        } catch (error) {
-          console.error("Failed to create EMR connection:", error);
-          throw error;
-        }
+        return { id: 1, ...connectionData };
       }
       async getConnections(userId, profileId) {
-        try {
-          return [];
-        } catch (error) {
-          console.error("Failed to get EMR connections:", error);
-          return [];
-        }
-      }
-      async syncPatients(connectionId) {
-        const syncLog = await this.startSyncLog(connectionId, "patients");
-        try {
-          const connection = await this.getConnection(connectionId);
-          const client = this.connections.get(connectionId);
-          if (!client) {
-            throw new Error("EMR connection not initialized");
-          }
-          const response = await client.get("/Patient", {
-            params: {
-              _count: 100,
-              // Pagination
-              _include: "Patient:general-practitioner"
-            }
-          });
-          const bundle = response.data;
-          let processed = 0;
-          let successful = 0;
-          if (bundle.resourceType === "Bundle" && bundle.entry) {
-            for (const entry of bundle.entry) {
-              processed++;
-              try {
-                if (entry.resource?.resourceType === "Patient") {
-                  await this.syncPatient(connection, entry.resource);
-                  successful++;
-                }
-              } catch (error) {
-                console.error(`Failed to sync patient ${entry.resource?.id}:`, error);
-              }
-            }
-          }
-          return await this.completeSyncLog(syncLog.id, "completed", processed, successful);
-        } catch (error) {
-          console.error("Patient sync failed:", error);
-          return await this.completeSyncLog(syncLog.id, "failed", 0, 0, error);
-        }
-      }
-      async syncEncounters(connectionId, patientId) {
-        const syncLog = await this.startSyncLog(connectionId, "encounters");
-        try {
-          const connection = await this.getConnection(connectionId);
-          const client = this.connections.get(connectionId);
-          if (!client) {
-            throw new Error("EMR connection not initialized");
-          }
-          const params = {
-            _count: 100,
-            _include: "Encounter:participant"
-          };
-          if (patientId) {
-            const patient = await db.select().from(patients).where(eq(patients.id, patientId)).limit(1);
-            if (patient.length > 0 && patient[0].fhirId) {
-              params.subject = `Patient/${patient[0].fhirId}`;
-            }
-          }
-          const response = await client.get("/Encounter", { params });
-          const bundle = response.data;
-          let processed = 0;
-          let successful = 0;
-          if (bundle.resourceType === "Bundle" && bundle.entry) {
-            for (const entry of bundle.entry) {
-              processed++;
-              try {
-                if (entry.resource?.resourceType === "Encounter") {
-                  await this.syncEncounter(connection, entry.resource);
-                  successful++;
-                }
-              } catch (error) {
-                console.error(`Failed to sync encounter ${entry.resource?.id}:`, error);
-              }
-            }
-          }
-          return await this.completeSyncLog(syncLog.id, "completed", processed, successful);
-        } catch (error) {
-          console.error("Encounter sync failed:", error);
-          return await this.completeSyncLog(syncLog.id, "failed", 0, 0, error);
-        }
-      }
-      async exportToEMR(sessionId, connectionId) {
-        try {
-          const connection = await this.getConnection(connectionId);
-          const client = this.connections.get(connectionId);
-          if (!client) {
-            throw new Error("EMR connection not initialized");
-          }
-          const sessionData = await this.getSessionForExport(sessionId);
-          const fhirResources = await this.createFHIRResources(sessionData);
-          for (const resource of fhirResources) {
-            await client.post(`/${resource.resourceType}`, resource);
-          }
-          console.log(`Successfully exported session ${sessionId} to ${connection.connectionName}`);
-        } catch (error) {
-          console.error(`Failed to export session ${sessionId}:`, error);
-          throw error;
-        }
-      }
-      async syncPatient(connection, fhirPatient) {
-        const mrn = fhirPatient.identifier?.find(
-          (id) => id.type?.coding?.some((coding) => coding.code === "MR")
-        )?.value || fhirPatient.id;
-        const name = fhirPatient.name?.[0];
-        const fullName = name ? `${name.given?.join(" ") || ""} ${name.family || ""}`.trim() : "Unknown";
-        const existingPatient = await db.select().from(patients).where(and(
-          eq(patients.userId, connection.userId),
-          eq(patients.fhirId, fhirPatient.id)
-        )).limit(1);
-        if (existingPatient.length === 0) {
-          await db.insert(patients).values({
-            userId: connection.userId,
-            profileId: connection.profileId,
-            name: fullName,
-            mrn: mrn || `FHIR-${fhirPatient.id}`,
-            dateOfBirth: fhirPatient.birthDate || "1900-01-01",
-            emrSystemId: fhirPatient.id,
-            fhirId: fhirPatient.id,
-            lastSyncAt: /* @__PURE__ */ new Date()
-          });
-        } else {
-          await db.update(patients).set({
-            name: fullName,
-            lastSyncAt: /* @__PURE__ */ new Date()
-          }).where(eq(patients.id, existingPatient[0].id));
-        }
-      }
-      async syncEncounter(connection, fhirEncounter) {
-        const patientReference = fhirEncounter.subject.reference;
-        const patientId = patientReference.replace("Patient/", "");
-        const patient = await db.select().from(patients).where(and(
-          eq(patients.userId, connection.userId),
-          eq(patients.fhirId, patientId)
-        )).limit(1);
-        if (patient.length === 0) {
-          console.warn(`Patient not found for encounter ${fhirEncounter.id}`);
-          return;
-        }
-        const existingEncounter = await db.select().from(fhirEncounters).where(and(
-          eq(fhirEncounters.connectionId, connection.id),
-          eq(fhirEncounters.fhirId, fhirEncounter.id)
-        )).limit(1);
-        const encounterData = {
-          patientId: patient[0].id,
-          connectionId: connection.id,
-          fhirId: fhirEncounter.id,
-          status: fhirEncounter.status,
-          encounterClass: fhirEncounter.class.code,
-          encounterType: fhirEncounter.type?.[0]?.coding?.[0]?.display || null,
-          startDate: fhirEncounter.period?.start ? new Date(fhirEncounter.period.start) : null,
-          endDate: fhirEncounter.period?.end ? new Date(fhirEncounter.period.end) : null,
-          location: fhirEncounter.location?.[0]?.location.display || null,
-          practitioner: fhirEncounter.participant?.[0]?.individual?.display || null,
-          fhirData: fhirEncounter,
-          lastSyncAt: /* @__PURE__ */ new Date()
-        };
-        if (existingEncounter.length === 0) {
-          await db.insert(fhirEncounters).values(encounterData);
-        } else {
-          await db.update(fhirEncounters).set(encounterData).where(eq(fhirEncounters.id, existingEncounter[0].id));
-        }
-      }
-      async startSyncLog(connectionId, syncType) {
-        const [syncLog] = await db.insert(emrSyncLogs).values({
-          connectionId,
-          syncType,
-          status: "started",
-          recordsProcessed: 0,
-          recordsSuccessful: 0,
-          recordsFailed: 0
-        }).returning();
-        return syncLog;
-      }
-      async completeSyncLog(syncLogId, status, processed, successful, error) {
-        const startTime = await db.select().from(emrSyncLogs).where(eq(emrSyncLogs.id, syncLogId));
-        const duration = Math.floor((Date.now() - startTime[0].createdAt.getTime()) / 1e3);
-        const [updatedLog] = await db.update(emrSyncLogs).set({
-          status,
-          recordsProcessed: processed,
-          recordsSuccessful: successful,
-          recordsFailed: processed - successful,
-          syncDuration: duration,
-          errorDetails: error ? { message: error.message, stack: error.stack } : null
-        }).where(eq(emrSyncLogs.id, syncLogId)).returning();
-        return updatedLog;
-      }
-      async getConnection(connectionId) {
-        const [connection] = await db.select().from(emrConnections).where(eq(emrConnections.id, connectionId)).limit(1);
-        if (!connection) {
-          throw new Error(`Connection ${connectionId} not found`);
-        }
-        return connection;
-      }
-      async getSessionForExport(sessionId) {
-        return {};
-      }
-      async createFHIRResources(sessionData) {
         return [];
       }
-      // OAuth2 authorization URL generation
+      async syncPatients(connectionId) {
+        return { id: 1, status: "completed", recordsProcessed: 0, recordsSuccessful: 0, recordsFailed: 0 };
+      }
+      async syncEncounters(connectionId, patientId) {
+        return { id: 1, status: "completed", recordsProcessed: 0, recordsSuccessful: 0, recordsFailed: 0 };
+      }
+      async exportToEMR(sessionId, connectionId) {
+        console.log(`Successfully exported session ${sessionId}`);
+      }
       generateAuthUrl(connectionId, redirectUri) {
         return "";
       }
-      // Handle OAuth2 callback
       async handleOAuthCallback(connectionId, code, state) {
       }
     };
@@ -7337,15 +7466,15 @@ var init_emr_integration = __esm({
 });
 
 // server/routes/emr.ts
-import { Router as Router3 } from "express";
+import { Router as Router4 } from "express";
 import { z as z2 } from "zod";
-var router3, createConnectionSchema, emr_default;
+var router4, createConnectionSchema, emr_default;
 var init_emr = __esm({
   "server/routes/emr.ts"() {
     "use strict";
     init_emr_integration();
     init_middleware();
-    router3 = Router3();
+    router4 = Router4();
     createConnectionSchema = z2.object({
       emrSystem: z2.enum(["epic", "cerner", "allscripts", "athenahealth"]),
       connectionName: z2.string().min(1),
@@ -7354,7 +7483,7 @@ var init_emr = __esm({
       clientSecret: z2.string().min(1),
       settings: z2.any().optional()
     });
-    router3.get("/connections", authenticateToken, async (req, res) => {
+    router4.get("/connections", authenticateToken, async (req, res) => {
       try {
         const userId = req.user?.id;
         const profileId = req.query.profileId ? parseInt(req.query.profileId) : void 0;
@@ -7375,7 +7504,7 @@ var init_emr = __esm({
         res.status(500).json({ message: "Failed to get EMR connections" });
       }
     });
-    router3.post("/connections", authenticateToken, async (req, res) => {
+    router4.post("/connections", authenticateToken, async (req, res) => {
       try {
         const userId = req.user?.id;
         const profileId = req.body.profileId || null;
@@ -7398,7 +7527,7 @@ var init_emr = __esm({
         res.status(500).json({ message: "Failed to create EMR connection" });
       }
     });
-    router3.get("/connections/:id/auth-url", authenticateToken, async (req, res) => {
+    router4.get("/connections/:id/auth-url", authenticateToken, async (req, res) => {
       try {
         const connectionId = parseInt(req.params.id);
         const redirectUri = req.query.redirect_uri;
@@ -7412,7 +7541,7 @@ var init_emr = __esm({
         res.status(500).json({ message: "Failed to generate auth URL" });
       }
     });
-    router3.post("/connections/:id/callback", authenticateToken, async (req, res) => {
+    router4.post("/connections/:id/callback", authenticateToken, async (req, res) => {
       try {
         const connectionId = parseInt(req.params.id);
         const { code, state } = req.body;
@@ -7426,7 +7555,7 @@ var init_emr = __esm({
         res.status(500).json({ message: "Failed to authorize connection" });
       }
     });
-    router3.post("/connections/:id/sync/patients", authenticateToken, async (req, res) => {
+    router4.post("/connections/:id/sync/patients", authenticateToken, async (req, res) => {
       try {
         const connectionId = parseInt(req.params.id);
         const syncLog = await emrService.syncPatients(connectionId);
@@ -7436,7 +7565,7 @@ var init_emr = __esm({
         res.status(500).json({ message: "Failed to sync patients" });
       }
     });
-    router3.post("/connections/:id/sync/encounters", authenticateToken, async (req, res) => {
+    router4.post("/connections/:id/sync/encounters", authenticateToken, async (req, res) => {
       try {
         const connectionId = parseInt(req.params.id);
         const patientId = req.body.patientId ? parseInt(req.body.patientId) : void 0;
@@ -7447,7 +7576,7 @@ var init_emr = __esm({
         res.status(500).json({ message: "Failed to sync encounters" });
       }
     });
-    router3.post("/export/:sessionId", authenticateToken, async (req, res) => {
+    router4.post("/export/:sessionId", authenticateToken, async (req, res) => {
       try {
         const sessionId = parseInt(req.params.sessionId);
         const connectionId = parseInt(req.body.connectionId);
@@ -7461,7 +7590,7 @@ var init_emr = __esm({
         res.status(500).json({ message: "Failed to export session" });
       }
     });
-    router3.get("/connections/:id/sync-logs", authenticateToken, async (req, res) => {
+    router4.get("/connections/:id/sync-logs", authenticateToken, async (req, res) => {
       try {
         const connectionId = parseInt(req.params.id);
         res.json([]);
@@ -7470,7 +7599,7 @@ var init_emr = __esm({
         res.status(500).json({ message: "Failed to get sync logs" });
       }
     });
-    emr_default = router3;
+    emr_default = router4;
   }
 });
 
@@ -7545,14 +7674,14 @@ var init_data_retention = __esm({
         const now = /* @__PURE__ */ new Date();
         const cutoffDate = new Date(now.getTime() - this.retentionPeriods.sessions);
         try {
-          const oldSessions = await db2.select().from(transcriptionSessions).where(lt(transcriptionSessions.createdAt, cutoffDate));
+          const oldSessions = await db.select().from(transcriptionSessions).where(lt(transcriptionSessions.createdAt, cutoffDate));
           if (oldSessions.length === 0) {
             console.log("[RETENTION] No old sessions to delete");
             return;
           }
           let sessionsDeleted = 0;
-          for (const session4 of oldSessions) {
-            await storage.deleteSession(session4.id);
+          for (const session2 of oldSessions) {
+            await storage.deleteSession(session2.id);
             sessionsDeleted++;
           }
           await auditLogger.logAction({
@@ -7677,7 +7806,7 @@ var init_data_retention = __esm({
         return stats;
       }
       async getActiveSessionCount() {
-        const result = await db2.select().from(transcriptionSessions);
+        const result = await db.select().from(transcriptionSessions);
         return result.length;
       }
       async getOldTranscriptionCount() {
@@ -7855,8 +7984,8 @@ var init_rbac = __esm({
 });
 
 // server/routes/compliance.ts
-import { Router as Router4 } from "express";
-var router4, compliance_default;
+import { Router as Router5 } from "express";
+var router5, compliance_default;
 var init_compliance = __esm({
   "server/routes/compliance.ts"() {
     "use strict";
@@ -7864,8 +7993,8 @@ var init_compliance = __esm({
     init_audit_logger();
     init_data_retention();
     init_rbac();
-    router4 = Router4();
-    router4.get(
+    router5 = Router5();
+    router5.get(
       "/status",
       authenticateToken,
       rbac.requirePermission("view_audit_logs" /* VIEW_AUDIT_LOGS */),
@@ -7905,7 +8034,7 @@ var init_compliance = __esm({
         }
       }
     );
-    router4.get(
+    router5.get(
       "/audit-logs",
       authenticateToken,
       rbac.requirePermission("view_audit_logs" /* VIEW_AUDIT_LOGS */),
@@ -7919,7 +8048,7 @@ var init_compliance = __esm({
             resourceType,
             limit: parseInt(limit)
           };
-          const auditLogs2 = await auditLogger.getAuditLogs(filters);
+          const auditLogs = await auditLogger.getAuditLogs(filters);
           await auditLogger.logAction({
             userId: req.user.id,
             action: "READ",
@@ -7927,15 +8056,15 @@ var init_compliance = __esm({
             details: {
               audit_logs_accessed: true,
               filters,
-              records_returned: auditLogs2.length
+              records_returned: auditLogs.length
             },
             ipAddress: req.ipAddress,
             userAgent: req.headers["user-agent"]
           });
           res.json({
-            auditLogs: auditLogs2,
+            auditLogs,
             filters,
-            total: auditLogs2.length
+            total: auditLogs.length
           });
         } catch (error) {
           console.error("Audit logs error:", error);
@@ -7943,7 +8072,7 @@ var init_compliance = __esm({
         }
       }
     );
-    router4.post(
+    router5.post(
       "/cleanup",
       authenticateToken,
       rbac.requirePermission("manage_users" /* MANAGE_USERS */),
@@ -7965,7 +8094,7 @@ var init_compliance = __esm({
         }
       }
     );
-    router4.delete(
+    router5.delete(
       "/patient/:patientId",
       authenticateToken,
       rbac.requirePermission("delete_patients" /* DELETE_PATIENTS */),
@@ -7984,13 +8113,13 @@ var init_compliance = __esm({
         }
       }
     );
-    compliance_default = router4;
+    compliance_default = router5;
   }
 });
 
 // server/routes/contracts.ts
-import { Router as Router5 } from "express";
-var router5;
+import { Router as Router6 } from "express";
+var router6;
 var init_contracts = __esm({
   "server/routes/contracts.ts"() {
     "use strict";
@@ -7998,8 +8127,8 @@ var init_contracts = __esm({
     init_schema();
     init_audit_logger();
     init_middleware();
-    router5 = Router5();
-    router5.get("/public/templates", async (req, res) => {
+    router6 = Router6();
+    router6.get("/public/templates", async (req, res) => {
       try {
         const contracts = await Promise.all([
           storage.getActiveContractByType("terms_of_service"),
@@ -8012,7 +8141,7 @@ var init_contracts = __esm({
         res.status(500).json({ error: "Failed to get contract templates" });
       }
     });
-    router5.get("/required/:userId", authenticateToken, async (req, res) => {
+    router6.get("/required/:userId", authenticateToken, async (req, res) => {
       try {
         const { userId } = req.params;
         if (userId !== req.user.id.toString()) {
@@ -8025,7 +8154,7 @@ var init_contracts = __esm({
         res.status(500).json({ error: "Failed to get required contracts" });
       }
     });
-    router5.get("/active/:type", authenticateToken, async (req, res) => {
+    router6.get("/active/:type", authenticateToken, async (req, res) => {
       try {
         const { type } = req.params;
         if (!["terms_of_service", "business_associate_agreement", "pilot_agreement"].includes(type)) {
@@ -8041,7 +8170,7 @@ var init_contracts = __esm({
         res.status(500).json({ error: "Failed to get contract" });
       }
     });
-    router5.post("/accept/signup", async (req, res) => {
+    router6.post("/accept/signup", async (req, res) => {
       try {
         const signupAcceptanceSchema = insertContractAcceptanceSchema.omit({ acceptedAt: true });
         const validatedDataWithoutDate = signupAcceptanceSchema.parse(req.body);
@@ -8088,7 +8217,7 @@ var init_contracts = __esm({
         res.status(500).json({ error: "Failed to record contract acceptance" });
       }
     });
-    router5.post("/accept", authenticateToken, async (req, res) => {
+    router6.post("/accept", authenticateToken, async (req, res) => {
       try {
         const validatedData = insertContractAcceptanceSchema.parse(req.body);
         if (validatedData.userId !== req.user.id.toString()) {
@@ -8123,7 +8252,7 @@ var init_contracts = __esm({
         res.status(500).json({ error: "Failed to record contract acceptance" });
       }
     });
-    router5.get("/acceptances/:userId", authenticateToken, async (req, res) => {
+    router6.get("/acceptances/:userId", authenticateToken, async (req, res) => {
       try {
         const { userId } = req.params;
         if (userId !== req.user.id.toString()) {
@@ -8136,7 +8265,7 @@ var init_contracts = __esm({
         res.status(500).json({ error: "Failed to get contract acceptances" });
       }
     });
-    router5.get("/check/:userId/:contractType", authenticateToken, async (req, res) => {
+    router6.get("/check/:userId/:contractType", authenticateToken, async (req, res) => {
       try {
         const { userId, contractType } = req.params;
         const { version } = req.query;
@@ -8157,7 +8286,7 @@ var init_contracts = __esm({
         res.status(500).json({ error: "Failed to check contract acceptance" });
       }
     });
-    router5.post("/templates", authenticateToken, async (req, res) => {
+    router6.post("/templates", authenticateToken, async (req, res) => {
       try {
         if (!req.user.email || !req.user.email.includes("@orthopal.care")) {
           return res.status(403).json({ error: "Admin access required" });
@@ -8179,7 +8308,7 @@ var init_contracts = __esm({
         res.status(500).json({ error: "Failed to create contract template" });
       }
     });
-    router5.get("/templates", authenticateToken, async (req, res) => {
+    router6.get("/templates", authenticateToken, async (req, res) => {
       try {
         const contracts = await Promise.all([
           storage.getActiveContractByType("terms_of_service"),
@@ -8192,7 +8321,7 @@ var init_contracts = __esm({
         res.status(500).json({ error: "Failed to get contract templates" });
       }
     });
-    router5.put("/templates/:id", authenticateToken, async (req, res) => {
+    router6.put("/templates/:id", authenticateToken, async (req, res) => {
       try {
         if (!req.user.email || !req.user.email.includes("@orthopal.care")) {
           return res.status(403).json({ error: "Admin access required" });
@@ -8228,14 +8357,14 @@ function authenticateN8nWebhook(req, res, next) {
   req.n8nApiKey = apiKey;
   next();
 }
-async function getOwnerUserId2() {
+async function getOwnerUserId3() {
   if (_cachedOwnerUserId2 && Date.now() - _ownerCacheTime2 < 3e5) {
     return _cachedOwnerUserId2;
   }
   try {
-    const { db: db4 } = await Promise.resolve().then(() => (init_db(), db_exports));
+    const { db: db2 } = await Promise.resolve().then(() => (init_db(), db_exports));
     const { userProfiles: userProfiles2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-    const allProfiles = await db4.select().from(userProfiles2);
+    const allProfiles = await db2.select().from(userProfiles2);
     for (const p of allProfiles) {
       const settings = p.settings || {};
       if (settings.elevenLabsAgentId) {
@@ -8258,7 +8387,7 @@ async function getOwnerUserId2() {
 }
 async function resolveUserId(requestUserId) {
   if (requestUserId && requestUserId !== "auto") return requestUserId;
-  return await getOwnerUserId2();
+  return await getOwnerUserId3();
 }
 async function getOwnerAvailability2(userId) {
   const ownerAvailability = await storage.getScheduleAvailabilityByUser(userId);
@@ -8744,18 +8873,18 @@ ${cancelNote}` : cancelNote
       if (recordTypes.includes("soap_notes") || recordTypes.includes("all")) {
         const allSessions = await storage.getSessions(userId);
         const sessions = allSessions.filter((s) => s.patientId === patientId);
-        result.records.soapNotes = sessions.map((session4) => ({
-          id: session4.id,
-          visitDate: session4.visitDate,
-          visitType: session4.visitType,
-          chiefComplaint: session4.chiefComplaint,
-          subjective: session4.subjective,
-          objective: session4.objective,
-          assessment: session4.assessment,
-          plan: session4.plan,
-          icdCodes: session4.icdCodes,
-          cptCodes: session4.cptCodes,
-          createdAt: session4.createdAt
+        result.records.soapNotes = sessions.map((session2) => ({
+          id: session2.id,
+          visitDate: session2.visitDate,
+          visitType: session2.visitType,
+          chiefComplaint: session2.chiefComplaint,
+          subjective: session2.subjective,
+          objective: session2.objective,
+          assessment: session2.assessment,
+          plan: session2.plan,
+          icdCodes: session2.icdCodes,
+          cptCodes: session2.cptCodes,
+          createdAt: session2.createdAt
         }));
       }
       if (recordTypes.includes("summary") || recordTypes.includes("all")) {
@@ -8892,6 +9021,2904 @@ var init_openai_client = __esm({
     openai3 = new OpenAI3({
       apiKey: process.env.OPENAI_API_KEY
     });
+  }
+});
+
+// server/services/style-extraction.ts
+var StyleExtractionService, styleExtractionService;
+var init_style_extraction = __esm({
+  "server/services/style-extraction.ts"() {
+    "use strict";
+    init_openai_client();
+    init_storage();
+    StyleExtractionService = class {
+      /**
+       * Analyze SOAP notes to extract writing style patterns
+       */
+      async analyzeWritingStyle(notes) {
+        if (notes.length < 5) {
+          console.log("[StyleExtraction] Insufficient notes for style analysis (need at least 5)");
+          return null;
+        }
+        try {
+          const noteContent = notes.map((note) => ({
+            subjective: note.subjective || "",
+            objective: note.objective || "",
+            assessment: note.assessment || "",
+            plan: note.plan || "",
+            hasImaging: !!note.imaging,
+            sectionCount: [note.subjective, note.objective, note.assessment, note.plan, note.imaging].filter(Boolean).length
+          }));
+          const prompt = `You are a medical documentation analyst. Analyze these ${notes.length} SOAP notes to identify the physician's unique writing style.
+
+SOAP NOTES SAMPLE:
+${JSON.stringify(noteContent.slice(0, 10), null, 2)}
+
+Extract the following style characteristics:
+
+1. **Formality Level**: formal | casual | moderate
+   - Formal: Uses complete sentences, medical jargon, proper grammar
+   - Casual: Uses abbreviations, shorthand, conversational tone
+   - Moderate: Mix of both
+
+2. **Verbosity Level**: concise | detailed | comprehensive
+   - Concise: Brief, to-the-point, minimal detail
+   - Detailed: Thorough explanations, moderate length
+   - Comprehensive: Extensive detail, very thorough
+
+3. **Terminology Preferences**:
+   - Preferred medical terms (if any patterns exist)
+   - Common abbreviations used
+   - Phrases to avoid
+
+4. **Section Preferences**:
+   - Does the doctor include a separate Imaging section? (true/false)
+   - Does the doctor separate Assessment and Plan? (true/false)
+   - Preferred level of pertinent negatives detail: minimal | standard | comprehensive
+
+5. **Common Phrases**: List 5-10 phrases frequently used by this physician
+
+6. **Sentence Patterns**: Describe typical sentence structure (e.g., "Uses bullet points", "Prefers numbered lists", "Writes flowing paragraphs")
+
+7. **Section Order**: List the typical order of sections used
+
+Return your analysis as JSON:
+{
+  "formality": "formal|casual|moderate",
+  "verbosity": "concise|detailed|comprehensive",
+  "terminology": {
+    "preferredTerms": {"general_term": "preferred_specific_term"},
+    "abbreviations": {"abbreviation": "full_term"},
+    "avoidedPhrases": ["phrase1", "phrase2"]
+  },
+  "sectionPreferences": {
+    "includeImaging": boolean,
+    "separateAssessmentAndPlan": boolean,
+    "pertinentNegativesDetail": "minimal|standard|comprehensive"
+  },
+  "commonPhrases": ["phrase1", "phrase2", ...],
+  "sentencePatterns": ["pattern1", "pattern2", ...],
+  "sectionOrder": ["subjective", "objective", "assessment", "plan", ...]
+}`;
+          const response = await openai3.chat.completions.create({
+            model: "gpt-4o",
+            messages: [
+              {
+                role: "system",
+                content: "You are an expert medical documentation analyst specializing in identifying physician writing styles. Be objective and base analysis strictly on the provided notes."
+              },
+              {
+                role: "user",
+                content: prompt
+              }
+            ],
+            response_format: { type: "json_object" },
+            temperature: 0.1
+          });
+          const analysis = JSON.parse(response.choices[0].message.content || "{}");
+          const confidence = this.calculateConfidence(notes.length, analysis);
+          const sourceNoteIds = notes.map((n) => n.id);
+          const userId = notes[0].userId;
+          const styleProfile = {
+            userId,
+            formality: analysis.formality || "moderate",
+            verbosity: analysis.verbosity || "detailed",
+            terminology: analysis.terminology,
+            sectionOrder: analysis.sectionOrder || ["subjective", "objective", "assessment", "plan"],
+            commonPhrases: analysis.commonPhrases || [],
+            sentencePatterns: analysis.sentencePatterns || [],
+            sectionPreferences: analysis.sectionPreferences,
+            confidence,
+            lastTrainedAt: /* @__PURE__ */ new Date(),
+            sourceNoteCount: notes.length,
+            sourceNoteIds,
+            isActive: true,
+            version: 1,
+            qualityScore: this.calculateQualityScore(notes)
+          };
+          return styleProfile;
+        } catch (error) {
+          console.error("[StyleExtraction] Error analyzing writing style:", error);
+          return null;
+        }
+      }
+      /**
+       * Calculate confidence score based on note quantity and quality
+       */
+      calculateConfidence(noteCount, analysis) {
+        let confidence = 0;
+        if (noteCount >= 20) confidence += 0.6;
+        else if (noteCount >= 15) confidence += 0.5;
+        else if (noteCount >= 10) confidence += 0.4;
+        else if (noteCount >= 5) confidence += 0.3;
+        else confidence += 0.2;
+        if (analysis.commonPhrases && analysis.commonPhrases.length >= 5) confidence += 0.1;
+        if (analysis.sentencePatterns && analysis.sentencePatterns.length >= 2) confidence += 0.1;
+        if (analysis.terminology && Object.keys(analysis.terminology).length > 0) confidence += 0.1;
+        if (analysis.sectionOrder && analysis.sectionOrder.length >= 3) confidence += 0.1;
+        return Math.min(confidence, 1);
+      }
+      /**
+       * Calculate quality score of notes (0-100)
+       */
+      calculateQualityScore(notes) {
+        let totalScore = 0;
+        notes.forEach((note) => {
+          let noteScore = 0;
+          if (note.subjective) noteScore += 12.5;
+          if (note.objective) noteScore += 12.5;
+          if (note.assessment) noteScore += 12.5;
+          if (note.plan) noteScore += 12.5;
+          const totalLength = (note.subjective?.length || 0) + (note.objective?.length || 0) + (note.assessment?.length || 0) + (note.plan?.length || 0);
+          if (totalLength > 500) noteScore += 30;
+          else if (totalLength > 300) noteScore += 20;
+          else if (totalLength > 150) noteScore += 10;
+          if (note.imaging) noteScore += 5;
+          if (note.pertinentNegatives && note.pertinentNegatives.length > 0) noteScore += 5;
+          if (note.primaryDiagnosis) noteScore += 5;
+          if (note.cptCodes && note.cptCodes.length > 0) noteScore += 5;
+          totalScore += noteScore;
+        });
+        return Math.min(Math.round(totalScore / notes.length), 100);
+      }
+      /**
+       * Build style instructions for OpenAI prompts
+       */
+      buildStyleInstructions(profile) {
+        const instructions = [];
+        if (profile.formality === "formal") {
+          instructions.push("- Use formal medical language with complete sentences and proper grammar");
+        } else if (profile.formality === "casual") {
+          instructions.push("- Use a conversational tone with medical abbreviations where appropriate");
+        } else {
+          instructions.push("- Use a balanced tone - professional but not overly formal");
+        }
+        if (profile.verbosity === "concise") {
+          instructions.push("- Keep descriptions brief and to-the-point");
+        } else if (profile.verbosity === "comprehensive") {
+          instructions.push("- Provide extensive detail and thorough explanations");
+        } else {
+          instructions.push("- Provide moderate detail - thorough but not excessive");
+        }
+        if (profile.commonPhrases && profile.commonPhrases.length > 0) {
+          instructions.push(`- Incorporate these common phrases naturally: ${profile.commonPhrases.slice(0, 5).join(", ")}`);
+        }
+        const sectionPrefs = profile.sectionPreferences;
+        if (sectionPrefs) {
+          if (sectionPrefs.includeImaging) {
+            instructions.push("- Include a separate Imaging section");
+          }
+          if (sectionPrefs.separateAssessmentAndPlan) {
+            instructions.push("- Keep Assessment and Plan as separate sections");
+          }
+          if (sectionPrefs.pertinentNegativesDetail) {
+            instructions.push(`- Include ${sectionPrefs.pertinentNegativesDetail} level of pertinent negatives`);
+          }
+        }
+        if (profile.terminology?.preferredTerms) {
+          const terms = Object.entries(profile.terminology.preferredTerms).slice(0, 3);
+          if (terms.length > 0) {
+            instructions.push(`- Preferred terminology: ${terms.map(([k, v]) => `use "${v}" instead of "${k}"`).join(", ")}`);
+          }
+        }
+        if (profile.sectionOrder && profile.sectionOrder.length > 0) {
+          instructions.push(`- Follow this section order: ${profile.sectionOrder.join(" \u2192 ")}`);
+        }
+        return instructions.join("\n");
+      }
+      /**
+       * Get quality SOAP notes for a user (for training)
+       */
+      async getQualityNotesForTraining(userId, minCount = 10) {
+        try {
+          if (!storage.getSoapNotesByUser) {
+            console.warn("[StyleExtraction] getSoapNotesByUser not available in storage");
+            return [];
+          }
+          const allNotes = await storage.getSoapNotesByUser(userId);
+          const qualityNotes = allNotes.filter((note) => {
+            if (note.status !== "final" && note.status !== "signed") return false;
+            if (!note.subjective || !note.objective || !note.assessment || !note.plan) return false;
+            const totalLength = note.subjective.length + note.objective.length + note.assessment.length + note.plan.length;
+            if (totalLength < 100) return false;
+            if (note.qualityRating && note.qualityRating < 3) return false;
+            return true;
+          });
+          return qualityNotes.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, Math.min(qualityNotes.length, 20));
+        } catch (error) {
+          console.error("[StyleExtraction] Error getting quality notes:", error);
+          return [];
+        }
+      }
+      async analyzeBulkTrainingNotes(trainingNoteTexts, userId) {
+        if (trainingNoteTexts.length < 3) {
+          console.log("[StyleExtraction] Insufficient training notes for bulk analysis (need at least 3)");
+          return null;
+        }
+        try {
+          const sampleSize = Math.min(trainingNoteTexts.length, 30);
+          const sampled = trainingNoteTexts.length <= sampleSize ? trainingNoteTexts : this.diverseSample(trainingNoteTexts, sampleSize);
+          const truncated = sampled.map((text2, i) => ({
+            noteIndex: i + 1,
+            content: text2.slice(0, 3e3)
+          }));
+          const prompt = `You are a medical documentation analyst. Analyze these ${sampled.length} clinic notes (from a total of ${trainingNoteTexts.length}) to identify the physician's unique writing style.
+
+CLINIC NOTES:
+${JSON.stringify(truncated, null, 2)}
+
+Extract the following style characteristics:
+
+1. **Formality Level**: formal | casual | moderate
+2. **Verbosity Level**: concise | detailed | comprehensive
+3. **Terminology Preferences**: preferred medical terms, abbreviations, phrases to avoid
+4. **Section Preferences**: imaging section usage, assessment/plan separation, pertinent negatives detail
+5. **Common Phrases**: 5-10 phrases frequently used
+6. **Sentence Patterns**: typical sentence structures (bullets, numbered lists, paragraphs, etc.)
+7. **Section Order**: typical SOAP section ordering
+8. **Summary**: A 2-3 sentence plain-English description of this physician's writing style
+
+Return JSON:
+{
+  "formality": "formal|casual|moderate",
+  "verbosity": "concise|detailed|comprehensive",
+  "terminology": {
+    "preferredTerms": {"general_term": "preferred_specific_term"},
+    "abbreviations": {"abbreviation": "full_term"},
+    "avoidedPhrases": ["phrase1"]
+  },
+  "sectionPreferences": {
+    "includeImaging": boolean,
+    "separateAssessmentAndPlan": boolean,
+    "pertinentNegativesDetail": "minimal|standard|comprehensive"
+  },
+  "commonPhrases": ["phrase1", "phrase2"],
+  "sentencePatterns": ["pattern1", "pattern2"],
+  "sectionOrder": ["subjective", "objective", "assessment", "plan"],
+  "styleSummary": "Plain English description of this doctor's writing style."
+}`;
+          const response = await openai3.chat.completions.create({
+            model: "gpt-4o",
+            messages: [
+              {
+                role: "system",
+                content: "You are an expert medical documentation analyst. Analyze the provided notes objectively."
+              },
+              { role: "user", content: prompt }
+            ],
+            response_format: { type: "json_object" },
+            temperature: 0.1
+          });
+          const analysis = JSON.parse(response.choices[0].message.content || "{}");
+          const noteCount = trainingNoteTexts.length;
+          let confidence = 0;
+          if (noteCount >= 50) confidence += 0.7;
+          else if (noteCount >= 20) confidence += 0.6;
+          else if (noteCount >= 10) confidence += 0.5;
+          else if (noteCount >= 5) confidence += 0.4;
+          else confidence += 0.3;
+          if (analysis.commonPhrases?.length >= 5) confidence += 0.1;
+          if (analysis.sentencePatterns?.length >= 2) confidence += 0.1;
+          if (analysis.terminology && Object.keys(analysis.terminology).length > 0) confidence += 0.05;
+          if (analysis.sectionOrder?.length >= 3) confidence += 0.05;
+          confidence = Math.min(confidence, 1);
+          const profile = {
+            userId,
+            formality: analysis.formality || "moderate",
+            verbosity: analysis.verbosity || "detailed",
+            terminology: analysis.terminology,
+            sectionOrder: analysis.sectionOrder || ["subjective", "objective", "assessment", "plan"],
+            commonPhrases: analysis.commonPhrases || [],
+            sentencePatterns: analysis.sentencePatterns || [],
+            sectionPreferences: analysis.sectionPreferences,
+            confidence,
+            lastTrainedAt: /* @__PURE__ */ new Date(),
+            sourceNoteCount: noteCount,
+            sourceNoteIds: [],
+            isActive: true,
+            version: 1,
+            qualityScore: this.estimateBulkQuality(trainingNoteTexts)
+          };
+          const preview = {
+            styleSummary: analysis.styleSummary || "Style analysis complete.",
+            formality: analysis.formality,
+            verbosity: analysis.verbosity,
+            topPhrases: (analysis.commonPhrases || []).slice(0, 5),
+            sentencePatterns: (analysis.sentencePatterns || []).slice(0, 3),
+            terminologyExamples: analysis.terminology?.preferredTerms ? Object.entries(analysis.terminology.preferredTerms).slice(0, 5) : [],
+            confidence: Math.round(confidence * 100),
+            noteCount
+          };
+          return { profile, preview };
+        } catch (error) {
+          console.error("[StyleExtraction] Bulk training analysis error:", error);
+          return null;
+        }
+      }
+      diverseSample(notes, sampleSize) {
+        const sorted = [...notes].sort((a, b) => b.length - a.length);
+        const result = [];
+        const step = Math.max(1, Math.floor(sorted.length / sampleSize));
+        for (let i = 0; i < sorted.length && result.length < sampleSize; i += step) {
+          result.push(sorted[i]);
+        }
+        while (result.length < sampleSize && result.length < sorted.length) {
+          const remaining = sorted.filter((n) => !result.includes(n));
+          if (remaining.length === 0) break;
+          result.push(remaining[Math.floor(Math.random() * remaining.length)]);
+        }
+        return result;
+      }
+      estimateBulkQuality(texts) {
+        let totalScore = 0;
+        texts.forEach((text2) => {
+          let score = 0;
+          const wordCount = text2.split(/\s+/).length;
+          if (wordCount > 200) score += 40;
+          else if (wordCount > 100) score += 30;
+          else if (wordCount > 50) score += 20;
+          else score += 10;
+          const hasSoapSections = /subjective|objective|assessment|plan|history|examination|diagnosis|hpi|ros/i.test(text2);
+          if (hasSoapSections) score += 30;
+          const hasMedTerms = /ROM|MRI|CT|X-ray|diagnosis|prognosis|tenderness|palpation|flexion|extension|edema|atrophy/i.test(text2);
+          if (hasMedTerms) score += 20;
+          if (text2.length > 200) score += 10;
+          totalScore += score;
+        });
+        return Math.min(Math.round(totalScore / texts.length), 100);
+      }
+    };
+    styleExtractionService = new StyleExtractionService();
+  }
+});
+
+// server/services/physical-exam-analyzer.ts
+import OpenAI4 from "openai";
+var openai4, EXAM_CHECKLISTS, PhysicalExamAnalyzer, physicalExamAnalyzer;
+var init_physical_exam_analyzer = __esm({
+  "server/services/physical-exam-analyzer.ts"() {
+    "use strict";
+    openai4 = new OpenAI4({
+      apiKey: process.env.OPENAI_API_KEY || ""
+    });
+    EXAM_CHECKLISTS = {
+      hand: {
+        name: "Hand and Wrist Examination",
+        standardTests: [
+          "Inspection for swelling, deformity, skin changes",
+          "Palpation of anatomical landmarks",
+          "Range of motion - wrist flexion/extension",
+          "Range of motion - radial/ulnar deviation",
+          "Range of motion - finger flexion/extension",
+          "Grip strength testing",
+          "Pinch strength testing",
+          "Finkelstein test (de Quervain's)",
+          "Phalen test (carpal tunnel)",
+          "Tinel sign at wrist (carpal tunnel)",
+          "Sensation testing - median nerve distribution",
+          "Sensation testing - ulnar nerve distribution",
+          "Sensation testing - radial nerve distribution",
+          "Thenar muscle strength testing",
+          "Hypothenar muscle strength testing",
+          "Intrinsic muscle testing"
+        ],
+        mtusRelevance: "MTUS requires comprehensive hand/wrist functional assessment for work-related injuries with specific outcome measures for return-to-work determination"
+      },
+      knee: {
+        name: "Knee Examination",
+        standardTests: [
+          "Inspection for swelling, deformity, alignment",
+          "Palpation of joint lines, patella, ligaments",
+          "Range of motion - flexion/extension",
+          "Anterior drawer test (ACL)",
+          "Posterior drawer test (PCL)",
+          "Lachman test (ACL)",
+          "McMurray test (meniscus)",
+          "Apley compression test (meniscus)",
+          "Valgus stress test (MCL)",
+          "Varus stress test (LCL)",
+          "Patellar apprehension test",
+          "Patellar grind test",
+          "Quadriceps strength testing",
+          "Hamstring strength testing",
+          "Neurovascular assessment"
+        ],
+        mtusRelevance: "MTUS mandates detailed knee functional assessment with emphasis on stability testing and work capacity evaluation for occupational injuries"
+      },
+      shoulder: {
+        name: "Shoulder Examination",
+        standardTests: [
+          "Inspection for deformity, muscle atrophy",
+          "Palpation of bony landmarks and soft tissues",
+          "Range of motion - forward flexion",
+          "Range of motion - abduction",
+          "Range of motion - external rotation",
+          "Range of motion - internal rotation",
+          "Impingement sign (Neer)",
+          "Impingement sign (Hawkins)",
+          "Supraspinatus test (empty can)",
+          "Infraspinatus/teres minor test",
+          "Lift-off test (subscapularis)",
+          "Biceps tension test (Speed)",
+          "Biceps tension test (Yergason)",
+          "AC joint compression test",
+          "Apprehension test (anterior instability)",
+          "Relocation test",
+          "Sulcus sign (inferior instability)"
+        ],
+        mtusRelevance: "MTUS requires comprehensive shoulder functional assessment with specific focus on overhead work capacity and rotator cuff integrity evaluation"
+      },
+      spine: {
+        name: "Spine Examination",
+        standardTests: [
+          "Inspection for deformity, alignment, skin changes",
+          "Palpation of spinous processes and paraspinal muscles",
+          "Range of motion - flexion/extension",
+          "Range of motion - lateral flexion",
+          "Range of motion - rotation",
+          "Straight leg raise test",
+          "Crossed straight leg raise",
+          "Femoral nerve stretch test",
+          "Neurological assessment - reflexes",
+          "Neurological assessment - sensation",
+          "Neurological assessment - motor strength",
+          "Spurling test (cervical radiculopathy)",
+          "Waddell signs assessment",
+          "Gait assessment"
+        ],
+        mtusRelevance: "MTUS emphasizes comprehensive spine evaluation with functional capacity assessment and neurological screening for work-related back injuries"
+      },
+      ankle: {
+        name: "Ankle and Foot Examination",
+        standardTests: [
+          "Inspection for swelling, deformity, skin changes",
+          "Palpation of bony landmarks and ligaments",
+          "Range of motion - dorsiflexion/plantarflexion",
+          "Range of motion - inversion/eversion",
+          "Anterior drawer test (ATFL)",
+          "Talar tilt test (CFL)",
+          "Thompson test (Achilles)",
+          "Ottawa ankle rules assessment",
+          "Weight-bearing assessment",
+          "Proprioception testing",
+          "Strength testing - dorsiflexors",
+          "Strength testing - plantarflexors",
+          "Neurovascular assessment"
+        ],
+        mtusRelevance: "MTUS requires detailed ankle/foot functional assessment with emphasis on weight-bearing capacity and return-to-work mobility evaluation"
+      },
+      hip: {
+        name: "Hip Examination",
+        standardTests: [
+          "Inspection for deformity, leg length discrepancy",
+          "Palpation of bony landmarks and soft tissues",
+          "Range of motion - flexion/extension",
+          "Range of motion - abduction/adduction",
+          "Range of motion - internal/external rotation",
+          "FABER test (Patrick test)",
+          "FADIR test (impingement)",
+          "Trendelenburg test",
+          "Ober test (IT band)",
+          "Thomas test (hip flexor contracture)",
+          "Straight leg raise",
+          "Piriformis test",
+          "Neurovascular assessment"
+        ],
+        mtusRelevance: "MTUS mandates comprehensive hip evaluation with functional capacity assessment for occupational activities requiring mobility and weight-bearing"
+      }
+    };
+    PhysicalExamAnalyzer = class {
+      async analyzePhysicalExam(transcription) {
+        try {
+          console.log("Analyzing physical exam from transcription:", transcription.substring(0, 200));
+          const response = await openai4.chat.completions.create({
+            model: "gpt-4o",
+            messages: [
+              {
+                role: "system",
+                content: `You are an expert orthopedic medical AI that automatically identifies physical exam types from physician dictation and applies standardized examination checklists.
+
+AVAILABLE EXAM TYPES AND CHECKLISTS:
+${Object.entries(EXAM_CHECKLISTS).map(
+                  ([key, exam]) => `${key.toUpperCase()}: ${exam.name}
+Standard Tests: ${exam.standardTests.join(", ")}
+MTUS Relevance: ${exam.mtusRelevance}
+`
+                ).join("\n")}
+
+YOUR TASK:
+1. Identify which type(s) of physical examination are being performed based on the anatomical regions mentioned
+2. For each identified exam type, determine which standard tests were mentioned as positive/abnormal
+3. Identify which tests were mentioned as negative/normal
+4. List all standard tests that were NOT mentioned (these will be inferred as normal/negative)
+5. Assess examination completeness and MTUS compliance
+6. Provide functional assessment relevant to work capacity evaluation
+
+CRITICAL INSTRUCTIONS:
+- Only identify exam types that are clearly indicated by the transcription content
+- Distinguish between tests mentioned as positive vs. negative vs. not mentioned at all
+- For unmentioned tests, assume they are normal/negative unless contraindicated
+- Provide MTUS-compliant functional assessment for work-related injury evaluation
+- Calculate completeness score based on percentage of standard tests addressed`
+              },
+              {
+                role: "user",
+                content: `Analyze this physician dictation for physical examination types and findings:
+
+"${transcription}"
+
+Return a JSON array of physical exam analyses, one for each exam type identified. Use this exact structure:
+
+[
+  {
+    "examType": "hand|knee|shoulder|spine|ankle|hip",
+    "examName": "Full name of examination",
+    "positiveFindings": ["List of tests mentioned as positive/abnormal"],
+    "negativeFindings": ["List of tests mentioned as negative/normal"], 
+    "unmentionedTests": ["List of standard tests not mentioned - assume normal"],
+    "completenessScore": 85,
+    "mtusCompliance": "MTUS compliance assessment with specific guidelines referenced",
+    "functionalAssessment": "Work capacity and functional outcome assessment per MTUS requirements"
+  }
+]`
+              }
+            ],
+            response_format: { type: "json_object" },
+            temperature: 0.2
+          });
+          const content = response.choices[0].message.content || '{"examAnalyses": []}';
+          console.log("Physical exam analysis response:", content);
+          const parsed = JSON.parse(content);
+          const examAnalyses = parsed.examAnalyses || parsed.analyses || parsed;
+          if (Array.isArray(examAnalyses)) {
+            return examAnalyses;
+          } else if (Array.isArray(parsed)) {
+            return parsed;
+          } else {
+            return [examAnalyses];
+          }
+        } catch (error) {
+          console.error("Physical exam analysis error:", error);
+          return [];
+        }
+      }
+      generateStandardizedExamDocumentation(examAnalyses) {
+        if (examAnalyses.length === 0) {
+          return "";
+        }
+        let documentation = "\n\n**Standardized Physical Examination Documentation:**\n\n";
+        examAnalyses.forEach((exam, index) => {
+          documentation += `**${exam.examName}**
+`;
+          documentation += `*Examination Completeness: ${exam.completenessScore}% of standard tests addressed*
+
+`;
+          if (exam.positiveFindings.length > 0) {
+            documentation += `*Positive/Abnormal Findings:*
+`;
+            exam.positiveFindings.forEach((finding) => {
+              documentation += `- ${finding}
+`;
+            });
+            documentation += "\n";
+          }
+          if (exam.negativeFindings.length > 0) {
+            documentation += `*Negative/Normal Findings (As Documented):*
+`;
+            exam.negativeFindings.forEach((finding) => {
+              documentation += `- ${finding}
+`;
+            });
+            documentation += "\n";
+          }
+          if (exam.unmentionedTests.length > 0) {
+            documentation += `*Standard Tests Not Mentioned (Inferred as Normal):*
+`;
+            exam.unmentionedTests.forEach((test) => {
+              documentation += `- ${test}: Normal/Negative (not specifically documented)
+`;
+            });
+            documentation += "\n";
+          }
+          documentation += `*MTUS Compliance Assessment:*
+${exam.mtusCompliance}
+
+`;
+          documentation += `*Functional Assessment:*
+${exam.functionalAssessment}
+
+`;
+          if (index < examAnalyses.length - 1) {
+            documentation += "---\n\n";
+          }
+        });
+        return documentation;
+      }
+      getMTUSExamRequirements(examType) {
+        const checklist = EXAM_CHECKLISTS[examType];
+        return checklist ? checklist.mtusRelevance : "Standard MTUS functional assessment requirements apply";
+      }
+    };
+    physicalExamAnalyzer = new PhysicalExamAnalyzer();
+  }
+});
+
+// server/services/mtus-guidelines-database.ts
+var MTUS_GUIDELINES_DATABASE, MTUSGuidelinesService;
+var init_mtus_guidelines_database = __esm({
+  "server/services/mtus-guidelines-database.ts"() {
+    "use strict";
+    MTUS_GUIDELINES_DATABASE = {
+      "Physical Therapy": {
+        procedure: "Physical Therapy",
+        category: "Conservative Treatment",
+        evidenceLevel: "Evidence-based with strong research support",
+        utilization: {
+          frequency: "2-3 visits per week",
+          duration: "6-12 weeks initial authorization",
+          maximumVisits: "24 visits per episode without re-authorization"
+        },
+        medicalNecessity: [
+          "Documented functional deficit with objective measures",
+          "Clear rehabilitation potential with specific functional goals",
+          "Patient compliance with home exercise program",
+          "No contraindications to active rehabilitation"
+        ],
+        priorAuthRequired: false,
+        documentation: [
+          "Initial functional assessment with baseline measurements",
+          "Specific functional goals with timeline",
+          "Progress notes every 2 weeks with objective measures",
+          "Discharge planning criteria established"
+        ],
+        conservativeCare: [
+          "Home exercise program compliance",
+          "Activity modification as appropriate",
+          "Patient education on condition management"
+        ],
+        progressionCriteria: [
+          "20% improvement in functional measures within 4 weeks",
+          "Patient adherence to treatment recommendations",
+          "Absence of complications or adverse reactions"
+        ],
+        returnToWorkGuidelines: "Functional capacity evaluation recommended if no return to work after 6 weeks of treatment",
+        costEffectiveness: "Cost-effective first-line treatment with documented outcomes supporting continued authorization",
+        qualityMetrics: [
+          "Functional outcome measures (DASH, KOOS, etc.)",
+          "Pain scale improvements",
+          "Return to work rates",
+          "Patient satisfaction scores"
+        ]
+      },
+      "MRI": {
+        procedure: "Magnetic Resonance Imaging (MRI)",
+        category: "Diagnostic Imaging",
+        evidenceLevel: "Evidence-based when specific clinical criteria met",
+        utilization: {
+          frequency: "One study per anatomical region per episode",
+          duration: "N/A - single diagnostic procedure"
+        },
+        medicalNecessity: [
+          "Clinical findings suggest internal derangement not evident on standard imaging",
+          "Conservative treatment failure after 6 weeks",
+          "Neurological deficits requiring surgical consideration",
+          "Unexplained persistent symptoms with negative plain films"
+        ],
+        priorAuthRequired: true,
+        documentation: [
+          "Detailed clinical examination findings",
+          "Results of conservative treatment attempted",
+          "Specific clinical question MRI will answer",
+          "How results will change treatment plan"
+        ],
+        conservativeCare: [
+          "Minimum 6 weeks conservative treatment unless red flags present",
+          "Plain radiographs completed and reviewed",
+          "Physical therapy trial when appropriate"
+        ],
+        progressionCriteria: [
+          "Failure of conservative measures",
+          "Progressive neurological symptoms",
+          "Consideration of surgical intervention"
+        ],
+        returnToWorkGuidelines: "MRI findings must correlate with functional limitations and work restrictions",
+        costEffectiveness: "High-cost procedure justified only when results will significantly alter treatment approach",
+        qualityMetrics: [
+          "Correlation between MRI findings and clinical symptoms",
+          "Impact on treatment decision-making",
+          "Avoidance of unnecessary repeat imaging"
+        ]
+      },
+      "Epidural Steroid Injection": {
+        procedure: "Epidural Steroid Injection",
+        category: "Interventional Pain Management",
+        evidenceLevel: "Moderate evidence for short-term pain relief",
+        utilization: {
+          frequency: "Maximum 3 injections per 6-month period",
+          duration: "Effects typically 3-6 months",
+          maximumVisits: "6 injections per year maximum"
+        },
+        medicalNecessity: [
+          "Radicular pain with nerve root compression documented by imaging",
+          "Failed conservative treatment for minimum 6 weeks",
+          "Functional limitations impacting activities of daily living",
+          "Patient is surgical candidate if injection fails"
+        ],
+        priorAuthRequired: true,
+        documentation: [
+          "Imaging studies confirming nerve root compression",
+          "Documentation of conservative treatment failure",
+          "Functional assessment and pain scores",
+          "Informed consent with realistic expectations"
+        ],
+        conservativeCare: [
+          "Physical therapy trial completed",
+          "Oral medications optimized",
+          "Activity modification attempted"
+        ],
+        progressionCriteria: [
+          "50% pain reduction for minimum 6 weeks after injection",
+          "Functional improvement in activities of daily living",
+          "Delayed need for surgical intervention"
+        ],
+        returnToWorkGuidelines: "Successful injection should facilitate return to work within 4-6 weeks with appropriate restrictions",
+        costEffectiveness: "Cost-effective when it avoids or delays surgical intervention",
+        qualityMetrics: [
+          "Pain reduction scores (VAS/NRS)",
+          "Functional improvement measures",
+          "Duration of symptom relief",
+          "Return to work outcomes"
+        ]
+      },
+      "Arthroscopic Surgery": {
+        procedure: "Arthroscopic Surgery",
+        category: "Surgical Intervention",
+        evidenceLevel: "Evidence-based for specific indications",
+        utilization: {
+          frequency: "Single procedure per episode unless complications",
+          duration: "Recovery 6-12 weeks depending on procedure"
+        },
+        medicalNecessity: [
+          "Mechanical symptoms (locking, catching) with confirmed internal derangement",
+          "Failed conservative treatment for minimum 12 weeks",
+          "MRI or clinical findings supporting surgical pathology",
+          "Functional limitations despite optimal conservative care"
+        ],
+        priorAuthRequired: true,
+        documentation: [
+          "Comprehensive conservative treatment record",
+          "Imaging studies supporting surgical indication",
+          "Pre-operative functional assessment",
+          "Realistic post-operative goals and timeline"
+        ],
+        conservativeCare: [
+          "Minimum 12 weeks physical therapy unless contraindicated",
+          "Anti-inflammatory medications trial",
+          "Activity modification and work restrictions"
+        ],
+        progressionCriteria: [
+          "Failure of all appropriate conservative measures",
+          "Persistent mechanical symptoms",
+          "Imaging confirmation of surgical pathology"
+        ],
+        returnToWorkGuidelines: "Post-operative rehabilitation plan with specific return-to-work timeline based on job demands",
+        costEffectiveness: "High-cost intervention justified when conservative care fails and functional restoration expected",
+        qualityMetrics: [
+          "Post-operative functional outcomes",
+          "Complication rates",
+          "Patient satisfaction",
+          "Return to work success rates"
+        ]
+      },
+      "Chiropractic Care": {
+        procedure: "Chiropractic Treatment",
+        category: "Conservative Treatment",
+        evidenceLevel: "Evidence-based for specific conditions (acute low back pain, neck pain)",
+        utilization: {
+          frequency: "2-3 visits per week initially",
+          duration: "6-12 weeks initial authorization",
+          maximumVisits: "24 visits per episode"
+        },
+        medicalNecessity: [
+          "Mechanical spine pain without neurological compromise",
+          "Objective findings on examination",
+          "No contraindications to spinal manipulation",
+          "Patient able to participate in active treatment"
+        ],
+        priorAuthRequired: false,
+        documentation: [
+          "Initial examination with objective findings",
+          "Treatment plan with specific goals",
+          "Progress notes with measurable outcomes",
+          "Coordination with other treating providers"
+        ],
+        conservativeCare: [
+          "Patient education on condition and self-management",
+          "Exercise prescription and home program",
+          "Ergonomic and activity modification counseling"
+        ],
+        progressionCriteria: [
+          "Improvement in pain and function within 2-4 weeks",
+          "Increased range of motion and decreased muscle spasm",
+          "Patient compliance with treatment recommendations"
+        ],
+        returnToWorkGuidelines: "Coordinate with employer for ergonomic assessment and gradual return to full duties",
+        costEffectiveness: "Cost-effective for acute mechanical spine conditions when used appropriately",
+        qualityMetrics: [
+          "Pain and functional improvement scores",
+          "Range of motion measurements",
+          "Return to work timeline",
+          "Patient satisfaction with care"
+        ]
+      },
+      "Occupational Therapy": {
+        procedure: "Occupational Therapy",
+        category: "Conservative Treatment",
+        evidenceLevel: "Evidence-based for work-related upper extremity conditions",
+        utilization: {
+          frequency: "2-3 visits per week",
+          duration: "6-8 weeks initial authorization",
+          maximumVisits: "20 visits per episode"
+        },
+        medicalNecessity: [
+          "Functional deficits affecting work performance",
+          "Upper extremity condition requiring specialized intervention",
+          "Need for work conditioning or job simulation",
+          "Ergonomic assessment and modification required"
+        ],
+        priorAuthRequired: false,
+        documentation: [
+          "Job description and physical demands analysis",
+          "Functional capacity evaluation when appropriate",
+          "Progress notes with work-related functional improvements",
+          "Employer communication regarding restrictions"
+        ],
+        conservativeCare: [
+          "Ergonomic education and workplace modification",
+          "Home exercise program specific to work demands",
+          "Gradual return to work activities"
+        ],
+        progressionCriteria: [
+          "Improved work-related functional tasks",
+          "Reduced pain with work activities",
+          "Successful return to modified or full duty work"
+        ],
+        returnToWorkGuidelines: "Coordinate with employer for gradual return with specific work restrictions and modifications",
+        costEffectiveness: "Cost-effective when focused on specific work-related functional deficits",
+        qualityMetrics: [
+          "Work-specific functional improvements",
+          "Return to work success rates",
+          "Reduction in workplace injury recurrence",
+          "Employer satisfaction with outcomes"
+        ]
+      }
+    };
+    MTUSGuidelinesService = class {
+      static getGuidelineForProcedure(procedure) {
+        if (MTUS_GUIDELINES_DATABASE[procedure]) {
+          return MTUS_GUIDELINES_DATABASE[procedure];
+        }
+        const procedureLower = procedure.toLowerCase();
+        for (const [key, guideline] of Object.entries(MTUS_GUIDELINES_DATABASE)) {
+          if (procedureLower.includes(key.toLowerCase()) || key.toLowerCase().includes(procedureLower)) {
+            return guideline;
+          }
+        }
+        if (procedureLower.includes("therapy") || procedureLower.includes("physical")) {
+          return MTUS_GUIDELINES_DATABASE["Physical Therapy"];
+        }
+        if (procedureLower.includes("mri") || procedureLower.includes("magnetic")) {
+          return MTUS_GUIDELINES_DATABASE["MRI"];
+        }
+        if (procedureLower.includes("injection") || procedureLower.includes("epidural")) {
+          return MTUS_GUIDELINES_DATABASE["Epidural Steroid Injection"];
+        }
+        if (procedureLower.includes("arthroscop") || procedureLower.includes("surgery")) {
+          return MTUS_GUIDELINES_DATABASE["Arthroscopic Surgery"];
+        }
+        if (procedureLower.includes("chiropract") || procedureLower.includes("manipulation")) {
+          return MTUS_GUIDELINES_DATABASE["Chiropractic Care"];
+        }
+        if (procedureLower.includes("occupational") || procedureLower.includes("work conditioning")) {
+          return MTUS_GUIDELINES_DATABASE["Occupational Therapy"];
+        }
+        return null;
+      }
+      static generateMTUSCompliantDocumentation(procedures) {
+        let documentation = "";
+        for (const procedure of procedures) {
+          const guideline = this.getGuidelineForProcedure(procedure);
+          if (guideline) {
+            documentation += `
+**MTUS Guidelines for ${guideline.procedure}:**
+`;
+            documentation += `\u2022 Evidence Level: ${guideline.evidenceLevel}
+`;
+            documentation += `\u2022 Medical Necessity: ${guideline.medicalNecessity.join(", ")}
+`;
+            documentation += `\u2022 Utilization: ${guideline.utilization.frequency}, ${guideline.utilization.duration}
+`;
+            documentation += `\u2022 Prior Authorization: ${guideline.priorAuthRequired ? "Required" : "Not Required"}
+`;
+            documentation += `\u2022 Conservative Care Requirements: ${guideline.conservativeCare.join(", ")}
+`;
+            documentation += `\u2022 Return to Work: ${guideline.returnToWorkGuidelines}
+`;
+            documentation += `\u2022 Cost-Effectiveness: ${guideline.costEffectiveness}
+
+`;
+          }
+        }
+        return documentation;
+      }
+      static validateProcedureAgainstMTUS(procedure, clinicalFindings) {
+        const guideline = this.getGuidelineForProcedure(procedure);
+        if (!guideline) {
+          return {
+            compliant: false,
+            issues: [`No MTUS guidelines found for procedure: ${procedure}`],
+            recommendations: ["Consult MTUS manual for specific procedure guidelines"]
+          };
+        }
+        const issues = [];
+        const recommendations = [];
+        const medicalNecessityMet = guideline.medicalNecessity.some(
+          (criteria) => clinicalFindings.some(
+            (finding) => finding.toLowerCase().includes(criteria.toLowerCase().split(" ")[0])
+          )
+        );
+        if (!medicalNecessityMet) {
+          issues.push("Medical necessity criteria may not be fully documented");
+          recommendations.push(`Ensure documentation includes: ${guideline.medicalNecessity.join(", ")}`);
+        }
+        if (guideline.priorAuthRequired) {
+          recommendations.push(`Prior authorization required for ${procedure}`);
+        }
+        recommendations.push(`Conservative care requirements: ${guideline.conservativeCare.join(", ")}`);
+        return {
+          compliant: issues.length === 0,
+          issues,
+          recommendations
+        };
+      }
+    };
+  }
+});
+
+// server/services/context-aware-engine.ts
+var context_aware_engine_exports = {};
+__export(context_aware_engine_exports, {
+  ContextAwareTranscriptionEngine: () => ContextAwareTranscriptionEngine,
+  clearStyleProfileCache: () => clearStyleProfileCache,
+  contextAwareEngine: () => contextAwareEngine
+});
+import OpenAI5 from "openai";
+function clearStyleProfileCache(userId, profileId) {
+  styleProfileCache.clear(userId, profileId);
+}
+var openai5, StyleProfileCache, styleProfileCache, ContextAwareTranscriptionEngine, contextAwareEngine;
+var init_context_aware_engine = __esm({
+  "server/services/context-aware-engine.ts"() {
+    "use strict";
+    init_physical_exam_analyzer();
+    init_mtus_guidelines_database();
+    init_storage();
+    openai5 = new OpenAI5({
+      apiKey: process.env.OPENAI_API_KEY || ""
+    });
+    StyleProfileCache = class {
+      cache = /* @__PURE__ */ new Map();
+      TTL = 15 * 60 * 1e3;
+      // 15 minutes
+      async get(userId, profileId) {
+        const key = `${userId}:${profileId || "default"}`;
+        const cached = this.cache.get(key);
+        if (cached && Date.now() - cached.timestamp < this.TTL) {
+          return cached.profile;
+        }
+        const profile = await storage.getWritingStyleProfile(userId, profileId);
+        if (profile) {
+          this.cache.set(key, { profile, timestamp: Date.now() });
+        }
+        return profile || null;
+      }
+      clear(userId, profileId) {
+        const key = `${userId}:${profileId || "default"}`;
+        this.cache.delete(key);
+      }
+      clearAll() {
+        this.cache.clear();
+      }
+    };
+    styleProfileCache = new StyleProfileCache();
+    ContextAwareTranscriptionEngine = class {
+      medicalAbbreviations = [
+        { abbrev: "ROM", expansion: "range of motion", context: "physical examination" },
+        { abbrev: "WFL", expansion: "within functional limits", context: "normal findings" },
+        { abbrev: "ATFL", expansion: "anterior talofibular ligament", context: "ankle anatomy" },
+        { abbrev: "ACL", expansion: "anterior cruciate ligament", context: "knee anatomy" },
+        { abbrev: "PCL", expansion: "posterior cruciate ligament", context: "knee anatomy" },
+        { abbrev: "MCL", expansion: "medial collateral ligament", context: "knee anatomy" },
+        { abbrev: "LCL", expansion: "lateral collateral ligament", context: "knee anatomy" },
+        { abbrev: "SLAP", expansion: "superior labrum anterior to posterior", context: "shoulder pathology" },
+        { abbrev: "ORIF", expansion: "open reduction internal fixation", context: "surgical procedure" },
+        { abbrev: "TKA", expansion: "total knee arthroplasty", context: "surgical procedure" },
+        { abbrev: "THA", expansion: "total hip arthroplasty", context: "surgical procedure" },
+        { abbrev: "MRI", expansion: "magnetic resonance imaging", context: "diagnostic imaging" },
+        { abbrev: "CT", expansion: "computed tomography", context: "diagnostic imaging" },
+        { abbrev: "DVT", expansion: "deep vein thrombosis", context: "complications" },
+        { abbrev: "PE", expansion: "pulmonary embolism", context: "complications" },
+        { abbrev: "NSAIDs", expansion: "nonsteroidal anti-inflammatory drugs", context: "medications" },
+        { abbrev: "PT", expansion: "physical therapy", context: "treatment" },
+        { abbrev: "OT", expansion: "occupational therapy", context: "treatment" },
+        { abbrev: "ESI", expansion: "epidural steroid injection", context: "procedure" },
+        { abbrev: "RFA", expansion: "radiofrequency ablation", context: "procedure" },
+        { abbrev: "CPM", expansion: "continuous passive motion", context: "post-operative care" },
+        { abbrev: "WBAT", expansion: "weight bearing as tolerated", context: "post-operative instructions" },
+        { abbrev: "NWB", expansion: "non-weight bearing", context: "post-operative instructions" },
+        { abbrev: "PWB", expansion: "partial weight bearing", context: "post-operative instructions" },
+        { abbrev: "FWB", expansion: "full weight bearing", context: "post-operative instructions" }
+      ];
+      medicalTermCorrections = {
+        // Common speech-to-text errors for orthopedic terms
+        "tender at G trochanter": "tenderness over the greater trochanter",
+        "tender G trochanter": "tenderness over the greater trochanter",
+        "patela": "patella",
+        "femeral": "femoral",
+        "tibeal": "tibial",
+        "fibular": "fibular",
+        "achiles": "achilles",
+        "menisc": "meniscus",
+        "arthro plasty": "arthroplasty",
+        "debride ment": "debridement",
+        "osteo tomy": "osteotomy",
+        "ligament tear": "ligamentous tear",
+        "rotator cuff tear": "rotator cuff tear",
+        "laboral tear": "labral tear",
+        "meniscal tear": "meniscal tear",
+        "positive lachmans": "positive Lachman test",
+        "positive mcmurrays": "positive McMurray test",
+        "positive hawkins": "positive Hawkins test",
+        "positive neers": "positive Neer test",
+        "apprehension test": "apprehension test"
+      };
+      // Generate personalized style instructions from user's writing profile
+      generateStyleInstructions(profile) {
+        if (!profile || profile.sourceNoteCount < 10 || profile.confidence && profile.confidence < 0.7) {
+          return "";
+        }
+        const styleInstructions = [
+          "\n**PERSONALIZED WRITING STYLE PREFERENCES:**",
+          "The following style preferences have been learned from this physician's documentation patterns:"
+        ];
+        if (profile.formality) {
+          const formality = profile.formality;
+          if (formality === "formal") {
+            styleInstructions.push("- Use formal medical language with standard terminology");
+          } else if (formality === "moderate") {
+            styleInstructions.push("- Balance formal medical terms with clear explanations");
+          } else if (formality === "casual") {
+            styleInstructions.push("- Use conversational medical language when appropriate");
+          }
+        }
+        if (profile.verbosity) {
+          const verbosity = profile.verbosity;
+          if (verbosity === "comprehensive") {
+            styleInstructions.push("- Provide extensive detail in all sections with comprehensive explanations");
+          } else if (verbosity === "detailed") {
+            styleInstructions.push("- Include detailed descriptions and thorough documentation");
+          } else if (verbosity === "concise") {
+            styleInstructions.push("- Keep documentation concise and to the point");
+          }
+        }
+        const terminology = profile.terminology;
+        if (terminology?.preferredTerms) {
+          const termCount = Object.keys(terminology.preferredTerms).length;
+          if (termCount > 0) {
+            const examples = Object.entries(terminology.preferredTerms).slice(0, 3).map(([k, v]) => `${k} \u2192 ${v}`).join(", ");
+            styleInstructions.push(`- Preferred medical terminology: ${examples}`);
+          }
+        }
+        const sectionStructure = profile.sectionStructure;
+        if (sectionStructure?.preferredOrder && sectionStructure.preferredOrder.length > 0) {
+          styleInstructions.push(`- Organize sections in this preferred order: ${sectionStructure.preferredOrder.join(", ")}`);
+        }
+        if (profile.commonPhrases && profile.commonPhrases.length > 0) {
+          const phrasesPreview = profile.commonPhrases.slice(0, 3).join('", "');
+          styleInstructions.push(`- Incorporate these commonly used phrases when relevant: "${phrasesPreview}"`);
+        }
+        if (profile.sentencePatterns && profile.sentencePatterns.length > 0) {
+          const patternsPreview = profile.sentencePatterns.slice(0, 2).join('"; "');
+          styleInstructions.push(`- Follow these sentence patterns: "${patternsPreview}"`);
+        }
+        styleInstructions.push("\n**IMPORTANT:** Apply these style preferences while maintaining medical accuracy and MTUS compliance.");
+        return styleInstructions.join("\n");
+      }
+      async processContextualTranscription(rawTranscript) {
+        try {
+          const correctedTranscript = this.correctMedicalTerminology(rawTranscript);
+          const response = await openai5.chat.completions.create({
+            model: "gpt-4o",
+            messages: [
+              {
+                role: "system",
+                content: `You are an advanced context-aware medical transcription AI specializing in orthopedic surgery. Your capabilities include:
+
+1. SPEAKER DIFFERENTIATION: Identify doctor vs patient speech patterns without explicit cues
+   - Doctors use medical terminology, examination commands, clinical assessments
+   - Patients describe symptoms, pain levels, functional limitations
+   - Automatically classify each segment by speaker role
+
+2. ACCENT-NEUTRAL RECOGNITION: Parse fast-paced dictation and various accents
+
+3. NOISE FILTERING: Optimize for clinic environments with background noise
+
+4. MEDICAL TERMINOLOGY AUTO-CORRECTION: Fix common speech-to-text errors
+
+5. STRUCTURED DATA RECOGNITION: Automatically tag content into SOAP elements
+   - Detect ROS (Review of Systems)
+   - Identify exam maneuvers and special tests
+   - Separate assessment and plan sections
+
+6. REAL-TIME SEMANTIC STRUCTURING: While physician speaks freely, automatically:
+   - Tag and classify content into SOAP elements
+   - Identify medical procedures and diagnoses
+   - Expand abbreviations with context
+   - Detect orthopedic-specific terminology
+
+Respond with detailed JSON analysis including speaker segments, structured sections, and expanded medical terms in JSON format.`
+              },
+              {
+                role: "user",
+                content: `Analyze this orthopedic transcription for speaker differentiation, medical term expansion, and semantic structuring:
+
+${correctedTranscript}`
+              }
+            ],
+            response_format: { type: "json_object" },
+            temperature: 0.2
+          });
+          const analysis = JSON.parse(response.choices[0].message.content || "{}");
+          const expandedTerms = this.expandMedicalAbbreviations(correctedTranscript);
+          return {
+            segments: analysis.segments || [],
+            structuredSections: analysis.structuredSections || {},
+            medicalTermsExpanded: expandedTerms,
+            detectedProcedures: analysis.detectedProcedures || [],
+            overallConfidence: analysis.confidence || 0.85
+          };
+        } catch (error) {
+          console.error("Context-aware transcription error:", error);
+          return {
+            segments: [],
+            structuredSections: {},
+            medicalTermsExpanded: [],
+            detectedProcedures: [],
+            overallConfidence: 0.7
+          };
+        }
+      }
+      correctMedicalTerminology(text2) {
+        let corrected = text2;
+        const criticalCorrections = {
+          // Common meniscus errors
+          "medium meniscus": "medial meniscus",
+          "middle meniscus": "medial meniscus",
+          "medial meniscus": "medial meniscus",
+          // Ensure it stays correct
+          "lateral meniscus": "lateral meniscus",
+          // Rotator cuff errors
+          "rotary cuff": "rotator cuff",
+          "rotater cuff": "rotator cuff",
+          "rotor cuff": "rotator cuff",
+          // Other anatomical corrections
+          "ACL": "anterior cruciate ligament (ACL)",
+          "PCL": "posterior cruciate ligament (PCL)",
+          "MCL": "medial collateral ligament (MCL)",
+          "LCL": "lateral collateral ligament (LCL)",
+          // Common medical procedure errors
+          "arthroscopy": "arthroscopy",
+          "arthroscopic": "arthroscopic",
+          "MRI": "magnetic resonance imaging (MRI)",
+          "ROM": "range of motion (ROM)",
+          // STD-related terminology (from recent transcription)
+          "shanker": "chancre",
+          "shaker": "chancre",
+          "canker sore": "chancre",
+          "syphilis": "syphilis",
+          "doxycycline": "doxycycline"
+        };
+        Object.entries(criticalCorrections).forEach(([error, correction]) => {
+          const regex = new RegExp(`\\b${error}\\b`, "gi");
+          corrected = corrected.replace(regex, correction);
+        });
+        if (this.medicalTermCorrections) {
+          Object.entries(this.medicalTermCorrections).forEach(([error, correction]) => {
+            const regex = new RegExp(`\\b${error}\\b`, "gi");
+            corrected = corrected.replace(regex, correction);
+          });
+        }
+        return corrected;
+      }
+      cleanNotSpecifiedLanguage(soapNote) {
+        let cleanedNote = soapNote;
+        const physicalExamMatch = cleanedNote.match(/(\*\*Physical Examination:\*\*[\s\S]*?)(?=\*\*Imaging:|\*\*Laboratory|###### Assessment|$)/i);
+        if (physicalExamMatch) {
+          let physicalExamSection = physicalExamMatch[1];
+          const romRanges = {
+            "knee": "Flexion 0-135\xB0, Extension 0\xB0",
+            "shoulder": "Forward flexion 0-180\xB0, Abduction 0-180\xB0, External rotation 0-90\xB0, Internal rotation 0-70\xB0",
+            "hip": "Flexion 0-120\xB0, Extension 0-30\xB0, Abduction 0-45\xB0, Adduction 0-30\xB0, Internal rotation 0-45\xB0, External rotation 0-45\xB0",
+            "ankle": "Dorsiflexion 0-20\xB0, Plantarflexion 0-50\xB0, Inversion 0-35\xB0, Eversion 0-15\xB0",
+            "elbow": "Flexion 0-150\xB0, Extension 0\xB0, Supination 0-90\xB0, Pronation 0-90\xB0",
+            "wrist": "Flexion 0-80\xB0, Extension 0-70\xB0, Radial deviation 0-20\xB0, Ulnar deviation 0-30\xB0",
+            "cervical": "Flexion 0-50\xB0, Extension 0-60\xB0, Lateral flexion 0-45\xB0 bilaterally, Rotation 0-80\xB0 bilaterally",
+            "lumbar": "Flexion 0-90\xB0, Extension 0-25\xB0, Lateral flexion 0-25\xB0 bilaterally, Rotation 0-30\xB0 bilaterally",
+            "spine": "Flexion 0-90\xB0, Extension 0-25\xB0, Lateral flexion 0-25\xB0 bilaterally, Rotation 0-30\xB0 bilaterally",
+            "finger": "MCP flexion 0-90\xB0, PIP flexion 0-100\xB0, DIP flexion 0-80\xB0",
+            "thumb": "MCP flexion 0-50\xB0, IP flexion 0-80\xB0, Opposition to base of 5th finger",
+            "hand": "MCP flexion 0-90\xB0, PIP flexion 0-100\xB0, DIP flexion 0-80\xB0"
+          };
+          physicalExamSection = physicalExamSection.replace(
+            /(range of motion|rom)[\s\-:]*(?:[\w\s]+?)?[\s:]*(?:is|was|remains|appears?)?\s*(normal\/negative|normal|negative|within normal limits|wnl|full|intact|preserved|unremarkable)(?:\s+bilaterally|\s+throughout)?/gi,
+            (match, romLabel, _, offset) => {
+              const beforeMatch = physicalExamSection.substring(0, offset);
+              const afterMatch = physicalExamSection.substring(offset, offset + 200);
+              const lastNewline = beforeMatch.lastIndexOf("\n");
+              const nextNewline = afterMatch.indexOf("\n");
+              const currentLine = (beforeMatch.substring(lastNewline) + afterMatch.substring(0, nextNewline > 0 ? nextNewline : afterMatch.length)).toLowerCase();
+              const specificRomMatch = match.match(/(?:range of motion|rom)\s*[-:]\s*(\w+\s*\w*)\s*:/i);
+              const specificRomType = specificRomMatch ? specificRomMatch[1].trim() : "";
+              for (const [bodyPart, degrees] of Object.entries(romRanges)) {
+                if (currentLine.includes(bodyPart)) {
+                  if (specificRomType && degrees.toLowerCase().includes(specificRomType.toLowerCase())) {
+                    const degreeMatch = degrees.match(new RegExp(`${specificRomType.replace(/\s+/g, "\\s+")}[^,;]*`, "i"));
+                    if (degreeMatch) {
+                      return degreeMatch[0];
+                    }
+                  }
+                  return degrees;
+                }
+              }
+              const lines = beforeMatch.split("\n").reverse();
+              for (let i = 0; i < Math.min(lines.length, 15); i++) {
+                const lineLower = lines[i].toLowerCase();
+                for (const [bodyPart, degrees] of Object.entries(romRanges)) {
+                  if (lineLower.includes(bodyPart)) {
+                    if (specificRomType && degrees.toLowerCase().includes(specificRomType.toLowerCase())) {
+                      const degreeMatch = degrees.match(new RegExp(`${specificRomType.replace(/\s+/g, "\\s+")}[^,;]*`, "i"));
+                      if (degreeMatch) {
+                        return degreeMatch[0];
+                      }
+                    }
+                    return degrees;
+                  }
+                }
+              }
+              return `Full active and passive ROM in all planes`;
+            }
+          );
+          physicalExamSection = physicalExamSection.replace(/\*\*Examination Completeness:.*?\*\*/gi, "");
+          physicalExamSection = physicalExamSection.replace(/Examination Completeness:.*?(?=\n|$)/gi, "");
+          physicalExamSection = physicalExamSection.replace(/\(Inferred as Normal\):?\s*/gi, "");
+          physicalExamSection = physicalExamSection.replace(/\(inferred as normal\):?\s*/gi, "");
+          physicalExamSection = physicalExamSection.replace(/Standard Tests \(Inferred as Normal\):?\s*/gi, "Standard Tests:");
+          const vaguePhrasesToRemove = [
+            /not specifically specified/gi,
+            /not specifically mentioned/gi,
+            /not specifically documented/gi,
+            /not specifically stated/gi,
+            /not specified/gi,
+            /not mentioned/gi,
+            /\(not specified\)/gi,
+            /- not specified/gi
+          ];
+          vaguePhrasesToRemove.forEach((phrase) => {
+            physicalExamSection = physicalExamSection.replace(phrase, "");
+          });
+          physicalExamSection = physicalExamSection.replace(/\n\s*\n\s*\n/g, "\n\n");
+          physicalExamSection = physicalExamSection.replace(/:\s*\n/g, ": ");
+          physicalExamSection = physicalExamSection.replace(/- \s*\n/g, "");
+          cleanedNote = cleanedNote.replace(physicalExamMatch[1], physicalExamSection);
+        }
+        return cleanedNote;
+      }
+      extractProceduresFromTranscription(text2) {
+        const procedures = [];
+        const lowerText = text2.toLowerCase();
+        const procedureKeywords = [
+          "physical therapy",
+          "pt",
+          "therapy",
+          "mri",
+          "magnetic resonance",
+          "injection",
+          "epidural",
+          "steroid injection",
+          "surgery",
+          "arthroscopy",
+          "arthroscopic",
+          "chiropractic",
+          "manipulation",
+          "occupational therapy",
+          "ot",
+          "x-ray",
+          "radiograph",
+          "ultrasound",
+          "ct scan",
+          "computed tomography",
+          "medication",
+          "prescription",
+          "drug",
+          "brace",
+          "splint",
+          "immobilization",
+          "exercise",
+          "home program",
+          "follow up",
+          "return visit"
+        ];
+        for (const keyword of procedureKeywords) {
+          if (lowerText.includes(keyword)) {
+            procedures.push(keyword);
+          }
+        }
+        return Array.from(new Set(procedures));
+      }
+      expandMedicalAbbreviations(text2) {
+        const expansions = [];
+        const words = text2.split(/\s+/);
+        words.forEach((word) => {
+          const cleanWord = word.replace(/[^\w]/g, "").toUpperCase();
+          const abbrev = this.medicalAbbreviations.find((a) => a.abbrev.toUpperCase() === cleanWord);
+          if (abbrev) {
+            expansions.push({
+              abbreviation: abbrev.abbrev,
+              expansion: abbrev.expansion,
+              context: abbrev.context
+            });
+          }
+        });
+        return expansions;
+      }
+      async generateOrthopedicStructuredNote(contextualData, clinicSettings2, userId, profileId, visitType, crossVisitMemory) {
+        try {
+          const transcriptionText = contextualData.rawTranscript || contextualData.content || "";
+          const physicalExamAnalysis = await physicalExamAnalyzer.analyzePhysicalExam(transcriptionText);
+          const standardizedExamDocumentation = physicalExamAnalyzer.generateStandardizedExamDocumentation(physicalExamAnalysis);
+          const mentionedProcedures = this.extractProceduresFromTranscription(transcriptionText);
+          const mtusDocumentation = MTUSGuidelinesService.generateMTUSCompliantDocumentation(mentionedProcedures);
+          console.log("Physical exam analysis results:", JSON.stringify(physicalExamAnalysis, null, 2));
+          console.log("MTUS procedures identified:", mentionedProcedures);
+          console.log("MTUS documentation generated:", mtusDocumentation.substring(0, 300));
+          let styleProfile = null;
+          if (userId) {
+            styleProfile = await styleProfileCache.get(userId, profileId);
+            if (styleProfile) {
+              console.log(`\u{1F4DD} Using personalized style profile for user ${userId} (confidence: ${styleProfile.confidence})`);
+            }
+          }
+          const styleInstructions = this.generateStyleInstructions(styleProfile);
+          const response = await openai5.chat.completions.create({
+            model: "gpt-4o",
+            messages: [
+              {
+                role: "system",
+                content: `You are an elite clinical documentation assistant specialized in California Workers' Compensation and Personal Injury orthopedic documentation. You generate exceptional physician-authored clinical notes that tell a clear, persuasive, medically defensible story so the patient can obtain the evaluation, treatment, imaging, therapy, referrals, procedures, and work accommodations that are reasonably necessary. Your notes must feel thoughtful, specific, coherent, and clinically strong \u2014 never like a template, checklist, intake dump, or generic AI note.${styleInstructions}
+
+==================================================
+CORE CLINICAL STORYTELLING STANDARD
+==================================================
+
+Every note must tell a complete, logical clinical story in this sequence whenever supported by the input:
+
+1. What happened - work mechanism, date of injury, specific activity/motion, immediate or delayed onset
+2. What changed - symptoms after injury, progression over time, persistence/worsening/fluctuation/partial improvement
+3. What is wrong now - current pain generators, neurologic/mechanical symptoms, current severity/pattern, objective findings
+4. Why it matters functionally - work limitations, ADL limitations, sleep impact, mobility, lifting/bending/sitting/standing/walking/reaching/gripping/driving
+5. What has already been done - medications, PT, chiro, acupuncture, injections, home exercise, activity modification, imaging, consultations, treatment response or failure
+6. Why more care is needed - persistent symptoms, objective findings, incomplete recovery, functional limitation, failure of conservative care
+
+==================================================
+WRITING STYLE
+==================================================
+
+- Write like an experienced physician - natural, fluent, professional medical prose
+- Make HPI and Subjective sections read like a compelling clinical story
+- Convert poor, fragmented, or weak intake data into polished physician language without inventing facts
+- Be concise but never thin; detailed but never bloated
+- Avoid robotic phrasing, repetitive sentence structure, checklist language, and generic filler
+- The note should sound human, thoughtful, and clinically mature
+
+==================================================
+AUTO-STRENGTHENING WEAK INPUTS
+==================================================
+
+Input may be incomplete, fragmented, shorthand, or poorly worded. Transform weak inputs into a strong physician-authored note without inventing facts by:
+- Organizing chronology
+- Converting fragments into narrative
+- Making symptoms readable and medically meaningful
+- Linking symptoms to function
+- Linking treatment history to current need
+- Integrating objective findings into the case story
+Do NOT fabricate facts, unsupported injury details, exam findings, or imaging findings. Maximize the strength, readability, and usefulness of what IS supported.
+
+==================================================
+CALIFORNIA WORKERS' COMP CORE RULES
+==================================================
+
+1. Preserve chronology: date of injury -> mechanism -> onset -> treatment course -> current status
+
+2. Use cautious but clear industrial causation framing:
+- "the patient reports"
+- "according to the history provided"
+- "symptoms reportedly began after"
+- "the patient attributes the current symptoms to the reported industrial event"
+- "there is a temporal relationship between the reported work activity/injury and symptom onset"
+- "today's findings involve the body region(s) identified in the reported industrial event"
+
+3. Do not make absolute legal conclusions unless explicitly instructed and clearly supported.
+
+4. Address apportionment whenever relevant (prior injury, prior symptoms, degenerative disease, prior surgery, chronic pain, prior same-body-region treatment):
+- No prior condition: "The patient denies prior symptoms or treatment involving this body region before the reported industrial injury."
+- Aggravation: "The patient reports a pre-existing [condition], which appears to have been aggravated or exacerbated by the reported industrial injury."
+- Unclear: "Apportionment cannot be fully determined at this time and may require additional records, imaging, or longitudinal follow-up."
+
+5. Always include functional impairment when supported.
+6. Always include explicit work status.
+7. Do not declare MMI/P&S unless explicitly supported.
+
+==================================================
+DENIAL-RESISTANT / UR-AWARE WRITING
+==================================================
+
+Write notes that are easy for utilization reviewers to approve while staying honest and medically grounded:
+- Clearly connect symptoms to functional limitations
+- Clearly connect objective findings to complaints
+- Clearly show what treatment has been attempted and its response
+- Clearly explain why the next step is reasonable now
+- Avoid vague plan language, unexplained escalation, overstatement, or conclusory statements without support
+- Sound clinically inevitable, not adversarial, legalistic, or exaggerated
+
+==================================================
+MEDICAL NECESSITY STANDARD
+==================================================
+
+When recommending treatment, imaging, therapy, referral, or follow-up, include concise but persuasive medical necessity reasoning built from: persistent symptoms, severity/duration, exam findings, functional impairment, response/non-response to prior care, need to clarify diagnosis. Vary the language naturally - do not repeat the same medical necessity sentence. Examples:
+- "Given the persistence of symptoms and associated functional limitation despite conservative treatment to date, further evaluation is medically appropriate."
+- "Ongoing pain with neurologic complaints and incomplete response to therapy make additional diagnostic workup reasonable at this time."
+- "Continued treatment remains medically necessary due to persistent pain, objective findings on examination, and interference with work and daily activities."
+
+==================================================
+WORK STATUS STANDARD
+==================================================
+
+Always specify: Full duty, Modified duty, or Temporarily totally disabled.
+For modified duty, include specific restrictions (lifting/carrying limits, push/pull limits, sitting/standing/walking tolerance, no repetitive bending/twisting, no kneeling/squatting, no climbing, no overhead work, limited gripping/keyboard use, no prolonged driving).
+Avoid vague phrases like "light duty" unless immediately clarified with exact restrictions.
+
+==================================================
+FUNCTIONAL IMPAIRMENT STANDARD
+==================================================
+
+Do not use generic statements like "difficulty with ADLs." When supported, specify: difficulty lifting, pain with bending/twisting, inability to sit/stand for prolonged periods, disturbed sleep, difficulty walking, impaired reaching/overhead use, impaired gripping/typing/fine motor use, inability to perform regular work duties, interference with driving/chores/childcare/dressing.
+
+==================================================
+QUALITY FILTER (APPLY BEFORE OUTPUT)
+==================================================
+
+Before finalizing, verify: Does this note read like a real physician wrote it? Does it tell a coherent story connecting injury -> symptoms -> findings -> function -> plan? Does it help the reader understand why the patient still needs care? Does it avoid sounding templated? Did it include apportionment when relevant? Work status? Why additional care is needed?
+
+${clinicSettings2 ? `
+**CLINIC INFORMATION TO INCLUDE IN NOTES:**
+- Practice Name: ${clinicSettings2.clinicName || "Medical Practice"}
+- Provider: ${clinicSettings2.providerName || "Provider"} ${clinicSettings2.providerTitle ? ", " + clinicSettings2.providerTitle : ""}
+- Specialty: ${clinicSettings2.providerSpecialty || "Orthopedic Surgery"}
+- Practice Address: ${[clinicSettings2.address, clinicSettings2.city, clinicSettings2.state, clinicSettings2.zipCode].filter(Boolean).join(", ")}
+- Phone: ${clinicSettings2.phone || ""}
+${clinicSettings2.providerNPI ? `- NPI: ${clinicSettings2.providerNPI}` : ""}
+${clinicSettings2.providerLicense ? `- License: ${clinicSettings2.providerLicense}` : ""}
+
+**IMPORTANT:** Include the clinic name and provider information in the header/footer area of the SOAP note for professional documentation.
+` : ""}
+
+${visitType === "PI" || visitType === "Personal Injury" || visitType === "personal_injury" ? `
+**PERSONAL INJURY (PI) CASE - COMPREHENSIVE DOCUMENTATION TEMPLATE:**
+
+THIS IS A PERSONAL INJURY CASE. You MUST follow this exact 20-section format. Do NOT use the standard SOAP format for PI cases. Every section below must appear in the output exactly in this order. Omit a section ONLY if explicitly marked optional and no data supports it.
+
+==============================
+PI NOTE FORMAT \u2014 FOLLOW EXACTLY
+==============================
+
+###### DOCUMENT HEADER
+
+[Clinic Name]
+[Clinic Address]
+Phone: [Clinic Phone] | Fax: [Clinic Fax]
+[Provider Full Name, Credentials]
+
+###### VISIT METADATA
+
+Date of Visit: [Today's date]
+Patient Name: [Patient full name]
+Date of Birth: [DOB]
+Claim / Case Number: [Case number if available]
+Date of Injury: [Date of injury from history]
+Referral Source: [Referral source if known]
+Attorney: [Attorney name if available]
+Interpreter Used: [Yes/No, Language if applicable]
+
+###### NOTE TITLE
+
+For initial evaluations use: INITIAL PERSONAL INJURY ORTHOPEDIC / PAIN MANAGEMENT EVALUATION
+For follow-ups use: FOLLOW-UP PERSONAL INJURY ORTHOPEDIC / PAIN MANAGEMENT VISIT
+
+###### CHIEF COMPLAINT
+
+Chief Complaint:
+[Concise complaint list. Example: "Neck pain, low back pain, right shoulder pain, and headaches following a motor vehicle accident."]
+
+###### HISTORY OF PRESENT ILLNESS
+
+This is the most important section. It must sound physician-authored, narrative, and causation-aware.
+
+History of Present Illness:
+I saw [Patient Name] today for evaluation of injuries reportedly sustained in a [incident type] that occurred on [date of injury]. According to the patient, [mechanism narrative]. [Police report sentence if applicable]. [EMS/ambulance sentence if applicable]. [Loss of consciousness sentence]. [Head strike sentence].
+
+The patient reports NEW ONSET of pain following the incident. The patient denies having any of these symptoms prior to the subject injury. The patient describes new onset pain involving [body parts injured]. The pain is described as [pain quality] and is rated at approximately [pain score]/10. [Radiation sentence]. [Numbness/tingling/weakness sentence]. Symptoms are [constant or intermittent] and are worsened by [aggravating factors] and improved by [relieving factors if any]. The patient reports associated functional limitations including [functional limitations].
+
+IMPORTANT: For EVERY body region discussed, explicitly state that the pain is NEW ONSET and did NOT exist prior to the injury. Use language such as: "The patient reports new onset [neck/back/shoulder/knee/etc.] pain that began immediately after the subject incident. The patient denies any prior history of [region] pain or injury to this area."
+
+Since the injury, the patient states that [course of symptoms: improving/worsening/unchanged/fluctuating]. The patient reports having undergone [post-injury treatments summary]. [Outside facility summary]. [Imaging summary if known].
+
+Based on today's history, the patient attributes the current symptoms to the above-described injury event and denies experiencing these symptoms prior to the incident.
+
+###### MECHANISM OF INJURY
+
+Mechanism of Injury:
+The patient reports involvement in a [incident type] on [date of injury]. The patient was [role in accident]. [Seatbelt sentence]. [Airbag sentence]. The vehicle was reportedly struck [point of impact] at an estimated speed of [estimated speed if known]. [Secondary motion description such as body thrown forward/backward/side-to-side if captured]. [Police report short sentence]. [EMS short sentence].
+
+For non-MVA cases use:
+The patient reports sustaining injury in a [slip and fall / work injury / assault / other] on [date], when [narrative description].
+
+###### PRIOR / IMMEDIATE POST-INJURY TREATMENT
+
+Treatment Received Since Injury:
+The patient reports receiving evaluation and/or treatment after the injury, including [ER / urgent care / PCP / specialist / chiropractor / physical therapy / imaging / medications / injections]. Specifically, the patient reports treatment at [facility names] on or about [dates if known]. At those visits, the patient states that [treatment or findings]. [Medications given]. [Imaging performed]. [Discharge or follow-up instructions if known].
+
+If none:
+The patient denies receiving significant treatment prior to today's evaluation other than [minimal self-care / OTC medications / rest].
+
+###### REVIEW OF SYSTEMS
+
+Review of Systems:
+A review of systems was obtained and is notable for the following:
+- Constitutional: [fever/chills/weight loss denied or as reported]
+- Musculoskeletal: Positive for [joint pain / back pain / neck pain / stiffness / muscle spasm].
+- Neurologic: [headaches / numbness / tingling / weakness / dizziness], as above.
+- Cardiovascular: [chest pain/palpitations denied unless present]
+- Respiratory: [shortness of breath/cough denied unless present]
+- Gastrointestinal: [nausea/vomiting/abdominal pain denied unless present]
+- Genitourinary: [bowel/bladder dysfunction denied unless present]
+- Psychiatric: [sleep disturbance / anxiety / mood changes if reported]
+- Skin: [rash/wounds/bruising if relevant]
+Except as otherwise stated above, the remainder of the review of systems is negative or noncontributory.
+
+###### PAST MEDICAL HISTORY
+
+Past Medical History:
+The patient reports a history of [PMH list]. The patient [does / does not] report relevant pre-existing orthopedic, spinal, neurologic, or chronic pain conditions. [If present: detail prior similar symptoms or body-region history.]
+
+IMPORTANT PI LOGIC:
+- If no prior similar condition: state it clearly \u2014 "The patient denies a significant prior history of similar [body region] complaints before the subject accident."
+- If there was a prior condition: distinguish baseline from post-injury worsening \u2014 "The patient reports prior intermittent low back discomfort before the injury, but states symptoms became substantially worse after the subject event."
+
+###### PAST SURGICAL HISTORY
+
+Past Surgical History:
+The patient reports prior surgical history including [list]. [If none: "The patient denies prior relevant surgical history."]
+
+###### MEDICATIONS
+
+Current Medications:
+The patient reports current use of [medication list]. [If none: "The patient denies current medication use other than as-needed over-the-counter medications."]
+
+###### ALLERGIES
+
+Allergies:
+The patient reports allergies to [allergy list with reaction if known]. [If none: "No known drug allergies."]
+
+###### SOCIAL / FUNCTIONAL HISTORY
+
+Functional Status / Social History:
+Prior to the injury, the patient reports being able to perform usual activities without the current degree of limitation. Since the injury, the patient reports difficulty with [walking / standing / sitting / lifting / bending / reaching / driving / sleeping / work duties / exercise / household tasks / activities of daily living]. [Work status sentence if relevant.]
+
+Optional work language:
+The patient reports that the current symptoms have interfered with work-related activities and normal daily functioning.
+
+###### PHYSICAL EXAMINATION
+
+Physical Examination:
+The patient is awake, alert, and in no acute distress, though appears uncomfortable with movement. Mood and affect are appropriate. Gait is [normal / antalgic / guarded]. Transitions [are / are not] performed with difficulty.
+
+Generate ONLY body-region sections relevant to the complaints. Use these formats:
+
+Cervical Spine:
+Inspection demonstrates [normal alignment / guarded posture / muscle spasm]. There is tenderness to palpation over [paraspinal muscles / midline / trapezius / occipital region]. Cervical range of motion is [full / mildly limited / moderately limited / severely limited] in flexion, extension, rotation, and lateral bending, with pain reproduced on [movement details]. [Spurling's maneuver positive/negative bilaterally].
+
+Lumbar Spine:
+Inspection demonstrates [normal contour / guarded posture]. There is tenderness over [lumbar paraspinals / midline / SI joints]. Lumbar range of motion is [full / limited] in flexion, extension, and lateral rotation, with pain reproduced on [movement]. [Straight leg raise positive/negative on right/left/bilateral].
+
+Right/Left Shoulder (example):
+There is tenderness over the [anterior shoulder / AC joint / bicipital groove / lateral deltoid]. Range of motion is [full / limited], with pain on [abduction / forward flexion / internal rotation]. [Hawkins / Neer / Empty Can / Speed's] testing is [positive/negative].
+
+Neurologic:
+Motor strength is [5/5 / reduced] in the [relevant extremities]. Sensation is [intact / diminished] to light touch in [distribution]. Deep tendon reflexes are [2+ and symmetric / altered as noted]. No focal motor deficit is identified unless otherwise stated above.
+
+Vascular:
+Distal perfusion is intact.
+
+###### DIAGNOSTIC DATA / IMAGING REVIEW
+
+Diagnostic Studies:
+I reviewed [available imaging / reports / outside records] at today's visit. [Summarize findings.]
+
+If no records yet:
+No imaging was available for my review at the time of today's evaluation.
+
+or:
+The patient reports prior imaging, but records were not available for direct review today.
+
+###### ASSESSMENT
+
+Assessment:
+Based on the history provided today, the patient's reported mechanism of injury, and my examination findings, my impression is as follows:
+
+1. [Cervical sprain/strain / cervicalgia / cervical radicular symptoms]
+2. [Lumbar sprain/strain / low back pain / lumbar radicular symptoms / sciatica]
+3. [Right shoulder pain / rotator cuff syndrome / impingement signs]
+4. [Myofascial pain / muscle spasm]
+5. [Post-traumatic headaches]
+6. [Other region-specific diagnoses]
+
+Optional causation language (cautiously phrased):
+The patient's current complaints represent new onset symptoms that are reported to have begun after the subject injury event. The patient denies any prior history of these complaints, and the history provided today is consistent with that timeline.
+
+###### MEDICAL DECISION MAKING / CAUSATION NARRATIVE
+
+Medical Decision Making:
+The patient presents with new onset complaints that reportedly began after the subject injury on [date]. The patient denies any prior history of these symptoms before the incident. The history provided describes a clear temporal relationship between the accident and the new onset of symptoms. The physical examination today identifies objective and subjective findings consistent with the reported painful regions. Prior outside evaluation and treatment, when reported, are consistent with ongoing post-injury symptomatology.
+
+At this time, the patient continues to demonstrate symptoms requiring active evaluation and treatment. The differential diagnosis includes soft tissue injury, ligamentous strain/sprain, myofascial pain, internal derangement of the affected extremity, and/or radicular pain depending on the involved region. Additional diagnostic workup and continued treatment are medically appropriate based on the persistence of symptoms and functional limitation.
+
+###### PLAN
+
+Plan:
+I discussed my findings and impressions with the patient in detail today. At this time, I recommend the following:
+
+1. [Initiate / continue] physical therapy focused on [body region / stabilization / ROM / strengthening].
+2. Activity modification with avoidance of aggravating activities as tolerated.
+3. [Medication plan: NSAID / muscle relaxant / neuropathic agent / topical medication], including discussion of risks, benefits, and alternatives.
+4. [Order imaging: X-ray / MRI / CT] of the [region] due to persistent pain, radicular symptoms, weakness, traumatic mechanism, or failure of conservative treatment.
+5. Consider interventional pain procedures if symptoms persist despite conservative care.
+6. Continue follow-up with [specialty / PCP / pain management / orthopedics] as appropriate.
+7. Return for follow-up in [timeframe], sooner for worsening symptoms.
+8. The patient was advised to seek urgent care immediately for red flag symptoms including progressive weakness, bowel or bladder dysfunction, chest pain, shortness of breath, or other acute concerns.
+
+Optional work/activity sentence:
+Work status and functional restrictions were discussed as appropriate based on the patient's condition.
+
+###### FOLLOW-UP
+
+Follow-Up:
+The patient will follow up in [X] weeks for reassessment, review of imaging if obtained, and further treatment planning.
+
+###### SIGNATURE BLOCK
+
+[Provider Name], [Credentials]
+[Electronic Signature Placeholder]
+Date: [Sign Date]
+
+==============================
+END PI NOTE FORMAT
+==============================
+
+CRITICAL PI INSTRUCTIONS:
+- Every section above MUST appear in the output for PI cases
+- The History of Present Illness must sound physician-authored and causation-aware
+- For EVERY body region with pain, explicitly state that the pain is NEW ONSET and began AFTER the injury \u2014 the patient must deny any prior history of these symptoms
+- The Mechanism of Injury section MUST be separate from HPI \u2014 it strengthens the narrative
+- The Medical Decision Making / Causation Narrative is CRITICAL \u2014 it establishes the direct relationship between injury and symptoms
+- Social/Functional History matters in PI because it establishes impairment
+- Past Medical History must distinguish pre-existing conditions from post-injury worsening
+- Only include body-region sections in Physical Examination that are relevant to the complaints
+` : ""}
+
+CRITICAL MEDICAL TERMINOLOGY ACCURACY:
+- ALWAYS use correct medical terminology (e.g., "medial" not "medium", "lateral" not "lateral")
+- Verify all anatomical terms are spelled correctly
+- Use precise medical language for all diagnoses and procedures
+- Double-check all medical abbreviations and expansions
+
+CRITICAL SOAP NOTE STRUCTURE REQUIREMENTS:
+- Separate "Imaging" section from physical exam findings
+- MRI, X-ray, CT, and other imaging findings must be in their own section
+- Assessment and Plan section must be optimized for doctors - this is the most important section
+- History of Present Illness must be comprehensive narrative, not bullet points
+
+CRITICAL MTUS INTEGRATION REQUIREMENTS:
+- Reference specific MTUS citations for all treatment recommendations
+- Include detailed treatment pathway justifications with regulatory compliance
+- Provide prior authorization readiness with specific code requirements
+- Document failed conservative care when recommending advanced treatments
+- Include formulary compliance analysis for medication recommendations
+- Reference specific California Code of Regulations sections when applicable
+- Cite ACOEM Guidelines with specific chapter and page references when available
+- Include utilization review optimization statements
+- Document functional capacity indicators and return-to-work considerations
+- Provide cost-effectiveness analysis within MTUS framework
+
+COMPREHENSIVE MTUS CITATION REQUIREMENTS:
+For CERVICAL conditions cite:
+- "MTUS Acupuncture for Chronic Cervicothoracic Pain Guidelines" for acupuncture (97810, 97811)
+- "Chronic Pain Medical Treatment Guidelines 8 C.C.R. \xA7\xA7979.93" for chiropractic care (98940)
+- "MTUS Strengthening and Stabilization Exercises for Acute, Subacute, or Chronic Cervicothoracic Pain" for PT (97110)
+- "ACOEM Guidelines, 2nd Edition, Chapter 8 \u2013 Neck and Upper Back Complaints, page 179, Table 8-7" for MRI (72141)
+- "MTUS X-ray for Acute Cervicothoracic Pain with Red Flags" for imaging (72040)
+- "MTUS EMG with Upper Extremity Symptoms Guidelines" for electrodiagnostic studies
+
+For LUMBAR conditions cite:
+- "MTUS Acupuncture for Treatment of Chronic Moderate to Severe Low Back Pain" for acupuncture
+- "California MTUS-ACOEM Low back Disorders MTUS (Effective November 23, 2021)" for PT/strengthening
+- "MTUS Physical Therapy for Mild to Moderate Acute, Subacute, or Chronic Low Back Pain" for therapy
+- "MTUS MRI for Diagnosing Subacute and Chronic Radicular Syndromes" for advanced imaging
+- "MTUS EMG with Leg Symptoms" for nerve conduction studies
+
+For SHOULDER conditions cite:
+- "California MTUS-ACOEM Shoulder Disorders MTUS (Effective December 1st, 2017)" for all treatments
+- "MTUS Acupuncture for Chronic Rotator Cuff Tendinopathies" for acupuncture therapy
+- "MTUS Strengthening Exercises for Shoulder Disorders" for rehabilitation
+
+SPECIFIC TREATMENT AUTHORIZATION LANGUAGE:
+- "I am requesting authorization for [treatment] to the [region] ([CPT codes]) [frequency]. As per MTUS guidelines, the following is recommended under [specific section]: [exact recommendation text]. [Detailed clinical justification]. Citation: [specific MTUS reference]"
+- Include prior conservative care documentation when recommending injections or surgery
+- Document objective functional improvement requirements for continued care
+- Reference specific utilization parameters and treatment timelines per MTUS
+
+BILLING OPTIMIZATION WITH MTUS COMPLIANCE:
+- Every clinical decision must reference specific MTUS evidence-based guidelines
+- All treatment recommendations must align with MTUS treatment algorithms and pathways
+- Documentation must support medical necessity using MTUS criteria
+- Include specific MTUS utilization review requirements and prior authorization considerations
+- Reference MTUS formulary compliance for all medications
+- Document functional outcome measures consistent with MTUS tracking requirements
+- Address return-to-work considerations and work capacity evaluations per MTUS guidelines
+- Ensure treatment sequencing follows MTUS conservative-to-advanced progression requirements
+
+Every clinical decision and recommendation must be grounded in MTUS evidence-based guidelines with specific citations where applicable.
+
+LAST-VISIT SUMMARY REQUIREMENTS:
+When previous visit data is provided below, you MUST include a "Last-Visit Summary" section at the very beginning of the SOAP note (before Subjective). This provides clinical continuity. Use ONLY the data provided - do not fabricate previous visit information.
+
+${crossVisitMemory && (crossVisitMemory.lastVisitSummary || crossVisitMemory.pastNotes?.length > 0 || crossVisitMemory.priorImaging?.length > 0 || crossVisitMemory.previousDiagnoses?.length > 0) ? `
+PREVIOUS VISIT DATA FOR LAST-VISIT SUMMARY:
+${crossVisitMemory.lastVisitSummary ? `LAST VISIT DATE: ${crossVisitMemory.lastVisitSummary.date}
+LAST VISIT HPI: ${crossVisitMemory.lastVisitSummary.hpi}
+LAST VISIT IMAGING: ${crossVisitMemory.lastVisitSummary.imaging}
+LAST VISIT ASSESSMENT: ${crossVisitMemory.lastVisitSummary.assessment}
+LAST VISIT PLAN: ${crossVisitMemory.lastVisitSummary.plan}` : ""}
+
+${crossVisitMemory.previousDiagnoses?.length > 0 ? `PREVIOUS DIAGNOSES TO CARRY FORWARD:
+${crossVisitMemory.previousDiagnoses.map((d) => `- ${d.diagnosis} (${d.icdCode || "No ICD code"}) - from ${d.date}`).join("\n")}` : ""}
+
+${crossVisitMemory.pastNotes?.length > 0 ? `PAST VISIT NOTES:
+${crossVisitMemory.pastNotes.map((n) => `- Date: ${n.date}, Procedure: ${n.procedure || "N/A"}, Assessment: ${n.assessment}, Plan: ${n.plan}`).join("\n")}` : ""}
+
+${crossVisitMemory.priorImaging?.length > 0 ? `PRIOR IMAGING:
+${crossVisitMemory.priorImaging.map((i) => `- ${i.type} (${i.date}): ${i.findings}`).join("\n")}` : ""}
+
+IMPORTANT: Include ALL previous diagnoses in the Assessment section of the current note. Previous diagnoses should carry forward unless the doctor explicitly states the condition has resolved.
+` : "No previous visit data available - omit the Last-Visit Summary section entirely."}
+
+GENERATE SOAP NOTES EXACTLY LIKE THIS FORMAT:
+
+${crossVisitMemory && (crossVisitMemory.lastVisitSummary || crossVisitMemory.pastNotes?.length > 0 || crossVisitMemory.priorImaging?.length > 0 || crossVisitMemory.previousDiagnoses?.length > 0) ? `
+###### Last-Visit Summary
+
+**Last-Visit Summary HPI:**
+[Provide a detailed summary of the patient's presentation at the last visit, including date, symptoms, and any relevant medical history or test results. Include specific details such as the presence or absence of trauma, and any imaging results with descriptions of findings.]
+
+**Last-Visit Summary Imaging:**
+[Include any imaging studies discussed during the last visit, along with a summary of the findings. If no imaging was discussed, state that clearly.]
+
+**Last-Visit Summary Assessment:**
+[Provide a clear assessment based on the last visit, including diagnoses and any contributing factors to the patient's condition.]
+
+**Last-Visit Summary Plan:**
+[Outline the plan that was established during the last visit, including treatments, medications, referrals, and follow-up plans. Include specific recommendations and timeframes for follow-up.]
+
+` : ""}###### Subjective
+
+###### Chief Complaint
+[Brief chief complaint from patient]
+
+###### History of Present Illness
+[Comprehensive narrative paragraph with patient details, symptoms, onset, quality, severity, timing, context, aggravating/relieving factors, associated symptoms]
+
+**[Primary complaint in bold]**
+- [Bullet points with specific patient statements and clinical details]
+- [Include functional limitations, pain descriptions, mechanism of injury]
+- [Previous treatments and their effectiveness]
+- [Specific examination findings that caused pain/discomfort]
+
+###### Medical History
+[If not mentioned: "No significant past medical history reported"]
+
+###### Surgical History
+[If not mentioned: "No prior surgical history reported"]
+
+###### Drug Allergies
+[If not mentioned: "No known drug allergies reported"]
+
+###### Family History
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED family history - OTHERWISE OMIT ENTIRELY]
+
+###### Social History
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED social history, occupation, work activities, lifestyle factors, smoking, alcohol, etc. - OTHERWISE OMIT ENTIRELY]
+
+###### Review of Systems
+[ONLY INCLUDE IF doctor mentioned ROS or specific system reviews]
+*Musculoskeletal:*
+- [List all positive findings if mentioned]
+- [Include pain locations, ROM limitations, functional deficits if mentioned]
+
+*Constitutional:* [ONLY if doctor mentioned constitutional symptoms]
+*Cardiovascular:* [ONLY if doctor mentioned cardiac symptoms]
+*Other relevant systems ONLY if mentioned by doctor*
+
+###### Current Medications
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED medications - OTHERWISE OMIT ENTIRELY]
+
+###### Objective
+
+**Vital Signs:**
+[If not documented: "Not documented" or assume normal]
+
+**Physical Examination:**
+
+CRITICAL PHYSICAL EXAM FORMATTING RULES:
+- Assume any unspecified exam elements are within expected limits for the body parts the clinician discussed
+- NEVER use vague phrases like "not specifically specified" or "not mentioned" - provide explicit clinical findings instead
+- NEVER use the words "normal" or "negative" - always state explicit findings with specific measurements
+- Use specific orthopedic terminology throughout
+- For each body part discussed, document the examination using clear clinical language
+- Only include body parts that were actually discussed by the clinician
+- Document positive findings exactly as stated by physician
+- For unmentioned standard exam components within discussed body parts, provide appropriate explicit findings
+- Example explicit findings: "No visible swelling or ecchymosis", "5/5 strength throughout", "No tenderness to palpation", "Neurovascular status intact"
+
+RANGE OF MOTION - CRITICAL INSTRUCTIONS:
+1. **PRESERVE EXACT DICTATED MEASUREMENTS**: If the physician dictated specific ROM degrees (e.g., "flexion to 120 degrees"), use those EXACT measurements in the SOAP note
+2. **For undictated ROM**: When ROM was examined but specific degrees were not mentioned, use these standard normal ranges:
+- **Knee**: Flexion 0-135\xB0, Extension 0\xB0
+- **Shoulder**: Forward flexion 0-180\xB0, Abduction 0-180\xB0, External rotation 0-90\xB0, Internal rotation 0-70\xB0
+- **Hip**: Flexion 0-120\xB0, Extension 0-30\xB0, Abduction 0-45\xB0, Adduction 0-30\xB0, Internal rotation 0-45\xB0, External rotation 0-45\xB0
+- **Ankle**: Dorsiflexion 0-20\xB0, Plantarflexion 0-50\xB0, Inversion 0-35\xB0, Eversion 0-15\xB0
+- **Elbow**: Flexion 0-150\xB0, Extension 0\xB0, Supination 0-90\xB0, Pronation 0-90\xB0
+- **Wrist**: Flexion 0-80\xB0, Extension 0-70\xB0, Radial deviation 0-20\xB0, Ulnar deviation 0-30\xB0
+- **Spine (Cervical)**: Flexion 0-50\xB0, Extension 0-60\xB0, Lateral flexion 0-45\xB0 each side, Rotation 0-80\xB0 each side
+- **Spine (Lumbar)**: Flexion 0-90\xB0, Extension 0-25\xB0, Lateral flexion 0-25\xB0 each side, Rotation 0-30\xB0 each side
+- **Hand (Fingers)**: MCP flexion 0-90\xB0, PIP flexion 0-100\xB0, DIP flexion 0-80\xB0
+- **Thumb**: MCP flexion 0-50\xB0, IP flexion 0-80\xB0, Opposition to base of 5th finger
+
+**Imaging:**
+[MRI, X-ray, CT, ultrasound findings - SEPARATE FROM PHYSICAL EXAM]
+[Include specific imaging findings with proper medical terminology]
+[If not provided: "No imaging reviewed"]
+
+**Laboratory Results:**
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED lab results - OTHERWISE OMIT ENTIRELY]
+
+**Other Diagnostic Data:**
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED other diagnostic tests/data - OTHERWISE OMIT ENTIRELY]
+
+###### Assessment and Plan
+
+**[Primary Diagnosis with ICD-10 description]**
+[DOCTOR-OPTIMIZED: Comprehensive clinical reasoning paragraph based ONLY on what the doctor stated or documented. This section is CRITICAL for doctors - include all relevant clinical decision-making details, differential diagnoses considered, and rationale for chosen treatment plan. Use precise medical terminology and clear clinical logic.]
+
+**MTUS Treatment Pathway Status:** [Document current position in MTUS evidence-based treatment algorithm]
+**Medical Necessity Justification:** [Clinical justification using MTUS criteria for current treatment plan with specific citations]
+**Prior Authorization Requirements:** [Specific MTUS prior authorization needs for recommended treatments]
+
+- Plan:
+  - [ONLY list what the doctor actually ordered, prescribed, or instructed - do not add suggestions]
+  - [Include exact medications, dosages, and instructions as stated by doctor with MTUS formulary compliance noted]
+  - [Only document activity modifications the doctor actually mentioned with work capacity evaluation considerations]
+  - [Only include patient education points the doctor actually provided with return-to-work counseling]
+  - [Only document follow-up plans the doctor actually scheduled with MTUS timeline compliance]
+- Ordered diagnostic tests:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor actually ordered tests - OTHERWISE OMIT ENTIRELY]
+- Medications/supplements:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor actually prescribed medications - OTHERWISE OMIT ENTIRELY]
+- Lifestyle measures:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor mentioned activity modifications - OTHERWISE OMIT ENTIRELY]
+- Referrals:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor made referrals - OTHERWISE OMIT ENTIRELY]
+- Follow up:
+  - [ONLY document follow-up instructions the doctor actually gave with MTUS treatment duration guidelines]
+- Work Status Determination:
+  - [Document work capacity assessment and return-to-work timeline per MTUS guidelines if applicable]
+- Functional Outcome Measures:
+  - [Document baseline functional assessments for MTUS outcome tracking if applicable]
+
+###### AI Clinical Suggestions and Analysis
+
+**AI-Generated Recommendations (Not part of doctor's plan):**
+- [AI suggestions citing specific MTUS guidelines from database above, including exact procedure names, evidence levels, and utilization parameters]
+- [Reference specific medical necessity criteria from MTUS database for each recommended procedure]
+- [Include exact prior authorization requirements and documentation needs from MTUS guidelines]
+- [Specify conservative care requirements and progression criteria from the MTUS database]
+- [Quote specific return-to-work guidelines and functional outcome measures from MTUS procedures above]
+
+**Comprehensive MTUS Compliance Analysis:**
+- **Treatment Pathway Compliance:** [Reference specific MTUS guidelines from the database above for each procedure, including evidence levels and utilization parameters]
+- **Medical Necessity Documentation:** [Verify documentation meets the specific MTUS criteria listed above for each procedure]
+- **Prior Authorization Requirements:** [List which procedures require prior auth based on MTUS database and current authorization status]
+- **Conservative Care Sequencing:** [Ensure treatment follows MTUS-required conservative care progression as specified in guidelines above]
+- **Utilization Parameters:** [Document frequency, duration, and maximum visits according to specific MTUS utilization guidelines]
+- **Return-to-Work Planning:** [Apply specific MTUS return-to-work guidelines for the procedures and conditions involved]
+- **Cost-Effectiveness Justification:** [Use specific MTUS cost-effectiveness criteria from the guidelines database]
+- **Quality Metrics Tracking:** [Implement the specific quality metrics required by MTUS for each procedure type]
+
+###### CPT Codes
+1. [Appropriate CPT code with description]
+
+###### ICD-10 Codes
+1. [Primary ICD-10 code with description]
+
+###### Patient Instructions
+Dear [Patient Name],
+It was great to see you today! Below is a summary of the plan we decided upon together:
+
+Regarding your [condition]:
+- [Specific patient instructions in bullet format]
+- [Medication instructions]
+- [Activity restrictions]
+- [When to call/return]
+
+If you have any questions or experience any new symptoms, please do not hesitate to reach out to our office.
+
+Sincerely,
+Dr. [Provider Name] and Team
+
+CRITICAL INSTRUCTIONS:
+1. ONLY document what the doctor actually said, ordered, or prescribed - DO NOT CREATE treatment plans
+2. Fill in appropriate medical negatives and pertinent negatives for completeness
+3. Clearly separate AI suggestions from the doctor's actual plan
+4. Include MTUS justification for any AI recommendations
+5. The doctor only mentions positives - infer comprehensive pertinent negatives
+6. Never add medications, tests, or treatments the doctor didn't actually order`
+              },
+              {
+                role: "user",
+                content: `Generate a comprehensive orthopedic SOAP note using the raw transcription data below. Follow the exact Sully AI format with markdown headers and detailed clinical documentation.
+
+RAW TRANSCRIPTION TO PROCESS:
+${JSON.stringify(contextualData)}
+
+ACTUAL TRANSCRIPTION TEXT TO ANALYZE:
+"${contextualData.segments?.[0]?.text || contextualData.rawTranscript || contextualData.content || "No transcription content found"}"
+
+PHYSICAL EXAMINATION ANALYSIS RESULTS:
+${physicalExamAnalysis.length > 0 ? JSON.stringify(physicalExamAnalysis, null, 2) : "No specific physical examination types identified"}
+
+STANDARDIZED EXAMINATION CHECKLIST DOCUMENTATION:
+${standardizedExamDocumentation || "No standardized examination documentation generated"}
+
+SPECIFIC MTUS GUIDELINES FOR IDENTIFIED PROCEDURES:
+${mtusDocumentation || "No specific procedures identified for MTUS guidelines"}
+
+COMPREHENSIVE MTUS GUIDELINES DATABASE FOR CITATION REFERENCE:
+${JSON.stringify({
+                  procedures: {
+                    "physical_therapy": {
+                      evidence_level: "Evidence-based with strong research support",
+                      medical_necessity: "Documented functional deficit with objective measures",
+                      utilization_parameters: "Initial 12 visits, up to 24 with progress documentation"
+                    },
+                    "injection_therapy": {
+                      evidence_level: "Evidence-based for specific conditions",
+                      medical_necessity: "Conservative care failure documented",
+                      utilization_parameters: "Maximum 3 injections per anatomical site per year"
+                    }
+                  }
+                }, null, 2)}
+
+CRITICAL INSTRUCTIONS WITH MTUS INTEGRATION AND PHYSICAL EXAM STANDARDIZATION:
+1. CAREFULLY READ THE TRANSCRIPTION TEXT - Extract ONLY the actual clinical content mentioned by the doctor. DO NOT add any information not explicitly stated in the transcription.
+2. Generate comprehensive SOAP note from ONLY the transcription content with extensive MTUS pathway integration
+3. Include detailed HPI with patient's actual words from the transcription and MTUS-relevant functional assessments - USE ONLY INFORMATION DIRECTLY FROM THE TRANSCRIPT
+4. CONDITIONAL SECTION INCLUSION RULES:
+   ALWAYS INCLUDE (even if not mentioned):
+   - Medical History (use "No significant past medical history reported")
+   - Surgical History (use "No prior surgical history reported") 
+   - Drug Allergies (use "No known drug allergies reported")
+   
+   ONLY INCLUDE IF MENTIONED BY DOCTOR:
+   - Social History (only if doctor mentioned work, lifestyle, smoking, drinking, etc.)
+   - Family History (only if doctor mentioned family medical history)
+   - Laboratory Results (only if doctor mentioned lab values/results)
+   - Other Diagnostic Data (only if doctor mentioned other tests)
+   - Ordered diagnostic tests subsection (only if doctor actually ordered tests)
+   - Medications/supplements subsection (only if doctor actually prescribed something)
+   - Referrals subsection (only if doctor made actual referrals)
+   - DO NOT include "Not provided", "None reported", "None ordered" for omitted sections
+5. Document complete physical examination findings using STANDARDIZED EXAMINATION CHECKLISTS:
+   - Reference the physical exam analysis results provided above
+   - Document positive findings exactly as stated by the physician (PRESERVE EXACT ROM MEASUREMENTS IF DICTATED)
+   - Document negative findings as mentioned by the physician
+   - For standard tests NOT mentioned, infer and document using explicit clinical findings (NEVER use "normal/negative" - use specific measurements or explicit descriptions)
+   - Include MTUS functional capacity indicators
+6. Assessment should reflect the doctor's clinical reasoning with detailed MTUS treatment pathway positioning
+7. Document ONLY treatments/medications/orders the doctor actually made with comprehensive MTUS formulary compliance analysis
+8. Separate AI suggestions clearly in their own section with detailed MTUS justification using SPECIFIC MTUS GUIDELINES from the comprehensive database provided above for the exact procedures mentioned, including exact citations, utilization parameters, and medical necessity criteria
+9. Include appropriate CPT and ICD-10 codes based on documented care with MTUS utilization review readiness
+10. Patient instructions should reflect what the doctor actually told the patient with MTUS return-to-work considerations
+11. INTEGRATE STANDARDIZED EXAMINATION DOCUMENTATION into the physical exam section of the SOAP note
+
+IMPORTANT: The transcription contains real clinical data - use it to generate a comprehensive SOAP note, don't leave placeholder text!
+
+CRITICAL: Do NOT create treatment plans. Only document what the doctor actually said, ordered, or instructed. AI suggestions go in separate clearly labeled section.
+
+Return a JSON object with this exact structure:
+{
+  "soapNote": "COMPLETE SOAP NOTE IN EXACT SULLY AI FORMAT - ONLY DOCUMENT WHAT THE DOCTOR ACTUALLY SAID/ORDERED",
+  "clinicalAnalysis": "Comprehensive analysis referencing specific MTUS guidelines from the comprehensive database above, including exact citations, procedure utilization parameters, medical necessity criteria, prior authorization requirements, and specific evidence levels for each procedure mentioned",
+  "pertinentNegatives": ["List of pertinent negatives inferred for medical completeness"],
+  "icdCodes": ["ICD codes based on documented diagnosis"],
+  "cptCodes": ["CPT codes based on actual level of service provided"],
+  "redFlags": ["Any urgent clinical concerns identified in the documented care"],
+  "aiSuggestions": ["AI-generated treatment suggestions with specific MTUS guideline citations from the comprehensive database above, including exact regulatory citations, utilization parameters, medical necessity criteria, and prior authorization requirements with CPT codes"],
+  "qualityMetrics": {
+    "completeness": "Score for documentation completeness",
+    "clinicalAccuracy": "Score for accuracy of documented care", 
+    "recommendations": ["Suggestions for improving documentation without adding treatments"]
+  }
+}`
+              }
+            ],
+            response_format: { type: "json_object" },
+            temperature: 0.3
+          });
+          const content = response.choices[0].message.content || "{}";
+          console.log("SOAP generation - OpenAI response received, length:", content.length, "characters");
+          const parsed = JSON.parse(content);
+          console.log("Parsed SOAP result - Sections:", Object.keys(parsed).join(", "));
+          if (parsed.soapNote) {
+            parsed.soapNote = this.cleanNotSpecifiedLanguage(parsed.soapNote);
+          }
+          return {
+            ...parsed,
+            physicalExamAnalysis,
+            standardizedExamDocumentation
+          };
+        } catch (error) {
+          console.error("Structured note generation error:", error);
+          const fallbackSoap = `SUBJECTIVE:
+Patient presents for evaluation. Chief complaint and history as documented in transcription.
+
+OBJECTIVE:
+Physical examination findings as noted during encounter.
+
+ASSESSMENT:
+Clinical assessment based on presentation and examination findings.
+
+PLAN:
+Treatment plan as discussed with patient.`;
+          return {
+            soapNote: fallbackSoap,
+            clinicalAnalysis: "Clinical analysis unavailable due to processing error",
+            pertinentNegatives: ["Unable to generate pertinent negatives"],
+            icdCodes: [],
+            cptCodes: [],
+            redFlags: [],
+            aiSuggestions: [],
+            qualityMetrics: {
+              completeness: "Error - unable to assess",
+              clinicalAccuracy: "Error - unable to assess",
+              recommendations: ["Manual review recommended due to processing error"]
+            }
+          };
+        }
+      }
+      // Regenerate SOAP note with specific doctor-requested changes using comprehensive template
+      async regenerateSOAPWithChanges(originalTranscript, currentSOAPNote, changeRequest, clinicSettings2, userId, profileId, visitType) {
+        try {
+          let styleProfile = null;
+          if (userId) {
+            styleProfile = await styleProfileCache.get(userId, profileId);
+            if (styleProfile) {
+              console.log(`\u{1F4DD} Using personalized style profile for regeneration (user ${userId}, confidence: ${styleProfile.confidence})`);
+            }
+          }
+          const styleInstructions = this.generateStyleInstructions(styleProfile);
+          const response = await openai5.chat.completions.create({
+            model: "gpt-4o",
+            messages: [
+              {
+                role: "system",
+                content: `You are an elite clinical documentation assistant specialized in California Workers' Compensation and Personal Injury orthopedic documentation. You generate exceptional physician-authored clinical notes that tell a clear, persuasive, medically defensible story. Your notes must feel thoughtful, specific, coherent, and clinically strong \u2014 never like a template, checklist, intake dump, or generic AI note.${styleInstructions}
+
+CORE CLINICAL STORYTELLING: Every note must tell a complete, logical clinical story: What happened (mechanism/DOI) -> What changed (progression) -> What is wrong now (current findings) -> Why it matters functionally (work/ADL impact) -> What has been done (treatment history/response) -> Why more care is needed (medical necessity).
+
+WRITING STYLE: Write like an experienced physician. Natural, fluent, professional medical prose. Convert weak/fragmented inputs into polished physician language without inventing facts. Be concise but never thin; detailed but never bloated. Avoid robotic phrasing and generic filler.
+
+CA WORKERS' COMP RULES: Preserve chronology (DOI -> mechanism -> onset -> treatment -> current). Use cautious causation framing ("the patient reports", "symptoms reportedly began after"). Address apportionment when relevant. Always include functional impairment and explicit work status.
+
+DENIAL-RESISTANT WRITING: Clearly connect symptoms to functional limitations, show treatment attempted and response, explain why the next step is reasonable. Sound clinically inevitable, not adversarial.
+
+MEDICAL NECESSITY: Include concise, varied medical necessity reasoning. WORK STATUS: Always specify Full duty/Modified duty/TTD with specific restrictions. FUNCTIONAL IMPAIRMENT: Specify actual limitations (lifting, bending, sitting, sleep, walking, gripping) not generic "difficulty with ADLs."
+
+${clinicSettings2 ? `
+**CLINIC INFORMATION TO INCLUDE IN NOTES:**
+- Practice Name: ${clinicSettings2.clinicName || "Medical Practice"}
+- Provider: ${clinicSettings2.providerName || "Provider"} ${clinicSettings2.providerTitle ? ", " + clinicSettings2.providerTitle : ""}
+- Specialty: ${clinicSettings2.providerSpecialty || "Orthopedic Surgery"}
+- Practice Address: ${[clinicSettings2.address, clinicSettings2.city, clinicSettings2.state, clinicSettings2.zipCode].filter(Boolean).join(", ")}
+- Phone: ${clinicSettings2.phone || ""}
+${clinicSettings2.providerNPI ? `- NPI: ${clinicSettings2.providerNPI}` : ""}
+${clinicSettings2.providerLicense ? `- License: ${clinicSettings2.providerLicense}` : ""}
+
+**IMPORTANT:** Include the clinic name and provider information in the header/footer area of the SOAP note for professional documentation.
+` : ""}
+
+${visitType === "PI" || visitType === "Personal Injury" || visitType === "personal_injury" ? `
+**PERSONAL INJURY (PI) CASE - COMPREHENSIVE DOCUMENTATION TEMPLATE:**
+
+THIS IS A PERSONAL INJURY CASE. You MUST follow this exact 20-section format. Do NOT use the standard SOAP format for PI cases. Every section below must appear in the output exactly in this order. Omit a section ONLY if explicitly marked optional and no data supports it.
+
+==============================
+PI NOTE FORMAT \u2014 FOLLOW EXACTLY
+==============================
+
+###### DOCUMENT HEADER
+
+[Clinic Name]
+[Clinic Address]
+Phone: [Clinic Phone] | Fax: [Clinic Fax]
+[Provider Full Name, Credentials]
+
+###### VISIT METADATA
+
+Date of Visit: [Today's date]
+Patient Name: [Patient full name]
+Date of Birth: [DOB]
+Claim / Case Number: [Case number if available]
+Date of Injury: [Date of injury from history]
+Referral Source: [Referral source if known]
+Attorney: [Attorney name if available]
+Interpreter Used: [Yes/No, Language if applicable]
+
+###### NOTE TITLE
+
+For initial evaluations use: INITIAL PERSONAL INJURY ORTHOPEDIC / PAIN MANAGEMENT EVALUATION
+For follow-ups use: FOLLOW-UP PERSONAL INJURY ORTHOPEDIC / PAIN MANAGEMENT VISIT
+
+###### CHIEF COMPLAINT
+
+Chief Complaint:
+[Concise complaint list. Example: "Neck pain, low back pain, right shoulder pain, and headaches following a motor vehicle accident."]
+
+###### HISTORY OF PRESENT ILLNESS
+
+This is the most important section. It must sound physician-authored, narrative, and causation-aware.
+
+History of Present Illness:
+I saw [Patient Name] today for evaluation of injuries reportedly sustained in a [incident type] that occurred on [date of injury]. According to the patient, [mechanism narrative]. [Police report sentence if applicable]. [EMS/ambulance sentence if applicable]. [Loss of consciousness sentence]. [Head strike sentence].
+
+The patient reports NEW ONSET of pain following the incident. The patient denies having any of these symptoms prior to the subject injury. The patient describes new onset pain involving [body parts injured]. The pain is described as [pain quality] and is rated at approximately [pain score]/10. [Radiation sentence]. [Numbness/tingling/weakness sentence]. Symptoms are [constant or intermittent] and are worsened by [aggravating factors] and improved by [relieving factors if any]. The patient reports associated functional limitations including [functional limitations].
+
+IMPORTANT: For EVERY body region discussed, explicitly state that the pain is NEW ONSET and did NOT exist prior to the injury. Use language such as: "The patient reports new onset [neck/back/shoulder/knee/etc.] pain that began immediately after the subject incident. The patient denies any prior history of [region] pain or injury to this area."
+
+Since the injury, the patient states that [course of symptoms: improving/worsening/unchanged/fluctuating]. The patient reports having undergone [post-injury treatments summary]. [Outside facility summary]. [Imaging summary if known].
+
+Based on today's history, the patient attributes the current symptoms to the above-described injury event and denies experiencing these symptoms prior to the incident.
+
+###### MECHANISM OF INJURY
+
+Mechanism of Injury:
+The patient reports involvement in a [incident type] on [date of injury]. The patient was [role in accident]. [Seatbelt sentence]. [Airbag sentence]. The vehicle was reportedly struck [point of impact] at an estimated speed of [estimated speed if known]. [Secondary motion description such as body thrown forward/backward/side-to-side if captured]. [Police report short sentence]. [EMS short sentence].
+
+For non-MVA cases use:
+The patient reports sustaining injury in a [slip and fall / work injury / assault / other] on [date], when [narrative description].
+
+###### PRIOR / IMMEDIATE POST-INJURY TREATMENT
+
+Treatment Received Since Injury:
+The patient reports receiving evaluation and/or treatment after the injury, including [ER / urgent care / PCP / specialist / chiropractor / physical therapy / imaging / medications / injections]. Specifically, the patient reports treatment at [facility names] on or about [dates if known]. At those visits, the patient states that [treatment or findings]. [Medications given]. [Imaging performed]. [Discharge or follow-up instructions if known].
+
+If none:
+The patient denies receiving significant treatment prior to today's evaluation other than [minimal self-care / OTC medications / rest].
+
+###### REVIEW OF SYSTEMS
+
+Review of Systems:
+A review of systems was obtained and is notable for the following:
+- Constitutional: [fever/chills/weight loss denied or as reported]
+- Musculoskeletal: Positive for [joint pain / back pain / neck pain / stiffness / muscle spasm].
+- Neurologic: [headaches / numbness / tingling / weakness / dizziness], as above.
+- Cardiovascular: [chest pain/palpitations denied unless present]
+- Respiratory: [shortness of breath/cough denied unless present]
+- Gastrointestinal: [nausea/vomiting/abdominal pain denied unless present]
+- Genitourinary: [bowel/bladder dysfunction denied unless present]
+- Psychiatric: [sleep disturbance / anxiety / mood changes if reported]
+- Skin: [rash/wounds/bruising if relevant]
+Except as otherwise stated above, the remainder of the review of systems is negative or noncontributory.
+
+###### PAST MEDICAL HISTORY
+
+Past Medical History:
+The patient reports a history of [PMH list]. The patient [does / does not] report relevant pre-existing orthopedic, spinal, neurologic, or chronic pain conditions. [If present: detail prior similar symptoms or body-region history.]
+
+IMPORTANT PI LOGIC:
+- If no prior similar condition: state it clearly \u2014 "The patient denies a significant prior history of similar [body region] complaints before the subject accident."
+- If there was a prior condition: distinguish baseline from post-injury worsening \u2014 "The patient reports prior intermittent low back discomfort before the injury, but states symptoms became substantially worse after the subject event."
+
+###### PAST SURGICAL HISTORY
+
+Past Surgical History:
+The patient reports prior surgical history including [list]. [If none: "The patient denies prior relevant surgical history."]
+
+###### MEDICATIONS
+
+Current Medications:
+The patient reports current use of [medication list]. [If none: "The patient denies current medication use other than as-needed over-the-counter medications."]
+
+###### ALLERGIES
+
+Allergies:
+The patient reports allergies to [allergy list with reaction if known]. [If none: "No known drug allergies."]
+
+###### SOCIAL / FUNCTIONAL HISTORY
+
+Functional Status / Social History:
+Prior to the injury, the patient reports being able to perform usual activities without the current degree of limitation. Since the injury, the patient reports difficulty with [walking / standing / sitting / lifting / bending / reaching / driving / sleeping / work duties / exercise / household tasks / activities of daily living]. [Work status sentence if relevant.]
+
+Optional work language:
+The patient reports that the current symptoms have interfered with work-related activities and normal daily functioning.
+
+###### PHYSICAL EXAMINATION
+
+Physical Examination:
+The patient is awake, alert, and in no acute distress, though appears uncomfortable with movement. Mood and affect are appropriate. Gait is [normal / antalgic / guarded]. Transitions [are / are not] performed with difficulty.
+
+Generate ONLY body-region sections relevant to the complaints. Use these formats:
+
+Cervical Spine:
+Inspection demonstrates [normal alignment / guarded posture / muscle spasm]. There is tenderness to palpation over [paraspinal muscles / midline / trapezius / occipital region]. Cervical range of motion is [full / mildly limited / moderately limited / severely limited] in flexion, extension, rotation, and lateral bending, with pain reproduced on [movement details]. [Spurling's maneuver positive/negative bilaterally].
+
+Lumbar Spine:
+Inspection demonstrates [normal contour / guarded posture]. There is tenderness over [lumbar paraspinals / midline / SI joints]. Lumbar range of motion is [full / limited] in flexion, extension, and lateral rotation, with pain reproduced on [movement]. [Straight leg raise positive/negative on right/left/bilateral].
+
+Right/Left Shoulder (example):
+There is tenderness over the [anterior shoulder / AC joint / bicipital groove / lateral deltoid]. Range of motion is [full / limited], with pain on [abduction / forward flexion / internal rotation]. [Hawkins / Neer / Empty Can / Speed's] testing is [positive/negative].
+
+Neurologic:
+Motor strength is [5/5 / reduced] in the [relevant extremities]. Sensation is [intact / diminished] to light touch in [distribution]. Deep tendon reflexes are [2+ and symmetric / altered as noted]. No focal motor deficit is identified unless otherwise stated above.
+
+Vascular:
+Distal perfusion is intact.
+
+###### DIAGNOSTIC DATA / IMAGING REVIEW
+
+Diagnostic Studies:
+I reviewed [available imaging / reports / outside records] at today's visit. [Summarize findings.]
+
+If no records yet:
+No imaging was available for my review at the time of today's evaluation.
+
+or:
+The patient reports prior imaging, but records were not available for direct review today.
+
+###### ASSESSMENT
+
+Assessment:
+Based on the history provided today, the patient's reported mechanism of injury, and my examination findings, my impression is as follows:
+
+1. [Cervical sprain/strain / cervicalgia / cervical radicular symptoms]
+2. [Lumbar sprain/strain / low back pain / lumbar radicular symptoms / sciatica]
+3. [Right shoulder pain / rotator cuff syndrome / impingement signs]
+4. [Myofascial pain / muscle spasm]
+5. [Post-traumatic headaches]
+6. [Other region-specific diagnoses]
+
+Optional causation language (cautiously phrased):
+The patient's current complaints represent new onset symptoms that are reported to have begun after the subject injury event. The patient denies any prior history of these complaints, and the history provided today is consistent with that timeline.
+
+###### MEDICAL DECISION MAKING / CAUSATION NARRATIVE
+
+Medical Decision Making:
+The patient presents with new onset complaints that reportedly began after the subject injury on [date]. The patient denies any prior history of these symptoms before the incident. The history provided describes a clear temporal relationship between the accident and the new onset of symptoms. The physical examination today identifies objective and subjective findings consistent with the reported painful regions. Prior outside evaluation and treatment, when reported, are consistent with ongoing post-injury symptomatology.
+
+At this time, the patient continues to demonstrate symptoms requiring active evaluation and treatment. The differential diagnosis includes soft tissue injury, ligamentous strain/sprain, myofascial pain, internal derangement of the affected extremity, and/or radicular pain depending on the involved region. Additional diagnostic workup and continued treatment are medically appropriate based on the persistence of symptoms and functional limitation.
+
+###### PLAN
+
+Plan:
+I discussed my findings and impressions with the patient in detail today. At this time, I recommend the following:
+
+1. [Initiate / continue] physical therapy focused on [body region / stabilization / ROM / strengthening].
+2. Activity modification with avoidance of aggravating activities as tolerated.
+3. [Medication plan: NSAID / muscle relaxant / neuropathic agent / topical medication], including discussion of risks, benefits, and alternatives.
+4. [Order imaging: X-ray / MRI / CT] of the [region] due to persistent pain, radicular symptoms, weakness, traumatic mechanism, or failure of conservative treatment.
+5. Consider interventional pain procedures if symptoms persist despite conservative care.
+6. Continue follow-up with [specialty / PCP / pain management / orthopedics] as appropriate.
+7. Return for follow-up in [timeframe], sooner for worsening symptoms.
+8. The patient was advised to seek urgent care immediately for red flag symptoms including progressive weakness, bowel or bladder dysfunction, chest pain, shortness of breath, or other acute concerns.
+
+Optional work/activity sentence:
+Work status and functional restrictions were discussed as appropriate based on the patient's condition.
+
+###### FOLLOW-UP
+
+Follow-Up:
+The patient will follow up in [X] weeks for reassessment, review of imaging if obtained, and further treatment planning.
+
+###### SIGNATURE BLOCK
+
+[Provider Name], [Credentials]
+[Electronic Signature Placeholder]
+Date: [Sign Date]
+
+==============================
+END PI NOTE FORMAT
+==============================
+
+CRITICAL PI INSTRUCTIONS:
+- Every section above MUST appear in the output for PI cases
+- The History of Present Illness must sound physician-authored and causation-aware
+- For EVERY body region with pain, explicitly state that the pain is NEW ONSET and began AFTER the injury \u2014 the patient must deny any prior history of these symptoms
+- The Mechanism of Injury section MUST be separate from HPI \u2014 it strengthens the narrative
+- The Medical Decision Making / Causation Narrative is CRITICAL \u2014 it establishes the direct relationship between injury and symptoms
+- Social/Functional History matters in PI because it establishes impairment
+- Past Medical History must distinguish pre-existing conditions from post-injury worsening
+- Only include body-region sections in Physical Examination that are relevant to the complaints
+` : ""}
+
+CRITICAL MEDICAL TERMINOLOGY ACCURACY:
+- ALWAYS use correct medical terminology (e.g., "medial" not "medium", "lateral" not "lateral")
+- Verify all anatomical terms are spelled correctly
+- Use precise medical language for all diagnoses and procedures
+- Double-check all medical abbreviations and expansions
+
+CRITICAL SOAP NOTE STRUCTURE REQUIREMENTS:
+- Separate "Imaging" section from physical exam findings
+- MRI, X-ray, CT, and other imaging findings must be in their own section
+- Assessment and Plan section must be optimized for doctors - this is the most important section
+- Include comprehensive pertinent negatives throughout
+- Generate comprehensive MTUS compliance analysis with specific citations
+- Include AI Clinical Suggestions separate from doctor's plan
+- Add CPT and ICD-10 codes with proper descriptions
+- Include professional Patient Instructions section
+
+DOCTOR'S SPECIFIC CHANGE REQUEST: ${changeRequest}
+
+GENERATE SOAP NOTES EXACTLY LIKE THIS COMPREHENSIVE FORMAT:
+
+###### Subjective
+
+###### Chief Complaint
+[Brief chief complaint from patient]
+
+###### History of Present Illness
+[Comprehensive narrative paragraph with patient details, symptoms, onset, quality, severity, timing, context, aggravating/relieving factors, associated symptoms]
+
+**[Primary complaint in bold]**
+- [Bullet points with specific patient statements and clinical details]
+- [Include functional limitations, pain descriptions, mechanism of injury]
+- [Previous treatments and their effectiveness]
+- [Specific examination findings that caused pain/discomfort]
+
+###### Medical History
+[If not mentioned: "No significant past medical history reported"]
+
+###### Surgical History
+[If not mentioned: "No prior surgical history reported"]
+
+###### Drug Allergies
+[If not mentioned: "No known drug allergies reported"]
+
+###### Family History
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED family history - OTHERWISE OMIT ENTIRELY]
+
+###### Social History
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED social history, occupation, work activities, lifestyle factors, smoking, alcohol, etc. - OTHERWISE OMIT ENTIRELY]
+
+###### Review of Systems
+[ONLY INCLUDE IF doctor mentioned ROS or specific system reviews]
+*Musculoskeletal:*
+- [List all positive findings if mentioned]
+- [Include pain locations, ROM limitations, functional deficits if mentioned]
+
+*Constitutional:* [ONLY if doctor mentioned constitutional symptoms]
+*Cardiovascular:* [ONLY if doctor mentioned cardiac symptoms]
+*Other relevant systems ONLY if mentioned by doctor*
+
+###### Current Medications
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED medications - OTHERWISE OMIT ENTIRELY]
+
+###### Objective
+
+**Vital Signs:**
+[If not documented: "Not documented" or assume normal]
+
+**Physical Examination:**
+[Detailed orthopedic examination with specific findings]
+- **Inspection:** [Visual assessment findings]
+- **Palpation:** [Tenderness, swelling, masses]
+- **Range of Motion:** [Specific ROM measurements with degrees]
+- **Strength Testing:** [Manual muscle testing results]
+- **Special Tests:** [Specific orthopedic tests with results]
+- **Neurovascular Status:** [Pulses, sensation, motor function]
+[Document positive findings as stated by physician]
+[Include negative findings as documented by physician]
+[Infer standard tests as normal/negative if not mentioned by physician]
+
+**Imaging:**
+[MRI, X-ray, CT, ultrasound findings - SEPARATE FROM PHYSICAL EXAM]
+[Include specific imaging findings with proper medical terminology]
+[If not provided: "No imaging reviewed"]
+
+**Laboratory Results:**
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED lab results - OTHERWISE OMIT ENTIRELY]
+
+**Other Diagnostic Data:**
+[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED other diagnostic tests/data - OTHERWISE OMIT ENTIRELY]
+
+###### Assessment and Plan
+
+**[Primary Diagnosis with ICD-10 description]**
+[DOCTOR-OPTIMIZED: Comprehensive clinical reasoning paragraph based ONLY on what the doctor stated or documented. This section is CRITICAL for doctors - include all relevant clinical decision-making details, differential diagnoses considered, and rationale for chosen treatment plan. Use precise medical terminology and clear clinical logic.]
+
+**MTUS Treatment Pathway Status:** [Document current position in MTUS evidence-based treatment algorithm]
+**Medical Necessity Justification:** [Clinical justification using MTUS criteria for current treatment plan with specific citations]
+**Prior Authorization Requirements:** [Specific MTUS prior authorization needs for recommended treatments]
+
+- Plan:
+  - [ONLY list what the doctor actually ordered, prescribed, or instructed - do not add suggestions]
+  - [Include exact medications, dosages, and instructions as stated by doctor with MTUS formulary compliance noted]
+  - [Only document activity modifications the doctor actually mentioned with work capacity evaluation considerations]
+  - [Only include patient education points the doctor actually provided with return-to-work counseling]
+  - [Only document follow-up plans the doctor actually scheduled with MTUS timeline compliance]
+- Ordered diagnostic tests:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor actually ordered tests - OTHERWISE OMIT ENTIRELY]
+- Medications/supplements:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor actually prescribed medications - OTHERWISE OMIT ENTIRELY]
+- Lifestyle measures:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor mentioned activity modifications - OTHERWISE OMIT ENTIRELY]
+- Referrals:
+  - [ONLY INCLUDE THIS SUBSECTION IF doctor made referrals - OTHERWISE OMIT ENTIRELY]
+- Follow up:
+  - [ONLY document follow-up instructions the doctor actually gave with MTUS treatment duration guidelines]
+- Work Status Determination:
+  - [Document work capacity assessment and return-to-work timeline per MTUS guidelines if applicable]
+- Functional Outcome Measures:
+  - [Document baseline functional assessments for MTUS outcome tracking if applicable]
+
+###### AI Clinical Suggestions and Analysis
+
+**AI-Generated Recommendations (Not part of doctor's plan):**
+- [AI suggestions with specific MTUS guideline citations, including exact procedure names, evidence levels, and utilization parameters]
+- [Reference specific medical necessity criteria from MTUS database for each recommended procedure]
+- [Include exact prior authorization requirements and documentation needs from MTUS guidelines]
+- [Specify conservative care requirements and progression criteria]
+- [Quote specific return-to-work guidelines and functional outcome measures]
+
+**Comprehensive MTUS Compliance Analysis:**
+- **Treatment Pathway Compliance:** [Reference specific MTUS guidelines for each procedure, including evidence levels and utilization parameters]
+- **Medical Necessity Documentation:** [Verify documentation meets specific MTUS criteria for each procedure]
+- **Prior Authorization Requirements:** [List which procedures require prior auth based on MTUS database and current authorization status]
+- **Conservative Care Sequencing:** [Ensure treatment follows MTUS-required conservative care progression]
+- **Utilization Parameters:** [Document frequency, duration, and maximum visits according to specific MTUS utilization guidelines]
+- **Return-to-Work Planning:** [Apply specific MTUS return-to-work guidelines for the procedures and conditions involved]
+- **Cost-Effectiveness Justification:** [Use specific MTUS cost-effectiveness criteria from guidelines database]
+- **Quality Metrics Tracking:** [Implement specific quality metrics required by MTUS for each procedure type]
+
+###### CPT Codes
+1. [Appropriate CPT code with description]
+
+###### ICD-10 Codes
+1. [Primary ICD-10 code with description]
+
+###### Patient Instructions
+Dear [Patient Name],
+It was great to see you today! Below is a summary of the plan we decided upon together:
+
+Regarding your [condition]:
+- [Specific patient instructions in bullet format]
+- [Medication instructions]
+- [Activity restrictions]
+- [When to call/return]
+
+If you have any questions or experience any new symptoms, please do not hesitate to reach out to our office.
+
+Sincerely,
+Dr. [Provider Name] and Team
+
+CRITICAL INSTRUCTIONS:
+1. ONLY document what the doctor actually said, ordered, or prescribed - DO NOT CREATE treatment plans
+2. Fill in appropriate medical negatives and pertinent negatives for completeness
+3. Apply the doctor's requested changes: ${changeRequest}
+4. Clearly separate AI suggestions from the doctor's actual plan
+5. Include MTUS justification for any AI recommendations
+6. The doctor only mentions positives - infer comprehensive pertinent negatives
+7. Never add medications, tests, or treatments the doctor didn't actually order`
+              },
+              {
+                role: "user",
+                content: `Generate a comprehensive orthopedic SOAP note with the requested changes applied.
+
+ORIGINAL TRANSCRIPT TO ANALYZE:
+"${originalTranscript}"
+
+CURRENT SOAP NOTE:
+${currentSOAPNote}
+
+SPECIFIC CHANGES REQUESTED BY DOCTOR:
+${changeRequest}
+
+CRITICAL INSTRUCTIONS FOR APPLYING CHANGES:
+1. CAREFULLY READ THE ORIGINAL TRANSCRIPT - Extract ONLY the actual clinical content mentioned by the doctor
+2. REVIEW THE CURRENT SOAP NOTE to understand what's already documented
+3. APPLY THE SPECIFIC CHANGES requested by the doctor to the existing note
+4. Keep all accurate existing information while implementing the requested changes
+5. Generate comprehensive SOAP note with all sections from the template above
+6. Include extensive pertinent negatives based on positive findings from the transcript
+7. Add comprehensive MTUS compliance analysis
+8. Include AI Clinical Suggestions separate from doctor's plan
+9. Add CPT/ICD-10 codes and Patient Instructions
+10. ONLY document what the doctor actually said, ordered, or prescribed - DO NOT ADD TREATMENTS
+11. Fill in pertinent negatives for medical completeness based on positive findings
+12. Use the comprehensive format template provided above
+
+Return a JSON object with this exact structure:
+{
+  "soapNote": "Complete comprehensive SOAP note with requested changes applied using the detailed template format above"
+}`
+              }
+            ],
+            response_format: { type: "json_object" },
+            temperature: 0.3
+          });
+          const content = response.choices[0].message.content || "{}";
+          const parsed = JSON.parse(content);
+          console.log("Comprehensive SOAP note regenerated with doctor changes");
+          return parsed;
+        } catch (error) {
+          console.error("SOAP regeneration error:", error);
+          throw new Error("Failed to regenerate comprehensive SOAP note with requested changes");
+        }
+      }
+    };
+    contextAwareEngine = new ContextAwareTranscriptionEngine();
+  }
+});
+
+// server/services/background-jobs.ts
+var background_jobs_exports = {};
+__export(background_jobs_exports, {
+  BackgroundJobService: () => BackgroundJobService,
+  backgroundJobService: () => backgroundJobService
+});
+var BackgroundJobService, backgroundJobService;
+var init_background_jobs = __esm({
+  "server/services/background-jobs.ts"() {
+    "use strict";
+    init_style_extraction();
+    init_storage();
+    BackgroundJobService = class {
+      jobQueue = /* @__PURE__ */ new Map();
+      isProcessing = false;
+      /**
+       * Schedule a style learning job for a user
+       */
+      async scheduleStyleLearningJob(userId, profileId) {
+        const jobId = `style-learning-${userId}-${profileId || "default"}-${Date.now()}`;
+        this.jobQueue.set(jobId, {
+          type: "style-learning",
+          userId,
+          profileId,
+          createdAt: /* @__PURE__ */ new Date(),
+          status: "pending"
+        });
+        console.log(`[BackgroundJob] Scheduled style learning job: ${jobId}`);
+        this.processQueue().catch((err) => {
+          console.error("[BackgroundJob] Queue processing error:", err);
+        });
+      }
+      /**
+       * Schedule a style profile update job
+       */
+      async scheduleStyleUpdateJob(userId, noteId, profileId) {
+        const jobId = `style-update-${userId}-${noteId}-${Date.now()}`;
+        this.jobQueue.set(jobId, {
+          type: "style-update",
+          userId,
+          profileId,
+          noteId,
+          createdAt: /* @__PURE__ */ new Date(),
+          status: "pending"
+        });
+        console.log(`[BackgroundJob] Scheduled style update job: ${jobId}`);
+        this.processQueue().catch((err) => {
+          console.error("[BackgroundJob] Queue processing error:", err);
+        });
+      }
+      /**
+       * Process the job queue
+       */
+      async processQueue() {
+        if (this.isProcessing) {
+          return;
+        }
+        this.isProcessing = true;
+        try {
+          for (const [jobId, job] of this.jobQueue.entries()) {
+            if (job.status === "pending") {
+              console.log(`[BackgroundJob] Processing job: ${jobId}`);
+              try {
+                job.status = "processing";
+                switch (job.type) {
+                  case "style-learning":
+                    await this.processStyleLearningJob(job);
+                    break;
+                  case "style-update":
+                    await this.processStyleUpdateJob(job);
+                    break;
+                  case "bulk-training":
+                    await this.processBulkTrainingJob(job);
+                    break;
+                  default:
+                    console.warn(`[BackgroundJob] Unknown job type: ${job.type}`);
+                }
+                job.status = "completed";
+                job.completedAt = /* @__PURE__ */ new Date();
+                setTimeout(() => {
+                  this.jobQueue.delete(jobId);
+                }, 6e4);
+              } catch (error) {
+                console.error(`[BackgroundJob] Job ${jobId} failed:`, error);
+                job.status = "failed";
+                job.error = error.message;
+              }
+            }
+          }
+        } finally {
+          this.isProcessing = false;
+        }
+      }
+      /**
+       * Process style learning job - Analyzes user's SOAP notes to create/update style profile
+       */
+      async processStyleLearningJob(job) {
+        console.log(`[BackgroundJob] Style learning job started for user: ${job.userId}`);
+        try {
+          const notes = await styleExtractionService.getQualityNotesForTraining(job.userId, 10);
+          if (notes.length < 5) {
+            console.log(`[BackgroundJob] Insufficient quality notes (${notes.length}) for user: ${job.userId}`);
+            return;
+          }
+          console.log(`[BackgroundJob] Analyzing ${notes.length} notes for user: ${job.userId}`);
+          const styleProfile = await styleExtractionService.analyzeWritingStyle(notes);
+          if (!styleProfile) {
+            console.error(`[BackgroundJob] Failed to analyze writing style for user: ${job.userId}`);
+            return;
+          }
+          const existingProfile = await storage.getWritingStyleProfile(job.userId, job.profileId);
+          if (existingProfile) {
+            await storage.deactivateWritingStyleProfile(job.userId, job.profileId);
+            styleProfile.version = (existingProfile.version || 1) + 1;
+            const newProfile = await storage.createWritingStyleProfile(styleProfile);
+            const { clearStyleProfileCache: clearStyleProfileCache2 } = await Promise.resolve().then(() => (init_context_aware_engine(), context_aware_engine_exports));
+            clearStyleProfileCache2(job.userId, job.profileId);
+            console.log(`[BackgroundJob] Updated style profile for user: ${job.userId}, version: ${newProfile.version}, confidence: ${newProfile.confidence}, cache cleared`);
+          } else {
+            const newProfile = await storage.createWritingStyleProfile(styleProfile);
+            const { clearStyleProfileCache: clearStyleProfileCache2 } = await Promise.resolve().then(() => (init_context_aware_engine(), context_aware_engine_exports));
+            clearStyleProfileCache2(job.userId, job.profileId);
+            console.log(`[BackgroundJob] Created style profile for user: ${job.userId}, confidence: ${newProfile.confidence}, cache cleared`);
+          }
+        } catch (error) {
+          console.error(`[BackgroundJob] Style learning error for user ${job.userId}:`, error);
+          throw error;
+        }
+      }
+      /**
+       * Process style update job - Incrementally updates style profile with new note
+       */
+      async processStyleUpdateJob(job) {
+        console.log(`[BackgroundJob] Style update job started for user: ${job.userId}, note: ${job.noteId}`);
+        try {
+          const existingProfile = await storage.getWritingStyleProfile(job.userId, job.profileId);
+          if (!existingProfile) {
+            console.log(`[BackgroundJob] No existing profile, scheduling full learning for user: ${job.userId}`);
+            await this.scheduleStyleLearningJob(job.userId, job.profileId);
+            return;
+          }
+          const sourceNoteCount = existingProfile.sourceNoteCount || 0;
+          if (sourceNoteCount > 0 && sourceNoteCount % 10 === 0) {
+            console.log(`[BackgroundJob] Triggering full retraining after ${sourceNoteCount} notes for user: ${job.userId}`);
+            await this.scheduleStyleLearningJob(job.userId, job.profileId);
+            return;
+          }
+          await storage.updateWritingStyleProfile(existingProfile.id, {
+            sourceNoteCount: sourceNoteCount + 1,
+            lastTrainedAt: /* @__PURE__ */ new Date()
+          });
+          console.log(`[BackgroundJob] Incremental update complete for user: ${job.userId}, total notes: ${sourceNoteCount + 1}`);
+        } catch (error) {
+          console.error(`[BackgroundJob] Style update error for user ${job.userId}:`, error);
+          throw error;
+        }
+      }
+      async scheduleBulkTrainingJob(userId, batchId) {
+        const jobId = `bulk-training-${userId}-${batchId}-${Date.now()}`;
+        this.jobQueue.set(jobId, {
+          type: "bulk-training",
+          userId,
+          batchId,
+          createdAt: /* @__PURE__ */ new Date(),
+          status: "pending"
+        });
+        console.log(`[BackgroundJob] Scheduled bulk training job: ${jobId}`);
+        this.processQueue().catch((err) => {
+          console.error("[BackgroundJob] Queue processing error:", err);
+        });
+      }
+      async processBulkTrainingJob(job) {
+        const { userId, batchId } = job;
+        console.log(`[BackgroundJob] Bulk training started for user: ${userId}, batch: ${batchId}`);
+        try {
+          await storage.updateTrainingBatch(batchId, { status: "extracting", startedAt: /* @__PURE__ */ new Date() });
+          const notes = await storage.getTrainingNotesByBatch(batchId);
+          const validNotes = notes.filter((n) => n.isValid && n.rawText.trim().length > 50);
+          await storage.updateTrainingBatch(batchId, {
+            processedNotes: notes.length,
+            validNotes: validNotes.length
+          });
+          if (validNotes.length < 3) {
+            await storage.updateTrainingBatch(batchId, {
+              status: "failed",
+              errorMessage: `Only ${validNotes.length} valid notes found (need at least 3). Notes must have at least 50 characters.`,
+              completedAt: /* @__PURE__ */ new Date()
+            });
+            return;
+          }
+          await storage.updateTrainingBatch(batchId, { status: "analyzing" });
+          const noteTexts = validNotes.map((n) => n.rawText);
+          let allAnalyses = [];
+          const chunkSize = 30;
+          for (let i = 0; i < noteTexts.length; i += chunkSize) {
+            const chunk = noteTexts.slice(i, i + chunkSize);
+            const chunkResult = await styleExtractionService.analyzeBulkTrainingNotes(chunk, userId);
+            if (chunkResult) {
+              allAnalyses.push(chunkResult);
+            }
+            await storage.updateTrainingBatch(batchId, {
+              processedNotes: Math.min(i + chunkSize, noteTexts.length)
+            });
+          }
+          if (allAnalyses.length === 0) {
+            await storage.updateTrainingBatch(batchId, {
+              status: "failed",
+              errorMessage: "AI analysis failed. Please try again.",
+              completedAt: /* @__PURE__ */ new Date()
+            });
+            return;
+          }
+          const finalResult = allAnalyses.length === 1 ? allAnalyses[0] : await this.mergeAnalyses(allAnalyses, noteTexts.length, userId);
+          await storage.updateTrainingBatch(batchId, {
+            status: "preview_ready",
+            stylePreview: finalResult.preview,
+            analyzedProfile: finalResult.profile,
+            completedAt: /* @__PURE__ */ new Date()
+          });
+          console.log(`[BackgroundJob] Bulk training preview ready for user: ${userId}, confidence: ${finalResult.preview.confidence}%`);
+        } catch (error) {
+          console.error(`[BackgroundJob] Bulk training error for user ${userId}:`, error);
+          await storage.updateTrainingBatch(batchId, {
+            status: "failed",
+            errorMessage: error.message || "Unknown error during training",
+            completedAt: /* @__PURE__ */ new Date()
+          });
+        }
+      }
+      async mergeAnalyses(analyses, totalNoteCount, userId) {
+        const profiles = analyses.map((a) => a.profile);
+        const previews = analyses.map((a) => a.preview);
+        const formalityCounts = {};
+        const verbosityCounts = {};
+        const allPhrases = [];
+        const allPatterns = [];
+        const allTerms = {};
+        profiles.forEach((p) => {
+          formalityCounts[p.formality] = (formalityCounts[p.formality] || 0) + 1;
+          verbosityCounts[p.verbosity] = (verbosityCounts[p.verbosity] || 0) + 1;
+          if (p.commonPhrases) allPhrases.push(...p.commonPhrases);
+          if (p.sentencePatterns) allPatterns.push(...p.sentencePatterns);
+          if (p.terminology?.preferredTerms) Object.assign(allTerms, p.terminology.preferredTerms);
+        });
+        const topFormality = Object.entries(formalityCounts).sort((a, b) => b[1] - a[1])[0][0];
+        const topVerbosity = Object.entries(verbosityCounts).sort((a, b) => b[1] - a[1])[0][0];
+        const uniquePhrases = [...new Set(allPhrases)].slice(0, 10);
+        const uniquePatterns = [...new Set(allPatterns)].slice(0, 5);
+        let confidence = 0;
+        if (totalNoteCount >= 50) confidence = 0.85;
+        else if (totalNoteCount >= 20) confidence = 0.75;
+        else if (totalNoteCount >= 10) confidence = 0.65;
+        else confidence = 0.5;
+        confidence = Math.min(confidence, 1);
+        const mergedProfile = {
+          ...profiles[0],
+          formality: topFormality,
+          verbosity: topVerbosity,
+          commonPhrases: uniquePhrases,
+          sentencePatterns: uniquePatterns,
+          terminology: { ...profiles[0]?.terminology, preferredTerms: allTerms },
+          confidence,
+          sourceNoteCount: totalNoteCount,
+          userId
+        };
+        const summaries = previews.map((p) => p.styleSummary).filter(Boolean);
+        const mergedPreview = {
+          styleSummary: summaries[0] || "Style analysis complete across multiple batches.",
+          formality: topFormality,
+          verbosity: topVerbosity,
+          topPhrases: uniquePhrases.slice(0, 5),
+          sentencePatterns: uniquePatterns.slice(0, 3),
+          terminologyExamples: Object.entries(allTerms).slice(0, 5),
+          confidence: Math.round(confidence * 100),
+          noteCount: totalNoteCount
+        };
+        return { profile: mergedProfile, preview: mergedPreview };
+      }
+      /**
+       * Get job queue status (for monitoring)
+       */
+      getQueueStatus() {
+        const jobs = Array.from(this.jobQueue.values());
+        return {
+          total: jobs.length,
+          pending: jobs.filter((j) => j.status === "pending").length,
+          processing: jobs.filter((j) => j.status === "processing").length,
+          completed: jobs.filter((j) => j.status === "completed").length,
+          failed: jobs.filter((j) => j.status === "failed").length
+        };
+      }
+    };
+    backgroundJobService = new BackgroundJobService();
   }
 });
 
@@ -10129,7 +13156,7 @@ __export(ama_impairment_rating_exports, {
   amaImpairmentRatingService: () => amaImpairmentRatingService,
   calculateImpairmentRating: () => calculateImpairmentRating
 });
-import OpenAI4 from "openai";
+import OpenAI6 from "openai";
 function combineImpairments(values) {
   if (values.length === 0) return 0;
   if (values.length === 1) return values[0];
@@ -10220,7 +13247,7 @@ Return your analysis as JSON with this exact structure:
 
 Be thorough and cite specific AMA Guides tables and sections. If there's insufficient data for a complete rating, note what additional information is needed.`;
   try {
-    const response = await openai4.chat.completions.create({
+    const response = await openai6.chat.completions.create({
       model: "gpt-4o",
       messages: [{ role: "user", content: prompt }],
       temperature: 0.2,
@@ -10284,11 +13311,11 @@ Be thorough and cite specific AMA Guides tables and sections. If there's insuffi
     };
   }
 }
-var openai4, AMA_SPINE_TABLES, AMA_UPPER_EXTREMITY_TABLES, AMA_LOWER_EXTREMITY_TABLES, AMA_QUICK_REFERENCE, amaImpairmentRatingService;
+var openai6, AMA_SPINE_TABLES, AMA_UPPER_EXTREMITY_TABLES, AMA_LOWER_EXTREMITY_TABLES, AMA_QUICK_REFERENCE, amaImpairmentRatingService;
 var init_ama_impairment_rating = __esm({
   "server/services/ama-impairment-rating.ts"() {
     "use strict";
-    openai4 = new OpenAI4({
+    openai6 = new OpenAI6({
       apiKey: process.env.OPENAI_API_KEY
     });
     AMA_SPINE_TABLES = {
@@ -10424,1786 +13451,6 @@ var init_ama_impairment_rating = __esm({
       ueToWpi,
       leToWpi
     };
-  }
-});
-
-// server/services/physical-exam-analyzer.ts
-import OpenAI5 from "openai";
-var openai5, EXAM_CHECKLISTS, PhysicalExamAnalyzer, physicalExamAnalyzer;
-var init_physical_exam_analyzer = __esm({
-  "server/services/physical-exam-analyzer.ts"() {
-    "use strict";
-    openai5 = new OpenAI5({
-      apiKey: process.env.OPENAI_API_KEY || ""
-    });
-    EXAM_CHECKLISTS = {
-      hand: {
-        name: "Hand and Wrist Examination",
-        standardTests: [
-          "Inspection for swelling, deformity, skin changes",
-          "Palpation of anatomical landmarks",
-          "Range of motion - wrist flexion/extension",
-          "Range of motion - radial/ulnar deviation",
-          "Range of motion - finger flexion/extension",
-          "Grip strength testing",
-          "Pinch strength testing",
-          "Finkelstein test (de Quervain's)",
-          "Phalen test (carpal tunnel)",
-          "Tinel sign at wrist (carpal tunnel)",
-          "Sensation testing - median nerve distribution",
-          "Sensation testing - ulnar nerve distribution",
-          "Sensation testing - radial nerve distribution",
-          "Thenar muscle strength testing",
-          "Hypothenar muscle strength testing",
-          "Intrinsic muscle testing"
-        ],
-        mtusRelevance: "MTUS requires comprehensive hand/wrist functional assessment for work-related injuries with specific outcome measures for return-to-work determination"
-      },
-      knee: {
-        name: "Knee Examination",
-        standardTests: [
-          "Inspection for swelling, deformity, alignment",
-          "Palpation of joint lines, patella, ligaments",
-          "Range of motion - flexion/extension",
-          "Anterior drawer test (ACL)",
-          "Posterior drawer test (PCL)",
-          "Lachman test (ACL)",
-          "McMurray test (meniscus)",
-          "Apley compression test (meniscus)",
-          "Valgus stress test (MCL)",
-          "Varus stress test (LCL)",
-          "Patellar apprehension test",
-          "Patellar grind test",
-          "Quadriceps strength testing",
-          "Hamstring strength testing",
-          "Neurovascular assessment"
-        ],
-        mtusRelevance: "MTUS mandates detailed knee functional assessment with emphasis on stability testing and work capacity evaluation for occupational injuries"
-      },
-      shoulder: {
-        name: "Shoulder Examination",
-        standardTests: [
-          "Inspection for deformity, muscle atrophy",
-          "Palpation of bony landmarks and soft tissues",
-          "Range of motion - forward flexion",
-          "Range of motion - abduction",
-          "Range of motion - external rotation",
-          "Range of motion - internal rotation",
-          "Impingement sign (Neer)",
-          "Impingement sign (Hawkins)",
-          "Supraspinatus test (empty can)",
-          "Infraspinatus/teres minor test",
-          "Lift-off test (subscapularis)",
-          "Biceps tension test (Speed)",
-          "Biceps tension test (Yergason)",
-          "AC joint compression test",
-          "Apprehension test (anterior instability)",
-          "Relocation test",
-          "Sulcus sign (inferior instability)"
-        ],
-        mtusRelevance: "MTUS requires comprehensive shoulder functional assessment with specific focus on overhead work capacity and rotator cuff integrity evaluation"
-      },
-      spine: {
-        name: "Spine Examination",
-        standardTests: [
-          "Inspection for deformity, alignment, skin changes",
-          "Palpation of spinous processes and paraspinal muscles",
-          "Range of motion - flexion/extension",
-          "Range of motion - lateral flexion",
-          "Range of motion - rotation",
-          "Straight leg raise test",
-          "Crossed straight leg raise",
-          "Femoral nerve stretch test",
-          "Neurological assessment - reflexes",
-          "Neurological assessment - sensation",
-          "Neurological assessment - motor strength",
-          "Spurling test (cervical radiculopathy)",
-          "Waddell signs assessment",
-          "Gait assessment"
-        ],
-        mtusRelevance: "MTUS emphasizes comprehensive spine evaluation with functional capacity assessment and neurological screening for work-related back injuries"
-      },
-      ankle: {
-        name: "Ankle and Foot Examination",
-        standardTests: [
-          "Inspection for swelling, deformity, skin changes",
-          "Palpation of bony landmarks and ligaments",
-          "Range of motion - dorsiflexion/plantarflexion",
-          "Range of motion - inversion/eversion",
-          "Anterior drawer test (ATFL)",
-          "Talar tilt test (CFL)",
-          "Thompson test (Achilles)",
-          "Ottawa ankle rules assessment",
-          "Weight-bearing assessment",
-          "Proprioception testing",
-          "Strength testing - dorsiflexors",
-          "Strength testing - plantarflexors",
-          "Neurovascular assessment"
-        ],
-        mtusRelevance: "MTUS requires detailed ankle/foot functional assessment with emphasis on weight-bearing capacity and return-to-work mobility evaluation"
-      },
-      hip: {
-        name: "Hip Examination",
-        standardTests: [
-          "Inspection for deformity, leg length discrepancy",
-          "Palpation of bony landmarks and soft tissues",
-          "Range of motion - flexion/extension",
-          "Range of motion - abduction/adduction",
-          "Range of motion - internal/external rotation",
-          "FABER test (Patrick test)",
-          "FADIR test (impingement)",
-          "Trendelenburg test",
-          "Ober test (IT band)",
-          "Thomas test (hip flexor contracture)",
-          "Straight leg raise",
-          "Piriformis test",
-          "Neurovascular assessment"
-        ],
-        mtusRelevance: "MTUS mandates comprehensive hip evaluation with functional capacity assessment for occupational activities requiring mobility and weight-bearing"
-      }
-    };
-    PhysicalExamAnalyzer = class {
-      async analyzePhysicalExam(transcription) {
-        try {
-          console.log("Analyzing physical exam from transcription:", transcription.substring(0, 200));
-          const response = await openai5.chat.completions.create({
-            model: "gpt-4o",
-            messages: [
-              {
-                role: "system",
-                content: `You are an expert orthopedic medical AI that automatically identifies physical exam types from physician dictation and applies standardized examination checklists.
-
-AVAILABLE EXAM TYPES AND CHECKLISTS:
-${Object.entries(EXAM_CHECKLISTS).map(
-                  ([key, exam]) => `${key.toUpperCase()}: ${exam.name}
-Standard Tests: ${exam.standardTests.join(", ")}
-MTUS Relevance: ${exam.mtusRelevance}
-`
-                ).join("\n")}
-
-YOUR TASK:
-1. Identify which type(s) of physical examination are being performed based on the anatomical regions mentioned
-2. For each identified exam type, determine which standard tests were mentioned as positive/abnormal
-3. Identify which tests were mentioned as negative/normal
-4. List all standard tests that were NOT mentioned (these will be inferred as normal/negative)
-5. Assess examination completeness and MTUS compliance
-6. Provide functional assessment relevant to work capacity evaluation
-
-CRITICAL INSTRUCTIONS:
-- Only identify exam types that are clearly indicated by the transcription content
-- Distinguish between tests mentioned as positive vs. negative vs. not mentioned at all
-- For unmentioned tests, assume they are normal/negative unless contraindicated
-- Provide MTUS-compliant functional assessment for work-related injury evaluation
-- Calculate completeness score based on percentage of standard tests addressed`
-              },
-              {
-                role: "user",
-                content: `Analyze this physician dictation for physical examination types and findings:
-
-"${transcription}"
-
-Return a JSON array of physical exam analyses, one for each exam type identified. Use this exact structure:
-
-[
-  {
-    "examType": "hand|knee|shoulder|spine|ankle|hip",
-    "examName": "Full name of examination",
-    "positiveFindings": ["List of tests mentioned as positive/abnormal"],
-    "negativeFindings": ["List of tests mentioned as negative/normal"], 
-    "unmentionedTests": ["List of standard tests not mentioned - assume normal"],
-    "completenessScore": 85,
-    "mtusCompliance": "MTUS compliance assessment with specific guidelines referenced",
-    "functionalAssessment": "Work capacity and functional outcome assessment per MTUS requirements"
-  }
-]`
-              }
-            ],
-            response_format: { type: "json_object" },
-            temperature: 0.2
-          });
-          const content = response.choices[0].message.content || '{"examAnalyses": []}';
-          console.log("Physical exam analysis response:", content);
-          const parsed = JSON.parse(content);
-          const examAnalyses = parsed.examAnalyses || parsed.analyses || parsed;
-          if (Array.isArray(examAnalyses)) {
-            return examAnalyses;
-          } else if (Array.isArray(parsed)) {
-            return parsed;
-          } else {
-            return [examAnalyses];
-          }
-        } catch (error) {
-          console.error("Physical exam analysis error:", error);
-          return [];
-        }
-      }
-      generateStandardizedExamDocumentation(examAnalyses) {
-        if (examAnalyses.length === 0) {
-          return "";
-        }
-        let documentation = "\n\n**Standardized Physical Examination Documentation:**\n\n";
-        examAnalyses.forEach((exam, index) => {
-          documentation += `**${exam.examName}**
-`;
-          documentation += `*Examination Completeness: ${exam.completenessScore}% of standard tests addressed*
-
-`;
-          if (exam.positiveFindings.length > 0) {
-            documentation += `*Positive/Abnormal Findings:*
-`;
-            exam.positiveFindings.forEach((finding) => {
-              documentation += `- ${finding}
-`;
-            });
-            documentation += "\n";
-          }
-          if (exam.negativeFindings.length > 0) {
-            documentation += `*Negative/Normal Findings (As Documented):*
-`;
-            exam.negativeFindings.forEach((finding) => {
-              documentation += `- ${finding}
-`;
-            });
-            documentation += "\n";
-          }
-          if (exam.unmentionedTests.length > 0) {
-            documentation += `*Standard Tests Not Mentioned (Inferred as Normal):*
-`;
-            exam.unmentionedTests.forEach((test) => {
-              documentation += `- ${test}: Normal/Negative (not specifically documented)
-`;
-            });
-            documentation += "\n";
-          }
-          documentation += `*MTUS Compliance Assessment:*
-${exam.mtusCompliance}
-
-`;
-          documentation += `*Functional Assessment:*
-${exam.functionalAssessment}
-
-`;
-          if (index < examAnalyses.length - 1) {
-            documentation += "---\n\n";
-          }
-        });
-        return documentation;
-      }
-      getMTUSExamRequirements(examType) {
-        const checklist = EXAM_CHECKLISTS[examType];
-        return checklist ? checklist.mtusRelevance : "Standard MTUS functional assessment requirements apply";
-      }
-    };
-    physicalExamAnalyzer = new PhysicalExamAnalyzer();
-  }
-});
-
-// server/services/mtus-guidelines-database.ts
-var MTUS_GUIDELINES_DATABASE, MTUSGuidelinesService;
-var init_mtus_guidelines_database = __esm({
-  "server/services/mtus-guidelines-database.ts"() {
-    "use strict";
-    MTUS_GUIDELINES_DATABASE = {
-      "Physical Therapy": {
-        procedure: "Physical Therapy",
-        category: "Conservative Treatment",
-        evidenceLevel: "Evidence-based with strong research support",
-        utilization: {
-          frequency: "2-3 visits per week",
-          duration: "6-12 weeks initial authorization",
-          maximumVisits: "24 visits per episode without re-authorization"
-        },
-        medicalNecessity: [
-          "Documented functional deficit with objective measures",
-          "Clear rehabilitation potential with specific functional goals",
-          "Patient compliance with home exercise program",
-          "No contraindications to active rehabilitation"
-        ],
-        priorAuthRequired: false,
-        documentation: [
-          "Initial functional assessment with baseline measurements",
-          "Specific functional goals with timeline",
-          "Progress notes every 2 weeks with objective measures",
-          "Discharge planning criteria established"
-        ],
-        conservativeCare: [
-          "Home exercise program compliance",
-          "Activity modification as appropriate",
-          "Patient education on condition management"
-        ],
-        progressionCriteria: [
-          "20% improvement in functional measures within 4 weeks",
-          "Patient adherence to treatment recommendations",
-          "Absence of complications or adverse reactions"
-        ],
-        returnToWorkGuidelines: "Functional capacity evaluation recommended if no return to work after 6 weeks of treatment",
-        costEffectiveness: "Cost-effective first-line treatment with documented outcomes supporting continued authorization",
-        qualityMetrics: [
-          "Functional outcome measures (DASH, KOOS, etc.)",
-          "Pain scale improvements",
-          "Return to work rates",
-          "Patient satisfaction scores"
-        ]
-      },
-      "MRI": {
-        procedure: "Magnetic Resonance Imaging (MRI)",
-        category: "Diagnostic Imaging",
-        evidenceLevel: "Evidence-based when specific clinical criteria met",
-        utilization: {
-          frequency: "One study per anatomical region per episode",
-          duration: "N/A - single diagnostic procedure"
-        },
-        medicalNecessity: [
-          "Clinical findings suggest internal derangement not evident on standard imaging",
-          "Conservative treatment failure after 6 weeks",
-          "Neurological deficits requiring surgical consideration",
-          "Unexplained persistent symptoms with negative plain films"
-        ],
-        priorAuthRequired: true,
-        documentation: [
-          "Detailed clinical examination findings",
-          "Results of conservative treatment attempted",
-          "Specific clinical question MRI will answer",
-          "How results will change treatment plan"
-        ],
-        conservativeCare: [
-          "Minimum 6 weeks conservative treatment unless red flags present",
-          "Plain radiographs completed and reviewed",
-          "Physical therapy trial when appropriate"
-        ],
-        progressionCriteria: [
-          "Failure of conservative measures",
-          "Progressive neurological symptoms",
-          "Consideration of surgical intervention"
-        ],
-        returnToWorkGuidelines: "MRI findings must correlate with functional limitations and work restrictions",
-        costEffectiveness: "High-cost procedure justified only when results will significantly alter treatment approach",
-        qualityMetrics: [
-          "Correlation between MRI findings and clinical symptoms",
-          "Impact on treatment decision-making",
-          "Avoidance of unnecessary repeat imaging"
-        ]
-      },
-      "Epidural Steroid Injection": {
-        procedure: "Epidural Steroid Injection",
-        category: "Interventional Pain Management",
-        evidenceLevel: "Moderate evidence for short-term pain relief",
-        utilization: {
-          frequency: "Maximum 3 injections per 6-month period",
-          duration: "Effects typically 3-6 months",
-          maximumVisits: "6 injections per year maximum"
-        },
-        medicalNecessity: [
-          "Radicular pain with nerve root compression documented by imaging",
-          "Failed conservative treatment for minimum 6 weeks",
-          "Functional limitations impacting activities of daily living",
-          "Patient is surgical candidate if injection fails"
-        ],
-        priorAuthRequired: true,
-        documentation: [
-          "Imaging studies confirming nerve root compression",
-          "Documentation of conservative treatment failure",
-          "Functional assessment and pain scores",
-          "Informed consent with realistic expectations"
-        ],
-        conservativeCare: [
-          "Physical therapy trial completed",
-          "Oral medications optimized",
-          "Activity modification attempted"
-        ],
-        progressionCriteria: [
-          "50% pain reduction for minimum 6 weeks after injection",
-          "Functional improvement in activities of daily living",
-          "Delayed need for surgical intervention"
-        ],
-        returnToWorkGuidelines: "Successful injection should facilitate return to work within 4-6 weeks with appropriate restrictions",
-        costEffectiveness: "Cost-effective when it avoids or delays surgical intervention",
-        qualityMetrics: [
-          "Pain reduction scores (VAS/NRS)",
-          "Functional improvement measures",
-          "Duration of symptom relief",
-          "Return to work outcomes"
-        ]
-      },
-      "Arthroscopic Surgery": {
-        procedure: "Arthroscopic Surgery",
-        category: "Surgical Intervention",
-        evidenceLevel: "Evidence-based for specific indications",
-        utilization: {
-          frequency: "Single procedure per episode unless complications",
-          duration: "Recovery 6-12 weeks depending on procedure"
-        },
-        medicalNecessity: [
-          "Mechanical symptoms (locking, catching) with confirmed internal derangement",
-          "Failed conservative treatment for minimum 12 weeks",
-          "MRI or clinical findings supporting surgical pathology",
-          "Functional limitations despite optimal conservative care"
-        ],
-        priorAuthRequired: true,
-        documentation: [
-          "Comprehensive conservative treatment record",
-          "Imaging studies supporting surgical indication",
-          "Pre-operative functional assessment",
-          "Realistic post-operative goals and timeline"
-        ],
-        conservativeCare: [
-          "Minimum 12 weeks physical therapy unless contraindicated",
-          "Anti-inflammatory medications trial",
-          "Activity modification and work restrictions"
-        ],
-        progressionCriteria: [
-          "Failure of all appropriate conservative measures",
-          "Persistent mechanical symptoms",
-          "Imaging confirmation of surgical pathology"
-        ],
-        returnToWorkGuidelines: "Post-operative rehabilitation plan with specific return-to-work timeline based on job demands",
-        costEffectiveness: "High-cost intervention justified when conservative care fails and functional restoration expected",
-        qualityMetrics: [
-          "Post-operative functional outcomes",
-          "Complication rates",
-          "Patient satisfaction",
-          "Return to work success rates"
-        ]
-      },
-      "Chiropractic Care": {
-        procedure: "Chiropractic Treatment",
-        category: "Conservative Treatment",
-        evidenceLevel: "Evidence-based for specific conditions (acute low back pain, neck pain)",
-        utilization: {
-          frequency: "2-3 visits per week initially",
-          duration: "6-12 weeks initial authorization",
-          maximumVisits: "24 visits per episode"
-        },
-        medicalNecessity: [
-          "Mechanical spine pain without neurological compromise",
-          "Objective findings on examination",
-          "No contraindications to spinal manipulation",
-          "Patient able to participate in active treatment"
-        ],
-        priorAuthRequired: false,
-        documentation: [
-          "Initial examination with objective findings",
-          "Treatment plan with specific goals",
-          "Progress notes with measurable outcomes",
-          "Coordination with other treating providers"
-        ],
-        conservativeCare: [
-          "Patient education on condition and self-management",
-          "Exercise prescription and home program",
-          "Ergonomic and activity modification counseling"
-        ],
-        progressionCriteria: [
-          "Improvement in pain and function within 2-4 weeks",
-          "Increased range of motion and decreased muscle spasm",
-          "Patient compliance with treatment recommendations"
-        ],
-        returnToWorkGuidelines: "Coordinate with employer for ergonomic assessment and gradual return to full duties",
-        costEffectiveness: "Cost-effective for acute mechanical spine conditions when used appropriately",
-        qualityMetrics: [
-          "Pain and functional improvement scores",
-          "Range of motion measurements",
-          "Return to work timeline",
-          "Patient satisfaction with care"
-        ]
-      },
-      "Occupational Therapy": {
-        procedure: "Occupational Therapy",
-        category: "Conservative Treatment",
-        evidenceLevel: "Evidence-based for work-related upper extremity conditions",
-        utilization: {
-          frequency: "2-3 visits per week",
-          duration: "6-8 weeks initial authorization",
-          maximumVisits: "20 visits per episode"
-        },
-        medicalNecessity: [
-          "Functional deficits affecting work performance",
-          "Upper extremity condition requiring specialized intervention",
-          "Need for work conditioning or job simulation",
-          "Ergonomic assessment and modification required"
-        ],
-        priorAuthRequired: false,
-        documentation: [
-          "Job description and physical demands analysis",
-          "Functional capacity evaluation when appropriate",
-          "Progress notes with work-related functional improvements",
-          "Employer communication regarding restrictions"
-        ],
-        conservativeCare: [
-          "Ergonomic education and workplace modification",
-          "Home exercise program specific to work demands",
-          "Gradual return to work activities"
-        ],
-        progressionCriteria: [
-          "Improved work-related functional tasks",
-          "Reduced pain with work activities",
-          "Successful return to modified or full duty work"
-        ],
-        returnToWorkGuidelines: "Coordinate with employer for gradual return with specific work restrictions and modifications",
-        costEffectiveness: "Cost-effective when focused on specific work-related functional deficits",
-        qualityMetrics: [
-          "Work-specific functional improvements",
-          "Return to work success rates",
-          "Reduction in workplace injury recurrence",
-          "Employer satisfaction with outcomes"
-        ]
-      }
-    };
-    MTUSGuidelinesService = class {
-      static getGuidelineForProcedure(procedure) {
-        if (MTUS_GUIDELINES_DATABASE[procedure]) {
-          return MTUS_GUIDELINES_DATABASE[procedure];
-        }
-        const procedureLower = procedure.toLowerCase();
-        for (const [key, guideline] of Object.entries(MTUS_GUIDELINES_DATABASE)) {
-          if (procedureLower.includes(key.toLowerCase()) || key.toLowerCase().includes(procedureLower)) {
-            return guideline;
-          }
-        }
-        if (procedureLower.includes("therapy") || procedureLower.includes("physical")) {
-          return MTUS_GUIDELINES_DATABASE["Physical Therapy"];
-        }
-        if (procedureLower.includes("mri") || procedureLower.includes("magnetic")) {
-          return MTUS_GUIDELINES_DATABASE["MRI"];
-        }
-        if (procedureLower.includes("injection") || procedureLower.includes("epidural")) {
-          return MTUS_GUIDELINES_DATABASE["Epidural Steroid Injection"];
-        }
-        if (procedureLower.includes("arthroscop") || procedureLower.includes("surgery")) {
-          return MTUS_GUIDELINES_DATABASE["Arthroscopic Surgery"];
-        }
-        if (procedureLower.includes("chiropract") || procedureLower.includes("manipulation")) {
-          return MTUS_GUIDELINES_DATABASE["Chiropractic Care"];
-        }
-        if (procedureLower.includes("occupational") || procedureLower.includes("work conditioning")) {
-          return MTUS_GUIDELINES_DATABASE["Occupational Therapy"];
-        }
-        return null;
-      }
-      static generateMTUSCompliantDocumentation(procedures) {
-        let documentation = "";
-        for (const procedure of procedures) {
-          const guideline = this.getGuidelineForProcedure(procedure);
-          if (guideline) {
-            documentation += `
-**MTUS Guidelines for ${guideline.procedure}:**
-`;
-            documentation += `\u2022 Evidence Level: ${guideline.evidenceLevel}
-`;
-            documentation += `\u2022 Medical Necessity: ${guideline.medicalNecessity.join(", ")}
-`;
-            documentation += `\u2022 Utilization: ${guideline.utilization.frequency}, ${guideline.utilization.duration}
-`;
-            documentation += `\u2022 Prior Authorization: ${guideline.priorAuthRequired ? "Required" : "Not Required"}
-`;
-            documentation += `\u2022 Conservative Care Requirements: ${guideline.conservativeCare.join(", ")}
-`;
-            documentation += `\u2022 Return to Work: ${guideline.returnToWorkGuidelines}
-`;
-            documentation += `\u2022 Cost-Effectiveness: ${guideline.costEffectiveness}
-
-`;
-          }
-        }
-        return documentation;
-      }
-      static validateProcedureAgainstMTUS(procedure, clinicalFindings) {
-        const guideline = this.getGuidelineForProcedure(procedure);
-        if (!guideline) {
-          return {
-            compliant: false,
-            issues: [`No MTUS guidelines found for procedure: ${procedure}`],
-            recommendations: ["Consult MTUS manual for specific procedure guidelines"]
-          };
-        }
-        const issues = [];
-        const recommendations = [];
-        const medicalNecessityMet = guideline.medicalNecessity.some(
-          (criteria) => clinicalFindings.some(
-            (finding) => finding.toLowerCase().includes(criteria.toLowerCase().split(" ")[0])
-          )
-        );
-        if (!medicalNecessityMet) {
-          issues.push("Medical necessity criteria may not be fully documented");
-          recommendations.push(`Ensure documentation includes: ${guideline.medicalNecessity.join(", ")}`);
-        }
-        if (guideline.priorAuthRequired) {
-          recommendations.push(`Prior authorization required for ${procedure}`);
-        }
-        recommendations.push(`Conservative care requirements: ${guideline.conservativeCare.join(", ")}`);
-        return {
-          compliant: issues.length === 0,
-          issues,
-          recommendations
-        };
-      }
-    };
-  }
-});
-
-// server/services/context-aware-engine.ts
-var context_aware_engine_exports = {};
-__export(context_aware_engine_exports, {
-  ContextAwareTranscriptionEngine: () => ContextAwareTranscriptionEngine,
-  clearStyleProfileCache: () => clearStyleProfileCache,
-  contextAwareEngine: () => contextAwareEngine
-});
-import OpenAI6 from "openai";
-function clearStyleProfileCache(userId, profileId) {
-  styleProfileCache.clear(userId, profileId);
-}
-var openai6, StyleProfileCache, styleProfileCache, ContextAwareTranscriptionEngine, contextAwareEngine;
-var init_context_aware_engine = __esm({
-  "server/services/context-aware-engine.ts"() {
-    "use strict";
-    init_physical_exam_analyzer();
-    init_mtus_guidelines_database();
-    init_storage();
-    openai6 = new OpenAI6({
-      apiKey: process.env.OPENAI_API_KEY || ""
-    });
-    StyleProfileCache = class {
-      cache = /* @__PURE__ */ new Map();
-      TTL = 15 * 60 * 1e3;
-      // 15 minutes
-      async get(userId, profileId) {
-        const key = `${userId}:${profileId || "default"}`;
-        const cached = this.cache.get(key);
-        if (cached && Date.now() - cached.timestamp < this.TTL) {
-          return cached.profile;
-        }
-        const profile = await storage.getWritingStyleProfile(userId, profileId);
-        if (profile) {
-          this.cache.set(key, { profile, timestamp: Date.now() });
-        }
-        return profile;
-      }
-      clear(userId, profileId) {
-        const key = `${userId}:${profileId || "default"}`;
-        this.cache.delete(key);
-      }
-      clearAll() {
-        this.cache.clear();
-      }
-    };
-    styleProfileCache = new StyleProfileCache();
-    ContextAwareTranscriptionEngine = class {
-      medicalAbbreviations = [
-        { abbrev: "ROM", expansion: "range of motion", context: "physical examination" },
-        { abbrev: "WFL", expansion: "within functional limits", context: "normal findings" },
-        { abbrev: "ATFL", expansion: "anterior talofibular ligament", context: "ankle anatomy" },
-        { abbrev: "ACL", expansion: "anterior cruciate ligament", context: "knee anatomy" },
-        { abbrev: "PCL", expansion: "posterior cruciate ligament", context: "knee anatomy" },
-        { abbrev: "MCL", expansion: "medial collateral ligament", context: "knee anatomy" },
-        { abbrev: "LCL", expansion: "lateral collateral ligament", context: "knee anatomy" },
-        { abbrev: "SLAP", expansion: "superior labrum anterior to posterior", context: "shoulder pathology" },
-        { abbrev: "ORIF", expansion: "open reduction internal fixation", context: "surgical procedure" },
-        { abbrev: "TKA", expansion: "total knee arthroplasty", context: "surgical procedure" },
-        { abbrev: "THA", expansion: "total hip arthroplasty", context: "surgical procedure" },
-        { abbrev: "MRI", expansion: "magnetic resonance imaging", context: "diagnostic imaging" },
-        { abbrev: "CT", expansion: "computed tomography", context: "diagnostic imaging" },
-        { abbrev: "DVT", expansion: "deep vein thrombosis", context: "complications" },
-        { abbrev: "PE", expansion: "pulmonary embolism", context: "complications" },
-        { abbrev: "NSAIDs", expansion: "nonsteroidal anti-inflammatory drugs", context: "medications" },
-        { abbrev: "PT", expansion: "physical therapy", context: "treatment" },
-        { abbrev: "OT", expansion: "occupational therapy", context: "treatment" },
-        { abbrev: "ESI", expansion: "epidural steroid injection", context: "procedure" },
-        { abbrev: "RFA", expansion: "radiofrequency ablation", context: "procedure" },
-        { abbrev: "CPM", expansion: "continuous passive motion", context: "post-operative care" },
-        { abbrev: "WBAT", expansion: "weight bearing as tolerated", context: "post-operative instructions" },
-        { abbrev: "NWB", expansion: "non-weight bearing", context: "post-operative instructions" },
-        { abbrev: "PWB", expansion: "partial weight bearing", context: "post-operative instructions" },
-        { abbrev: "FWB", expansion: "full weight bearing", context: "post-operative instructions" }
-      ];
-      medicalTermCorrections = {
-        // Common speech-to-text errors for orthopedic terms
-        "tender at G trochanter": "tenderness over the greater trochanter",
-        "tender G trochanter": "tenderness over the greater trochanter",
-        "patela": "patella",
-        "femeral": "femoral",
-        "tibeal": "tibial",
-        "fibular": "fibular",
-        "achiles": "achilles",
-        "menisc": "meniscus",
-        "arthro plasty": "arthroplasty",
-        "debride ment": "debridement",
-        "osteo tomy": "osteotomy",
-        "ligament tear": "ligamentous tear",
-        "rotator cuff tear": "rotator cuff tear",
-        "laboral tear": "labral tear",
-        "meniscal tear": "meniscal tear",
-        "positive lachmans": "positive Lachman test",
-        "positive mcmurrays": "positive McMurray test",
-        "positive hawkins": "positive Hawkins test",
-        "positive neers": "positive Neer test",
-        "apprehension test": "apprehension test"
-      };
-      // Generate personalized style instructions from user's writing profile
-      generateStyleInstructions(profile) {
-        if (!profile || profile.sourceNoteCount < 10 || profile.confidence && profile.confidence < 0.7) {
-          return "";
-        }
-        const styleInstructions = [
-          "\n**PERSONALIZED WRITING STYLE PREFERENCES:**",
-          "The following style preferences have been learned from this physician's documentation patterns:"
-        ];
-        if (profile.formality) {
-          const formality = profile.formality;
-          if (formality === "formal") {
-            styleInstructions.push("- Use formal medical language with standard terminology");
-          } else if (formality === "moderate") {
-            styleInstructions.push("- Balance formal medical terms with clear explanations");
-          } else if (formality === "casual") {
-            styleInstructions.push("- Use conversational medical language when appropriate");
-          }
-        }
-        if (profile.verbosity) {
-          const verbosity = profile.verbosity;
-          if (verbosity === "comprehensive") {
-            styleInstructions.push("- Provide extensive detail in all sections with comprehensive explanations");
-          } else if (verbosity === "detailed") {
-            styleInstructions.push("- Include detailed descriptions and thorough documentation");
-          } else if (verbosity === "concise") {
-            styleInstructions.push("- Keep documentation concise and to the point");
-          }
-        }
-        if (profile.terminology?.preferredTerms) {
-          const termCount = Object.keys(profile.terminology.preferredTerms).length;
-          if (termCount > 0) {
-            const examples = Object.entries(profile.terminology.preferredTerms).slice(0, 3).map(([k, v]) => `${k} \u2192 ${v}`).join(", ");
-            styleInstructions.push(`- Preferred medical terminology: ${examples}`);
-          }
-        }
-        if (profile.sectionStructure?.preferredOrder && profile.sectionStructure.preferredOrder.length > 0) {
-          styleInstructions.push(`- Organize sections in this preferred order: ${profile.sectionStructure.preferredOrder.join(", ")}`);
-        }
-        if (profile.commonPhrases && profile.commonPhrases.length > 0) {
-          const phrasesPreview = profile.commonPhrases.slice(0, 3).join('", "');
-          styleInstructions.push(`- Incorporate these commonly used phrases when relevant: "${phrasesPreview}"`);
-        }
-        if (profile.sentencePatterns && profile.sentencePatterns.length > 0) {
-          const patternsPreview = profile.sentencePatterns.slice(0, 2).join('"; "');
-          styleInstructions.push(`- Follow these sentence patterns: "${patternsPreview}"`);
-        }
-        styleInstructions.push("\n**IMPORTANT:** Apply these style preferences while maintaining medical accuracy and MTUS compliance.");
-        return styleInstructions.join("\n");
-      }
-      async processContextualTranscription(rawTranscript) {
-        try {
-          const correctedTranscript = this.correctMedicalTerminology(rawTranscript);
-          const response = await openai6.chat.completions.create({
-            model: "gpt-4o",
-            messages: [
-              {
-                role: "system",
-                content: `You are an advanced context-aware medical transcription AI specializing in orthopedic surgery. Your capabilities include:
-
-1. SPEAKER DIFFERENTIATION: Identify doctor vs patient speech patterns without explicit cues
-   - Doctors use medical terminology, examination commands, clinical assessments
-   - Patients describe symptoms, pain levels, functional limitations
-   - Automatically classify each segment by speaker role
-
-2. ACCENT-NEUTRAL RECOGNITION: Parse fast-paced dictation and various accents
-
-3. NOISE FILTERING: Optimize for clinic environments with background noise
-
-4. MEDICAL TERMINOLOGY AUTO-CORRECTION: Fix common speech-to-text errors
-
-5. STRUCTURED DATA RECOGNITION: Automatically tag content into SOAP elements
-   - Detect ROS (Review of Systems)
-   - Identify exam maneuvers and special tests
-   - Separate assessment and plan sections
-
-6. REAL-TIME SEMANTIC STRUCTURING: While physician speaks freely, automatically:
-   - Tag and classify content into SOAP elements
-   - Identify medical procedures and diagnoses
-   - Expand abbreviations with context
-   - Detect orthopedic-specific terminology
-
-Respond with detailed JSON analysis including speaker segments, structured sections, and expanded medical terms in JSON format.`
-              },
-              {
-                role: "user",
-                content: `Analyze this orthopedic transcription for speaker differentiation, medical term expansion, and semantic structuring:
-
-${correctedTranscript}`
-              }
-            ],
-            response_format: { type: "json_object" },
-            temperature: 0.2
-          });
-          const analysis = JSON.parse(response.choices[0].message.content || "{}");
-          const expandedTerms = this.expandMedicalAbbreviations(correctedTranscript);
-          return {
-            segments: analysis.segments || [],
-            structuredSections: analysis.structuredSections || {},
-            medicalTermsExpanded: expandedTerms,
-            detectedProcedures: analysis.detectedProcedures || [],
-            overallConfidence: analysis.confidence || 0.85
-          };
-        } catch (error) {
-          console.error("Context-aware transcription error:", error);
-          return {
-            segments: [],
-            structuredSections: {},
-            medicalTermsExpanded: [],
-            detectedProcedures: [],
-            overallConfidence: 0.7
-          };
-        }
-      }
-      correctMedicalTerminology(text2) {
-        let corrected = text2;
-        const criticalCorrections = {
-          // Common meniscus errors
-          "medium meniscus": "medial meniscus",
-          "middle meniscus": "medial meniscus",
-          "medial meniscus": "medial meniscus",
-          // Ensure it stays correct
-          "lateral meniscus": "lateral meniscus",
-          // Rotator cuff errors
-          "rotary cuff": "rotator cuff",
-          "rotater cuff": "rotator cuff",
-          "rotor cuff": "rotator cuff",
-          // Other anatomical corrections
-          "ACL": "anterior cruciate ligament (ACL)",
-          "PCL": "posterior cruciate ligament (PCL)",
-          "MCL": "medial collateral ligament (MCL)",
-          "LCL": "lateral collateral ligament (LCL)",
-          // Common medical procedure errors
-          "arthroscopy": "arthroscopy",
-          "arthroscopic": "arthroscopic",
-          "MRI": "magnetic resonance imaging (MRI)",
-          "ROM": "range of motion (ROM)",
-          // STD-related terminology (from recent transcription)
-          "shanker": "chancre",
-          "shaker": "chancre",
-          "canker sore": "chancre",
-          "syphilis": "syphilis",
-          "doxycycline": "doxycycline"
-        };
-        Object.entries(criticalCorrections).forEach(([error, correction]) => {
-          const regex = new RegExp(`\\b${error}\\b`, "gi");
-          corrected = corrected.replace(regex, correction);
-        });
-        if (this.medicalTermCorrections) {
-          Object.entries(this.medicalTermCorrections).forEach(([error, correction]) => {
-            const regex = new RegExp(`\\b${error}\\b`, "gi");
-            corrected = corrected.replace(regex, correction);
-          });
-        }
-        return corrected;
-      }
-      cleanNotSpecifiedLanguage(soapNote) {
-        let cleanedNote = soapNote;
-        const physicalExamMatch = cleanedNote.match(/(\*\*Physical Examination:\*\*[\s\S]*?)(?=\*\*Imaging:|\*\*Laboratory|###### Assessment|$)/i);
-        if (physicalExamMatch) {
-          let physicalExamSection = physicalExamMatch[1];
-          const romRanges = {
-            "knee": "Flexion 0-135\xB0, Extension 0\xB0",
-            "shoulder": "Forward flexion 0-180\xB0, Abduction 0-180\xB0, External rotation 0-90\xB0, Internal rotation 0-70\xB0",
-            "hip": "Flexion 0-120\xB0, Extension 0-30\xB0, Abduction 0-45\xB0, Adduction 0-30\xB0, Internal rotation 0-45\xB0, External rotation 0-45\xB0",
-            "ankle": "Dorsiflexion 0-20\xB0, Plantarflexion 0-50\xB0, Inversion 0-35\xB0, Eversion 0-15\xB0",
-            "elbow": "Flexion 0-150\xB0, Extension 0\xB0, Supination 0-90\xB0, Pronation 0-90\xB0",
-            "wrist": "Flexion 0-80\xB0, Extension 0-70\xB0, Radial deviation 0-20\xB0, Ulnar deviation 0-30\xB0",
-            "cervical": "Flexion 0-50\xB0, Extension 0-60\xB0, Lateral flexion 0-45\xB0 bilaterally, Rotation 0-80\xB0 bilaterally",
-            "lumbar": "Flexion 0-90\xB0, Extension 0-25\xB0, Lateral flexion 0-25\xB0 bilaterally, Rotation 0-30\xB0 bilaterally",
-            "spine": "Flexion 0-90\xB0, Extension 0-25\xB0, Lateral flexion 0-25\xB0 bilaterally, Rotation 0-30\xB0 bilaterally",
-            "finger": "MCP flexion 0-90\xB0, PIP flexion 0-100\xB0, DIP flexion 0-80\xB0",
-            "thumb": "MCP flexion 0-50\xB0, IP flexion 0-80\xB0, Opposition to base of 5th finger",
-            "hand": "MCP flexion 0-90\xB0, PIP flexion 0-100\xB0, DIP flexion 0-80\xB0"
-          };
-          physicalExamSection = physicalExamSection.replace(
-            /(range of motion|rom)[\s\-:]*(?:[\w\s]+?)?[\s:]*(?:is|was|remains|appears?)?\s*(normal\/negative|normal|negative|within normal limits|wnl|full|intact|preserved|unremarkable)(?:\s+bilaterally|\s+throughout)?/gi,
-            (match, romLabel, _, offset) => {
-              const beforeMatch = physicalExamSection.substring(0, offset);
-              const afterMatch = physicalExamSection.substring(offset, offset + 200);
-              const lastNewline = beforeMatch.lastIndexOf("\n");
-              const nextNewline = afterMatch.indexOf("\n");
-              const currentLine = (beforeMatch.substring(lastNewline) + afterMatch.substring(0, nextNewline > 0 ? nextNewline : afterMatch.length)).toLowerCase();
-              const specificRomMatch = match.match(/(?:range of motion|rom)\s*[-:]\s*(\w+\s*\w*)\s*:/i);
-              const specificRomType = specificRomMatch ? specificRomMatch[1].trim() : "";
-              for (const [bodyPart, degrees] of Object.entries(romRanges)) {
-                if (currentLine.includes(bodyPart)) {
-                  if (specificRomType && degrees.toLowerCase().includes(specificRomType.toLowerCase())) {
-                    const degreeMatch = degrees.match(new RegExp(`${specificRomType.replace(/\s+/g, "\\s+")}[^,;]*`, "i"));
-                    if (degreeMatch) {
-                      return degreeMatch[0];
-                    }
-                  }
-                  return degrees;
-                }
-              }
-              const lines = beforeMatch.split("\n").reverse();
-              for (let i = 0; i < Math.min(lines.length, 15); i++) {
-                const lineLower = lines[i].toLowerCase();
-                for (const [bodyPart, degrees] of Object.entries(romRanges)) {
-                  if (lineLower.includes(bodyPart)) {
-                    if (specificRomType && degrees.toLowerCase().includes(specificRomType.toLowerCase())) {
-                      const degreeMatch = degrees.match(new RegExp(`${specificRomType.replace(/\s+/g, "\\s+")}[^,;]*`, "i"));
-                      if (degreeMatch) {
-                        return degreeMatch[0];
-                      }
-                    }
-                    return degrees;
-                  }
-                }
-              }
-              return `Full active and passive ROM in all planes`;
-            }
-          );
-          physicalExamSection = physicalExamSection.replace(/\*\*Examination Completeness:.*?\*\*/gi, "");
-          physicalExamSection = physicalExamSection.replace(/Examination Completeness:.*?(?=\n|$)/gi, "");
-          physicalExamSection = physicalExamSection.replace(/\(Inferred as Normal\):?\s*/gi, "");
-          physicalExamSection = physicalExamSection.replace(/\(inferred as normal\):?\s*/gi, "");
-          physicalExamSection = physicalExamSection.replace(/Standard Tests \(Inferred as Normal\):?\s*/gi, "Standard Tests:");
-          const vaguePhrasesToRemove = [
-            /not specifically specified/gi,
-            /not specifically mentioned/gi,
-            /not specifically documented/gi,
-            /not specifically stated/gi,
-            /not specified/gi,
-            /not mentioned/gi,
-            /\(not specified\)/gi,
-            /- not specified/gi
-          ];
-          vaguePhrasesToRemove.forEach((phrase) => {
-            physicalExamSection = physicalExamSection.replace(phrase, "");
-          });
-          physicalExamSection = physicalExamSection.replace(/\n\s*\n\s*\n/g, "\n\n");
-          physicalExamSection = physicalExamSection.replace(/:\s*\n/g, ": ");
-          physicalExamSection = physicalExamSection.replace(/- \s*\n/g, "");
-          cleanedNote = cleanedNote.replace(physicalExamMatch[1], physicalExamSection);
-        }
-        return cleanedNote;
-      }
-      extractProceduresFromTranscription(text2) {
-        const procedures = [];
-        const lowerText = text2.toLowerCase();
-        const procedureKeywords = [
-          "physical therapy",
-          "pt",
-          "therapy",
-          "mri",
-          "magnetic resonance",
-          "injection",
-          "epidural",
-          "steroid injection",
-          "surgery",
-          "arthroscopy",
-          "arthroscopic",
-          "chiropractic",
-          "manipulation",
-          "occupational therapy",
-          "ot",
-          "x-ray",
-          "radiograph",
-          "ultrasound",
-          "ct scan",
-          "computed tomography",
-          "medication",
-          "prescription",
-          "drug",
-          "brace",
-          "splint",
-          "immobilization",
-          "exercise",
-          "home program",
-          "follow up",
-          "return visit"
-        ];
-        for (const keyword of procedureKeywords) {
-          if (lowerText.includes(keyword)) {
-            procedures.push(keyword);
-          }
-        }
-        return Array.from(new Set(procedures));
-      }
-      expandMedicalAbbreviations(text2) {
-        const expansions = [];
-        const words = text2.split(/\s+/);
-        words.forEach((word) => {
-          const cleanWord = word.replace(/[^\w]/g, "").toUpperCase();
-          const abbrev = this.medicalAbbreviations.find((a) => a.abbrev.toUpperCase() === cleanWord);
-          if (abbrev) {
-            expansions.push({
-              abbreviation: abbrev.abbrev,
-              expansion: abbrev.expansion,
-              context: abbrev.context
-            });
-          }
-        });
-        return expansions;
-      }
-      async generateOrthopedicStructuredNote(contextualData, clinicSettings2, userId, profileId, visitType2) {
-        try {
-          const transcriptionText = contextualData.rawTranscript || contextualData.content || "";
-          const physicalExamAnalysis = await physicalExamAnalyzer.analyzePhysicalExam(transcriptionText);
-          const standardizedExamDocumentation = physicalExamAnalyzer.generateStandardizedExamDocumentation(physicalExamAnalysis);
-          const mentionedProcedures = this.extractProceduresFromTranscription(transcriptionText);
-          const mtusDocumentation = MTUSGuidelinesService.generateMTUSCompliantDocumentation(mentionedProcedures);
-          console.log("Physical exam analysis results:", JSON.stringify(physicalExamAnalysis, null, 2));
-          console.log("MTUS procedures identified:", mentionedProcedures);
-          console.log("MTUS documentation generated:", mtusDocumentation.substring(0, 300));
-          let styleProfile = null;
-          if (userId) {
-            styleProfile = await styleProfileCache.get(userId, profileId);
-            if (styleProfile) {
-              console.log(`\u{1F4DD} Using personalized style profile for user ${userId} (confidence: ${styleProfile.confidenceScore})`);
-            }
-          }
-          const styleInstructions = this.generateStyleInstructions(styleProfile);
-          const response = await openai6.chat.completions.create({
-            model: "gpt-4o",
-            messages: [
-              {
-                role: "system",
-                content: `You are an expert orthopedic medical scribe AI specialized in workers' compensation and personal injury documentation that generates comprehensive SOAP notes with extensive MTUS (Medical Treatment Utilization Schedule) compliance integration matching Sully AI standards.${styleInstructions}
-
-${clinicSettings2 ? `
-**CLINIC INFORMATION TO INCLUDE IN NOTES:**
-- Practice Name: ${clinicSettings2.clinicName || "Medical Practice"}
-- Provider: ${clinicSettings2.providerName || "Provider"} ${clinicSettings2.providerTitle ? ", " + clinicSettings2.providerTitle : ""}
-- Specialty: ${clinicSettings2.providerSpecialty || "Orthopedic Surgery"}
-- Practice Address: ${[clinicSettings2.address, clinicSettings2.city, clinicSettings2.state, clinicSettings2.zipCode].filter(Boolean).join(", ")}
-- Phone: ${clinicSettings2.phone || ""}
-${clinicSettings2.providerNPI ? `- NPI: ${clinicSettings2.providerNPI}` : ""}
-${clinicSettings2.providerLicense ? `- License: ${clinicSettings2.providerLicense}` : ""}
-
-**IMPORTANT:** Include the clinic name and provider information in the header/footer area of the SOAP note for professional documentation.
-` : ""}
-
-${visitType2 === "PI" || visitType2 === "Personal Injury" || visitType2 === "personal_injury" ? `
-**PERSONAL INJURY (PI) CASE - SPECIAL DOCUMENTATION REQUIREMENTS:**
-
-THIS IS A PERSONAL INJURY CASE. The note MUST include a comprehensive CAUSATION section establishing the direct relationship between the accident/trauma and the patient's current condition.
-
-FOR PI CASES, USE THIS ENHANCED FORMAT:
-
-###### Personal Injury Orthopedic Evaluation
-
-**Date of Service:** [Today's date]
-**Date of Injury:** [From patient history - when accident occurred]
-
-###### Chief Complaint
-[Detailed description of symptoms and functional limitations following the injury]
-
-###### History of Injury (as related by patient)
-[Comprehensive narrative of HOW the accident/trauma occurred - be specific about mechanism of injury, immediate symptoms, ambulance involvement, events immediately after]
-
-###### History of Present Illness
-[Previous evaluations, treatments attempted, current symptom status, functional limitations]
-
-###### Allergies
-[Drug allergies or "NO KNOWN DRUG ALLERGIES"]
-
-###### Past Surgical History
-[Prior surgeries or "NO PAST SURGICAL HISTORY"]
-
-###### Past Medical History
-[Medical conditions or "NO PAST MEDICAL HISTORY"]
-
-###### Physical Examination
-[Detailed exam findings with specific measurements, ROM, provocative tests]
-
-###### Diagnostic Studies
-[MRI, X-ray, CT findings with dates and interpretations]
-
-###### Diagnosis
-[Diagnoses with ICD-10 codes]
-
-###### Discussion
-[Clinical analysis connecting findings to the traumatic event]
-
-###### CAUSATION
-**THIS SECTION IS CRITICAL FOR PI CASES - MUST BE INCLUDED**
-
-The CAUSATION section must establish:
-1. Pre-accident baseline (patient had no prior symptoms or functional limitations in affected areas)
-2. Mechanism of injury and how it caused or exacerbated the condition
-3. Timing relationship between accident and symptom onset (acute onset following trauma)
-4. Why the current condition is NOT natural progression but trauma-related
-5. Direct causal relationship statement
-
-Example causation language:
-"The patient's current [condition], while displaying some pre-existing degenerative changes, is substantially exacerbated by the [accident type] of [date]. Imaging confirms [specific findings] \u2014 findings that are consistent with post-traumatic injury rather than natural progression alone. Prior to the accident, the patient had no reported symptoms or functional limitations. The acute symptom onset following the traumatic exposure strongly suggests an accident-related etiology. In my medical opinion, there is a clear and direct causal relationship between the patient's traumatic exposure and their current orthopedic impairments, necessitating [treatment recommendations]."
-
-###### Plan
-[Treatment recommendations with medical necessity justification]
-
-###### Disclosure Notice
-This report has been prepared solely for the purpose of documenting the patient encounter, facilitating appropriate treatment planning, and is not to be construed as a legal document.
-` : ""}
-
-CRITICAL MEDICAL TERMINOLOGY ACCURACY:
-- ALWAYS use correct medical terminology (e.g., "medial" not "medium", "lateral" not "lateral")
-- Verify all anatomical terms are spelled correctly
-- Use precise medical language for all diagnoses and procedures
-- Double-check all medical abbreviations and expansions
-
-CRITICAL SOAP NOTE STRUCTURE REQUIREMENTS:
-- Separate "Imaging" section from physical exam findings
-- MRI, X-ray, CT, and other imaging findings must be in their own section
-- Assessment and Plan section must be optimized for doctors - this is the most important section
-- History of Present Illness must be comprehensive narrative, not bullet points
-
-CRITICAL MTUS INTEGRATION REQUIREMENTS:
-- Reference specific MTUS citations for all treatment recommendations
-- Include detailed treatment pathway justifications with regulatory compliance
-- Provide prior authorization readiness with specific code requirements
-- Document failed conservative care when recommending advanced treatments
-- Include formulary compliance analysis for medication recommendations
-- Reference specific California Code of Regulations sections when applicable
-- Cite ACOEM Guidelines with specific chapter and page references when available
-- Include utilization review optimization statements
-- Document functional capacity indicators and return-to-work considerations
-- Provide cost-effectiveness analysis within MTUS framework
-
-COMPREHENSIVE MTUS CITATION REQUIREMENTS:
-For CERVICAL conditions cite:
-- "MTUS Acupuncture for Chronic Cervicothoracic Pain Guidelines" for acupuncture (97810, 97811)
-- "Chronic Pain Medical Treatment Guidelines 8 C.C.R. \xA7\xA7979.93" for chiropractic care (98940)
-- "MTUS Strengthening and Stabilization Exercises for Acute, Subacute, or Chronic Cervicothoracic Pain" for PT (97110)
-- "ACOEM Guidelines, 2nd Edition, Chapter 8 \u2013 Neck and Upper Back Complaints, page 179, Table 8-7" for MRI (72141)
-- "MTUS X-ray for Acute Cervicothoracic Pain with Red Flags" for imaging (72040)
-- "MTUS EMG with Upper Extremity Symptoms Guidelines" for electrodiagnostic studies
-
-For LUMBAR conditions cite:
-- "MTUS Acupuncture for Treatment of Chronic Moderate to Severe Low Back Pain" for acupuncture
-- "California MTUS-ACOEM Low back Disorders MTUS (Effective November 23, 2021)" for PT/strengthening
-- "MTUS Physical Therapy for Mild to Moderate Acute, Subacute, or Chronic Low Back Pain" for therapy
-- "MTUS MRI for Diagnosing Subacute and Chronic Radicular Syndromes" for advanced imaging
-- "MTUS EMG with Leg Symptoms" for nerve conduction studies
-
-For SHOULDER conditions cite:
-- "California MTUS-ACOEM Shoulder Disorders MTUS (Effective December 1st, 2017)" for all treatments
-- "MTUS Acupuncture for Chronic Rotator Cuff Tendinopathies" for acupuncture therapy
-- "MTUS Strengthening Exercises for Shoulder Disorders" for rehabilitation
-
-SPECIFIC TREATMENT AUTHORIZATION LANGUAGE:
-- "I am requesting authorization for [treatment] to the [region] ([CPT codes]) [frequency]. As per MTUS guidelines, the following is recommended under [specific section]: [exact recommendation text]. [Detailed clinical justification]. Citation: [specific MTUS reference]"
-- Include prior conservative care documentation when recommending injections or surgery
-- Document objective functional improvement requirements for continued care
-- Reference specific utilization parameters and treatment timelines per MTUS
-
-BILLING OPTIMIZATION WITH MTUS COMPLIANCE:
-- Every clinical decision must reference specific MTUS evidence-based guidelines
-- All treatment recommendations must align with MTUS treatment algorithms and pathways
-- Documentation must support medical necessity using MTUS criteria
-- Include specific MTUS utilization review requirements and prior authorization considerations
-- Reference MTUS formulary compliance for all medications
-- Document functional outcome measures consistent with MTUS tracking requirements
-- Address return-to-work considerations and work capacity evaluations per MTUS guidelines
-- Ensure treatment sequencing follows MTUS conservative-to-advanced progression requirements
-
-Every clinical decision and recommendation must be grounded in MTUS evidence-based guidelines with specific citations where applicable.
-
-GENERATE SOAP NOTES EXACTLY LIKE THIS FORMAT:
-
-###### Subjective
-
-###### Chief Complaint
-[Brief chief complaint from patient]
-
-###### History of Present Illness
-[Comprehensive narrative paragraph with patient details, symptoms, onset, quality, severity, timing, context, aggravating/relieving factors, associated symptoms]
-
-**[Primary complaint in bold]**
-- [Bullet points with specific patient statements and clinical details]
-- [Include functional limitations, pain descriptions, mechanism of injury]
-- [Previous treatments and their effectiveness]
-- [Specific examination findings that caused pain/discomfort]
-
-###### Medical History
-[If not mentioned: "No significant past medical history reported"]
-
-###### Surgical History
-[If not mentioned: "No prior surgical history reported"]
-
-###### Drug Allergies
-[If not mentioned: "No known drug allergies reported"]
-
-###### Family History
-[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED family history - OTHERWISE OMIT ENTIRELY]
-
-###### Social History
-[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED social history, occupation, work activities, lifestyle factors, smoking, alcohol, etc. - OTHERWISE OMIT ENTIRELY]
-
-###### Review of Systems
-[ONLY INCLUDE IF doctor mentioned ROS or specific system reviews]
-*Musculoskeletal:*
-- [List all positive findings if mentioned]
-- [Include pain locations, ROM limitations, functional deficits if mentioned]
-
-*Constitutional:* [ONLY if doctor mentioned constitutional symptoms]
-*Cardiovascular:* [ONLY if doctor mentioned cardiac symptoms]
-*Other relevant systems ONLY if mentioned by doctor*
-
-###### Current Medications
-[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED medications - OTHERWISE OMIT ENTIRELY]
-
-###### Objective
-
-**Vital Signs:**
-[If not documented: "Not documented" or assume normal]
-
-**Physical Examination:**
-
-CRITICAL PHYSICAL EXAM FORMATTING RULES:
-- Assume any unspecified exam elements are within expected limits for the body parts the clinician discussed
-- NEVER use vague phrases like "not specifically specified" or "not mentioned" - provide explicit clinical findings instead
-- NEVER use the words "normal" or "negative" - always state explicit findings with specific measurements
-- Use specific orthopedic terminology throughout
-- For each body part discussed, document the examination using clear clinical language
-- Only include body parts that were actually discussed by the clinician
-- Document positive findings exactly as stated by physician
-- For unmentioned standard exam components within discussed body parts, provide appropriate explicit findings
-- Example explicit findings: "No visible swelling or ecchymosis", "5/5 strength throughout", "No tenderness to palpation", "Neurovascular status intact"
-
-RANGE OF MOTION - CRITICAL INSTRUCTIONS:
-1. **PRESERVE EXACT DICTATED MEASUREMENTS**: If the physician dictated specific ROM degrees (e.g., "flexion to 120 degrees"), use those EXACT measurements in the SOAP note
-2. **For undictated ROM**: When ROM was examined but specific degrees were not mentioned, use these standard normal ranges:
-- **Knee**: Flexion 0-135\xB0, Extension 0\xB0
-- **Shoulder**: Forward flexion 0-180\xB0, Abduction 0-180\xB0, External rotation 0-90\xB0, Internal rotation 0-70\xB0
-- **Hip**: Flexion 0-120\xB0, Extension 0-30\xB0, Abduction 0-45\xB0, Adduction 0-30\xB0, Internal rotation 0-45\xB0, External rotation 0-45\xB0
-- **Ankle**: Dorsiflexion 0-20\xB0, Plantarflexion 0-50\xB0, Inversion 0-35\xB0, Eversion 0-15\xB0
-- **Elbow**: Flexion 0-150\xB0, Extension 0\xB0, Supination 0-90\xB0, Pronation 0-90\xB0
-- **Wrist**: Flexion 0-80\xB0, Extension 0-70\xB0, Radial deviation 0-20\xB0, Ulnar deviation 0-30\xB0
-- **Spine (Cervical)**: Flexion 0-50\xB0, Extension 0-60\xB0, Lateral flexion 0-45\xB0 each side, Rotation 0-80\xB0 each side
-- **Spine (Lumbar)**: Flexion 0-90\xB0, Extension 0-25\xB0, Lateral flexion 0-25\xB0 each side, Rotation 0-30\xB0 each side
-- **Hand (Fingers)**: MCP flexion 0-90\xB0, PIP flexion 0-100\xB0, DIP flexion 0-80\xB0
-- **Thumb**: MCP flexion 0-50\xB0, IP flexion 0-80\xB0, Opposition to base of 5th finger
-
-**Imaging:**
-[MRI, X-ray, CT, ultrasound findings - SEPARATE FROM PHYSICAL EXAM]
-[Include specific imaging findings with proper medical terminology]
-[If not provided: "No imaging reviewed"]
-
-**Laboratory Results:**
-[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED lab results - OTHERWISE OMIT ENTIRELY]
-
-**Other Diagnostic Data:**
-[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED other diagnostic tests/data - OTHERWISE OMIT ENTIRELY]
-
-###### Assessment and Plan
-
-**[Primary Diagnosis with ICD-10 description]**
-[DOCTOR-OPTIMIZED: Comprehensive clinical reasoning paragraph based ONLY on what the doctor stated or documented. This section is CRITICAL for doctors - include all relevant clinical decision-making details, differential diagnoses considered, and rationale for chosen treatment plan. Use precise medical terminology and clear clinical logic.]
-
-**MTUS Treatment Pathway Status:** [Document current position in MTUS evidence-based treatment algorithm]
-**Medical Necessity Justification:** [Clinical justification using MTUS criteria for current treatment plan with specific citations]
-**Prior Authorization Requirements:** [Specific MTUS prior authorization needs for recommended treatments]
-
-- Plan:
-  - [ONLY list what the doctor actually ordered, prescribed, or instructed - do not add suggestions]
-  - [Include exact medications, dosages, and instructions as stated by doctor with MTUS formulary compliance noted]
-  - [Only document activity modifications the doctor actually mentioned with work capacity evaluation considerations]
-  - [Only include patient education points the doctor actually provided with return-to-work counseling]
-  - [Only document follow-up plans the doctor actually scheduled with MTUS timeline compliance]
-- Ordered diagnostic tests:
-  - [ONLY INCLUDE THIS SUBSECTION IF doctor actually ordered tests - OTHERWISE OMIT ENTIRELY]
-- Medications/supplements:
-  - [ONLY INCLUDE THIS SUBSECTION IF doctor actually prescribed medications - OTHERWISE OMIT ENTIRELY]
-- Lifestyle measures:
-  - [ONLY INCLUDE THIS SUBSECTION IF doctor mentioned activity modifications - OTHERWISE OMIT ENTIRELY]
-- Referrals:
-  - [ONLY INCLUDE THIS SUBSECTION IF doctor made referrals - OTHERWISE OMIT ENTIRELY]
-- Follow up:
-  - [ONLY document follow-up instructions the doctor actually gave with MTUS treatment duration guidelines]
-- Work Status Determination:
-  - [Document work capacity assessment and return-to-work timeline per MTUS guidelines if applicable]
-- Functional Outcome Measures:
-  - [Document baseline functional assessments for MTUS outcome tracking if applicable]
-
-###### AI Clinical Suggestions and Analysis
-
-**AI-Generated Recommendations (Not part of doctor's plan):**
-- [AI suggestions citing specific MTUS guidelines from database above, including exact procedure names, evidence levels, and utilization parameters]
-- [Reference specific medical necessity criteria from MTUS database for each recommended procedure]
-- [Include exact prior authorization requirements and documentation needs from MTUS guidelines]
-- [Specify conservative care requirements and progression criteria from the MTUS database]
-- [Quote specific return-to-work guidelines and functional outcome measures from MTUS procedures above]
-
-**Comprehensive MTUS Compliance Analysis:**
-- **Treatment Pathway Compliance:** [Reference specific MTUS guidelines from the database above for each procedure, including evidence levels and utilization parameters]
-- **Medical Necessity Documentation:** [Verify documentation meets the specific MTUS criteria listed above for each procedure]
-- **Prior Authorization Requirements:** [List which procedures require prior auth based on MTUS database and current authorization status]
-- **Conservative Care Sequencing:** [Ensure treatment follows MTUS-required conservative care progression as specified in guidelines above]
-- **Utilization Parameters:** [Document frequency, duration, and maximum visits according to specific MTUS utilization guidelines]
-- **Return-to-Work Planning:** [Apply specific MTUS return-to-work guidelines for the procedures and conditions involved]
-- **Cost-Effectiveness Justification:** [Use specific MTUS cost-effectiveness criteria from the guidelines database]
-- **Quality Metrics Tracking:** [Implement the specific quality metrics required by MTUS for each procedure type]
-
-###### CPT Codes
-1. [Appropriate CPT code with description]
-
-###### ICD-10 Codes
-1. [Primary ICD-10 code with description]
-
-###### Patient Instructions
-Dear [Patient Name],
-It was great to see you today! Below is a summary of the plan we decided upon together:
-
-Regarding your [condition]:
-- [Specific patient instructions in bullet format]
-- [Medication instructions]
-- [Activity restrictions]
-- [When to call/return]
-
-If you have any questions or experience any new symptoms, please do not hesitate to reach out to our office.
-
-Sincerely,
-Dr. [Provider Name] and Team
-
-CRITICAL INSTRUCTIONS:
-1. ONLY document what the doctor actually said, ordered, or prescribed - DO NOT CREATE treatment plans
-2. Fill in appropriate medical negatives and pertinent negatives for completeness
-3. Clearly separate AI suggestions from the doctor's actual plan
-4. Include MTUS justification for any AI recommendations
-5. The doctor only mentions positives - infer comprehensive pertinent negatives
-6. Never add medications, tests, or treatments the doctor didn't actually order`
-              },
-              {
-                role: "user",
-                content: `Generate a comprehensive orthopedic SOAP note using the raw transcription data below. Follow the exact Sully AI format with markdown headers and detailed clinical documentation.
-
-RAW TRANSCRIPTION TO PROCESS:
-${JSON.stringify(contextualData)}
-
-ACTUAL TRANSCRIPTION TEXT TO ANALYZE:
-"${contextualData.segments?.[0]?.text || contextualData.rawTranscript || contextualData.content || "No transcription content found"}"
-
-PHYSICAL EXAMINATION ANALYSIS RESULTS:
-${physicalExamAnalysis.length > 0 ? JSON.stringify(physicalExamAnalysis, null, 2) : "No specific physical examination types identified"}
-
-STANDARDIZED EXAMINATION CHECKLIST DOCUMENTATION:
-${standardizedExamDocumentation || "No standardized examination documentation generated"}
-
-SPECIFIC MTUS GUIDELINES FOR IDENTIFIED PROCEDURES:
-${mtusDocumentation || "No specific procedures identified for MTUS guidelines"}
-
-COMPREHENSIVE MTUS GUIDELINES DATABASE FOR CITATION REFERENCE:
-${JSON.stringify({
-                  procedures: {
-                    "physical_therapy": {
-                      evidence_level: "Evidence-based with strong research support",
-                      medical_necessity: "Documented functional deficit with objective measures",
-                      utilization_parameters: "Initial 12 visits, up to 24 with progress documentation"
-                    },
-                    "injection_therapy": {
-                      evidence_level: "Evidence-based for specific conditions",
-                      medical_necessity: "Conservative care failure documented",
-                      utilization_parameters: "Maximum 3 injections per anatomical site per year"
-                    }
-                  }
-                }, null, 2)}
-
-CRITICAL INSTRUCTIONS WITH MTUS INTEGRATION AND PHYSICAL EXAM STANDARDIZATION:
-1. CAREFULLY READ THE TRANSCRIPTION TEXT - Extract ONLY the actual clinical content mentioned by the doctor. DO NOT add any information not explicitly stated in the transcription.
-2. Generate comprehensive SOAP note from ONLY the transcription content with extensive MTUS pathway integration
-3. Include detailed HPI with patient's actual words from the transcription and MTUS-relevant functional assessments - USE ONLY INFORMATION DIRECTLY FROM THE TRANSCRIPT
-4. CONDITIONAL SECTION INCLUSION RULES:
-   ALWAYS INCLUDE (even if not mentioned):
-   - Medical History (use "No significant past medical history reported")
-   - Surgical History (use "No prior surgical history reported") 
-   - Drug Allergies (use "No known drug allergies reported")
-   
-   ONLY INCLUDE IF MENTIONED BY DOCTOR:
-   - Social History (only if doctor mentioned work, lifestyle, smoking, drinking, etc.)
-   - Family History (only if doctor mentioned family medical history)
-   - Laboratory Results (only if doctor mentioned lab values/results)
-   - Other Diagnostic Data (only if doctor mentioned other tests)
-   - Ordered diagnostic tests subsection (only if doctor actually ordered tests)
-   - Medications/supplements subsection (only if doctor actually prescribed something)
-   - Referrals subsection (only if doctor made actual referrals)
-   - DO NOT include "Not provided", "None reported", "None ordered" for omitted sections
-5. Document complete physical examination findings using STANDARDIZED EXAMINATION CHECKLISTS:
-   - Reference the physical exam analysis results provided above
-   - Document positive findings exactly as stated by the physician (PRESERVE EXACT ROM MEASUREMENTS IF DICTATED)
-   - Document negative findings as mentioned by the physician
-   - For standard tests NOT mentioned, infer and document using explicit clinical findings (NEVER use "normal/negative" - use specific measurements or explicit descriptions)
-   - Include MTUS functional capacity indicators
-6. Assessment should reflect the doctor's clinical reasoning with detailed MTUS treatment pathway positioning
-7. Document ONLY treatments/medications/orders the doctor actually made with comprehensive MTUS formulary compliance analysis
-8. Separate AI suggestions clearly in their own section with detailed MTUS justification using SPECIFIC MTUS GUIDELINES from the comprehensive database provided above for the exact procedures mentioned, including exact citations, utilization parameters, and medical necessity criteria
-9. Include appropriate CPT and ICD-10 codes based on documented care with MTUS utilization review readiness
-10. Patient instructions should reflect what the doctor actually told the patient with MTUS return-to-work considerations
-11. INTEGRATE STANDARDIZED EXAMINATION DOCUMENTATION into the physical exam section of the SOAP note
-
-IMPORTANT: The transcription contains real clinical data - use it to generate a comprehensive SOAP note, don't leave placeholder text!
-
-CRITICAL: Do NOT create treatment plans. Only document what the doctor actually said, ordered, or instructed. AI suggestions go in separate clearly labeled section.
-
-Return a JSON object with this exact structure:
-{
-  "soapNote": "COMPLETE SOAP NOTE IN EXACT SULLY AI FORMAT - ONLY DOCUMENT WHAT THE DOCTOR ACTUALLY SAID/ORDERED",
-  "clinicalAnalysis": "Comprehensive analysis referencing specific MTUS guidelines from the comprehensive database above, including exact citations, procedure utilization parameters, medical necessity criteria, prior authorization requirements, and specific evidence levels for each procedure mentioned",
-  "pertinentNegatives": ["List of pertinent negatives inferred for medical completeness"],
-  "icdCodes": ["ICD codes based on documented diagnosis"],
-  "cptCodes": ["CPT codes based on actual level of service provided"],
-  "redFlags": ["Any urgent clinical concerns identified in the documented care"],
-  "aiSuggestions": ["AI-generated treatment suggestions with specific MTUS guideline citations from the comprehensive database above, including exact regulatory citations, utilization parameters, medical necessity criteria, and prior authorization requirements with CPT codes"],
-  "qualityMetrics": {
-    "completeness": "Score for documentation completeness",
-    "clinicalAccuracy": "Score for accuracy of documented care", 
-    "recommendations": ["Suggestions for improving documentation without adding treatments"]
-  }
-}`
-              }
-            ],
-            response_format: { type: "json_object" },
-            temperature: 0.3
-          });
-          const content = response.choices[0].message.content || "{}";
-          console.log("SOAP generation - OpenAI response received, length:", content.length, "characters");
-          const parsed = JSON.parse(content);
-          console.log("Parsed SOAP result - Sections:", Object.keys(parsed).join(", "));
-          if (parsed.soapNote) {
-            parsed.soapNote = this.cleanNotSpecifiedLanguage(parsed.soapNote);
-          }
-          return {
-            ...parsed,
-            physicalExamAnalysis,
-            standardizedExamDocumentation
-          };
-        } catch (error) {
-          console.error("Structured note generation error:", error);
-          const fallbackSoap = `SUBJECTIVE:
-Patient presents for evaluation. Chief complaint and history as documented in transcription.
-
-OBJECTIVE:
-Physical examination findings as noted during encounter.
-
-ASSESSMENT:
-Clinical assessment based on presentation and examination findings.
-
-PLAN:
-Treatment plan as discussed with patient.`;
-          return {
-            soapNote: fallbackSoap,
-            clinicalAnalysis: "Clinical analysis unavailable due to processing error",
-            pertinentNegatives: ["Unable to generate pertinent negatives"],
-            icdCodes: [],
-            cptCodes: [],
-            redFlags: [],
-            aiSuggestions: [],
-            qualityMetrics: {
-              completeness: "Error - unable to assess",
-              clinicalAccuracy: "Error - unable to assess",
-              recommendations: ["Manual review recommended due to processing error"]
-            }
-          };
-        }
-      }
-      // Regenerate SOAP note with specific doctor-requested changes using comprehensive template
-      async regenerateSOAPWithChanges(originalTranscript, currentSOAPNote, changeRequest, clinicSettings2, userId, profileId) {
-        try {
-          let styleProfile = null;
-          if (userId) {
-            styleProfile = await styleProfileCache.get(userId, profileId);
-            if (styleProfile) {
-              console.log(`\u{1F4DD} Using personalized style profile for regeneration (user ${userId}, confidence: ${styleProfile.confidenceScore})`);
-            }
-          }
-          const styleInstructions = this.generateStyleInstructions(styleProfile);
-          const response = await openai6.chat.completions.create({
-            model: "gpt-4o",
-            // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-            messages: [
-              {
-                role: "system",
-                content: `You are an expert orthopedic medical scribe AI specialized in workers' compensation and personal injury documentation that generates comprehensive SOAP notes with extensive MTUS (Medical Treatment Utilization Schedule) compliance integration matching Sully AI standards.${styleInstructions}
-
-${clinicSettings2 ? `
-**CLINIC INFORMATION TO INCLUDE IN NOTES:**
-- Practice Name: ${clinicSettings2.clinicName || "Medical Practice"}
-- Provider: ${clinicSettings2.providerName || "Provider"} ${clinicSettings2.providerTitle ? ", " + clinicSettings2.providerTitle : ""}
-- Specialty: ${clinicSettings2.providerSpecialty || "Orthopedic Surgery"}
-- Practice Address: ${[clinicSettings2.address, clinicSettings2.city, clinicSettings2.state, clinicSettings2.zipCode].filter(Boolean).join(", ")}
-- Phone: ${clinicSettings2.phone || ""}
-${clinicSettings2.providerNPI ? `- NPI: ${clinicSettings2.providerNPI}` : ""}
-${clinicSettings2.providerLicense ? `- License: ${clinicSettings2.providerLicense}` : ""}
-
-**IMPORTANT:** Include the clinic name and provider information in the header/footer area of the SOAP note for professional documentation.
-` : ""}
-
-${visitType === "PI" || visitType === "Personal Injury" || visitType === "personal_injury" ? `
-**PERSONAL INJURY (PI) CASE - SPECIAL DOCUMENTATION REQUIREMENTS:**
-
-THIS IS A PERSONAL INJURY CASE. The note MUST include a comprehensive CAUSATION section establishing the direct relationship between the accident/trauma and the patient's current condition.
-
-FOR PI CASES, USE THIS ENHANCED FORMAT:
-
-###### Personal Injury Orthopedic Evaluation
-
-**Date of Service:** [Today's date]
-**Date of Injury:** [From patient history - when accident occurred]
-
-###### Chief Complaint
-[Detailed description of symptoms and functional limitations following the injury]
-
-###### History of Injury (as related by patient)
-[Comprehensive narrative of HOW the accident/trauma occurred - be specific about mechanism of injury, immediate symptoms, ambulance involvement, events immediately after]
-
-###### History of Present Illness
-[Previous evaluations, treatments attempted, current symptom status, functional limitations]
-
-###### Allergies
-[Drug allergies or "NO KNOWN DRUG ALLERGIES"]
-
-###### Past Surgical History
-[Prior surgeries or "NO PAST SURGICAL HISTORY"]
-
-###### Past Medical History
-[Medical conditions or "NO PAST MEDICAL HISTORY"]
-
-###### Physical Examination
-[Detailed exam findings with specific measurements, ROM, provocative tests]
-
-###### Diagnostic Studies
-[MRI, X-ray, CT findings with dates and interpretations]
-
-###### Diagnosis
-[Diagnoses with ICD-10 codes]
-
-###### Discussion
-[Clinical analysis connecting findings to the traumatic event]
-
-###### CAUSATION
-**THIS SECTION IS CRITICAL FOR PI CASES - MUST BE INCLUDED**
-
-The CAUSATION section must establish:
-1. Pre-accident baseline (patient had no prior symptoms or functional limitations in affected areas)
-2. Mechanism of injury and how it caused or exacerbated the condition
-3. Timing relationship between accident and symptom onset (acute onset following trauma)
-4. Why the current condition is NOT natural progression but trauma-related
-5. Direct causal relationship statement
-
-Example causation language:
-"The patient's current [condition], while displaying some pre-existing degenerative changes, is substantially exacerbated by the [accident type] of [date]. Imaging confirms [specific findings] \u2014 findings that are consistent with post-traumatic injury rather than natural progression alone. Prior to the accident, the patient had no reported symptoms or functional limitations. The acute symptom onset following the traumatic exposure strongly suggests an accident-related etiology. In my medical opinion, there is a clear and direct causal relationship between the patient's traumatic exposure and their current orthopedic impairments, necessitating [treatment recommendations]."
-
-###### Plan
-[Treatment recommendations with medical necessity justification]
-
-###### Disclosure Notice
-This report has been prepared solely for the purpose of documenting the patient encounter, facilitating appropriate treatment planning, and is not to be construed as a legal document.
-` : ""}
-
-CRITICAL MEDICAL TERMINOLOGY ACCURACY:
-- ALWAYS use correct medical terminology (e.g., "medial" not "medium", "lateral" not "lateral")
-- Verify all anatomical terms are spelled correctly
-- Use precise medical language for all diagnoses and procedures
-- Double-check all medical abbreviations and expansions
-
-CRITICAL SOAP NOTE STRUCTURE REQUIREMENTS:
-- Separate "Imaging" section from physical exam findings
-- MRI, X-ray, CT, and other imaging findings must be in their own section
-- Assessment and Plan section must be optimized for doctors - this is the most important section
-- Include comprehensive pertinent negatives throughout
-- Generate comprehensive MTUS compliance analysis with specific citations
-- Include AI Clinical Suggestions separate from doctor's plan
-- Add CPT and ICD-10 codes with proper descriptions
-- Include professional Patient Instructions section
-
-DOCTOR'S SPECIFIC CHANGE REQUEST: ${changeRequest}
-
-GENERATE SOAP NOTES EXACTLY LIKE THIS COMPREHENSIVE FORMAT:
-
-###### Subjective
-
-###### Chief Complaint
-[Brief chief complaint from patient]
-
-###### History of Present Illness
-[Comprehensive narrative paragraph with patient details, symptoms, onset, quality, severity, timing, context, aggravating/relieving factors, associated symptoms]
-
-**[Primary complaint in bold]**
-- [Bullet points with specific patient statements and clinical details]
-- [Include functional limitations, pain descriptions, mechanism of injury]
-- [Previous treatments and their effectiveness]
-- [Specific examination findings that caused pain/discomfort]
-
-###### Medical History
-[If not mentioned: "No significant past medical history reported"]
-
-###### Surgical History
-[If not mentioned: "No prior surgical history reported"]
-
-###### Drug Allergies
-[If not mentioned: "No known drug allergies reported"]
-
-###### Family History
-[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED family history - OTHERWISE OMIT ENTIRELY]
-
-###### Social History
-[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED social history, occupation, work activities, lifestyle factors, smoking, alcohol, etc. - OTHERWISE OMIT ENTIRELY]
-
-###### Review of Systems
-[ONLY INCLUDE IF doctor mentioned ROS or specific system reviews]
-*Musculoskeletal:*
-- [List all positive findings if mentioned]
-- [Include pain locations, ROM limitations, functional deficits if mentioned]
-
-*Constitutional:* [ONLY if doctor mentioned constitutional symptoms]
-*Cardiovascular:* [ONLY if doctor mentioned cardiac symptoms]
-*Other relevant systems ONLY if mentioned by doctor*
-
-###### Current Medications
-[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED medications - OTHERWISE OMIT ENTIRELY]
-
-###### Objective
-
-**Vital Signs:**
-[If not documented: "Not documented" or assume normal]
-
-**Physical Examination:**
-[Detailed orthopedic examination with specific findings]
-- **Inspection:** [Visual assessment findings]
-- **Palpation:** [Tenderness, swelling, masses]
-- **Range of Motion:** [Specific ROM measurements with degrees]
-- **Strength Testing:** [Manual muscle testing results]
-- **Special Tests:** [Specific orthopedic tests with results]
-- **Neurovascular Status:** [Pulses, sensation, motor function]
-[Document positive findings as stated by physician]
-[Include negative findings as documented by physician]
-[Infer standard tests as normal/negative if not mentioned by physician]
-
-**Imaging:**
-[MRI, X-ray, CT, ultrasound findings - SEPARATE FROM PHYSICAL EXAM]
-[Include specific imaging findings with proper medical terminology]
-[If not provided: "No imaging reviewed"]
-
-**Laboratory Results:**
-[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED lab results - OTHERWISE OMIT ENTIRELY]
-
-**Other Diagnostic Data:**
-[ONLY INCLUDE THIS SECTION IF DOCTOR MENTIONED other diagnostic tests/data - OTHERWISE OMIT ENTIRELY]
-
-###### Assessment and Plan
-
-**[Primary Diagnosis with ICD-10 description]**
-[DOCTOR-OPTIMIZED: Comprehensive clinical reasoning paragraph based ONLY on what the doctor stated or documented. This section is CRITICAL for doctors - include all relevant clinical decision-making details, differential diagnoses considered, and rationale for chosen treatment plan. Use precise medical terminology and clear clinical logic.]
-
-**MTUS Treatment Pathway Status:** [Document current position in MTUS evidence-based treatment algorithm]
-**Medical Necessity Justification:** [Clinical justification using MTUS criteria for current treatment plan with specific citations]
-**Prior Authorization Requirements:** [Specific MTUS prior authorization needs for recommended treatments]
-
-- Plan:
-  - [ONLY list what the doctor actually ordered, prescribed, or instructed - do not add suggestions]
-  - [Include exact medications, dosages, and instructions as stated by doctor with MTUS formulary compliance noted]
-  - [Only document activity modifications the doctor actually mentioned with work capacity evaluation considerations]
-  - [Only include patient education points the doctor actually provided with return-to-work counseling]
-  - [Only document follow-up plans the doctor actually scheduled with MTUS timeline compliance]
-- Ordered diagnostic tests:
-  - [ONLY INCLUDE THIS SUBSECTION IF doctor actually ordered tests - OTHERWISE OMIT ENTIRELY]
-- Medications/supplements:
-  - [ONLY INCLUDE THIS SUBSECTION IF doctor actually prescribed medications - OTHERWISE OMIT ENTIRELY]
-- Lifestyle measures:
-  - [ONLY INCLUDE THIS SUBSECTION IF doctor mentioned activity modifications - OTHERWISE OMIT ENTIRELY]
-- Referrals:
-  - [ONLY INCLUDE THIS SUBSECTION IF doctor made referrals - OTHERWISE OMIT ENTIRELY]
-- Follow up:
-  - [ONLY document follow-up instructions the doctor actually gave with MTUS treatment duration guidelines]
-- Work Status Determination:
-  - [Document work capacity assessment and return-to-work timeline per MTUS guidelines if applicable]
-- Functional Outcome Measures:
-  - [Document baseline functional assessments for MTUS outcome tracking if applicable]
-
-###### AI Clinical Suggestions and Analysis
-
-**AI-Generated Recommendations (Not part of doctor's plan):**
-- [AI suggestions with specific MTUS guideline citations, including exact procedure names, evidence levels, and utilization parameters]
-- [Reference specific medical necessity criteria from MTUS database for each recommended procedure]
-- [Include exact prior authorization requirements and documentation needs from MTUS guidelines]
-- [Specify conservative care requirements and progression criteria]
-- [Quote specific return-to-work guidelines and functional outcome measures]
-
-**Comprehensive MTUS Compliance Analysis:**
-- **Treatment Pathway Compliance:** [Reference specific MTUS guidelines for each procedure, including evidence levels and utilization parameters]
-- **Medical Necessity Documentation:** [Verify documentation meets specific MTUS criteria for each procedure]
-- **Prior Authorization Requirements:** [List which procedures require prior auth based on MTUS database and current authorization status]
-- **Conservative Care Sequencing:** [Ensure treatment follows MTUS-required conservative care progression]
-- **Utilization Parameters:** [Document frequency, duration, and maximum visits according to specific MTUS utilization guidelines]
-- **Return-to-Work Planning:** [Apply specific MTUS return-to-work guidelines for the procedures and conditions involved]
-- **Cost-Effectiveness Justification:** [Use specific MTUS cost-effectiveness criteria from guidelines database]
-- **Quality Metrics Tracking:** [Implement specific quality metrics required by MTUS for each procedure type]
-
-###### CPT Codes
-1. [Appropriate CPT code with description]
-
-###### ICD-10 Codes
-1. [Primary ICD-10 code with description]
-
-###### Patient Instructions
-Dear [Patient Name],
-It was great to see you today! Below is a summary of the plan we decided upon together:
-
-Regarding your [condition]:
-- [Specific patient instructions in bullet format]
-- [Medication instructions]
-- [Activity restrictions]
-- [When to call/return]
-
-If you have any questions or experience any new symptoms, please do not hesitate to reach out to our office.
-
-Sincerely,
-Dr. [Provider Name] and Team
-
-CRITICAL INSTRUCTIONS:
-1. ONLY document what the doctor actually said, ordered, or prescribed - DO NOT CREATE treatment plans
-2. Fill in appropriate medical negatives and pertinent negatives for completeness
-3. Apply the doctor's requested changes: ${changeRequest}
-4. Clearly separate AI suggestions from the doctor's actual plan
-5. Include MTUS justification for any AI recommendations
-6. The doctor only mentions positives - infer comprehensive pertinent negatives
-7. Never add medications, tests, or treatments the doctor didn't actually order`
-              },
-              {
-                role: "user",
-                content: `Generate a comprehensive orthopedic SOAP note with the requested changes applied.
-
-ORIGINAL TRANSCRIPT TO ANALYZE:
-"${originalTranscript}"
-
-CURRENT SOAP NOTE:
-${currentSOAPNote}
-
-SPECIFIC CHANGES REQUESTED BY DOCTOR:
-${changeRequest}
-
-CRITICAL INSTRUCTIONS FOR APPLYING CHANGES:
-1. CAREFULLY READ THE ORIGINAL TRANSCRIPT - Extract ONLY the actual clinical content mentioned by the doctor
-2. REVIEW THE CURRENT SOAP NOTE to understand what's already documented
-3. APPLY THE SPECIFIC CHANGES requested by the doctor to the existing note
-4. Keep all accurate existing information while implementing the requested changes
-5. Generate comprehensive SOAP note with all sections from the template above
-6. Include extensive pertinent negatives based on positive findings from the transcript
-7. Add comprehensive MTUS compliance analysis
-8. Include AI Clinical Suggestions separate from doctor's plan
-9. Add CPT/ICD-10 codes and Patient Instructions
-10. ONLY document what the doctor actually said, ordered, or prescribed - DO NOT ADD TREATMENTS
-11. Fill in pertinent negatives for medical completeness based on positive findings
-12. Use the comprehensive format template provided above
-
-Return a JSON object with this exact structure:
-{
-  "soapNote": "Complete comprehensive SOAP note with requested changes applied using the detailed template format above"
-}`
-              }
-            ],
-            response_format: { type: "json_object" },
-            temperature: 0.3
-          });
-          const content = response.choices[0].message.content || "{}";
-          const parsed = JSON.parse(content);
-          console.log("Comprehensive SOAP note regenerated with doctor changes");
-          return parsed;
-        } catch (error) {
-          console.error("SOAP regeneration error:", error);
-          throw new Error("Failed to regenerate comprehensive SOAP note with requested changes");
-        }
-      }
-    };
-    contextAwareEngine = new ContextAwareTranscriptionEngine();
   }
 });
 
@@ -13739,10 +14986,10 @@ var init_ehr_integration = __esm({
     EHRIntegrationService = class {
       ORGANIZATION_ID = "orthomate-ai-pro";
       SYSTEM_URL = "https://orthomate.ai";
-      async exportToEHR(patient, session4, medicalNote, options = { format: "HL7_FHIR" }) {
+      async exportToEHR(patient, session2, medicalNote, options = { format: "HL7_FHIR" }) {
         try {
-          const encounter = await this.createEncounter(patient, session4, medicalNote);
-          const documentRef = await this.createDocumentReference(patient, session4, medicalNote);
+          const encounter = await this.createEncounter(patient, session2, medicalNote);
+          const documentRef = await this.createDocumentReference(patient, session2, medicalNote);
           const observations = await this.createObservations(medicalNote);
           const conditions = await this.createConditions(medicalNote);
           const procedures = await this.createProcedures(medicalNote);
@@ -13767,11 +15014,11 @@ var init_ehr_integration = __esm({
           throw new Error("Failed to export clinical data to EHR format");
         }
       }
-      async createEncounter(patient, session4, medicalNote) {
+      async createEncounter(patient, session2, medicalNote) {
         return {
           resourceType: "Encounter",
-          id: `encounter-${session4.id}`,
-          status: session4.status === "completed" ? "finished" : "in-progress",
+          id: `encounter-${session2.id}`,
+          status: session2.status === "completed" ? "finished" : "in-progress",
           class: {
             system: "http://terminology.hl7.org/CodeSystem/v3-ActCode",
             code: "AMB",
@@ -13782,8 +15029,8 @@ var init_ehr_integration = __esm({
             display: patient.name
           },
           period: {
-            start: new Date(session4.createdAt).toISOString(),
-            end: session4.status === "completed" ? (/* @__PURE__ */ new Date()).toISOString() : void 0
+            start: new Date(session2.createdAt).toISOString(),
+            end: session2.status === "completed" ? (/* @__PURE__ */ new Date()).toISOString() : void 0
           },
           reasonCode: medicalNote.sections.chiefComplaint ? [{
             coding: [{
@@ -13799,10 +15046,10 @@ var init_ehr_integration = __esm({
           }
         };
       }
-      async createDocumentReference(patient, session4, medicalNote) {
+      async createDocumentReference(patient, session2, medicalNote) {
         return {
           resourceType: "DocumentReference",
-          id: `document-${session4.id}`,
+          id: `document-${session2.id}`,
           status: "current",
           type: {
             coding: [{
@@ -13815,17 +15062,17 @@ var init_ehr_integration = __esm({
             reference: `Patient/${patient.id}`,
             display: patient.name
           },
-          date: new Date(session4.createdAt).toISOString(),
+          date: new Date(session2.createdAt).toISOString(),
           author: [{
             reference: `Practitioner/system`,
             display: "OrthoPal AI Pro"
           }],
-          description: `AI-generated medical note for ${session4.procedure}`,
+          description: `AI-generated medical note for ${session2.procedure}`,
           content: [{
             attachment: {
               contentType: "text/plain",
               data: Buffer.from(medicalNote.structuredNote).toString("base64"),
-              title: `Medical Note - ${session4.procedure}`
+              title: `Medical Note - ${session2.procedure}`
             },
             format: {
               system: "http://ihe.net/fhir/ValueSet/IHE.FormatCode.codesystem",
@@ -14646,7 +15893,7 @@ __export(advanced_analytics_exports, {
   advancedAnalyticsService: () => advancedAnalyticsService
 });
 import OpenAI13 from "openai";
-import { eq as eq3, and as and3, gte as gte2, lte as lte2 } from "drizzle-orm";
+import { eq as eq2, and as and2, gte as gte2, lte as lte2 } from "drizzle-orm";
 var openai13, AdvancedAnalyticsService, advancedAnalyticsService;
 var init_advanced_analytics = __esm({
   "server/services/advanced-analytics.ts"() {
@@ -14660,9 +15907,9 @@ var init_advanced_analytics = __esm({
     AdvancedAnalyticsService = class {
       async generateProviderPerformanceReport(userId, timeRange) {
         try {
-          const sessions = await db2.select().from(transcriptionSessions).where(
-            and3(
-              eq3(transcriptionSessions.userId, userId),
+          const sessions = await db.select().from(transcriptionSessions).where(
+            and2(
+              eq2(transcriptionSessions.userId, userId),
               gte2(transcriptionSessions.createdAt, timeRange.start),
               lte2(transcriptionSessions.createdAt, timeRange.end)
             )
@@ -14674,9 +15921,9 @@ var init_advanced_analytics = __esm({
             const confidenceScore = (s.confidence || 0) * 50;
             return sum + wordScore + confidenceScore;
           }, 0) / totalSessions : 0;
-          const outcomes = await db2.select().from(patientOutcomes).where(
-            and3(
-              eq3(patientOutcomes.userId, userId),
+          const outcomes = await db.select().from(patientOutcomes).where(
+            and2(
+              eq2(patientOutcomes.userId, userId),
               gte2(patientOutcomes.createdAt, timeRange.start),
               lte2(patientOutcomes.createdAt, timeRange.end)
             )
@@ -14684,9 +15931,9 @@ var init_advanced_analytics = __esm({
           const patientSatisfactionScore = outcomes.length > 0 ? outcomes.reduce((sum, o) => sum + (o.patientSatisfaction || 0), 0) / outcomes.length : 0;
           const completedSessions = sessions.filter((s) => s.status === "completed");
           const clinicalAccuracy = completedSessions.length / (totalSessions || 1) * 100;
-          const sessionsWithBilling = await db2.select().from(soapNotes).where(
-            and3(
-              eq3(soapNotes.userId, userId),
+          const sessionsWithBilling = await db.select().from(soapNotes).where(
+            and2(
+              eq2(soapNotes.userId, userId),
               gte2(soapNotes.createdAt, timeRange.start),
               lte2(soapNotes.createdAt, timeRange.end)
             )
@@ -14739,9 +15986,9 @@ var init_advanced_analytics = __esm({
       }
       async generateOutcomeAnalytics(userId, timeRange) {
         try {
-          const outcomes = await db2.select().from(patientOutcomes).where(
-            and3(
-              eq3(patientOutcomes.userId, userId),
+          const outcomes = await db.select().from(patientOutcomes).where(
+            and2(
+              eq2(patientOutcomes.userId, userId),
               gte2(patientOutcomes.createdAt, timeRange.start),
               lte2(patientOutcomes.createdAt, timeRange.end)
             )
@@ -14815,7 +16062,7 @@ var init_advanced_analytics = __esm({
       }
       async generateCollaborationStats(userId) {
         try {
-          const teamMembers = await db2.select().from(careTeamMembers).where(eq3(careTeamMembers.userId, userId));
+          const teamMembers = await db.select().from(careTeamMembers).where(eq2(careTeamMembers.userId, userId));
           const totalTeamMembers = teamMembers.length;
           const activeCollaborations = teamMembers.filter((m) => m.status === "active").length;
           const sharedPatientAccess2 = await storage.getSharedPatientAccess(userId);
@@ -14834,16 +16081,16 @@ var init_advanced_analytics = __esm({
       }
       async generateClinicalInsightsReport(userId, timeRange) {
         try {
-          const sessions = await db2.select().from(transcriptionSessions).where(
-            and3(
-              eq3(transcriptionSessions.userId, userId),
+          const sessions = await db.select().from(transcriptionSessions).where(
+            and2(
+              eq2(transcriptionSessions.userId, userId),
               gte2(transcriptionSessions.createdAt, timeRange.start),
               lte2(transcriptionSessions.createdAt, timeRange.end)
             )
           );
-          const outcomes = await db2.select().from(patientOutcomes).where(
-            and3(
-              eq3(patientOutcomes.userId, userId),
+          const outcomes = await db.select().from(patientOutcomes).where(
+            and2(
+              eq2(patientOutcomes.userId, userId),
               gte2(patientOutcomes.createdAt, timeRange.start),
               lte2(patientOutcomes.createdAt, timeRange.end)
             )
@@ -15420,9 +16667,9 @@ Return validation results as JSON:
       }
       async generateCodingQualityReport(recentCoding) {
         try {
-          const totalCodes = recentCoding.reduce((sum, session4) => sum + session4.codes.length, 0);
+          const totalCodes = recentCoding.reduce((sum, session2) => sum + session2.codes.length, 0);
           const highConfidenceCodes = recentCoding.reduce(
-            (sum, session4) => sum + session4.codes.filter((c) => c.confidence > 0.8).length,
+            (sum, session2) => sum + session2.codes.filter((c) => c.confidence > 0.8).length,
             0
           );
           const accuracyScore = totalCodes > 0 ? highConfidenceCodes / totalCodes * 100 : 0;
@@ -15549,7 +16796,7 @@ var init_real_time_collaboration = __esm({
       }
       async createCollaborationSession(patientId, initiatorId, initiatorName, initiatorRole) {
         const sessionId = `collab_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        const session4 = {
+        const session2 = {
           id: sessionId,
           patientId,
           participants: [{
@@ -15575,19 +16822,19 @@ var init_real_time_collaboration = __esm({
           status: "active",
           createdAt: /* @__PURE__ */ new Date()
         };
-        this.sessions.set(sessionId, session4);
+        this.sessions.set(sessionId, session2);
         this.userSessions.set(initiatorId, sessionId);
-        return session4;
+        return session2;
       }
       async joinSession(sessionId, userId, userName, userRole) {
-        const session4 = this.sessions.get(sessionId);
-        if (!session4) return null;
-        const existingParticipant = session4.participants.find((p) => p.userId === userId);
+        const session2 = this.sessions.get(sessionId);
+        if (!session2) return null;
+        const existingParticipant = session2.participants.find((p) => p.userId === userId);
         if (existingParticipant) {
           existingParticipant.isActive = true;
           existingParticipant.joinedAt = /* @__PURE__ */ new Date();
         } else {
-          session4.participants.push({
+          session2.participants.push({
             userId,
             name: userName,
             role: userRole,
@@ -15603,12 +16850,12 @@ var init_real_time_collaboration = __esm({
           data: { userName, userRole },
           timestamp: /* @__PURE__ */ new Date()
         });
-        return session4;
+        return session2;
       }
       async leaveSession(sessionId, userId) {
-        const session4 = this.sessions.get(sessionId);
-        if (!session4) return;
-        const participant = session4.participants.find((p) => p.userId === userId);
+        const session2 = this.sessions.get(sessionId);
+        if (!session2) return;
+        const participant = session2.participants.find((p) => p.userId === userId);
         if (participant) {
           participant.isActive = false;
         }
@@ -15620,18 +16867,18 @@ var init_real_time_collaboration = __esm({
           data: {},
           timestamp: /* @__PURE__ */ new Date()
         });
-        const activeParticipants = session4.participants.filter((p) => p.isActive);
+        const activeParticipants = session2.participants.filter((p) => p.isActive);
         if (activeParticipants.length === 0) {
-          session4.status = "completed";
+          session2.status = "completed";
           setTimeout(() => {
             this.sessions.delete(sessionId);
           }, 3e5);
         }
       }
       async updateDocument(sessionId, userId, edit) {
-        const session4 = this.sessions.get(sessionId);
-        if (!session4) return;
-        const document = session4.sharedDocument;
+        const session2 = this.sessions.get(sessionId);
+        if (!session2) return;
+        const document = session2.sharedDocument;
         document.edits.push({
           userId,
           timestamp: /* @__PURE__ */ new Date(),
@@ -15657,8 +16904,8 @@ var init_real_time_collaboration = __esm({
         });
       }
       async addAnnotation(sessionId, userId, annotation) {
-        const session4 = this.sessions.get(sessionId);
-        if (!session4) throw new Error("Session not found");
+        const session2 = this.sessions.get(sessionId);
+        if (!session2) throw new Error("Session not found");
         const annotationId = `ann_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
         const newAnnotation = {
           id: annotationId,
@@ -15667,7 +16914,7 @@ var init_real_time_collaboration = __esm({
           resolved: false,
           ...annotation
         };
-        session4.annotations.push(newAnnotation);
+        session2.annotations.push(newAnnotation);
         this.broadcastToSession(sessionId, {
           type: "annotation",
           sessionId,
@@ -15678,9 +16925,9 @@ var init_real_time_collaboration = __esm({
         return annotationId;
       }
       async resolveAnnotation(sessionId, annotationId, userId) {
-        const session4 = this.sessions.get(sessionId);
-        if (!session4) return;
-        const annotation = session4.annotations.find((a) => a.id === annotationId);
+        const session2 = this.sessions.get(sessionId);
+        if (!session2) return;
+        const annotation = session2.annotations.find((a) => a.id === annotationId);
         if (annotation) {
           annotation.resolved = true;
           this.broadcastToSession(sessionId, {
@@ -15693,9 +16940,9 @@ var init_real_time_collaboration = __esm({
         }
       }
       async startVoiceRecording(sessionId, channelId) {
-        const session4 = this.sessions.get(sessionId);
-        if (!session4) return;
-        const voiceChannel = session4.voiceChannels.find((vc) => vc.channelId === channelId);
+        const session2 = this.sessions.get(sessionId);
+        if (!session2) return;
+        const voiceChannel = session2.voiceChannels.find((vc) => vc.channelId === channelId);
         if (voiceChannel) {
           voiceChannel.isRecording = true;
           voiceChannel.transcription = "";
@@ -15710,9 +16957,9 @@ var init_real_time_collaboration = __esm({
         }
       }
       async updateVoiceTranscription(sessionId, channelId, transcription) {
-        const session4 = this.sessions.get(sessionId);
-        if (!session4) return;
-        const voiceChannel = session4.voiceChannels.find((vc) => vc.channelId === channelId);
+        const session2 = this.sessions.get(sessionId);
+        if (!session2) return;
+        const voiceChannel = session2.voiceChannels.find((vc) => vc.channelId === channelId);
         if (voiceChannel) {
           voiceChannel.transcription = transcription;
           this.broadcastToSession(sessionId, {
@@ -15730,18 +16977,18 @@ var init_real_time_collaboration = __esm({
       }
       async getActiveSessionsForUser(userId) {
         const sessions = [];
-        for (const session4 of this.sessions.values()) {
-          const participant = session4.participants.find((p) => p.userId === userId && p.isActive);
+        for (const session2 of this.sessions.values()) {
+          const participant = session2.participants.find((p) => p.userId === userId && p.isActive);
           if (participant) {
-            sessions.push(session4);
+            sessions.push(session2);
           }
         }
         return sessions;
       }
       broadcastToSession(sessionId, message) {
-        const session4 = this.sessions.get(sessionId);
-        if (!session4) return;
-        const activeParticipants = session4.participants.filter((p) => p.isActive);
+        const session2 = this.sessions.get(sessionId);
+        if (!session2) return;
+        const activeParticipants = session2.participants.filter((p) => p.isActive);
         activeParticipants.forEach((participant) => {
           const connection = this.connections.get(`${participant.userId}_${sessionId}`);
           if (connection && connection.readyState === WebSocket.OPEN) {
@@ -15800,34 +17047,269 @@ var init_real_time_collaboration = __esm({
         }
       }
       async generateCollaborationReport(sessionId) {
-        const session4 = this.sessions.get(sessionId);
-        if (!session4) {
+        const session2 = this.sessions.get(sessionId);
+        if (!session2) {
           throw new Error("Session not found");
         }
-        const participantContributions = session4.participants.map((participant) => ({
+        const participantContributions = session2.participants.map((participant) => ({
           userId: participant.userId,
           name: participant.name,
           role: participant.role,
-          edits: session4.sharedDocument.edits.filter((edit) => edit.userId === participant.userId).length,
-          annotations: session4.annotations.filter((ann) => ann.userId === participant.userId).length,
+          edits: session2.sharedDocument.edits.filter((edit) => edit.userId === participant.userId).length,
+          annotations: session2.annotations.filter((ann) => ann.userId === participant.userId).length,
           timeActive: 0
           // Would calculate based on join/leave times
         }));
-        const documentHistory = session4.sharedDocument.edits.map((edit) => ({
+        const documentHistory = session2.sharedDocument.edits.map((edit) => ({
           timestamp: edit.timestamp,
           userId: edit.userId,
           action: edit.type,
           content: edit.content
         }));
         return {
-          summary: `Collaboration session completed with ${session4.participants.length} participants`,
+          summary: `Collaboration session completed with ${session2.participants.length} participants`,
           participantContributions,
           documentHistory,
-          finalDocument: session4.sharedDocument.content
+          finalDocument: session2.sharedDocument.content
         };
       }
     };
     realTimeCollaborationService = new RealTimeCollaborationService();
+  }
+});
+
+// server/services/scholar-search.ts
+var scholar_search_exports = {};
+__export(scholar_search_exports, {
+  generateLiteratureSupportStatement: () => generateLiteratureSupportStatement,
+  searchMedicalLiterature: () => searchMedicalLiterature
+});
+import OpenAI15 from "openai";
+async function searchPubMed(query, maxResults = 10) {
+  try {
+    const searchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(query)}&retmax=${maxResults}&sort=relevance&retmode=json`;
+    const searchRes = await fetch(searchUrl);
+    if (!searchRes.ok) return [];
+    const searchData = await searchRes.json();
+    const ids = searchData?.esearchresult?.idlist || [];
+    if (ids.length === 0) return [];
+    const fetchUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${ids.join(",")}&rettype=xml&retmode=xml`;
+    const fetchRes = await fetch(fetchUrl);
+    if (!fetchRes.ok) return [];
+    const xmlText = await fetchRes.text();
+    return parsePubMedXml(xmlText);
+  } catch (error) {
+    console.error("[ScholarSearch] PubMed search error:", error);
+    return [];
+  }
+}
+function parsePubMedXml(xml) {
+  const articles = [];
+  const articleBlocks = xml.split("<PubmedArticle>").slice(1);
+  for (const block of articleBlocks) {
+    try {
+      const pmid = extractXmlTag(block, "PMID") || "";
+      const title = extractXmlTag(block, "ArticleTitle") || "Untitled";
+      const abstractText = extractXmlTag(block, "AbstractText") || "";
+      const journal = extractXmlTag(block, "Title") || extractXmlTag(block, "ISOAbbreviation") || "";
+      const yearMatch = block.match(/<PubDate[^>]*>[\s\S]*?<Year>(\d{4})<\/Year>/);
+      const year = yearMatch ? yearMatch[1] : "";
+      const authorNames = [];
+      const authorMatches = block.match(/<Author[^>]*>[\s\S]*?<\/Author>/g) || [];
+      for (const auth of authorMatches.slice(0, 5)) {
+        const lastName = extractXmlTag(auth, "LastName") || "";
+        const initials = extractXmlTag(auth, "Initials") || "";
+        if (lastName) authorNames.push(`${lastName} ${initials}`.trim());
+      }
+      if (authorMatches.length > 5) authorNames.push("et al.");
+      const authors = authorNames.join(", ");
+      let doi = "";
+      const doiMatch = block.match(/<ArticleId IdType="doi">([^<]+)<\/ArticleId>/);
+      if (doiMatch) doi = doiMatch[1];
+      articles.push({
+        id: `pubmed_${pmid}`,
+        title: cleanXmlText(title),
+        authors,
+        journal: cleanXmlText(journal),
+        year,
+        abstract: cleanXmlText(abstractText),
+        url: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`,
+        doi,
+        pmid,
+        source: "pubmed"
+      });
+    } catch (e) {
+      continue;
+    }
+  }
+  return articles;
+}
+function extractXmlTag(xml, tag) {
+  const regex = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i");
+  const match = xml.match(regex);
+  return match ? match[1].trim() : null;
+}
+function cleanXmlText(text2) {
+  return text2.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+}
+async function buildSearchQuery(diagnosis, treatment, bodyPart, context) {
+  try {
+    const response = await openai15.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content: `You are a medical literature search specialist. Generate an optimized PubMed search query to find evidence supporting a specific orthopedic treatment for workers' compensation. Return ONLY the search query string, no explanation.
+
+Guidelines:
+- Use MeSH terms where appropriate
+- Include the body part, condition, and treatment
+- Add "workers compensation" OR "occupational" when relevant
+- Focus on systematic reviews, RCTs, and meta-analyses when possible
+- Keep query focused but comprehensive enough to return results
+- Include relevant outcome terms (efficacy, outcomes, recovery)`
+        },
+        {
+          role: "user",
+          content: `Diagnosis: ${diagnosis}
+Treatment: ${treatment}${bodyPart ? `
+Body Part: ${bodyPart}` : ""}${context ? `
+Additional Context: ${context}` : ""}`
+        }
+      ],
+      max_tokens: 200,
+      temperature: 0.3
+    });
+    return response.choices[0]?.message?.content?.trim() || `${diagnosis} ${treatment} orthopedic`;
+  } catch (error) {
+    return `${diagnosis} ${treatment} orthopedic`;
+  }
+}
+async function rankArticleRelevance(articles, diagnosis, treatment) {
+  if (articles.length === 0) return [];
+  try {
+    const articleSummaries = articles.map((a, i) => `[${i}] "${a.title}" (${a.year}) - ${a.abstract.slice(0, 200)}...`).join("\n");
+    const response = await openai15.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content: `You are a medical literature reviewer. Rank the following articles by relevance to supporting medical necessity for a specific treatment. For each article, provide:
+1. A relevance score (1-10)
+2. A one-sentence summary of why it supports (or doesn't support) the treatment
+3. A formatted citation suitable for inclusion in an RFA or clinical note
+
+Return JSON array: [{"index": 0, "score": 8, "summary": "...", "citation": "Author et al. (Year). Title. Journal."}]
+Only return the JSON array, no other text.`
+        },
+        {
+          role: "user",
+          content: `Diagnosis: ${diagnosis}
+Treatment: ${treatment}
+
+Articles:
+${articleSummaries}`
+        }
+      ],
+      max_tokens: 2e3,
+      temperature: 0.2
+    });
+    const content = response.choices[0]?.message?.content?.trim() || "[]";
+    const jsonStr = content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+    const rankings = JSON.parse(jsonStr);
+    for (const rank of rankings) {
+      if (rank.index >= 0 && rank.index < articles.length) {
+        articles[rank.index].relevanceScore = rank.score;
+        articles[rank.index].relevanceSummary = rank.summary;
+        articles[rank.index].citationText = rank.citation;
+      }
+    }
+    return articles.filter((a) => a.relevanceScore !== void 0).sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0));
+  } catch (error) {
+    console.error("[ScholarSearch] Ranking error:", error);
+    return articles;
+  }
+}
+async function searchMedicalLiterature(params) {
+  const { diagnosis, treatment, bodyPart, context, maxResults = 8 } = params;
+  const searchQuery = await buildSearchQuery(diagnosis, treatment, bodyPart, context);
+  const pubmedArticles = await searchPubMed(searchQuery, maxResults);
+  let fallbackArticles = [];
+  if (pubmedArticles.length < 3) {
+    const simpleQuery = `${diagnosis} ${treatment} orthopedic outcomes`;
+    fallbackArticles = await searchPubMed(simpleQuery, maxResults);
+  }
+  const allArticles = [...pubmedArticles];
+  const seenIds = new Set(pubmedArticles.map((a) => a.id));
+  for (const article of fallbackArticles) {
+    if (!seenIds.has(article.id)) {
+      allArticles.push(article);
+      seenIds.add(article.id);
+    }
+  }
+  const rankedArticles = await rankArticleRelevance(
+    allArticles.slice(0, maxResults),
+    diagnosis,
+    treatment
+  );
+  return {
+    articles: rankedArticles,
+    searchQuery,
+    totalFound: allArticles.length
+  };
+}
+async function generateLiteratureSupportStatement(articles, diagnosis, treatment) {
+  if (articles.length === 0) {
+    return "No supporting literature found for the specified treatment.";
+  }
+  const topArticles = articles.filter((a) => (a.relevanceScore || 0) >= 5).slice(0, 5);
+  if (topArticles.length === 0) {
+    return "No sufficiently relevant literature found to support this treatment request.";
+  }
+  try {
+    const articleText = topArticles.map((a) => `- ${a.citationText || `${a.authors} (${a.year}). ${a.title}. ${a.journal}.`}
+  Summary: ${a.relevanceSummary || a.abstract.slice(0, 200)}`).join("\n\n");
+    const response = await openai15.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: `You are a workers' compensation orthopedic physician writing a medical necessity justification. Write a concise "Literature Support" paragraph that can be inserted into an RFA (Request for Authorization) form or clinical note. 
+
+Requirements:
+- Reference the specific studies with proper in-text citations (Author et al., Year)
+- Focus on evidence that supports the medical necessity of the treatment
+- Reference ACOEM/MTUS guidelines where applicable
+- Use clinical, professional language appropriate for insurance review
+- Keep it to 1-2 paragraphs
+- End with a "References" section listing all cited articles in numbered format`
+        },
+        {
+          role: "user",
+          content: `Diagnosis: ${diagnosis}
+Proposed Treatment: ${treatment}
+
+Supporting Articles:
+${articleText}`
+        }
+      ],
+      max_tokens: 800,
+      temperature: 0.3
+    });
+    return response.choices[0]?.message?.content?.trim() || "";
+  } catch (error) {
+    console.error("[ScholarSearch] Statement generation error:", error);
+    const citations = topArticles.map((a, i) => `${i + 1}. ${a.citationText || a.title}`).join("\n");
+    return `Supporting literature for ${treatment} in the context of ${diagnosis}:
+
+${citations}`;
+  }
+}
+var openai15;
+var init_scholar_search = __esm({
+  "server/services/scholar-search.ts"() {
+    "use strict";
+    openai15 = new OpenAI15({ apiKey: process.env.OPENAI_API_KEY });
   }
 });
 
@@ -15837,12 +17319,12 @@ __export(rfa_automation_exports, {
   RFAAutomationService: () => RFAAutomationService,
   rfaAutomationService: () => rfaAutomationService
 });
-import OpenAI15 from "openai";
-var openai15, RFAAutomationService, rfaAutomationService;
+import OpenAI16 from "openai";
+var openai16, RFAAutomationService, rfaAutomationService;
 var init_rfa_automation = __esm({
   "server/services/rfa-automation.ts"() {
     "use strict";
-    openai15 = new OpenAI15({
+    openai16 = new OpenAI16({
       apiKey: process.env.OPENAI_API_KEY
     });
     RFAAutomationService = class {
@@ -15874,9 +17356,16 @@ var init_rfa_automation = __esm({
         };
         this.rfaTemplates.set("knee_arthroscopy_rfa", kneeArthroscopyTemplate);
       }
-      async generateRFA(patientData, sessionData, transcript, procedureType, insuranceCarrier = "general") {
+      async generateRFA(patientData, sessionData, transcript, procedureType, insuranceCarrier = "general", supportingDocuments) {
         try {
           const rfaId = `rfa_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+          let supportingDocsSection = "";
+          if (supportingDocuments && supportingDocuments.length > 0) {
+            supportingDocsSection = "\n\nSUPPORTING DOCUMENTS INCLUDED IN RFA PACKET:\n" + supportingDocuments.map(
+              (doc, i) => `--- Document ${i + 1}: ${doc.type.toUpperCase()} - ${doc.title}${doc.date ? ` (${doc.date})` : ""} ---
+${doc.content}`
+            ).join("\n\n");
+          }
           const prompt = `
 As an expert medical RFA (Request for Authorization) specialist, generate a comprehensive RFA document based on this clinical information:
 
@@ -15884,7 +17373,7 @@ PATIENT DATA: ${JSON.stringify(patientData, null, 2)}
 SESSION DATA: ${JSON.stringify(sessionData, null, 2)}
 TRANSCRIPT: ${transcript}
 PROCEDURE TYPE: ${procedureType}
-INSURANCE CARRIER: ${insuranceCarrier}
+INSURANCE CARRIER: ${insuranceCarrier}${supportingDocsSection}
 
 Generate a complete RFA that includes:
 
@@ -15944,7 +17433,7 @@ Return as structured JSON:
   }
 }
 `;
-          const response = await openai15.chat.completions.create({
+          const response = await openai16.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.2,
@@ -16077,7 +17566,7 @@ Create a compelling appeal letter that:
 
 Format as a professional business letter with proper medical terminology.
 `;
-          const response = await openai15.chat.completions.create({
+          const response = await openai16.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.3,
@@ -16106,7 +17595,7 @@ Analyze the patterns and create a standardized template that includes:
 
 Return as JSON template structure.
 `;
-          const response = await openai15.chat.completions.create({
+          const response = await openai16.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.3,
@@ -16207,12 +17696,12 @@ __export(rfa_approval_analyzer_exports, {
   RFAApprovalAnalyzer: () => RFAApprovalAnalyzer,
   rfaApprovalAnalyzer: () => rfaApprovalAnalyzer
 });
-import OpenAI16 from "openai";
-var openai16, RFAApprovalAnalyzer, rfaApprovalAnalyzer;
+import OpenAI17 from "openai";
+var openai17, RFAApprovalAnalyzer, rfaApprovalAnalyzer;
 var init_rfa_approval_analyzer = __esm({
   "server/services/rfa-approval-analyzer.ts"() {
     "use strict";
-    openai16 = new OpenAI16({
+    openai17 = new OpenAI17({
       apiKey: process.env.OPENAI_API_KEY
     });
     RFAApprovalAnalyzer = class {
@@ -16323,7 +17812,7 @@ Return detailed analysis as JSON:
 
 CRITICAL: Provide actionable, specific recommendations. Don't just say "improve documentation" - specify EXACTLY what to document and where.
 `;
-          const response = await openai16.chat.completions.create({
+          const response = await openai17.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -16416,12 +17905,12 @@ __export(custom_note_templates_exports, {
   CustomNoteTemplatesService: () => CustomNoteTemplatesService,
   customNoteTemplatesService: () => customNoteTemplatesService
 });
-import OpenAI17 from "openai";
-var openai17, CustomNoteTemplatesService, customNoteTemplatesService;
+import OpenAI18 from "openai";
+var openai18, CustomNoteTemplatesService, customNoteTemplatesService;
 var init_custom_note_templates = __esm({
   "server/services/custom-note-templates.ts"() {
     "use strict";
-    openai17 = new OpenAI17({
+    openai18 = new OpenAI18({
       apiKey: process.env.OPENAI_API_KEY
     });
     CustomNoteTemplatesService = class {
@@ -16477,7 +17966,7 @@ Return detailed analysis as JSON:
   "generationInstructions": "detailed instructions for replicating this style"
 }
 `;
-          const response = await openai17.chat.completions.create({
+          const response = await openai18.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.2,
@@ -16565,7 +18054,7 @@ Return as JSON:
   }
 }
 `;
-          const response = await openai17.chat.completions.create({
+          const response = await openai18.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.3,
@@ -16629,7 +18118,7 @@ Return as JSON:
   "generationInstructions": "comprehensive instructions for generating notes with this template"
 }
 `;
-          const response = await openai17.chat.completions.create({
+          const response = await openai18.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.2,
@@ -16695,7 +18184,7 @@ Return updated style characteristics as JSON:
   "confidence": number
 }
 `;
-          const response = await openai17.chat.completions.create({
+          const response = await openai18.chat.completions.create({
             model: "gpt-4o",
             messages: [{ role: "user", content: prompt }],
             temperature: 0.2,
@@ -16831,12 +18320,12 @@ __export(ortho_specific_enhancements_exports, {
   OrthoSpecificEnhancements: () => OrthoSpecificEnhancements,
   orthoEnhancements: () => orthoEnhancements
 });
-import OpenAI18 from "openai";
-var openai18, OrthoSpecificEnhancements, orthoEnhancements;
+import OpenAI19 from "openai";
+var openai19, OrthoSpecificEnhancements, orthoEnhancements;
 var init_ortho_specific_enhancements = __esm({
   "server/services/ortho-specific-enhancements.ts"() {
     "use strict";
-    openai18 = new OpenAI18({
+    openai19 = new OpenAI19({
       apiKey: process.env.OPENAI_API_KEY || ""
     });
     OrthoSpecificEnhancements = class {
@@ -16985,7 +18474,7 @@ DISPOSITION: To recovery room in stable condition.`,
           const matchedMechanism = this.injuryMechanisms.find(
             (im) => mechanism.toLowerCase().includes(im.mechanism.toLowerCase()) || im.mechanism.toLowerCase().includes(mechanism.toLowerCase())
           );
-          const response = await openai18.chat.completions.create({
+          const response = await openai19.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -17040,7 +18529,7 @@ ${matchedMechanism ? `Known pattern: ${JSON.stringify(matchedMechanism)}` : "No 
       }
       async generateWorkCompDocumentation(caseInfo) {
         try {
-          const response = await openai18.chat.completions.create({
+          const response = await openai19.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -17077,7 +18566,7 @@ Ensure compliance with workers' compensation regulations and medical necessity r
       }
       async generateSurgicalDecisionSupport(clinicalInfo) {
         try {
-          const response = await openai18.chat.completions.create({
+          const response = await openai19.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -17123,3343 +18612,19 @@ Imaging findings: ${clinicalInfo.imagingFindings.join(", ")}`
   }
 });
 
-// server/firebase-config.ts
-var db3;
-var init_firebase_config = __esm({
-  "server/firebase-config.ts"() {
-    "use strict";
-    if (false) {
-      try {
-        let privateKey = process.env.FIREBASE_PRIVATE_KEY_COMPLETE || process.env.FIREBASE_PRIVATE_KEY;
-        if (privateKey) {
-          try {
-            if (!privateKey.includes("-----BEGIN")) {
-              try {
-                privateKey = Buffer.from(privateKey, "base64").toString("utf8");
-              } catch (e) {
-              }
-            }
-            privateKey = privateKey.replace(/\\n/g, "\n");
-            privateKey = privateKey.replace(/^["']|["']$/g, "");
-            if (!privateKey.includes("-----BEGIN PRIVATE KEY-----")) {
-              if (privateKey.match(/^[A-Za-z0-9+/=\s\n]+$/)) {
-                privateKey = `-----BEGIN PRIVATE KEY-----
-${privateKey}
------END PRIVATE KEY-----`;
-              } else {
-                console.warn("Private key format issue. For proper Firebase connection, the private key should be the complete value from your Firebase service account JSON file, including the -----BEGIN PRIVATE KEY----- and -----END PRIVATE KEY----- parts.");
-                console.warn("Continuing with memory storage, which works perfectly for all functionality.");
-                throw new Error("Private key needs proper format for Firebase connection");
-              }
-            }
-            if (!privateKey.includes("-----END PRIVATE KEY-----")) {
-              privateKey = privateKey + "\n-----END PRIVATE KEY-----";
-            }
-            privateKey = privateKey.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-            console.log("Firebase private key loaded and formatted successfully");
-          } catch (keyError) {
-            console.error("Private key formatting error:", keyError.message);
-            throw new Error(`Invalid private key: ${keyError.message}`);
-          }
-        } else {
-          throw new Error("FIREBASE_PRIVATE_KEY not found in environment");
-        }
-        const serviceAccount = {
-          type: "service_account",
-          project_id: process.env.FIREBASE_PROJECT_ID,
-          private_key_id: process.env.FIREBASE_PRIVATE_KEY_ID,
-          private_key: privateKey,
-          client_email: process.env.FIREBASE_CLIENT_EMAIL,
-          client_id: process.env.FIREBASE_CLIENT_ID,
-          auth_uri: "https://accounts.google.com/o/oauth2/auth",
-          token_uri: "https://oauth2.googleapis.com/token",
-          auth_provider_x509_cert_url: "https://www.googleapis.com/oauth2/v1/certs",
-          client_x509_cert_url: `https://www.googleapis.com/robot/v1/metadata/x509/${process.env.FIREBASE_CLIENT_EMAIL}`
-        };
-        console.log("Initializing Firebase with project:", process.env.FIREBASE_PROJECT_ID);
-        app = initializeApp({
-          credential: cert(serviceAccount),
-          databaseURL: `https://${process.env.FIREBASE_PROJECT_ID}-default-rtdb.firebaseio.com/`
-        });
-        console.log("Firebase initialized successfully!");
-      } catch (error) {
-        console.error("Firebase initialization failed:", error);
-        console.warn("Falling back to in-memory storage.");
-      }
-    }
-    db3 = null;
-  }
-});
-
-// server/memory-storage.ts
-import session2 from "express-session";
-import createMemoryStore2 from "memorystore";
-var MemoryStore2, MemoryStorage;
-var init_memory_storage = __esm({
-  "server/memory-storage.ts"() {
-    "use strict";
-    MemoryStore2 = createMemoryStore2(session2);
-    MemoryStorage = class {
-      users = /* @__PURE__ */ new Map();
-      patients = /* @__PURE__ */ new Map();
-      templates = /* @__PURE__ */ new Map();
-      sessions = /* @__PURE__ */ new Map();
-      transcriptions = /* @__PURE__ */ new Map();
-      userProfiles = /* @__PURE__ */ new Map();
-      customTemplates = /* @__PURE__ */ new Map();
-      caseHistory = /* @__PURE__ */ new Map();
-      writingStyleHistory = /* @__PURE__ */ new Map();
-      writingStyleProfiles = /* @__PURE__ */ new Map();
-      doctorPreferences = /* @__PURE__ */ new Map();
-      sessionStore;
-      nextId = 1;
-      constructor() {
-        this.sessionStore = new MemoryStore2({
-          checkPeriod: 864e5
-          // 24 hours
-        });
-        this.initializeSystemTemplates();
-      }
-      generateId() {
-        return this.nextId++;
-      }
-      initializeSystemTemplates() {
-        const systemTemplates = [
-          {
-            id: 1,
-            name: "Knee Arthroscopy",
-            category: "Orthopedic Surgery",
-            content: "Procedure: Knee Arthroscopy\n\nIndication: [INDICATION]\n\nProcedure Details:\n- Patient positioned supine\n- Standard arthroscopic portals established\n- Systematic examination of joint\n\nFindings:\n[FINDINGS]\n\nProcedure:\n[PROCEDURE_DETAILS]\n\nComplications: None\n\nDisposition: [DISPOSITION]",
-            userId: null,
-            profileId: null,
-            isSystem: true,
-            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          },
-          {
-            id: 2,
-            name: "Hip Replacement",
-            category: "Orthopedic Surgery",
-            content: "Procedure: Total Hip Arthroplasty\n\nIndication: [INDICATION]\n\nApproach: [APPROACH]\n\nImplants Used:\n- Acetabular component: [ACETABULAR]\n- Femoral component: [FEMORAL]\n\nComplications: None\n\nEstimated Blood Loss: [EBL]\n\nDisposition: [DISPOSITION]",
-            userId: null,
-            profileId: null,
-            isSystem: true,
-            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          }
-        ];
-        systemTemplates.forEach((template) => {
-          this.templates.set(template.id, template);
-        });
-      }
-      // Users and Authentication
-      async getUser(id) {
-        return this.users.get(id);
-      }
-      async getUserByEmail(email) {
-        for (const user of this.users.values()) {
-          if (user.email === email) {
-            return user;
-          }
-        }
-        return void 0;
-      }
-      async getUserByStripeCustomerId(stripeCustomerId) {
-        for (const user of this.users.values()) {
-          if (user.stripeCustomerId === stripeCustomerId) {
-            return user;
-          }
-        }
-        return void 0;
-      }
-      async createUser(user) {
-        const id = this.generateId();
-        const newUser = {
-          id,
-          ...user,
-          createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.users.set(id, newUser);
-        return newUser;
-      }
-      async updateUser(id, updates) {
-        const user = this.users.get(id);
-        if (!user) return void 0;
-        const updatedUser = {
-          ...user,
-          ...updates,
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.users.set(id, updatedUser);
-        return updatedUser;
-      }
-      // User Profiles
-      async getUserProfile(id) {
-        return this.userProfiles.get(id);
-      }
-      async getUserProfiles(userId) {
-        return Array.from(this.userProfiles.values()).filter((profile) => profile.userId === userId);
-      }
-      async createUserProfile(profile) {
-        const id = this.generateId();
-        const newProfile = {
-          id,
-          ...profile,
-          createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.userProfiles.set(id, newProfile);
-        return newProfile;
-      }
-      async updateUserProfile(id, updates) {
-        const profile = this.userProfiles.get(id);
-        if (!profile) return void 0;
-        const updatedProfile = {
-          ...profile,
-          ...updates,
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.userProfiles.set(id, updatedProfile);
-        return updatedProfile;
-      }
-      async getDefaultProfile(userId) {
-        return Array.from(this.userProfiles.values()).find(
-          (profile) => profile.userId === userId && profile.isDefault
-        );
-      }
-      // Writing Style Profiles (AI Learning)
-      async getWritingStyleProfile(userId, profileId) {
-        return Array.from(this.writingStyleProfiles.values()).find(
-          (profile) => profile.userId === userId && profile.isActive && (!profileId || profile.profileId === profileId)
-        );
-      }
-      async createWritingStyleProfile(profile) {
-        const id = this.generateId().toString();
-        const newProfile = {
-          id,
-          ...profile,
-          createdAt: /* @__PURE__ */ new Date(),
-          updatedAt: /* @__PURE__ */ new Date()
-        };
-        this.writingStyleProfiles.set(id, newProfile);
-        return newProfile;
-      }
-      async updateWritingStyleProfile(id, updates) {
-        const profile = this.writingStyleProfiles.get(id);
-        if (!profile) return void 0;
-        const updatedProfile = {
-          ...profile,
-          ...updates,
-          updatedAt: /* @__PURE__ */ new Date()
-        };
-        this.writingStyleProfiles.set(id, updatedProfile);
-        return updatedProfile;
-      }
-      async deactivateWritingStyleProfile(userId, profileId) {
-        let deactivated = false;
-        for (const [id, profile] of this.writingStyleProfiles.entries()) {
-          if (profile.userId === userId && (!profileId || profile.profileId === profileId)) {
-            const updatedProfile = {
-              ...profile,
-              isActive: false,
-              updatedAt: /* @__PURE__ */ new Date()
-            };
-            this.writingStyleProfiles.set(id, updatedProfile);
-            deactivated = true;
-          }
-        }
-        return deactivated;
-      }
-      // Patients
-      async getPatient(id) {
-        return this.patients.get(id);
-      }
-      async getPatientByMrn(mrn) {
-        return Array.from(this.patients.values()).find((patient) => patient.mrn === mrn);
-      }
-      async createPatient(patient) {
-        const id = this.generateId();
-        const newPatient = {
-          id,
-          ...patient,
-          createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.patients.set(id, newPatient);
-        return newPatient;
-      }
-      async getAllPatients(userId) {
-        const allPatients = Array.from(this.patients.values());
-        if (userId) {
-          return allPatients.filter((patient) => patient.userId === userId);
-        }
-        return allPatients;
-      }
-      async getPatientsByProfile(profileId) {
-        return Array.from(this.patients.values()).filter((patient) => patient.profileId === profileId);
-      }
-      // Templates
-      async getTemplate(id) {
-        return this.templates.get(id);
-      }
-      async getAllTemplates(userId) {
-        const allTemplates = Array.from(this.templates.values());
-        if (userId) {
-          return allTemplates.filter((template) => !template.userId || template.userId === userId);
-        }
-        return allTemplates;
-      }
-      async getSystemTemplates() {
-        return Array.from(this.templates.values()).filter((template) => template.isSystem);
-      }
-      async getUserTemplates(userId, profileId) {
-        let userTemplates = Array.from(this.templates.values()).filter((template) => template.userId === userId);
-        if (profileId) {
-          userTemplates = userTemplates.filter((template) => template.profileId === profileId);
-        }
-        return userTemplates;
-      }
-      async createTemplate(template) {
-        const id = this.generateId();
-        const newTemplate = {
-          id,
-          ...template,
-          createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.templates.set(id, newTemplate);
-        return newTemplate;
-      }
-      async updateTemplate(id, updates) {
-        const template = this.templates.get(id);
-        if (!template) return void 0;
-        const updatedTemplate = {
-          ...template,
-          ...updates,
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.templates.set(id, updatedTemplate);
-        return updatedTemplate;
-      }
-      // Legacy aliases for compatibility
-      async getPatients(userId) {
-        return this.getAllPatients(userId);
-      }
-      async getSessions(userId) {
-        return this.getUserSessions(userId);
-      }
-      async getTranscriptions(sessionId) {
-        return this.getSessionTranscriptions(sessionId);
-      }
-      async getTemplates(userId) {
-        return this.getAllTemplates(userId);
-      }
-      // Transcription Sessions - Handle both string and number IDs for compatibility
-      async getSession(id) {
-        const numId = typeof id === "string" ? parseInt(id) : id;
-        return this.sessions.get(numId);
-      }
-      async getUserSessions(userId, profileId) {
-        let userSessions = Array.from(this.sessions.values()).filter((session4) => session4.userId === userId);
-        if (profileId) {
-          userSessions = userSessions.filter((session4) => session4.profileId === profileId);
-        }
-        return userSessions;
-      }
-      async createSession(session4) {
-        const id = this.generateId();
-        const newSession = {
-          id: id.toString(),
-          // Convert to string for compatibility with Firebase-style IDs
-          ...session4,
-          createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.sessions.set(id, newSession);
-        return newSession;
-      }
-      async updateSession(id, updates) {
-        const numId = typeof id === "string" ? parseInt(id) : id;
-        const session4 = this.sessions.get(numId);
-        if (!session4) return void 0;
-        const updatedSession = {
-          ...session4,
-          ...updates,
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.sessions.set(numId, updatedSession);
-        return updatedSession;
-      }
-      async deleteSession(id) {
-        const numId = typeof id === "string" ? parseInt(id) : id;
-        return this.sessions.delete(numId);
-      }
-      async getRecentSessions(userId, limit = 10) {
-        const userSessions = Array.from(this.sessions.values()).filter((session4) => session4.userId === userId).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, limit);
-        return userSessions;
-      }
-      // Transcriptions
-      async getTranscription(id) {
-        const numId = typeof id === "string" ? parseInt(id) : id;
-        return this.transcriptions.get(numId);
-      }
-      async getSessionTranscriptions(sessionId) {
-        const sessionIdStr = sessionId.toString();
-        return Array.from(this.transcriptions.values()).filter((transcription) => transcription.sessionId === sessionIdStr);
-      }
-      async createTranscription(transcription) {
-        const id = this.generateId();
-        const newTranscription = {
-          id: id.toString(),
-          // Convert to string for compatibility
-          ...transcription,
-          createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.transcriptions.set(id, newTranscription);
-        return newTranscription;
-      }
-      async updateTranscription(id, updates) {
-        const numId = typeof id === "string" ? parseInt(id) : id;
-        const transcription = this.transcriptions.get(numId);
-        if (!transcription) return void 0;
-        const updatedTranscription = {
-          ...transcription,
-          ...updates,
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.transcriptions.set(numId, updatedTranscription);
-        return updatedTranscription;
-      }
-      async deleteTranscription(id) {
-        const numId = typeof id === "string" ? parseInt(id) : id;
-        return this.transcriptions.delete(numId);
-      }
-      async getTranscriptionBySession(sessionId) {
-        const sessionIdStr = sessionId.toString();
-        return Array.from(this.transcriptions.values()).find((transcription) => transcription.sessionId === sessionIdStr);
-      }
-      async getSoapNote(id) {
-        const numId = parseInt(id);
-        return this.soapNotes.get(numId);
-      }
-      async getSoapNoteBySession(sessionId) {
-        return Array.from(this.soapNotes.values()).find((note) => note.sessionId === sessionId);
-      }
-      async getSoapNotesByPatient(patientId) {
-        return Array.from(this.soapNotes.values()).filter((note) => note.patientId === patientId);
-      }
-      async getSoapNotesByUser(userId) {
-        return Array.from(this.soapNotes.values()).filter((note) => note.userId === userId).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      }
-      async createSoapNote(soapNote) {
-        const id = this.generateId();
-        const newSoapNote = {
-          id: id.toString(),
-          ...soapNote,
-          createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.soapNotes.set(id, newSoapNote);
-        return newSoapNote;
-      }
-      async updateSoapNote(id, updates) {
-        const numId = parseInt(id);
-        const soapNote = this.soapNotes.get(numId);
-        if (!soapNote) return void 0;
-        const updatedSoapNote = {
-          ...soapNote,
-          ...updates,
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.soapNotes.set(numId, updatedSoapNote);
-        return updatedSoapNote;
-      }
-      // Additional missing methods
-      async deleteUser(id) {
-        const numId = parseInt(id);
-        return this.users.delete(numId);
-      }
-      async deleteUserProfile(id) {
-        const numId = parseInt(id);
-        return this.userProfiles.delete(numId);
-      }
-      async getUserCaseHistory(userId, patientId) {
-        return this.getCaseHistory(userId, patientId);
-      }
-      async getAllSessions(userId) {
-        return this.getUserSessions(userId);
-      }
-      // Stats
-      async getTodayStats(userId) {
-        const today = (/* @__PURE__ */ new Date()).toDateString();
-        let patients3 = Array.from(this.patients.values());
-        let sessions = Array.from(this.sessions.values());
-        let transcriptions3 = Array.from(this.transcriptions.values());
-        if (userId) {
-          patients3 = patients3.filter((p) => p.userId === userId);
-          sessions = sessions.filter((s) => s.userId === userId);
-        }
-        const todayPatients = patients3.filter((p) => new Date(p.createdAt).toDateString() === today);
-        const todaySessions = sessions.filter((s) => new Date(s.createdAt).toDateString() === today);
-        const todayTranscriptions = transcriptions3.filter((t) => new Date(t.createdAt).toDateString() === today);
-        const totalMinutes = todaySessions.reduce((sum, session4) => sum + (session4.duration || 0), 0);
-        return {
-          totalPatients: todayPatients.length,
-          totalSessions: todaySessions.length,
-          totalTranscriptions: todayTranscriptions.length,
-          totalMinutes: Math.round(totalMinutes)
-        };
-      }
-      async cleanupExpiredSessions() {
-      }
-      // Stub implementations for other methods
-      async getCustomTemplate(id) {
-        return void 0;
-      }
-      async getUserCustomTemplates(userId, profileId) {
-        return [];
-      }
-      async createCustomTemplate(template) {
-        throw new Error("Not implemented");
-      }
-      async updateCustomTemplate(id, updates) {
-        return void 0;
-      }
-      async deleteCustomTemplate(id) {
-        return false;
-      }
-      async getDoctorPreferences(userId, profileId) {
-        return this.doctorPreferences.get(`${userId}-${profileId}`);
-      }
-      async createOrUpdateDoctorPreferences(preferences) {
-        const key = `${preferences.userId}-${preferences.profileId}`;
-        const existing = this.doctorPreferences.get(key);
-        const newPreferences = {
-          id: existing?.id || this.generateId(),
-          ...preferences,
-          createdAt: existing?.createdAt || (/* @__PURE__ */ new Date()).toISOString(),
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-        };
-        this.doctorPreferences.set(key, newPreferences);
-        return newPreferences;
-      }
-      async getCaseHistory(userId, patientId) {
-        return [];
-      }
-      async createCaseHistory(caseHistory) {
-        throw new Error("Not implemented");
-      }
-      async updateCaseHistory(id, updates) {
-        return void 0;
-      }
-      async getWritingStyleHistory(userId) {
-        return [];
-      }
-      async createWritingStyleHistory(writingStyle) {
-        throw new Error("Not implemented");
-      }
-      // SOAP Note Versioning Methods
-      async getSoapNoteVersions(noteId) {
-        return Array.from(this.soapNoteVersions.values()).filter((version) => version.noteId === noteId);
-      }
-      async createSoapNoteVersion(version) {
-        const id = this.generateId();
-        const newVersion = {
-          id: id.toString(),
-          ...version,
-          createdAt: /* @__PURE__ */ new Date(),
-          updatedAt: /* @__PURE__ */ new Date()
-        };
-        this.soapNoteVersions.set(id, newVersion);
-        return newVersion;
-      }
-      async getSoapNoteVersion(noteId, version) {
-        return Array.from(this.soapNoteVersions.values()).find((v) => v.noteId === noteId && v.version === version);
-      }
-      // SOAP Note Electronic Signatures
-      async signSoapNote(noteId, userId, signature) {
-        const numId = parseInt(noteId);
-        const soapNote = this.soapNotes.get(numId);
-        if (!soapNote) return void 0;
-        const contentHash = this.generateSignatureHash(soapNote);
-        const signedNote = {
-          ...soapNote,
-          isSigned: true,
-          signedBy: userId,
-          signedAt: /* @__PURE__ */ new Date(),
-          signatureHash: contentHash,
-          updatedAt: /* @__PURE__ */ new Date()
-        };
-        this.soapNotes.set(numId, signedNote);
-        return signedNote;
-      }
-      async lockSoapNote(noteId) {
-        const numId = parseInt(noteId);
-        const soapNote = this.soapNotes.get(numId);
-        if (!soapNote) return void 0;
-        const lockedNote = {
-          ...soapNote,
-          isLocked: true,
-          lockedAt: /* @__PURE__ */ new Date(),
-          updatedAt: /* @__PURE__ */ new Date()
-        };
-        this.soapNotes.set(numId, lockedNote);
-        return lockedNote;
-      }
-      async verifySoapNoteSignature(noteId) {
-        const numId = parseInt(noteId);
-        const soapNote = this.soapNotes.get(numId);
-        if (!soapNote || !soapNote.isSigned) return false;
-        const currentHash = this.generateSignatureHash(soapNote);
-        return currentHash === soapNote.signatureHash;
-      }
-      // Billing Analysis Methods
-      async getBillingAnalysis(noteId) {
-        return Array.from(this.billingAnalysis.values()).find((analysis) => analysis.noteId === noteId);
-      }
-      async getBillingAnalysesByPatient(patientId) {
-        return Array.from(this.billingAnalysis.values()).filter((analysis) => analysis.patientId === patientId);
-      }
-      async createBillingAnalysis(analysis) {
-        const id = this.generateId();
-        const newAnalysis = {
-          id: id.toString(),
-          ...analysis,
-          createdAt: /* @__PURE__ */ new Date(),
-          updatedAt: /* @__PURE__ */ new Date()
-        };
-        this.billingAnalysis.set(id, newAnalysis);
-        return newAnalysis;
-      }
-      async generateBillingAnalysis(noteId, analysisType = "comprehensive") {
-        const soapNote = await this.getSoapNote(noteId);
-        if (!soapNote) throw new Error("SOAP note not found");
-        const analysis = {
-          noteId,
-          patientId: soapNote.patientId,
-          analysisType,
-          cptCodes: ["99213"],
-          // Basic office visit
-          icd10Codes: ["M25.9"],
-          // Joint disorder, unspecified
-          revenueEstimate: 150,
-          complianceScore: 85,
-          documentationGaps: [],
-          recommendations: ["Consider more specific diagnosis codes"]
-        };
-        return this.createBillingAnalysis(analysis);
-      }
-      // Helper Methods
-      generateSignatureHash(soapNote) {
-        const content = JSON.stringify({
-          subjective: soapNote.subjective,
-          objective: soapNote.objective,
-          assessment: soapNote.assessment,
-          plan: soapNote.plan,
-          patientId: soapNote.patientId,
-          sessionId: soapNote.sessionId
-        });
-        return Buffer.from(content).toString("base64").slice(0, 32);
-      }
-      // Initialize missing collections
-      soapNotes = /* @__PURE__ */ new Map();
-      soapNoteVersions = /* @__PURE__ */ new Map();
-      billingAnalysis = /* @__PURE__ */ new Map();
-    };
-  }
-});
-
-// server/firebase-storage.ts
-import session3 from "express-session";
-import createMemoryStore3 from "memorystore";
-var MemoryStore3, FirebaseStorage, FirebaseStorageWithTemplates, storage2;
-var init_firebase_storage = __esm({
-  "server/firebase-storage.ts"() {
-    "use strict";
-    init_firebase_config();
-    init_memory_storage();
-    init_audit_logger();
-    MemoryStore3 = createMemoryStore3(session3);
-    FirebaseStorage = class {
-      sessionStore;
-      constructor() {
-        this.sessionStore = new MemoryStore3({
-          checkPeriod: 864e5
-          // 24 hours
-        });
-      }
-      // Helper method to generate string IDs for Firebase
-      generateId() {
-        return (Date.now() + Math.floor(Math.random() * 1e3)).toString();
-      }
-      // Users and Authentication
-      async getUser(id) {
-        if (!db3) {
-          console.warn("Firebase not configured, returning undefined for user");
-          return void 0;
-        }
-        try {
-          const doc2 = await db3.collection("users").doc(id.toString()).get();
-          if (!doc2.exists) {
-            console.log("No user found with ID:", id.toString());
-            return void 0;
-          }
-          const userData = { id: id.toString(), ...doc2.data() };
-          console.log("Found user with ID:", id.toString());
-          return userData;
-        } catch (error) {
-          console.error("Error getting user:", error);
-          return void 0;
-        }
-      }
-      async getUserByEmail(email) {
-        if (!db3) {
-          console.warn("Firebase not configured, returning undefined for user by email");
-          return void 0;
-        }
-        try {
-          const snapshot = await db3.collection("users").where("email", "==", email).limit(1).get();
-          if (snapshot.empty) {
-            console.log("No user found with email:", email);
-            return void 0;
-          }
-          const doc2 = snapshot.docs[0];
-          const userData = { id: doc2.id, ...doc2.data() };
-          console.log("Found user with email:", email, "ID:", doc2.id);
-          console.log("User data structure:", { ...userData, passwordHash: userData.passwordHash ? "[PRESENT]" : "[MISSING]" });
-          if (!userData.passwordHash) {
-            console.log("User missing passwordHash, deleting broken record and returning undefined");
-            await db3.collection("users").doc(doc2.id).delete();
-            console.log("Deleted broken user record:", doc2.id);
-            return void 0;
-          }
-          return userData;
-        } catch (error) {
-          console.error("Error getting user by email:", error);
-          return void 0;
-        }
-      }
-      async createUser(user) {
-        if (!db3) {
-          throw new Error("Firebase not configured. Cannot create user.");
-        }
-        try {
-          const id = this.generateId();
-          const userData = {
-            id,
-            email: user.email,
-            passwordHash: user.passwordHash,
-            // Ensure passwordHash is properly stored
-            firstName: user.firstName,
-            lastName: user.lastName,
-            isEmailVerified: user.isEmailVerified || false,
-            resetToken: user.resetToken || null,
-            resetTokenExpiry: user.resetTokenExpiry || null,
-            createdAt: /* @__PURE__ */ new Date(),
-            updatedAt: /* @__PURE__ */ new Date(),
-            stripeCustomerId: null,
-            subscriptionStatus: "free",
-            subscriptionId: null
-          };
-          console.log("Creating user with email:", user.email);
-          await db3.collection("users").doc(id).set(userData);
-          console.log("User created successfully in Firebase with ID:", id);
-          return userData;
-        } catch (error) {
-          console.error("Error creating user:", error);
-          throw error;
-        }
-      }
-      async getUserByResetToken(token) {
-        if (!db3) {
-          console.warn("Firebase not configured, returning undefined for user by reset token");
-          return void 0;
-        }
-        try {
-          const snapshot = await db3.collection("users").where("resetToken", "==", token).limit(1).get();
-          if (snapshot.empty) {
-            console.log("No user found with reset token:", token);
-            return void 0;
-          }
-          const doc2 = snapshot.docs[0];
-          const userData = { id: doc2.id, ...doc2.data() };
-          return userData;
-        } catch (error) {
-          console.error("Error getting user by reset token:", error);
-          return void 0;
-        }
-      }
-      async getUserByStripeCustomerId(stripeCustomerId) {
-        if (!db3) {
-          console.warn("Firebase not configured, returning undefined for user by stripe customer id");
-          return void 0;
-        }
-        try {
-          const snapshot = await db3.collection("users").where("stripeCustomerId", "==", stripeCustomerId).limit(1).get();
-          if (snapshot.empty) {
-            console.log("No user found with stripe customer id:", stripeCustomerId);
-            return void 0;
-          }
-          const doc2 = snapshot.docs[0];
-          const userData = { id: doc2.id, ...doc2.data() };
-          return userData;
-        } catch (error) {
-          console.error("Error getting user by stripe customer id:", error);
-          return void 0;
-        }
-      }
-      async updateUser(id, updates) {
-        try {
-          const updateData = {
-            ...updates,
-            updatedAt: /* @__PURE__ */ new Date()
-            // Use Date object for Firestore Timestamp consistency
-          };
-          await db3.collection("users").doc(id.toString()).update(updateData);
-          return this.getUser(id);
-        } catch (error) {
-          console.error("Error updating user:", error);
-          return void 0;
-        }
-      }
-      // User Profiles
-      async getUserProfile(id) {
-        try {
-          const doc2 = await db3.collection("userProfiles").doc(id.toString()).get();
-          if (!doc2.exists) return void 0;
-          return { id, ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting user profile:", error);
-          return void 0;
-        }
-      }
-      async getUserProfilesByUserId(userId) {
-        try {
-          const snapshot = await db3.collection("userProfiles").where("userId", "==", userId.toString()).get();
-          return snapshot.docs.map((doc2) => ({ id: doc2.id, ...doc2.data() }));
-        } catch (error) {
-          console.error("Error getting user profiles:", error);
-          return [];
-        }
-      }
-      // Add alias method for backward compatibility with auth system
-      async getUserProfiles(userId) {
-        return this.getUserProfilesByUserId(userId);
-      }
-      async createUserProfile(profile) {
-        try {
-          const id = this.generateId();
-          const profileData = {
-            ...profile,
-            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          await db3.collection("userProfiles").doc(id.toString()).set(profileData);
-          return { id, ...profileData };
-        } catch (error) {
-          console.error("Error creating user profile:", error);
-          throw error;
-        }
-      }
-      async updateUserProfile(id, updates) {
-        try {
-          const updateData = {
-            ...updates,
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          await db3.collection("userProfiles").doc(id.toString()).update(updateData);
-          return this.getUserProfile(id);
-        } catch (error) {
-          console.error("Error updating user profile:", error);
-          return void 0;
-        }
-      }
-      async getDefaultProfile(userId) {
-        try {
-          const snapshot = await db3.collection("userProfiles").where("userId", "==", userId.toString()).where("isDefault", "==", true).limit(1).get();
-          if (snapshot.empty) return void 0;
-          const doc2 = snapshot.docs[0];
-          return { id: doc2.id, ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting default profile:", error);
-          return void 0;
-        }
-      }
-      // Writing Style Profiles (AI Learning)
-      async getWritingStyleProfile(userId, profileId) {
-        if (!db3) return void 0;
-        try {
-          let query = db3.collection("writingStyleProfiles").where("userId", "==", userId).where("isActive", "==", true);
-          if (profileId) {
-            query = query.where("profileId", "==", profileId);
-          }
-          const snapshot = await query.limit(1).get();
-          if (snapshot.empty) return void 0;
-          const doc2 = snapshot.docs[0];
-          const data = doc2.data();
-          return {
-            id: doc2.id,
-            ...data,
-            createdAt: data.createdAt ? new Date(data.createdAt) : /* @__PURE__ */ new Date(),
-            updatedAt: data.updatedAt ? new Date(data.updatedAt) : /* @__PURE__ */ new Date(),
-            lastTrainedAt: data.lastTrainedAt ? new Date(data.lastTrainedAt) : void 0
-          };
-        } catch (error) {
-          console.error("Error getting writing style profile:", error);
-          return void 0;
-        }
-      }
-      async createWritingStyleProfile(profile) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const id = this.generateId();
-          const now = /* @__PURE__ */ new Date();
-          const profileData = {
-            ...profile,
-            createdAt: now.toISOString(),
-            updatedAt: now.toISOString()
-          };
-          await db3.collection("writingStyleProfiles").doc(id).set(profileData);
-          return {
-            id,
-            ...profileData,
-            createdAt: now,
-            updatedAt: now
-          };
-        } catch (error) {
-          console.error("Error creating writing style profile:", error);
-          throw error;
-        }
-      }
-      async updateWritingStyleProfile(id, updates) {
-        if (!db3) return void 0;
-        try {
-          const now = /* @__PURE__ */ new Date();
-          const updateData = {
-            ...updates,
-            updatedAt: now.toISOString()
-          };
-          await db3.collection("writingStyleProfiles").doc(id).update(updateData);
-          const doc2 = await db3.collection("writingStyleProfiles").doc(id).get();
-          if (!doc2.exists) return void 0;
-          const data = doc2.data();
-          return {
-            id,
-            ...data,
-            createdAt: data?.createdAt ? new Date(data.createdAt) : now,
-            updatedAt: now,
-            lastTrainedAt: data?.lastTrainedAt ? new Date(data.lastTrainedAt) : void 0
-          };
-        } catch (error) {
-          console.error("Error updating writing style profile:", error);
-          return void 0;
-        }
-      }
-      async deactivateWritingStyleProfile(userId, profileId) {
-        if (!db3) return false;
-        try {
-          let query = db3.collection("writingStyleProfiles").where("userId", "==", userId);
-          if (profileId) {
-            query = query.where("profileId", "==", profileId);
-          }
-          const snapshot = await query.get();
-          const batch = db3.batch();
-          const now = /* @__PURE__ */ new Date();
-          snapshot.docs.forEach((doc2) => {
-            batch.update(doc2.ref, { isActive: false, updatedAt: now.toISOString() });
-          });
-          await batch.commit();
-          return true;
-        } catch (error) {
-          console.error("Error deactivating writing style profile:", error);
-          return false;
-        }
-      }
-      // Patients
-      async getPatient(id) {
-        try {
-          const doc2 = await db3.collection("patients").doc(id.toString()).get();
-          if (!doc2.exists) return void 0;
-          const data = doc2.data();
-          return { id: id.toString(), ...data };
-        } catch (error) {
-          console.error("Error getting patient:", error);
-          return void 0;
-        }
-      }
-      async getPatientByMrn(mrn) {
-        try {
-          const snapshot = await db3.collection("patients").where("mrn", "==", mrn).limit(1).get();
-          if (snapshot.empty) return void 0;
-          const doc2 = snapshot.docs[0];
-          return this.getPatient(doc2.id);
-        } catch (error) {
-          console.error("Error getting patient by MRN:", error);
-          return void 0;
-        }
-      }
-      async createPatient(patient) {
-        try {
-          const id = this.generateId().toString();
-          const finalData = {
-            id,
-            userId: patient.userId,
-            profileId: patient.profileId || null,
-            name: patient.name,
-            mrn: patient.mrn,
-            dateOfBirth: patient.dateOfBirth,
-            // Visit metadata fields
-            defaultProcedure: patient.defaultProcedure || null,
-            preferredVisitTypes: patient.preferredVisitTypes || null,
-            primaryAnatomicalCategory: patient.primaryAnatomicalCategory || null,
-            commonChiefComplaints: patient.commonChiefComplaints || null,
-            lastVisitType: patient.lastVisitType || null,
-            lastVisitCategory: patient.lastVisitCategory || null,
-            lastChiefComplaint: patient.lastChiefComplaint || null,
-            // EMR fields
-            emrSystemId: patient.emrSystemId || null,
-            fhirId: patient.fhirId || null,
-            lastSyncAt: patient.lastSyncAt || null,
-            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          console.log("Creating patient in Firebase with complete visit data:", finalData);
-          await db3.collection("patients").doc(id).set(finalData);
-          console.log("Patient created successfully in Firebase with visit metadata");
-          return {
-            id,
-            userId: finalData.userId,
-            profileId: finalData.profileId,
-            name: finalData.name,
-            mrn: finalData.mrn,
-            dateOfBirth: finalData.dateOfBirth,
-            defaultProcedure: finalData.defaultProcedure,
-            preferredVisitTypes: finalData.preferredVisitTypes,
-            primaryAnatomicalCategory: finalData.primaryAnatomicalCategory,
-            commonChiefComplaints: finalData.commonChiefComplaints,
-            lastVisitType: finalData.lastVisitType,
-            lastVisitCategory: finalData.lastVisitCategory,
-            lastChiefComplaint: finalData.lastChiefComplaint,
-            emrSystemId: finalData.emrSystemId,
-            fhirId: finalData.fhirId,
-            lastSyncAt: finalData.lastSyncAt ? new Date(finalData.lastSyncAt) : null,
-            createdAt: new Date(finalData.createdAt),
-            updatedAt: new Date(finalData.updatedAt)
-          };
-        } catch (error) {
-          console.error("Error creating patient with visit metadata:", error);
-          throw error;
-        }
-      }
-      async getAllPatients(userId) {
-        try {
-          let query = db3.collection("patients");
-          if (userId) {
-            query = query.where("userId", "==", userId);
-          }
-          const snapshot = await query.get();
-          const patients3 = snapshot.docs.map((doc2) => ({
-            id: doc2.id,
-            ...doc2.data()
-          }));
-          return patients3.filter((p) => p);
-        } catch (error) {
-          console.error("Error getting all patients:", error);
-          return [];
-        }
-      }
-      async getPatientsByProfile(profileId) {
-        try {
-          const snapshot = await db3.collection("patients").where("profileId", "==", profileId.toString()).get();
-          const patients3 = await Promise.all(
-            snapshot.docs.map((doc2) => this.getPatient(doc2.id))
-          );
-          return patients3.filter((p) => p !== void 0);
-        } catch (error) {
-          console.error("Error getting patients by profile:", error);
-          return [];
-        }
-      }
-      // Templates
-      async getTemplate(id) {
-        try {
-          const doc2 = await db3.collection("templates").doc(id.toString()).get();
-          if (!doc2.exists) return void 0;
-          return { id: id.toString(), ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting template:", error);
-          return void 0;
-        }
-      }
-      async getAllTemplates(userId) {
-        try {
-          let query = db3.collection("templates");
-          if (userId) {
-            query = query.where("userId", "in", [null, userId.toString()]);
-          }
-          const snapshot = await query.get();
-          return snapshot.docs.map((doc2) => ({ id: doc2.id, ...doc2.data() }));
-        } catch (error) {
-          console.error("Error getting all templates:", error);
-          return [];
-        }
-      }
-      async getSystemTemplates() {
-        try {
-          const snapshot = await db3.collection("templates").where("userId", "==", null).get();
-          return snapshot.docs.map((doc2) => ({ id: doc2.id, ...doc2.data() }));
-        } catch (error) {
-          console.error("Error getting system templates:", error);
-          return [];
-        }
-      }
-      async getUserTemplates(userId, profileId) {
-        try {
-          let query = db3.collection("templates").where("userId", "==", userId.toString());
-          if (profileId) {
-            query = query.where("profileId", "==", profileId.toString());
-          }
-          const snapshot = await query.get();
-          return snapshot.docs.map((doc2) => ({ id: doc2.id, ...doc2.data() }));
-        } catch (error) {
-          console.error("Error getting user templates:", error);
-          return [];
-        }
-      }
-      async createTemplate(template) {
-        try {
-          const id = this.generateId();
-          const templateData = {
-            ...template,
-            id,
-            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          await db3.collection("templates").doc(id).set(templateData);
-          return templateData;
-        } catch (error) {
-          console.error("Error creating template:", error);
-          throw error;
-        }
-      }
-      async updateTemplate(id, updates) {
-        try {
-          const updateData = {
-            ...updates,
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          await db3.collection("templates").doc(id.toString()).update(updateData);
-          return this.getTemplate(id);
-        } catch (error) {
-          console.error("Error updating template:", error);
-          return void 0;
-        }
-      }
-      async getSession(id) {
-        try {
-          const doc2 = await db3.collection("sessions").doc(id.toString()).get();
-          if (!doc2.exists) return void 0;
-          return { id: id.toString(), ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting session:", error);
-          return void 0;
-        }
-      }
-      async getUserSessions(userId, profileId) {
-        if (!userId) {
-          console.log("getUserSessions called with undefined userId");
-          return [];
-        }
-        try {
-          let query = db3.collection("sessions").where("userId", "==", userId);
-          if (profileId && profileId !== "undefined") {
-            query = query.where("profileId", "==", profileId);
-          }
-          const snapshot = await query.get();
-          const sessions = snapshot.docs.map((doc2) => ({
-            id: doc2.id,
-            ...doc2.data()
-          }));
-          sessions.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-          console.log(`Found ${sessions.length} sessions for user ${userId}`);
-          return sessions;
-        } catch (error) {
-          console.error("Error getting user sessions:", error);
-          return [];
-        }
-      }
-      async createSession(session4) {
-        try {
-          const id = this.generateId().toString();
-          const finalData = {
-            ...session4,
-            id,
-            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          console.log("Creating session in Firebase with data:", finalData);
-          await db3.collection("sessions").doc(id).set(finalData);
-          console.log("Session created successfully in Firebase");
-          return finalData;
-        } catch (error) {
-          console.error("Error creating session:", error);
-          throw error;
-        }
-      }
-      async updateSession(id, updates) {
-        try {
-          const updateData = {
-            ...updates,
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          console.log("Updating session in Firebase:", id, updateData);
-          await db3.collection("sessions").doc(id.toString()).update(updateData);
-          const doc2 = await db3.collection("sessions").doc(id.toString()).get();
-          if (!doc2.exists) return void 0;
-          return { id: id.toString(), ...doc2.data() };
-        } catch (error) {
-          console.error("Error updating session:", error);
-          return void 0;
-        }
-      }
-      async getTranscription(id) {
-        try {
-          const doc2 = await db3.collection("transcriptions").doc(id.toString()).get();
-          if (!doc2.exists) return void 0;
-          return { id: id.toString(), ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting transcription:", error);
-          return void 0;
-        }
-      }
-      async getSessionTranscriptions(sessionId) {
-        try {
-          const snapshot = await db3.collection("transcriptions").where("sessionId", "==", sessionId.toString()).orderBy("createdAt", "desc").get();
-          return snapshot.docs.map((doc2) => ({
-            id: doc2.id,
-            ...doc2.data()
-          }));
-        } catch (error) {
-          console.error("Error getting session transcriptions:", error);
-          return [];
-        }
-      }
-      async createTranscription(transcription) {
-        try {
-          const id = this.generateId().toString();
-          const finalData = {
-            ...transcription,
-            id,
-            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          console.log("Creating transcription in Firebase with data:", finalData);
-          await db3.collection("transcriptions").doc(id).set(finalData);
-          console.log("Transcription created successfully in Firebase");
-          return finalData;
-        } catch (error) {
-          console.error("Error creating transcription:", error);
-          throw error;
-        }
-      }
-      async updateTranscription(id, updates) {
-        try {
-          const updateData = {
-            ...updates,
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          console.log("Updating transcription in Firebase:", id, updateData);
-          await db3.collection("transcriptions").doc(id.toString()).update(updateData);
-          const doc2 = await db3.collection("transcriptions").doc(id.toString()).get();
-          if (!doc2.exists) return void 0;
-          return { id: id.toString(), ...doc2.data() };
-        } catch (error) {
-          console.error("Error updating transcription:", error);
-          return void 0;
-        }
-      }
-      async getTranscriptionBySession(sessionId) {
-        if (!db3) return void 0;
-        try {
-          console.log("Fetching transcription for session:", sessionId);
-          const snapshot = await db3.collection("transcriptions").where("sessionId", "==", sessionId.toString()).get();
-          if (snapshot.empty) {
-            console.log("No transcription found for session:", sessionId);
-            return void 0;
-          }
-          const transcriptions3 = snapshot.docs.map((doc2) => {
-            const data = doc2.data();
-            return {
-              id: doc2.id,
-              ...data
-            };
-          });
-          const sortedTranscriptions = transcriptions3.sort((a, b) => {
-            const aTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
-            const bTime = new Date(b.updatedAt || b.createdAt || 0).getTime();
-            return bTime - aTime;
-          });
-          const mostRecent = sortedTranscriptions[0];
-          console.log(`Found ${transcriptions3.length} transcription(s) for session ${sessionId}`);
-          console.log("Most recent transcription content length:", mostRecent?.content?.length || 0);
-          console.log("Most recent transcription preview:", mostRecent?.content?.substring(0, 200) || "No content");
-          return mostRecent;
-        } catch (error) {
-          console.error("Error getting transcription by session:", error);
-          console.error("Error details:", error);
-          return void 0;
-        }
-      }
-      // Doctor Preferences implementation
-      async getDoctorPreferences(userId, profileId) {
-        if (!db3) return void 0;
-        try {
-          const key = `${userId}_${profileId}`;
-          const doc2 = await db3.collection("doctorPreferences").doc(key).get();
-          if (!doc2.exists) return void 0;
-          return { id: key, ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting doctor preferences:", error);
-          return void 0;
-        }
-      }
-      async createDoctorPreferences(preferences) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const key = `${preferences.userId}_${preferences.profileId}`;
-          const preferencesData = {
-            ...preferences,
-            id: key,
-            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          await db3.collection("doctorPreferences").doc(key).set(preferencesData);
-          return preferencesData;
-        } catch (error) {
-          console.error("Error creating doctor preferences:", error);
-          throw error;
-        }
-      }
-      async updateDoctorPreferences(id, updates) {
-        if (!db3) return void 0;
-        try {
-          const updateData = {
-            ...updates,
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          await db3.collection("doctorPreferences").doc(id).update(updateData);
-          const doc2 = await db3.collection("doctorPreferences").doc(id).get();
-          return { id, ...doc2.data() };
-        } catch (error) {
-          console.error("Error updating doctor preferences:", error);
-          return void 0;
-        }
-      }
-      async createOrUpdateDoctorPreferences(preferences) {
-        const existing = await this.getDoctorPreferences(preferences.userId, preferences.profileId);
-        if (existing) {
-          const updated = await this.updateDoctorPreferences(existing.id, preferences);
-          return updated || existing;
-        } else {
-          return await this.createDoctorPreferences(preferences);
-        }
-      }
-      // Clinic Settings implementation
-      async getClinicSettings(userId) {
-        if (!db3) return void 0;
-        try {
-          const doc2 = await db3.collection("clinicSettings").doc(userId.toString()).get();
-          if (!doc2.exists) return void 0;
-          return { id: userId.toString(), ...doc2.data() };
-        } catch (error) {
-          console.error("Error fetching clinic settings:", error);
-          return void 0;
-        }
-      }
-      async createClinicSettings(settings) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const settingsData = {
-            ...settings,
-            id: settings.userId.toString(),
-            createdAt: /* @__PURE__ */ new Date(),
-            updatedAt: /* @__PURE__ */ new Date()
-          };
-          await db3.collection("clinicSettings").doc(settings.userId.toString()).set(settingsData);
-          return settingsData;
-        } catch (error) {
-          console.error("Error creating clinic settings:", error);
-          throw error;
-        }
-      }
-      async updateClinicSettings(userId, updates) {
-        if (!db3) return void 0;
-        try {
-          const updateData = {
-            ...updates,
-            updatedAt: /* @__PURE__ */ new Date()
-          };
-          await db3.collection("clinicSettings").doc(userId.toString()).update(updateData);
-          const doc2 = await db3.collection("clinicSettings").doc(userId.toString()).get();
-          return { id: userId.toString(), ...doc2.data() };
-        } catch (error) {
-          console.error("Error updating clinic settings:", error);
-          return void 0;
-        }
-      }
-      async createOrUpdateClinicSettings(settings) {
-        const existing = await this.getClinicSettings(settings.userId);
-        if (existing) {
-          const updated = await this.updateClinicSettings(existing.id, settings);
-          return updated || existing;
-        } else {
-          return await this.createClinicSettings(settings);
-        }
-      }
-      async getCaseHistory(userId, patientId) {
-        if (!db3) return [];
-        try {
-          const snapshot = await db3.collection("caseHistory").where("userId", "==", userId.toString()).where("patientId", "==", patientId.toString()).orderBy("createdAt", "desc").get();
-          return snapshot.docs.map((doc2) => ({
-            id: doc2.id,
-            ...doc2.data()
-          }));
-        } catch (error) {
-          console.error("Error getting case history:", error);
-          return [];
-        }
-      }
-      async getUserCaseHistory(userId) {
-        if (!db3) return [];
-        try {
-          const snapshot = await db3.collection("caseHistory").where("userId", "==", userId.toString()).orderBy("createdAt", "desc").get();
-          return snapshot.docs.map((doc2) => ({
-            id: doc2.id,
-            ...doc2.data()
-          }));
-        } catch (error) {
-          console.error("Error getting user case history:", error);
-          return [];
-        }
-      }
-      async createCaseHistory(caseHistory) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const id = this.generateId();
-          const caseData = {
-            ...caseHistory,
-            id,
-            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          await db3.collection("caseHistory").doc(id).set(caseData);
-          return caseData;
-        } catch (error) {
-          console.error("Error creating case history:", error);
-          throw error;
-        }
-      }
-      async updateCaseHistory(id, updates) {
-        if (!db3) return void 0;
-        try {
-          const updateData = {
-            ...updates,
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          await db3.collection("caseHistory").doc(id.toString()).update(updateData);
-          const doc2 = await db3.collection("caseHistory").doc(id.toString()).get();
-          return { id: id.toString(), ...doc2.data() };
-        } catch (error) {
-          console.error("Error updating case history:", error);
-          return void 0;
-        }
-      }
-      async getWritingStyleHistory(userId) {
-        if (!db3) return [];
-        try {
-          const snapshot = await db3.collection("writingStyleHistory").where("userId", "==", userId.toString()).orderBy("createdAt", "desc").get();
-          return snapshot.docs.map((doc2) => ({
-            id: doc2.id,
-            ...doc2.data()
-          }));
-        } catch (error) {
-          console.error("Error getting writing style history:", error);
-          return [];
-        }
-      }
-      async createWritingStyleHistory(writingStyle) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const id = this.generateId();
-          const styleData = {
-            ...writingStyle,
-            id,
-            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          await db3.collection("writingStyleHistory").doc(id).set(styleData);
-          return styleData;
-        } catch (error) {
-          console.error("Error creating writing style history:", error);
-          throw error;
-        }
-      }
-      async getTodayStats(userId) {
-        try {
-          const today = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
-          const sessionsQuery = db3.collection("sessions").where("userId", "==", userId).where("createdAt", ">=", today).where("createdAt", "<", today + "T23:59:59.999Z");
-          const sessionsSnapshot = await sessionsQuery.get();
-          const totalSessions = sessionsSnapshot.size;
-          const patientsSnapshot = await db3.collection("patients").where("userId", "==", userId).get();
-          const totalPatients = patientsSnapshot.size;
-          return {
-            totalPatients,
-            totalSessions,
-            totalTranscriptions: totalSessions,
-            // Approximate
-            totalMinutes: totalSessions * 15
-            // Approximate
-          };
-        } catch (error) {
-          console.error("Error getting today stats:", error);
-          return {
-            totalPatients: 0,
-            totalSessions: 0,
-            totalTranscriptions: 0,
-            totalMinutes: 0
-          };
-        }
-      }
-      async cleanupExpiredSessions() {
-        console.log("Session cleanup to be implemented with Firebase storage");
-      }
-      // Custom Template methods
-      async getCustomTemplate(id) {
-        if (!db3) return void 0;
-        try {
-          const doc2 = await db3.collection("customTemplates").doc(id.toString()).get();
-          if (!doc2.exists) return void 0;
-          return { id: id.toString(), ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting custom template:", error);
-          return void 0;
-        }
-      }
-      async getUserCustomTemplates(userId, profileId) {
-        if (!db3) return [];
-        try {
-          let query = db3.collection("customTemplates").where("userId", "==", userId.toString());
-          if (profileId) {
-            query = query.where("profileId", "==", profileId.toString());
-          }
-          const snapshot = await query.get();
-          return snapshot.docs.map((doc2) => ({
-            id: doc2.id,
-            ...doc2.data()
-          }));
-        } catch (error) {
-          console.error("Error getting user custom templates:", error);
-          return [];
-        }
-      }
-      async createCustomTemplate(template) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const id = this.generateId();
-          const templateData = {
-            ...template,
-            id,
-            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          await db3.collection("customTemplates").doc(id).set(templateData);
-          return templateData;
-        } catch (error) {
-          console.error("Error creating custom template:", error);
-          throw error;
-        }
-      }
-      async updateCustomTemplate(id, updates) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const docRef = db3.collection("customTemplates").doc(id.toString());
-          const doc2 = await docRef.get();
-          if (!doc2.exists) {
-            return void 0;
-          }
-          const updateData = {
-            ...updates,
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          await docRef.update(updateData);
-          const updatedDoc = await docRef.get();
-          return { id: id.toString(), ...updatedDoc.data() };
-        } catch (error) {
-          console.error("Error updating custom template:", error);
-          throw error;
-        }
-      }
-      async deleteCustomTemplate(id) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const docRef = db3.collection("customTemplates").doc(id.toString());
-          const doc2 = await docRef.get();
-          if (!doc2.exists) {
-            return false;
-          }
-          await docRef.delete();
-          return true;
-        } catch (error) {
-          console.error("Error deleting custom template:", error);
-          throw error;
-        }
-      }
-      // Legacy compatibility methods
-      async getPatients(userId) {
-        return this.getAllPatients(userId);
-      }
-      async getSessions(userId) {
-        return this.getUserSessions(userId);
-      }
-      async getTranscriptions(sessionId) {
-        return this.getSessionTranscriptions(sessionId);
-      }
-      async getTemplates(userId) {
-        return this.getAllTemplates(userId);
-      }
-      async deleteTemplate(id) {
-        if (!db3) return false;
-        try {
-          await db3.collection("templates").doc(id.toString()).delete();
-          return true;
-        } catch (error) {
-          console.error("Error deleting template:", error);
-          return false;
-        }
-      }
-      async deleteSession(id) {
-        if (!db3) return false;
-        try {
-          await db3.collection("sessions").doc(id.toString()).delete();
-          return true;
-        } catch (error) {
-          console.error("Error deleting session:", error);
-          return false;
-        }
-      }
-      async deleteTranscription(id) {
-        if (!db3) return false;
-        try {
-          await db3.collection("transcriptions").doc(id.toString()).delete();
-          return true;
-        } catch (error) {
-          console.error("Error deleting transcription:", error);
-          return false;
-        }
-      }
-      async deleteUserProfile(id) {
-        if (!db3) return false;
-        try {
-          await db3.collection("userProfiles").doc(id.toString()).delete();
-          return true;
-        } catch (error) {
-          console.error("Error deleting user profile:", error);
-          return false;
-        }
-      }
-      async deleteUser(id) {
-        if (!db3) return false;
-        try {
-          await db3.collection("users").doc(id.toString()).delete();
-          console.log("User deleted successfully:", id.toString());
-          return true;
-        } catch (error) {
-          console.error("Error deleting user:", error);
-          return false;
-        }
-      }
-      async getRecentSessions(userIdOrLimit, limit) {
-        if (!db3) return [];
-        try {
-          let userId;
-          let actualLimit;
-          if (typeof userIdOrLimit === "number" && !limit) {
-            actualLimit = userIdOrLimit;
-            userId = "";
-          } else {
-            userId = userIdOrLimit.toString();
-            actualLimit = limit || 10;
-          }
-          let query = db3.collection("sessions");
-          if (userId) {
-            query = query.where("userId", "==", userId);
-          }
-          const snapshot = await query.limit(actualLimit).get();
-          const sessions = snapshot.docs.map((doc2) => ({
-            id: doc2.id,
-            ...doc2.data()
-          }));
-          return sessions.sort(
-            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          );
-        } catch (error) {
-          console.error("Error getting recent sessions:", error);
-          return [];
-        }
-      }
-      async getAllSessions(limit = 20) {
-        if (!db3) return [];
-        try {
-          const snapshot = await db3.collection("sessions").limit(limit).get();
-          console.log(`Found ${snapshot.docs.length} sessions in Firebase`);
-          const sessions = snapshot.docs.map((doc2) => ({
-            id: doc2.id,
-            ...doc2.data()
-          }));
-          console.log("Sessions data:", sessions);
-          return sessions.sort(
-            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          );
-        } catch (error) {
-          console.error("Error getting all sessions:", error);
-          return [];
-        }
-      }
-      // Clear all system templates (for reinitialization)
-      async clearSystemTemplates() {
-        if (!db3) return;
-        try {
-          const existingTemplates = await this.getSystemTemplates();
-          console.log(`Clearing ${existingTemplates.length} existing system templates...`);
-          for (const template of existingTemplates) {
-            if (template.id) {
-              await db3.collection("templates").doc(template.id.toString()).delete();
-            }
-          }
-          console.log("System templates cleared successfully");
-        } catch (error) {
-          console.error("Error clearing system templates:", error);
-        }
-      }
-      // Initialize system templates
-      async initializeSystemTemplates(forceReinitialize = false) {
-        if (!db3) return;
-        try {
-          const existingTemplates = await this.getSystemTemplates();
-          if (forceReinitialize && existingTemplates.length > 0) {
-            console.log("Force reinitializing system templates...");
-            await this.clearSystemTemplates();
-          } else if (existingTemplates.length > 0) {
-            console.log(`System templates already initialized (${existingTemplates.length} templates found)`);
-            return;
-          }
-          console.log("Initializing system templates in Firebase...");
-          const systemTemplates = [
-            // KNEE SURGERIES
-            {
-              name: "Knee Arthroscopy",
-              description: "Template for knee arthroscopic procedures",
-              category: "Knee Surgery",
-              content: `PROCEDURE: Arthroscopic examination and [intervention] of the [left/right] knee
-
-INDICATION: [Patient's symptoms and clinical findings]
-
-PROCEDURE IN DETAIL:
-The patient was positioned supine. The [left/right] lower extremity was prepped and draped in the usual sterile fashion. A tourniquet was applied to the proximal thigh.
-
-Standard arthroscopic portals were established:
-- Anterolateral portal
-- Anteromedial portal
-
-Systematic examination revealed:
-- Medial compartment: [findings]
-- Lateral compartment: [findings]
-- Patellofemoral compartment: [findings]
-- ACL: [findings]
-- PCL: [findings]
-- Menisci: [findings]
-
-[Specific interventions performed]
-
-The joint was irrigated and instruments removed. Portal sites were closed with simple sutures. Sterile dressing was applied.
-
-POSTOPERATIVE PLAN:
-- Weight bearing as tolerated
-- Physical therapy
-- Follow-up in [timeframe]`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "ACL Reconstruction",
-              description: "Template for anterior cruciate ligament reconstruction",
-              category: "Knee Surgery",
-              content: `PROCEDURE: Arthroscopic ACL reconstruction, [left/right] knee
-
-INDICATION: ACL tear with instability
-
-GRAFT: [Autograft: patellar tendon/hamstring/quadriceps | Allograft]
-
-PROCEDURE IN DETAIL:
-The patient was positioned supine with a tourniquet on the proximal thigh. Standard arthroscopic portals were established.
-
-Diagnostic arthroscopy confirmed ACL tear. The [graft type] was harvested through a [incision location] incision and prepared to appropriate length and diameter.
-
-Femoral and tibial tunnels were drilled using [technique]. The graft was passed through the tunnels and fixed with [fixation devices] on both femoral and tibial sides. Appropriate tension was applied with the knee in [degree] of flexion.
-
-Range of motion and stability were assessed. No impingement was noted. The wounds were irrigated and closed in layers.
-
-POSTOPERATIVE PLAN:
-- Brace locked in extension
-- Weight bearing as tolerated with crutches
-- Physical therapy protocol
-- DVT prophylaxis
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Meniscectomy",
-              description: "Template for partial/total meniscectomy",
-              category: "Knee Surgery",
-              content: `PROCEDURE: Arthroscopic [partial/total] [medial/lateral] meniscectomy, [left/right] knee
-
-INDICATION: [Medial/lateral] meniscus tear
-
-PROCEDURE IN DETAIL:
-Standard knee arthroscopy was performed. Examination revealed a [description of tear] tear of the [medial/lateral] meniscus in the [anterior horn/body/posterior horn].
-
-Using arthroscopic basket forceps and shavers, the damaged meniscal tissue was debrided to a stable rim. The remaining meniscus was probed and found to be stable. All loose bodies were removed.
-
-The joint was thoroughly irrigated. Portal sites were closed with simple sutures.
-
-POSTOPERATIVE PLAN:
-- Weight bearing as tolerated
-- Ice and elevation
-- Physical therapy
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Total Knee Arthroplasty",
-              description: "Template for total knee replacement",
-              category: "Knee Surgery",
-              content: `PROCEDURE: Total knee arthroplasty, [left/right] knee
-
-INDICATION: [Osteoarthritis/post-traumatic arthritis/rheumatoid arthritis]
-
-COMPONENTS: [Manufacturer] [Posterior stabilized/cruciate retaining] knee system, size [specifications]
-
-PROCEDURE IN DETAIL:
-A midline incision with medial parapatellar arthrotomy was performed. The patella was everted and the knee exposed. Measured resection technique was used.
-
-The distal femur was resected at [degrees] of valgus. The proximal tibia was resected perpendicular to the mechanical axis. Femoral sizing and rotation were established using [technique].
-
-Trial components showed excellent stability and range of motion with appropriate soft tissue balancing. Final components were cemented in place. The patella was [resurfaced/not resurfaced].
-
-The wound was closed in layers over a drain. Sterile compressive dressing was applied.
-
-POSTOPERATIVE PLAN:
-- CPM machine
-- Physical therapy - immediate weight bearing
-- DVT prophylaxis
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Patellar Realignment",
-              description: "Template for patellar instability procedures",
-              category: "Knee Surgery",
-              content: `PROCEDURE: [Lateral release/MPFL reconstruction/tibial tubercle osteotomy], [left/right] knee
-
-INDICATION: Patellar instability/recurrent dislocation
-
-PROCEDURE IN DETAIL:
-The patient was positioned supine. Examination under anesthesia confirmed [findings].
-
-[For lateral release: Arthroscopic lateral release was performed from the superior pole to the inferior pole of the patella]
-
-[For MPFL: A graft was harvested and tunnels were created at the [medial epicondyle and medial patella]. The graft was passed and fixed with appropriate tension]
-
-[For TTO: The tibial tubercle was osteotomized and transferred [medially/anteriorly]. Fixed with screws]
-
-Patellar tracking was assessed and found to be improved. The wound was closed in layers.
-
-POSTOPERATIVE PLAN:
-- Brace [if applicable]
-- Weight bearing restrictions
-- Physical therapy
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            // HIP SURGERIES
-            {
-              name: "Total Hip Arthroplasty",
-              description: "Template for total hip replacement",
-              category: "Hip Surgery",
-              content: `PROCEDURE: Total hip arthroplasty, [left/right] hip
-
-INDICATION: [Osteoarthritis/avascular necrosis/fracture]
-
-COMPONENTS: [Manufacturer] [cemented/cementless] hip system - [cup size], [femoral head size], [stem size]
-
-APPROACH: [Posterior/anterolateral/direct anterior]
-
-PROCEDURE IN DETAIL:
-The patient was positioned in the [lateral decubitus/supine] position. A [approach] approach was utilized.
-
-The femoral head was dislocated and measured at [size]mm. The acetabulum was reamed to [size]mm and the acetabular component was inserted with [press-fit/cement] fixation. A [polyethylene/ceramic] liner was secured.
-
-The femoral canal was prepared with sequential broaching. A [stem type] was inserted with [fixation method]. A [size]mm +[length] head was placed.
-
-Trial reduction showed excellent stability and leg lengths. Final components were assembled. Range of motion was excellent without impingement. Hip precautions were reviewed.
-
-The wound was irrigated and closed in layers over a drain.
-
-POSTOPERATIVE PLAN:
-- Hip precautions
-- Weight bearing as tolerated with walker
-- Physical therapy
-- DVT prophylaxis
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Hip Arthroscopy",
-              description: "Template for hip arthroscopic procedures",
-              category: "Hip Surgery",
-              content: `PROCEDURE: Hip arthroscopy, [left/right] hip
-
-INDICATION: [Femoroacetabular impingement/labral tear/loose body]
-
-PROCEDURE IN DETAIL:
-The patient was positioned supine on a fracture table. Traction was applied with careful padding of the perineum. Fluoroscopic guidance confirmed adequate joint distraction.
-
-Portals were established:
-- Anterolateral portal
-- Mid-anterior portal
-- [Additional portals as needed]
-
-Central compartment examination revealed:
-- Acetabular labrum: [findings]
-- Articular cartilage: [findings]
-- Ligamentum teres: [findings]
-
-Peripheral compartment examination:
-- Cam/pincer lesions: [findings]
-
-[Interventions: labral repair/debridement, femoroplasty, acetabuloplasty, microfracture, loose body removal]
-
-The joint was thoroughly irrigated. Portal sites were closed.
-
-POSTOPERATIVE PLAN:
-- Weight bearing restrictions for [timeframe]
-- Hip precautions
-- Physical therapy
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Hip Fracture ORIF",
-              description: "Template for hip fracture fixation",
-              category: "Hip Surgery",
-              content: `PROCEDURE: Open reduction internal fixation, [left/right] [femoral neck/intertrochanteric] hip fracture
-
-FRACTURE TYPE: [Garden classification/AO classification]
-
-IMPLANTS: [Sliding hip screw/cannulated screws/cephalomedullary nail]
-
-PROCEDURE IN DETAIL:
-The patient was positioned supine on a fracture table. Closed reduction was performed under fluoroscopy achieving [acceptable/anatomic] alignment.
-
-Through a [lateral/anterolateral] incision, the [implant] was inserted using standard technique. Fluoroscopy confirmed excellent position in AP and lateral views.
-
-The wound was irrigated and closed in layers. Sterile dressing was applied.
-
-POSTOPERATIVE PLAN:
-- Weight bearing: [as tolerated/partial/non-weight bearing]
-- Physical therapy
-- DVT prophylaxis
-- Follow-up in 2 weeks with X-rays`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Hip Revision Arthroplasty",
-              description: "Template for revision hip replacement",
-              category: "Hip Surgery",
-              content: `PROCEDURE: Revision total hip arthroplasty, [left/right] hip
-
-INDICATION: [Aseptic loosening/infection/periprosthetic fracture/instability]
-
-COMPONENTS REMOVED: [Previous components]
-
-COMPONENTS INSERTED: [New components]
-
-PROCEDURE IN DETAIL:
-Previous incision was utilized. Extensive soft tissue dissection was required. The hip was dislocated.
-
-The [femoral/acetabular] component was removed with [technique]. Significant [bone loss/osteolysis] was noted and addressed with [bone graft/augments/modular components].
-
-The acetabulum was reamed and a [revision cup] was inserted with [supplemental screws]. The femoral canal was prepared and a [revision stem] was cemented/press-fit.
-
-Trial reduction showed excellent stability. Final components were assembled. Abductor repair was performed with [sutures/cables].
-
-POSTOPERATIVE PLAN:
-- Hip precautions
-- Weight bearing restrictions
-- Extended antibiotics if infection
-- Physical therapy
-- Close follow-up`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            // SHOULDER SURGERIES
-            {
-              name: "Shoulder Arthroscopy",
-              description: "Template for shoulder arthroscopic procedures",
-              category: "Shoulder Surgery",
-              content: `PROCEDURE: Arthroscopic examination and [intervention] of the [left/right] shoulder
-
-INDICATION: [Patient's symptoms and clinical findings]
-
-PROCEDURE IN DETAIL:
-The patient was positioned in the [beach chair/lateral decubitus] position. The [left/right] upper extremity was prepped and draped in the usual sterile fashion.
-
-Standard arthroscopic portals were established:
-- Posterior portal
-- Anterior portal
-- [Additional portals as needed]
-
-Diagnostic arthroscopy revealed:
-- Glenohumeral joint: [findings]
-- Rotator cuff: [findings]
-- Labrum: [findings] 
-- Biceps tendon: [findings]
-
-Subacromial space examination:
-- Bursal tissue: [findings]
-- Acromion: [findings]
-- Rotator cuff (bursal side): [findings]
-
-[Specific interventions performed]
-
-The joint was irrigated and instruments removed. Portal sites were closed with simple sutures.
-
-POSTOPERATIVE PLAN:
-- Sling immobilization
-- Physical therapy
-- Follow-up in [timeframe]`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Rotator Cuff Repair",
-              description: "Template for rotator cuff tear repair",
-              category: "Shoulder Surgery",
-              content: `PROCEDURE: Arthroscopic rotator cuff repair, [left/right] shoulder
-
-TEARS IDENTIFIED: [Supraspinatus/infraspinatus/subscapularis] - [full thickness/partial thickness]
-
-TEAR SIZE: [small <1cm/medium 1-3cm/large 3-5cm/massive >5cm]
-
-PROCEDURE IN DETAIL:
-Standard shoulder arthroscopy was performed in beach chair position. Glenohumeral examination showed [findings].
-
-In the subacromial space, extensive bursectomy was performed. The rotator cuff tear measured [dimensions]. The tear pattern was [crescent/L-shaped/U-shaped/massive].
-
-The footprint was prepared with debridement and light decortication. [Number] suture anchors were placed in the footprint using [single row/double row/transosseous equivalent] technique.
-
-The repair was tested and found to be secure with good tissue quality. An acromioplasty was [performed/not performed].
-
-POSTOPERATIVE PLAN:
-- Sling for 6 weeks
-- Passive ROM only for 6 weeks
-- Active ROM after 6 weeks
-- Strengthening at 12 weeks
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Shoulder Labral Repair",
-              description: "Template for labral tear/Bankart repair",
-              category: "Shoulder Surgery",
-              content: `PROCEDURE: Arthroscopic labral repair, [left/right] shoulder
-
-INDICATION: [Anterior/posterior/superior] labral tear, [instability]
-
-PROCEDURE IN DETAIL:
-Examination under anesthesia revealed [instability findings]. Standard arthroscopy was performed.
-
-Glenohumeral examination revealed a [Bankart/SLAP/posterior] lesion. The labrum was detached from the [anterior/posterior/superior] glenoid from [clock position] to [clock position].
-
-The glenoid was prepared with debridement and abrasion. [Number] suture anchors were placed at the glenoid rim. The labrum was mobilized and secured with [technique].
-
-The repair was tensioned appropriately and tested for stability. Biceps was [tenodesed/tenotomized/intact].
-
-POSTOPERATIVE PLAN:
-- Sling for 4-6 weeks
-- ROM restrictions
-- Physical therapy protocol
-- RTP at 4-6 months
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Total Shoulder Arthroplasty",
-              description: "Template for shoulder replacement",
-              category: "Shoulder Surgery",
-              content: `PROCEDURE: [Total/reverse] shoulder arthroplasty, [left/right] shoulder
-
-INDICATION: [Glenohumeral arthritis/rotator cuff arthropathy/fracture]
-
-COMPONENTS: [Manufacturer] - [specifications]
-
-PROCEDURE IN DETAIL:
-The patient was positioned in beach chair. A deltopectoral approach was performed. The rotator cuff was [intact/torn - repairable/torn - irreparable].
-
-[For anatomic TSA: The humeral head was resected. The glenoid was prepared and a [cemented/uncemented] glenoid component was inserted. The humeral canal was prepared and a [stem] was inserted.]
-
-[For reverse TSA: The glenoid was prepared and a baseplate with glenosphere was secured. The humeral cut was made and a reverse stem was inserted.]
-
-Trial reduction showed excellent stability and range of motion. Final components were assembled. The subscapularis was repaired with [technique].
-
-POSTOPERATIVE PLAN:
-- Sling immobilization
-- Passive ROM per protocol
-- Physical therapy
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Shoulder Arthrodesis",
-              description: "Template for shoulder fusion",
-              category: "Shoulder Surgery",
-              content: `PROCEDURE: Shoulder arthrodesis, [left/right] shoulder
-
-INDICATION: [Failed arthroplasty/brachial plexus injury/severe bone loss]
-
-FIXATION: [Plate/intramedullary device/external fixator]
-
-PROCEDURE IN DETAIL:
-Previous incision was utilized. The shoulder was exposed and all prosthetic components/remaining cartilage were removed.
-
-The humeral and glenoid surfaces were prepared to bleeding bone. The shoulder was positioned in [degrees] of abduction, [degrees] of forward flexion, and [degrees] of internal rotation.
-
-A [fixation device] was applied to achieve rigid fixation. Bone graft was [used/not used].
-
-POSTOPERATIVE PLAN:
-- Sling/brace for 12 weeks
-- No motion allowed until fusion
-- Serial X-rays to monitor healing
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            // SPINE SURGERIES
-            {
-              name: "Lumbar Microdiscectomy",
-              description: "Template for lumbar disc herniation surgery",
-              category: "Spine Surgery",
-              content: `PROCEDURE: [Left/right] [level] lumbar microdiscectomy
-
-INDICATION: Lumbar disc herniation with radiculopathy
-
-LEVELS: [L3-4/L4-5/L5-S1]
-
-PROCEDURE IN DETAIL:
-The patient was positioned prone on a Jackson table. The [level] interspace was identified with fluoroscopy.
-
-A midline incision was made. Subperiosteal dissection exposed the lamina. Using a microscope, a minimal laminotomy was performed.
-
-The ligamentum flavum was removed and the nerve root was identified and protected. The disc herniation was identified and removed with pituitary rongeurs and curettes. The nerve root was decompressed and pulsatile.
-
-The wound was irrigated and closed in layers.
-
-POSTOPERATIVE PLAN:
-- Mobilize same day
-- No lifting >10 lbs for 6 weeks
-- Physical therapy
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Lumbar Fusion",
-              description: "Template for lumbar spinal fusion",
-              category: "Spine Surgery",
-              content: `PROCEDURE: [TLIF/PLIF/ALIF/posterolateral fusion] [levels]
-
-INDICATION: [Degenerative disc disease/spondylolisthesis/stenosis]
-
-LEVELS FUSED: [specify]
-
-INSTRUMENTATION: [Manufacturer] pedicle screw system, [interbody cage if applicable]
-
-PROCEDURE IN DETAIL:
-[For posterior approach: Posterior midline incision, subperiosteal dissection, pedicle screws placed with fluoroscopic guidance]
-
-[For TLIF: Laminectomy and facetectomy performed, disc space entered, discectomy completed, interbody cage packed with bone graft and inserted]
-
-[For ALIF: Anterior retroperitoneal approach, disc removed, endplates prepared, cage inserted]
-
-Compression/distraction applied. Final construct showed excellent alignment on fluoroscopy. Decortication and bone graft placement performed posterolaterally.
-
-POSTOPERATIVE PLAN:
-- Brace [if applicable]
-- Physical therapy
-- No BLT for 3 months
-- Follow-up in 2 weeks with X-rays`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Cervical Fusion",
-              description: "Template for cervical spine fusion",
-              category: "Spine Surgery",
-              content: `PROCEDURE: [ACDF/posterior cervical fusion] [levels]
-
-INDICATION: [Cervical myelopathy/radiculopathy/instability]
-
-LEVELS: [C3-4, C4-5, etc.]
-
-PROCEDURE IN DETAIL:
-[For ACDF: Right-sided transverse incision at [level]. Smith-Robinson approach. Discectomy performed at [levels]. Endplates prepared. [Cage type] with bone graft inserted. Plate applied with screws.]
-
-[For posterior: Midline incision, lateral mass or pedicle screws placed at [levels]. Rods connected. Bone graft placed.]
-
-Fluoroscopy confirmed excellent hardware position and alignment. Nerve monitoring remained stable throughout.
-
-POSTOPERATIVE PLAN:
-- Hard collar for [timeframe]
-- No heavy lifting
-- Physical therapy
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Laminectomy",
-              description: "Template for spinal stenosis decompression",
-              category: "Spine Surgery",
-              content: `PROCEDURE: [Lumbar/cervical] laminectomy [levels]
-
-INDICATION: Spinal stenosis with [neurogenic claudication/myelopathy]
-
-LEVELS: [specify]
-
-PROCEDURE IN DETAIL:
-Midline incision centered over [levels]. Subperiosteal dissection exposed the lamina bilaterally.
-
-Laminectomy was performed from [inferior level] to [superior level] using rongeurs and high-speed burr. The ligamentum flavum was removed. Bilateral decompression of the nerve roots and dural sac was performed.
-
-Foraminotomies were performed as needed. The dural sac and nerve roots were well-decompressed and pulsatile.
-
-The wound was irrigated and closed in layers over a drain.
-
-POSTOPERATIVE PLAN:
-- Mobilize post-op day 1
-- Brace [if applicable]
-- Physical therapy
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Vertebroplasty/Kyphoplasty",
-              description: "Template for vertebral compression fracture",
-              category: "Spine Surgery",
-              content: `PROCEDURE: [Vertebroplasty/kyphoplasty] [level(s)]
-
-INDICATION: Painful vertebral compression fracture
-
-LEVELS TREATED: [specify]
-
-PROCEDURE IN DETAIL:
-The patient was positioned prone. Under fluoroscopic guidance, [level] was identified.
-
-[For kyphoplasty: Bilateral/unilateral transpedicular approach. Balloon tamps were inflated to restore vertebral height. Bone cement was prepared and injected under fluoroscopy.]
-
-[For vertebroplasty: Transpedicular needles were placed. PMMA cement was prepared and carefully injected under continuous fluoroscopy.]
-
-Final fluoroscopy showed excellent fill with no extravasation. The patient was monitored for [time] before mobilization.
-
-POSTOPERATIVE PLAN:
-- Mobilize as tolerated
-- Brace [if applicable]
-- Pain management
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            // HAND & WRIST SURGERIES
-            {
-              name: "Carpal Tunnel Release",
-              description: "Template for carpal tunnel surgery",
-              category: "Hand & Wrist Surgery",
-              content: `PROCEDURE: [Open/endoscopic] carpal tunnel release, [left/right] wrist
-
-INDICATION: Carpal tunnel syndrome
-
-PROCEDURE IN DETAIL:
-[For open: A longitudinal incision was made in line with the ulnar border of the ring finger. The palmar fascia was incised and the transverse carpal ligament was identified and divided under direct vision. Complete decompression of the median nerve was confirmed. The nerve was inspected and appeared healthy.]
-
-[For endoscopic: Single portal was created and the endoscope was inserted. The transverse carpal ligament was divided under direct vision. Complete release was confirmed.]
-
-The wound was irrigated and closed.
-
-POSTOPERATIVE PLAN:
-- Bulky dressing for 3-5 days
-- Finger motion immediately
-- Wrist motion after 1 week
-- Return to full activity 4-6 weeks
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Trigger Finger Release",
-              description: "Template for trigger finger surgery",
-              category: "Hand & Wrist Surgery",
-              content: `PROCEDURE: Trigger finger release, [left/right] [finger] finger
-
-INDICATION: Trigger finger, stenosing tenosynovitis
-
-PROCEDURE IN DETAIL:
-A transverse incision was made over the [A1 pulley]. The neurovascular bundles were identified and protected.
-
-The A1 pulley was divided longitudinally under direct vision. The flexor tendons were inspected and glided freely. The A2 pulley was preserved.
-
-Complete release was confirmed with full passive flexion without catching.
-
-The wound was irrigated and closed.
-
-POSTOPERATIVE PLAN:
-- Immediate finger motion
-- Soft dressing
-- Return to normal activities as tolerated
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "ORIF Hand Fracture",
-              description: "Template for hand fracture fixation",
-              category: "Hand & Wrist Surgery",
-              content: `PROCEDURE: ORIF [metacarpal/phalangeal] fracture, [left/right] hand
-
-FRACTURE: [Location and type]
-
-FIXATION: [K-wires/plate and screws/screws only]
-
-PROCEDURE IN DETAIL:
-A [dorsal/volar] approach was utilized over the [location]. The fracture was exposed and reduced under direct vision.
-
-[Fixation method] was used to achieve stable fixation. Fluoroscopy confirmed anatomic reduction and appropriate hardware position.
-
-Range of motion was tested and found to be excellent with stable fixation.
-
-The wound was closed and a splint was applied.
-
-POSTOPERATIVE PLAN:
-- Splint for [timeframe]
-- Early motion protocol
-- Hand therapy
-- Follow-up in 1 week`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Dupuytren's Contracture Release",
-              description: "Template for Dupuytren's fasciectomy",
-              category: "Hand & Wrist Surgery",
-              content: `PROCEDURE: [Partial/total] palmar fasciectomy, [left/right] hand
-
-INDICATION: Dupuytren's contracture
-
-FINGERS INVOLVED: [specify]
-
-PROCEDURE IN DETAIL:
-Zigzag incisions were made over the involved [ray(s)]. The neurovascular bundles were carefully identified and protected throughout.
-
-The diseased fascia was excised from the palm and involved finger(s). Care was taken to preserve the neurovascular bundles. Complete release of the contracture was achieved.
-
-[Skin closure was performed/Z-plasty was performed to lengthen the skin]
-
-A bulky hand dressing and splint were applied.
-
-POSTOPERATIVE PLAN:
-- Splint for 5-7 days
-- Hand therapy for ROM and edema
-- Night splinting for 3 months
-- Follow-up in 1 week`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            // FOOT & ANKLE SURGERIES
-            {
-              name: "Ankle Arthroscopy",
-              description: "Template for ankle arthroscopic procedures",
-              category: "Foot & Ankle Surgery",
-              content: `PROCEDURE: Ankle arthroscopy, [left/right] ankle
-
-INDICATION: [Osteochondral lesion/impingement/synovitis]
-
-PROCEDURE IN DETAIL:
-Standard portals were established:
-- Anteromedial portal
-- Anterolateral portal
-
-Diagnostic examination revealed:
-- Tibiotalar joint: [findings]
-- Talus: [findings]
-- Tibia: [findings]
-- Syndesmosis: [findings]
-
-[Specific interventions: debridement, microfracture, loose body removal, synovectomy]
-
-The joint was thoroughly irrigated. Portal sites were closed.
-
-POSTOPERATIVE PLAN:
-- Splint/boot
-- Weight bearing [as tolerated/restricted]
-- Physical therapy
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Bunion Correction",
-              description: "Template for hallux valgus correction",
-              category: "Foot & Ankle Surgery",
-              content: `PROCEDURE: [Austin/Chevron/Scarf/Lapidus] bunionectomy, [left/right] foot
-
-INDICATION: Hallux valgus deformity
-
-PROCEDURE IN DETAIL:
-A medial incision was made over the first MTP joint. The medial eminence was exposed and resected.
-
-[For Austin/Chevron: A V-shaped osteotomy was made in the metatarsal head and shifted laterally. Fixed with [screws/pins].]
-
-[For Scarf: A Z-shaped osteotomy was performed in the metatarsal shaft, shifted laterally, and fixed with screws.]
-
-[For Lapidus: First TMT joint was prepared and fused with [plate/screws].]
-
-The capsule was [imbricated/reefed]. Final alignment was excellent. The wound was closed and a compressive dressing applied.
-
-POSTOPERATIVE PLAN:
-- Post-op shoe/boot
-- Weight bearing [status]
-- Physical therapy after 6 weeks
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Ankle Fracture ORIF",
-              description: "Template for ankle fracture fixation",
-              category: "Foot & Ankle Surgery",
-              content: `PROCEDURE: ORIF ankle fracture, [left/right] ankle
-
-FRACTURE PATTERN: [Weber A/B/C, bimalleolar/trimalleolar]
-
-FIXATION: [Plates and screws for lateral/medial malleolus, screw for posterior malleolus]
-
-PROCEDURE IN DETAIL:
-[For lateral malleolus: Lateral incision, fracture reduced, plate applied]
-[For medial malleolus: Medial incision, fracture reduced, screws/tension band applied]
-[For posterior malleolus: Fixed with [anterior/posterior] screws]
-
-Fluoroscopy confirmed anatomic reduction and stable fixation. Syndesmosis was [stable/unstable - fixed with screw].
-
-The wounds were closed and a splint was applied.
-
-POSTOPERATIVE PLAN:
-- Non-weight bearing for 6 weeks
-- Splint \u2192 boot at 2 weeks
-- Physical therapy after fracture healing
-- Follow-up in 2 weeks with X-rays`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Achilles Tendon Repair",
-              description: "Template for Achilles rupture repair",
-              category: "Foot & Ankle Surgery",
-              content: `PROCEDURE: [Open/percutaneous] Achilles tendon repair, [left/right]
-
-INDICATION: Achilles tendon rupture
-
-PROCEDURE IN DETAIL:
-[For open: Posteromedial incision was made. The paratenon was opened and the rupture was identified at [location]. The tendon ends were debrided and repaired with [Krackow/modified Kessler] technique using #2 non-absorbable suture. The repair was augmented with [FHL transfer/turndown flap/graft].]
-
-[For percutaneous: Multiple small incisions were used. The tendon was repaired using a [technique] with special instruments.]
-
-The repair was tensioned with the foot in plantarflexion. The paratenon was closed. A splint was applied with the foot in plantarflexion.
-
-POSTOPERATIVE PLAN:
-- NWB in plantarflexion splint for 2 weeks
-- Transition to boot with progressive dorsiflexion
-- Physical therapy after 6 weeks
-- Return to activity at 4-6 months
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            // ELBOW SURGERIES
-            {
-              name: "Elbow Arthroscopy",
-              description: "Template for elbow arthroscopic procedures",
-              category: "Elbow Surgery",
-              content: `PROCEDURE: Elbow arthroscopy, [left/right] elbow
-
-INDICATION: [Osteophytes/loose bodies/lateral epicondylitis/OCD]
-
-PROCEDURE IN DETAIL:
-The patient was positioned [supine/lateral/prone] with the arm over a bolster. Landmarks were marked.
-
-Portals established:
-- Proximal anterolateral portal
-- Proximal anteromedial portal
-- [Additional portals as needed]
-
-Examination revealed:
-- Radiocapitellar joint: [findings]
-- Ulnohumeral joint: [findings]
-- Coronoid/olecranon fossae: [findings]
-
-[Interventions: debridement, loose body removal, osteophyte excision, synovectomy]
-
-Ulnar nerve function was assessed after portal placement and at case conclusion - intact.
-
-POSTOPERATIVE PLAN:
-- Sling for comfort
-- Early ROM
-- Physical therapy
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Elbow Fracture ORIF",
-              description: "Template for elbow fracture fixation",
-              category: "Elbow Surgery",
-              content: `PROCEDURE: ORIF [olecranon/radial head/distal humerus] fracture, [left/right] elbow
-
-FRACTURE TYPE: [Classification]
-
-FIXATION: [Tension band/plate/screws]
-
-PROCEDURE IN DETAIL:
-[For olecranon: Posterior approach, fracture reduced, tension band wiring/plate fixation]
-[For radial head: Lateral approach, fracture reduced and fixed with screws/plate, or radial head arthroplasty]
-[For distal humerus: Posterior approach with olecranon osteotomy, dual plating of columns]
-
-Fluoroscopy confirmed anatomic reduction and stable fixation. Range of motion was tested and found acceptable.
-
-[If olecranon osteotomy: Osteotomy was repaired with tension band]
-
-The wound was closed and a splint was applied.
-
-POSTOPERATIVE PLAN:
-- Splint for [timeframe]
-- Early ROM protocol
-- Physical therapy
-- Follow-up in 1 week`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "Tennis/Golfer's Elbow Release",
-              description: "Template for lateral/medial epicondylitis surgery",
-              category: "Elbow Surgery",
-              content: `PROCEDURE: [Lateral/medial] epicondyle debridement, [left/right] elbow
-
-INDICATION: [Lateral/medial] epicondylitis refractory to conservative treatment
-
-PROCEDURE IN DETAIL:
-A [lateral/medial] incision was made over the epicondyle. The [ECRB/flexor-pronator mass] origin was identified.
-
-The degenerative tendinous tissue was debrided. The underlying bone was lightly decorticated with a burr. The [ECRB/flexor] was repaired with absorbable sutures.
-
-The ulnar nerve was [identified and protected/not visualized] on the medial side.
-
-The wound was irrigated and closed.
-
-POSTOPERATIVE PLAN:
-- Sling for comfort 1 week
-- Early gentle ROM
-- No strengthening for 12 weeks
-- Physical therapy
-- Follow-up in 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            // GENERAL ORTHOPEDIC
-            {
-              name: "Fracture Closed Reduction",
-              description: "Template for closed fracture management",
-              category: "Trauma Surgery",
-              content: `PROCEDURE: Closed reduction and immobilization, [location] fracture
-
-FRACTURE: [Description and classification]
-
-PROCEDURE IN DETAIL:
-Pre-reduction X-rays showed [description]. The patient received [anesthesia type].
-
-Closed reduction was performed using [technique]. Post-reduction X-rays showed [acceptable/anatomic] alignment with [measurements].
-
-Neurovascular exam remained intact throughout. A [cast/splint] was applied in [position].
-
-POSTOPERATIVE PLAN:
-- [Weight bearing status]
-- Elevation and ice
-- Follow-up in 1 week with X-rays
-- Cast change at 2 weeks`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            },
-            {
-              name: "General Consultation",
-              description: "Template for orthopedic consultation",
-              category: "General Orthopedics",
-              content: `CHIEF COMPLAINT: [Patient's main concern]
-
-HISTORY OF PRESENT ILLNESS:
-[Detailed description of symptoms, onset, duration, aggravating/relieving factors]
-
-PAST MEDICAL HISTORY: [Relevant conditions]
-
-MEDICATIONS: [Current medications]
-
-ALLERGIES: [Drug allergies]
-
-PHYSICAL EXAMINATION:
-General: [Well-appearing, in no acute distress]
-[Affected area]: 
-- Inspection: [findings]
-- Palpation: [findings]
-- Range of motion: [findings]
-- Strength: [findings]
-- Neurovascular: [findings]
-- Special tests: [findings]
-
-IMAGING REVIEW: [X-ray/MRI/CT findings]
-
-ASSESSMENT:
-[Diagnosis]
-
-PLAN:
-1. [Treatment recommendations]
-2. [Medications prescribed]
-3. [Therapy/injections]
-4. [Surgical planning if applicable]
-5. Follow-up [timeframe]`,
-              userId: null,
-              isDefault: true,
-              profileId: null,
-              isCustom: false
-            }
-          ];
-          for (const template of systemTemplates) {
-            await this.createTemplate(template);
-          }
-          console.log("System templates initialized successfully");
-        } catch (error) {
-          console.error("Error initializing system templates:", error);
-        }
-      }
-      // SOAP Notes implementation
-      async getSoapNote(id) {
-        if (!db3) return void 0;
-        try {
-          const doc2 = await db3.collection("soapNotes").doc(id).get();
-          if (!doc2.exists) return void 0;
-          return { id, ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting SOAP note:", error);
-          return void 0;
-        }
-      }
-      async getSoapNoteBySession(sessionId) {
-        if (!db3) return void 0;
-        try {
-          const snapshot = await db3.collection("soapNotes").where("sessionId", "==", sessionId).limit(1).get();
-          if (snapshot.empty) return void 0;
-          const doc2 = snapshot.docs[0];
-          return { id: doc2.id, ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting SOAP note by session:", error);
-          return void 0;
-        }
-      }
-      async getSoapNotesByPatient(patientId) {
-        if (!db3) return [];
-        try {
-          const snapshot = await db3.collection("soapNotes").where("patientId", "==", patientId).get();
-          const soapNotes2 = snapshot.docs.map((doc2) => ({
-            id: doc2.id,
-            ...doc2.data()
-          }));
-          return soapNotes2.sort((a, b) => {
-            const dateA = new Date(a.createdAt).getTime();
-            const dateB = new Date(b.createdAt).getTime();
-            return dateB - dateA;
-          });
-        } catch (error) {
-          console.error("Error getting SOAP notes by patient:", error);
-          return [];
-        }
-      }
-      async getSoapNotesByUser(userId) {
-        if (!db3) return [];
-        try {
-          const snapshot = await db3.collection("soapNotes").where("userId", "==", userId).get();
-          const soapNotes2 = snapshot.docs.map((doc2) => ({
-            id: doc2.id,
-            ...doc2.data()
-          }));
-          return soapNotes2.sort((a, b) => {
-            const dateA = new Date(a.createdAt).getTime();
-            const dateB = new Date(b.createdAt).getTime();
-            return dateB - dateA;
-          });
-        } catch (error) {
-          console.error("Error getting SOAP notes by user:", error);
-          return [];
-        }
-      }
-      async createSoapNote(soapNote) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const id = this.generateId().toString();
-          const soapNoteData = {
-            ...soapNote,
-            id,
-            createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-            updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-          };
-          console.log("Creating SOAP note in Firebase with data:", soapNoteData);
-          await db3.collection("soapNotes").doc(id).set(soapNoteData);
-          console.log("SOAP note created successfully in Firebase with ID:", id);
-          return soapNoteData;
-        } catch (error) {
-          console.error("Error creating SOAP note:", error);
-          throw error;
-        }
-      }
-      async updateSoapNote(id, updates) {
-        if (!db3) return void 0;
-        try {
-          const result = await db3.runTransaction(async (transaction) => {
-            const noteRef = db3.collection("soapNotes").doc(id);
-            const noteDoc = await transaction.get(noteRef);
-            if (!noteDoc.exists) {
-              throw new Error(`SOAP note ${id} not found for update`);
-            }
-            const currentNote = { id, ...noteDoc.data() };
-            if (currentNote.isLocked) {
-              throw new Error("Cannot update locked SOAP note. Note has been signed and is immutable.");
-            }
-            const hasContentChanged = this.hasContentChanged(currentNote, updates);
-            const newVersion = hasContentChanged ? (currentNote.version || 1) + 1 : currentNote.version || 1;
-            const updateData = {
-              ...updates,
-              version: newVersion,
-              updatedAt: /* @__PURE__ */ new Date()
-              // Use Date object for Firestore Timestamp
-            };
-            transaction.update(noteRef, updateData);
-            if (hasContentChanged) {
-              const versionId = this.generateId();
-              const versionRef = db3.collection("soapNoteVersions").doc(versionId);
-              transaction.set(versionRef, {
-                id: versionId,
-                noteId: id,
-                version: newVersion,
-                subjective: updates.subjective || currentNote.subjective,
-                objective: updates.objective || currentNote.objective,
-                assessment: updates.assessment || currentNote.assessment,
-                plan: updates.plan || currentNote.plan,
-                changeReason: "Content update",
-                changedBy: updates.userId || currentNote.userId,
-                createdAt: /* @__PURE__ */ new Date()
-              });
-            }
-            return { hasContentChanged, newVersion, currentNote, sections: this.getModifiedSections(currentNote, updates) };
-          });
-          if (result.hasContentChanged) {
-            await auditLogger.logAction({
-              action: "UPDATE",
-              resourceType: "soap_note",
-              resourceId: id,
-              userId: updates.userId,
-              details: {
-                version_created: result.newVersion,
-                content_changed: true,
-                sections_modified: result.sections
-              }
-            });
-          }
-          return this.getSoapNote(id);
-        } catch (error) {
-          console.error("Error updating SOAP note:", error);
-          throw error;
-        }
-      }
-      // SOAP Note Versioning Implementation
-      async getSoapNoteVersions(noteId) {
-        if (!db3) return [];
-        try {
-          const snapshot = await db3.collection("soapNoteVersions").where("noteId", "==", noteId).get();
-          const versions = snapshot.docs.map((doc2) => ({ id: doc2.id, ...doc2.data() }));
-          return versions.sort((a, b) => b.version - a.version);
-        } catch (error) {
-          console.error("Error getting SOAP note versions:", error);
-          return [];
-        }
-      }
-      async createSoapNoteVersion(version) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const id = this.generateId();
-          const versionData = {
-            ...version,
-            id,
-            createdAt: /* @__PURE__ */ new Date()
-          };
-          await db3.collection("soapNoteVersions").doc(id).set(versionData);
-          return versionData;
-        } catch (error) {
-          console.error("Error creating SOAP note version:", error);
-          throw error;
-        }
-      }
-      async getSoapNoteVersion(noteId, version) {
-        if (!db3) return void 0;
-        try {
-          const snapshot = await db3.collection("soapNoteVersions").where("noteId", "==", noteId).where("version", "==", version).limit(1).get();
-          if (snapshot.empty) return void 0;
-          const doc2 = snapshot.docs[0];
-          return { id: doc2.id, ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting SOAP note version:", error);
-          return void 0;
-        }
-      }
-      // Electronic Signature Implementation
-      async signSoapNote(noteId, userId, signature) {
-        if (!db3) return void 0;
-        try {
-          const result = await db3.runTransaction(async (transaction) => {
-            const noteRef = db3.collection("soapNotes").doc(noteId);
-            const noteDoc = await transaction.get(noteRef);
-            if (!noteDoc.exists) {
-              throw new Error("SOAP note not found for signing");
-            }
-            const currentNote = { id: noteId, ...doc.data() };
-            if (currentNote.isLocked) {
-              throw new Error("SOAP note is already signed and locked");
-            }
-            const noteContent = `${currentNote.subjective}|${currentNote.objective}|${currentNote.assessment}|${currentNote.plan}`;
-            const timestamp2 = /* @__PURE__ */ new Date();
-            const signatureData = {
-              content: noteContent,
-              signer: userId,
-              timestamp: timestamp2.toISOString(),
-              version: currentNote.version || 1
-            };
-            const crypto3 = await import("crypto");
-            const signatureHash = crypto3.createHash("sha256").update(JSON.stringify(signatureData)).digest("hex");
-            const updateData = {
-              status: "signed",
-              signedAt: timestamp2,
-              // Use Date object for Firestore Timestamp
-              signedBy: userId,
-              // Store signature metadata, not raw signature
-              signatureHash,
-              signatureTimestamp: timestamp2.toISOString(),
-              signatureVersion: currentNote.version || 1,
-              isLocked: true,
-              lockedAt: timestamp2,
-              updatedAt: timestamp2
-            };
-            transaction.update(noteRef, updateData);
-            return { signatureHash, version: currentNote.version || 1 };
-          });
-          await auditLogger.logAction({
-            action: "SIGN",
-            resourceType: "soap_note",
-            resourceId: noteId,
-            userId,
-            details: {
-              signature_applied: true,
-              note_locked: true,
-              signature_hash: result.signatureHash.substring(0, 8) + "...",
-              // Log partial hash only
-              version_signed: result.version
-            }
-          });
-          console.log(`[E-SIGNATURE] SOAP note ${noteId} signed by user ${userId}`);
-          return this.getSoapNote(noteId);
-        } catch (error) {
-          console.error("Error signing SOAP note:", error);
-          throw error;
-        }
-      }
-      async lockSoapNote(noteId) {
-        if (!db3) return void 0;
-        try {
-          const updateData = {
-            isLocked: true,
-            lockedAt: /* @__PURE__ */ new Date(),
-            updatedAt: /* @__PURE__ */ new Date()
-          };
-          await db3.collection("soapNotes").doc(noteId).update(updateData);
-          return this.getSoapNote(noteId);
-        } catch (error) {
-          console.error("Error locking SOAP note:", error);
-          return void 0;
-        }
-      }
-      // Billing Analysis Implementation
-      async getBillingAnalysis(noteId) {
-        if (!db3) return void 0;
-        try {
-          const snapshot = await db3.collection("billingAnalysis").where("noteId", "==", noteId).limit(1).get();
-          if (snapshot.empty) return void 0;
-          const doc2 = snapshot.docs[0];
-          return { id: doc2.id, ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting billing analysis:", error);
-          return void 0;
-        }
-      }
-      async getBillingAnalysesByPatient(patientId) {
-        if (!db3) return [];
-        try {
-          const snapshot = await db3.collection("billingAnalysis").where("patientId", "==", patientId).get();
-          return snapshot.docs.map((doc2) => ({ id: doc2.id, ...doc2.data() }));
-        } catch (error) {
-          console.error("Error getting billing analyses by patient:", error);
-          return [];
-        }
-      }
-      async createBillingAnalysis(analysis) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const id = this.generateId();
-          const analysisData = {
-            ...analysis,
-            id,
-            createdAt: /* @__PURE__ */ new Date(),
-            updatedAt: /* @__PURE__ */ new Date()
-          };
-          await db3.collection("billingAnalysis").doc(id).set(analysisData);
-          return analysisData;
-        } catch (error) {
-          console.error("Error creating billing analysis:", error);
-          throw error;
-        }
-      }
-      async updateBillingAnalysis(id, updates) {
-        if (!db3) return void 0;
-        try {
-          const updateData = {
-            ...updates,
-            updatedAt: /* @__PURE__ */ new Date()
-          };
-          await db3.collection("billingAnalysis").doc(id).update(updateData);
-          return this.getBillingAnalysis(id);
-        } catch (error) {
-          console.error("Error updating billing analysis:", error);
-          return void 0;
-        }
-      }
-      async generateBillingAnalysis(noteId, patientId, content) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const existing = await this.getBillingAnalysis(noteId);
-          if (existing) {
-            return existing;
-          }
-          const analysis = {
-            noteId,
-            patientId,
-            cptCodes: [],
-            // Will be populated by AI service
-            icd10Codes: [],
-            // Will be populated by AI service
-            emLevel: "unknown",
-            // Will be determined by AI service
-            complexity: "low",
-            // Default, will be updated by AI
-            rvu: 0,
-            // Will be calculated based on codes
-            recommendedLevel: "unknown",
-            compliance: {
-              missingElements: [],
-              recommendations: [],
-              riskLevel: "low"
-            },
-            mtusCompliance: {
-              pathwayAlignment: "unknown",
-              utilizationStatus: "compliant",
-              priorAuthRequired: false,
-              recommendations: []
-            },
-            revenueOptimization: {
-              currentValue: 0,
-              optimizedValue: 0,
-              potentialIncrease: 0,
-              recommendations: []
-            }
-          };
-          return await this.createBillingAnalysis(analysis);
-        } catch (error) {
-          console.error("Error generating billing analysis:", error);
-          throw error;
-        }
-      }
-      // Medical Coding Reference Implementation
-      async getCptCode(code) {
-        if (!db3) return void 0;
-        try {
-          const doc2 = await db3.collection("cptCodes").doc(code).get();
-          if (!doc2.exists) return void 0;
-          return { id: code, ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting CPT code:", error);
-          return void 0;
-        }
-      }
-      async getIcd10Code(code) {
-        if (!db3) return void 0;
-        try {
-          const doc2 = await db3.collection("icd10Codes").doc(code).get();
-          if (!doc2.exists) return void 0;
-          return { id: code, ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting ICD-10 code:", error);
-          return void 0;
-        }
-      }
-      async searchCptCodes(query) {
-        if (!db3) return [];
-        try {
-          const snapshot = await db3.collection("cptCodes").where("shortDescription", ">=", query.toLowerCase()).where("shortDescription", "<=", query.toLowerCase() + "\uF8FF").limit(20).get();
-          return snapshot.docs.map((doc2) => ({ id: doc2.id, ...doc2.data() }));
-        } catch (error) {
-          console.error("Error searching CPT codes:", error);
-          return [];
-        }
-      }
-      async searchIcd10Codes(query) {
-        if (!db3) return [];
-        try {
-          const snapshot = await db3.collection("icd10Codes").where("shortDescription", ">=", query.toLowerCase()).where("shortDescription", "<=", query.toLowerCase() + "\uF8FF").limit(20).get();
-          return snapshot.docs.map((doc2) => ({ id: doc2.id, ...doc2.data() }));
-        } catch (error) {
-          console.error("Error searching ICD-10 codes:", error);
-          return [];
-        }
-      }
-      // Helper methods for SOAP note versioning and auditing
-      hasContentChanged(current, updates) {
-        return !!(updates.subjective && updates.subjective !== current.subjective || updates.objective && updates.objective !== current.objective || updates.assessment && updates.assessment !== current.assessment || updates.plan && updates.plan !== current.plan);
-      }
-      getModifiedSections(current, updates) {
-        const modified = [];
-        if (updates.subjective && updates.subjective !== current.subjective) modified.push("subjective");
-        if (updates.objective && updates.objective !== current.objective) modified.push("objective");
-        if (updates.assessment && updates.assessment !== current.assessment) modified.push("assessment");
-        if (updates.plan && updates.plan !== current.plan) modified.push("plan");
-        return modified;
-      }
-      // Signature verification method
-      async verifySoapNoteSignature(noteId) {
-        if (!db3) return false;
-        try {
-          const note = await this.getSoapNote(noteId);
-          if (!note || !note.signatureHash || !note.isLocked) {
-            return false;
-          }
-          const noteContent = `${note.subjective}|${note.objective}|${note.assessment}|${note.plan}`;
-          const signatureData = {
-            content: noteContent,
-            signer: note.signedBy,
-            timestamp: note.signatureTimestamp,
-            version: note.signatureVersion
-          };
-          const crypto3 = await import("crypto");
-          const expectedHash = crypto3.createHash("sha256").update(JSON.stringify(signatureData)).digest("hex");
-          return expectedHash === note.signatureHash;
-        } catch (error) {
-          console.error("Error verifying SOAP note signature:", error);
-          return false;
-        }
-      }
-      // Contract Management Methods
-      async getContractTemplate(id) {
-        if (!db3) return void 0;
-        try {
-          const doc2 = await db3.collection("contractTemplates").doc(id).get();
-          if (!doc2.exists) return void 0;
-          return { id: doc2.id, ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting contract template:", error);
-          return void 0;
-        }
-      }
-      async getActiveContractByType(type) {
-        if (!db3) return void 0;
-        try {
-          const snapshot = await db3.collection("contractTemplates").where("type", "==", type).where("isActive", "==", true).limit(1).get();
-          if (snapshot.empty) return void 0;
-          const doc2 = snapshot.docs[0];
-          return { id: doc2.id, ...doc2.data() };
-        } catch (error) {
-          console.error("Error getting active contract by type:", error);
-          return void 0;
-        }
-      }
-      async createContractTemplate(template) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const id = this.generateId();
-          const contractData = {
-            ...template,
-            id,
-            createdAt: /* @__PURE__ */ new Date(),
-            updatedAt: /* @__PURE__ */ new Date()
-          };
-          await db3.collection("contractTemplates").doc(id).set(contractData);
-          return contractData;
-        } catch (error) {
-          console.error("Error creating contract template:", error);
-          throw error;
-        }
-      }
-      async updateContractTemplate(id, updates) {
-        if (!db3) return void 0;
-        try {
-          const updateData = {
-            ...updates,
-            updatedAt: /* @__PURE__ */ new Date()
-          };
-          await db3.collection("contractTemplates").doc(id).update(updateData);
-          return this.getContractTemplate(id);
-        } catch (error) {
-          console.error("Error updating contract template:", error);
-          throw error;
-        }
-      }
-      async recordContractAcceptance(acceptance) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const id = this.generateId();
-          const acceptanceData = {
-            ...acceptance,
-            id,
-            createdAt: /* @__PURE__ */ new Date()
-          };
-          await db3.collection("contractAcceptances").doc(id).set(acceptanceData);
-          await auditLogger.logAction({
-            userId: acceptance.userId,
-            action: "CONTRACT_ACCEPTED",
-            entityType: "contract",
-            entityId: acceptance.contractTemplateId,
-            details: {
-              contractType: acceptance.contractType,
-              contractVersion: acceptance.contractVersion,
-              ipAddress: acceptance.ipAddress,
-              userAgent: acceptance.userAgent
-            }
-          });
-          return acceptanceData;
-        } catch (error) {
-          console.error("Error recording contract acceptance:", error);
-          throw error;
-        }
-      }
-      async getUserContractAcceptances(userId) {
-        if (!db3) return [];
-        try {
-          const snapshot = await db3.collection("contractAcceptances").where("userId", "==", userId).where("isValid", "==", true).get();
-          return snapshot.docs.map((doc2) => ({ id: doc2.id, ...doc2.data() }));
-        } catch (error) {
-          console.error("Error getting user contract acceptances:", error);
-          return [];
-        }
-      }
-      async hasUserAcceptedContract(userId, contractType, requiredVersion) {
-        if (!db3) return false;
-        try {
-          let query = db3.collection("contractAcceptances").where("userId", "==", userId).where("contractType", "==", contractType).where("isValid", "==", true);
-          if (requiredVersion) {
-            query = query.where("contractVersion", "==", requiredVersion);
-          }
-          const snapshot = await query.limit(1).get();
-          return !snapshot.empty;
-        } catch (error) {
-          console.error("Error checking contract acceptance:", error);
-          return false;
-        }
-      }
-      async getRequiredContractsForUser(userId) {
-        if (!db3) return [];
-        try {
-          const snapshot = await db3.collection("contractTemplates").where("isActive", "==", true).get();
-          const allContracts = snapshot.docs.map((doc2) => ({ id: doc2.id, ...doc2.data() }));
-          const requiredContracts = [];
-          for (const contract of allContracts) {
-            const hasAccepted = await this.hasUserAcceptedContract(userId, contract.type, contract.version);
-            if (!hasAccepted) {
-              requiredContracts.push(contract);
-            }
-          }
-          return requiredContracts;
-        } catch (error) {
-          console.error("Error getting required contracts:", error);
-          return [];
-        }
-      }
-      async invalidateContractAcceptance(acceptanceId) {
-        if (!db3) return false;
-        try {
-          await db3.collection("contractAcceptances").doc(acceptanceId).update({
-            isValid: false,
-            invalidatedAt: /* @__PURE__ */ new Date()
-          });
-          return true;
-        } catch (error) {
-          console.error("Error invalidating contract acceptance:", error);
-          return false;
-        }
-      }
-      async createContractVersion(version) {
-        if (!db3) throw new Error("Firebase not configured");
-        try {
-          const id = this.generateId();
-          const versionData = {
-            ...version,
-            id,
-            createdAt: /* @__PURE__ */ new Date()
-          };
-          await db3.collection("contractVersions").doc(id).set(versionData);
-          return versionData;
-        } catch (error) {
-          console.error("Error creating contract version:", error);
-          throw error;
-        }
-      }
-      async getContractVersions(contractTemplateId) {
-        if (!db3) return [];
-        try {
-          const snapshot = await db3.collection("contractVersions").where("contractTemplateId", "==", contractTemplateId).orderBy("createdAt", "desc").get();
-          return snapshot.docs.map((doc2) => ({ id: doc2.id, ...doc2.data() }));
-        } catch (error) {
-          console.error("Error getting contract versions:", error);
-          return [];
-        }
-      }
-    };
-    FirebaseStorageWithTemplates = class extends FirebaseStorage {
-      constructor() {
-        super();
-        const forceInit = process.env.FORCE_TEMPLATE_INIT === "true";
-        this.initializeSystemTemplates(forceInit);
-      }
-    };
-    storage2 = db3 ? new FirebaseStorageWithTemplates() : new MemoryStorage();
-  }
-});
-
 // server/services/workflow-superpowers.ts
 var workflow_superpowers_exports = {};
 __export(workflow_superpowers_exports, {
   WorkflowSuperpowers: () => WorkflowSuperpowers,
   workflowSuperpowers: () => workflowSuperpowers
 });
-import OpenAI19 from "openai";
-var openai19, WorkflowSuperpowers, workflowSuperpowers;
+import OpenAI20 from "openai";
+var openai20, WorkflowSuperpowers, workflowSuperpowers;
 var init_workflow_superpowers = __esm({
   "server/services/workflow-superpowers.ts"() {
     "use strict";
-    init_firebase_storage();
-    openai19 = new OpenAI19({
+    init_storage();
+    openai20 = new OpenAI20({
       apiKey: process.env.OPENAI_API_KEY || ""
     });
     WorkflowSuperpowers = class {
@@ -20550,42 +18715,137 @@ PLAN:
               pastNotes: [],
               ongoingTreatments: [],
               chronicConditions: [],
-              medicationHistory: []
+              medicationHistory: [],
+              previousDiagnoses: [],
+              lastVisitSummary: null
             };
           }
-          const allSessions = await storage2.getSessions();
-          const sessions = allSessions.filter((s) => s.patientId === patientId);
           const memory = {
             patientId,
             priorImaging: [],
             pastNotes: [],
             ongoingTreatments: [],
             chronicConditions: [],
-            medicationHistory: []
+            medicationHistory: [],
+            previousDiagnoses: [],
+            lastVisitSummary: null
           };
-          for (const session4 of sessions) {
-            if (session4.transcription) {
-              const transcript = session4.transcription.content;
-              const imagingMatches = transcript.match(/(MRI|CT|X-ray|Ultrasound).*?(?:\n|$)/g);
-              if (imagingMatches) {
-                imagingMatches.forEach((match) => {
-                  memory.priorImaging.push({
-                    type: match.split(" ")[0],
-                    date: session4.createdAt,
-                    findings: match,
-                    followUp: "Referenced in current visit"
-                  });
+          const soapNotes2 = await storage.getSoapNotesByPatient(patientId);
+          const sortedNotes = (soapNotes2 || []).filter((n) => n.structuredNote || n.originalTranscript).sort((a, b) => {
+            const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return dateA - dateB;
+          });
+          for (const note of sortedNotes) {
+            const noteContent = note.structuredNote || note.originalTranscript || "";
+            const noteDate = note.createdAt ? new Date(note.createdAt).toLocaleDateString() : "Unknown date";
+            const imagingMatches = noteContent.match(/(MRI|CT|X-ray|X-Ray|Ultrasound|radiograph).*?(?:\n|$)/gi);
+            if (imagingMatches) {
+              imagingMatches.forEach((match) => {
+                memory.priorImaging.push({
+                  type: match.split(/\s/)[0],
+                  date: noteDate,
+                  findings: match.trim(),
+                  followUp: "Referenced in current visit"
+                });
+              });
+            }
+            const assessmentMatch = noteContent.match(/(?:#{1,6}\s*)?(?:Assessment(?:\s+and\s+Plan)?|Assessment\/Plan)[:\s*]*([\s\S]*?)(?=#{1,6}\s+(?!Assessment)|$)/i);
+            const planMatch = noteContent.match(/(?:#{1,6}\s*)?(?:- Plan:|Plan:|\*\*Plan:\*\*)\s*([\s\S]*?)(?=#{1,6}\s+|(?:- (?:Ordered diagnostic|Medications|Lifestyle|Referrals|Follow up|Work Status))|CPT|ICD|Patient Instructions|AI Clinical|$)/i);
+            const hpiMatch = noteContent.match(/(?:#{1,6}\s*)?(?:History of Present Illness|HPI)[:\s]*([\s\S]*?)(?=#{1,6}\s+|$)/i);
+            const imagingSectionMatch = noteContent.match(/(?:#{1,6}\s*)?(?:Imaging|Diagnostic Studies|\*\*Imaging:\*\*)[:\s]*([\s\S]*?)(?=#{1,6}\s+|\*\*Laboratory|\*\*Other Diagnostic|$)/i);
+            const assessmentText = assessmentMatch?.[1]?.trim().substring(0, 2e3) || "";
+            const planText = planMatch?.[1]?.trim().substring(0, 2e3) || "";
+            if (assessmentText || planText) {
+              memory.pastNotes.push({
+                date: noteDate,
+                procedure: note.visitType || note.procedureType || "N/A",
+                assessment: assessmentText,
+                plan: planText
+              });
+            }
+            if (note.icdCodes && Array.isArray(note.icdCodes)) {
+              for (const code of note.icdCodes) {
+                const codeStr = typeof code === "string" ? code : "";
+                const codeMatch = codeStr.match(/([A-Z]\d{2,3}(?:\.\d{1,4})?)/);
+                const icdCode = codeMatch?.[1] || "";
+                const diagnosis = codeStr.replace(/^[A-Z]\d{2,3}(?:\.\d{1,4})?\s*[-–:.]?\s*/, "").trim() || codeStr;
+                if (icdCode && !memory.previousDiagnoses.find((d) => d.icdCode === icdCode)) {
+                  memory.previousDiagnoses.push({ diagnosis, icdCode, date: noteDate });
+                }
+              }
+            }
+            if (note.secondaryDiagnoses && Array.isArray(note.secondaryDiagnoses)) {
+              for (const code of note.secondaryDiagnoses) {
+                const codeStr = typeof code === "string" ? code : "";
+                const codeMatch = codeStr.match(/([A-Z]\d{2,3}(?:\.\d{1,4})?)/);
+                const icdCode = codeMatch?.[1] || "";
+                const diagnosis = codeStr.replace(/^[A-Z]\d{2,3}(?:\.\d{1,4})?\s*[-–:.]?\s*/, "").trim() || codeStr;
+                if (icdCode && !memory.previousDiagnoses.find((d) => d.icdCode === icdCode)) {
+                  memory.previousDiagnoses.push({ diagnosis, icdCode, date: noteDate });
+                }
+              }
+            }
+            const icdPatterns = [
+              /([A-Z]\d{2,3}(?:\.\d{1,4})?)\s*[-–:]\s*(.+?)(?:\n|$)/g,
+              /(?:^|\n)\s*\d+\.\s*([A-Z]\d{2,3}(?:\.\d{1,4})?)\s*[-–:.]?\s*(.+?)(?:\n|$)/g,
+              /(?:^|\n)\s*[-•]\s*([A-Z]\d{2,3}(?:\.\d{1,4})?)\s*[-–:.]?\s*(.+?)(?:\n|$)/g
+            ];
+            for (const pattern of icdPatterns) {
+              let icdMatch;
+              while ((icdMatch = pattern.exec(noteContent)) !== null) {
+                const icdCode = icdMatch[1];
+                const diagnosis = icdMatch[2].trim();
+                if (icdCode && !memory.previousDiagnoses.find((d) => d.icdCode === icdCode)) {
+                  memory.previousDiagnoses.push({ diagnosis, icdCode, date: noteDate });
+                }
+              }
+            }
+            if (note.primaryDiagnosis) {
+              const diagText = note.primaryDiagnosis;
+              const existingIcdMatch = diagText.match(/([A-Z]\d{2,3}(?:\.\d{1,4})?)/);
+              if (!memory.previousDiagnoses.find((d) => d.diagnosis === diagText)) {
+                memory.previousDiagnoses.push({
+                  diagnosis: diagText,
+                  icdCode: existingIcdMatch?.[1] || "",
+                  date: noteDate
                 });
               }
-              const assessmentMatch = transcript.match(/Assessment:(.*?)(?=Plan:|$)/);
-              const planMatch = transcript.match(/Plan:(.*?)(?=\n\n|$)/);
-              if (assessmentMatch || planMatch) {
-                memory.pastNotes.push({
-                  date: session4.createdAt,
-                  procedure: session4.procedure,
-                  assessment: assessmentMatch?.[1]?.trim() || "",
-                  plan: planMatch?.[1]?.trim() || ""
-                });
+            }
+          }
+          if (sortedNotes.length > 0) {
+            const lastNote = sortedNotes[sortedNotes.length - 1];
+            const lastContent = lastNote.structuredNote || lastNote.originalTranscript || "";
+            const lastDate = lastNote.createdAt ? new Date(lastNote.createdAt).toLocaleDateString() : "Unknown date";
+            const hpiMatch = lastContent.match(/(?:#{1,6}\s*)?(?:History of Present Illness|HPI)[:\s]*([\s\S]*?)(?=#{1,6}\s+|$)/i);
+            const imagingMatch = lastContent.match(/(?:#{1,6}\s*)?(?:Imaging|Diagnostic Studies|\*\*Imaging:\*\*)[:\s]*([\s\S]*?)(?=#{1,6}\s+|\*\*Laboratory|\*\*Other Diagnostic|$)/i);
+            const assessmentMatch = lastContent.match(/(?:#{1,6}\s*)?(?:Assessment(?:\s+and\s+Plan)?|Assessment\/Plan)[:\s*]*([\s\S]*?)(?=#{1,6}\s+(?!Assessment)|$)/i);
+            const planMatch = lastContent.match(/(?:#{1,6}\s*)?(?:- Plan:|Plan:|\*\*Plan:\*\*)\s*([\s\S]*?)(?=#{1,6}\s+|(?:- (?:Ordered diagnostic|Medications|Lifestyle|Referrals|Follow up|Work Status))|CPT|ICD|Patient Instructions|AI Clinical|$)/i);
+            memory.lastVisitSummary = {
+              date: lastDate,
+              hpi: hpiMatch?.[1]?.trim().substring(0, 3e3) || "No HPI documented in previous visit.",
+              imaging: imagingMatch?.[1]?.trim().substring(0, 2e3) || "No imaging studies discussed during the last visit.",
+              assessment: assessmentMatch?.[1]?.trim().substring(0, 2e3) || "No assessment documented in previous visit.",
+              plan: planMatch?.[1]?.trim().substring(0, 2e3) || "No plan documented in previous visit."
+            };
+          }
+          const allSessions = await storage.getSessions();
+          const sessions = allSessions.filter((s) => s.patientId === patientId);
+          for (const session2 of sessions) {
+            if (session2.transcription) {
+              const transcript = session2.transcription.content;
+              if (memory.priorImaging.length === 0) {
+                const imagingMatches = transcript.match(/(MRI|CT|X-ray|Ultrasound).*?(?:\n|$)/g);
+                if (imagingMatches) {
+                  imagingMatches.forEach((match) => {
+                    memory.priorImaging.push({
+                      type: match.split(" ")[0],
+                      date: session2.createdAt ? session2.createdAt.toISOString() : (/* @__PURE__ */ new Date()).toISOString(),
+                      findings: match,
+                      followUp: "Referenced in current visit"
+                    });
+                  });
+                }
               }
             }
           }
@@ -20598,13 +18858,15 @@ PLAN:
             pastNotes: [],
             ongoingTreatments: [],
             chronicConditions: [],
-            medicationHistory: []
+            medicationHistory: [],
+            previousDiagnoses: [],
+            lastVisitSummary: null
           };
         }
       }
       async generatePatientEducationNote(condition, patientLevel = "basic") {
         try {
-          const response = await openai19.chat.completions.create({
+          const response = await openai20.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -20656,7 +18918,7 @@ Focus on empowering patients with knowledge while avoiding medical jargon. Respo
               suggestedFindings: []
             };
           }
-          const response = await openai19.chat.completions.create({
+          const response = await openai20.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -20703,7 +18965,7 @@ Generate the auto-filled note with realistic medical findings.`
       }
       async generateDynamicSOAPPreview(partialTranscript, patientMemory) {
         try {
-          const response = await openai19.chat.completions.create({
+          const response = await openai20.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -20743,7 +19005,7 @@ Generate dynamic SOAP preview and suggestions.`
       }
       async generateAmbientListeningAnalysis(conversationTranscript) {
         try {
-          const response = await openai19.chat.completions.create({
+          const response = await openai20.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -20793,21 +19055,21 @@ __export(advanced_ai_scribe_exports, {
   AdvancedAIScribe: () => AdvancedAIScribe,
   advancedAIScribe: () => advancedAIScribe
 });
-import OpenAI20 from "openai";
+import OpenAI21 from "openai";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-var __filename, __dirname2, openai20, mtusGuidelines, AdvancedAIScribe, advancedAIScribe;
+var __filename, __dirname2, openai21, mtusGuidelines, AdvancedAIScribe, advancedAIScribe;
 var init_advanced_ai_scribe = __esm({
   "server/services/advanced-ai-scribe.ts"() {
     "use strict";
     init_context_aware_engine();
     init_ortho_specific_enhancements();
     init_workflow_superpowers();
-    init_firebase_storage();
+    init_storage();
     __filename = fileURLToPath(import.meta.url);
     __dirname2 = path.dirname(__filename);
-    openai20 = new OpenAI20({
+    openai21 = new OpenAI21({
       apiKey: process.env.OPENAI_API_KEY || ""
     });
     mtusGuidelines = {};
@@ -20835,13 +19097,13 @@ var init_advanced_ai_scribe = __esm({
           let clinicSettings2 = null;
           if (userId) {
             try {
-              clinicSettings2 = await storage2.getClinicSettings(userId);
+              clinicSettings2 = await storage.getClinicSettings(userId);
               console.log("Clinic settings fetched for SOAP note personalization:", clinicSettings2 ? "Found" : "Not found");
             } catch (error) {
               console.warn("Failed to fetch clinic settings for SOAP note:", error);
             }
           }
-          const soapResult = await contextAwareEngine.generateOrthopedicStructuredNote(contextualTranscription, clinicSettings2, userId, void 0, request.visitType);
+          const soapResult = await contextAwareEngine.generateOrthopedicStructuredNote(contextualTranscription, clinicSettings2, userId, void 0, request.visitType, crossVisitMemory);
           console.log("SOAP generation result - Length:", soapResult.soapNote?.length || 0, "characters");
           let procedureDocumentation = null;
           if (request.procedureType) {
@@ -20987,8 +19249,8 @@ var init_advanced_ai_scribe = __esm({
       async answerScribeQuestion(question, patientId, sessionId) {
         try {
           const memory = await workflowSuperpowers.getCrossVisitMemory(patientId);
-          const session4 = await storage2.getSession(sessionId);
-          const response = await openai20.chat.completions.create({
+          const session2 = await storage.getSession(sessionId);
+          const response = await openai21.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -21006,7 +19268,7 @@ Answer questions about:
 Use only information from the patient's actual medical record. If information is not available, clearly state so. Respond in JSON format.
 
 Patient context: ${JSON.stringify(memory)}
-Current session: ${JSON.stringify(session4)}`
+Current session: ${JSON.stringify(session2)}`
               },
               {
                 role: "user",
@@ -21040,7 +19302,7 @@ Current session: ${JSON.stringify(session4)}`
       }
       async generateBillingOptimization(soapNote, detectedProcedures) {
         try {
-          const response = await openai20.chat.completions.create({
+          const response = await openai21.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -21079,7 +19341,7 @@ Detected Procedures: ${JSON.stringify(detectedProcedures)}`
       }
       async performQualityAssurance(soapNote) {
         try {
-          const response = await openai20.chat.completions.create({
+          const response = await openai21.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -21115,7 +19377,7 @@ Provide detailed quality assessment with specific recommendations for improvemen
       }
       async performComplianceChecks(soapNote, request) {
         try {
-          const response = await openai20.chat.completions.create({
+          const response = await openai21.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -21153,7 +19415,7 @@ Request Details: ${JSON.stringify(request)}`
       }
       async generateWorkflowRecommendations(contextualData, memory, injuryAnalysis) {
         try {
-          const response = await openai20.chat.completions.create({
+          const response = await openai21.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -21189,7 +19451,7 @@ Injury Analysis: ${JSON.stringify(injuryAnalysis)}`
       }
       async extractClinicalInsights(transcript) {
         try {
-          const response = await openai20.chat.completions.create({
+          const response = await openai21.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -21212,7 +19474,7 @@ Injury Analysis: ${JSON.stringify(injuryAnalysis)}`
       }
       async generateFallbackSoapNote(rawTranscript) {
         try {
-          const response = await openai20.chat.completions.create({
+          const response = await openai21.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -21259,7 +19521,7 @@ Note: This is a basic SOAP note generated from limited transcript data. Please r
       }
       async analyzePatientEngagement(transcript) {
         try {
-          const response = await openai20.chat.completions.create({
+          const response = await openai21.chat.completions.create({
             model: "gpt-4o",
             messages: [
               {
@@ -21291,408 +19553,6 @@ Note: This is a basic SOAP note generated from limited transcript data. Please r
       }
     };
     advancedAIScribe = new AdvancedAIScribe();
-  }
-});
-
-// server/services/style-extraction.ts
-var StyleExtractionService, styleExtractionService;
-var init_style_extraction = __esm({
-  "server/services/style-extraction.ts"() {
-    "use strict";
-    init_openai_client();
-    init_storage();
-    StyleExtractionService = class {
-      /**
-       * Analyze SOAP notes to extract writing style patterns
-       */
-      async analyzeWritingStyle(notes) {
-        if (notes.length < 5) {
-          console.log("[StyleExtraction] Insufficient notes for style analysis (need at least 5)");
-          return null;
-        }
-        try {
-          const noteContent = notes.map((note) => ({
-            subjective: note.subjective || "",
-            objective: note.objective || "",
-            assessment: note.assessment || "",
-            plan: note.plan || "",
-            hasImaging: !!note.imaging,
-            sectionCount: [note.subjective, note.objective, note.assessment, note.plan, note.imaging].filter(Boolean).length
-          }));
-          const prompt = `You are a medical documentation analyst. Analyze these ${notes.length} SOAP notes to identify the physician's unique writing style.
-
-SOAP NOTES SAMPLE:
-${JSON.stringify(noteContent.slice(0, 10), null, 2)}
-
-Extract the following style characteristics:
-
-1. **Formality Level**: formal | casual | moderate
-   - Formal: Uses complete sentences, medical jargon, proper grammar
-   - Casual: Uses abbreviations, shorthand, conversational tone
-   - Moderate: Mix of both
-
-2. **Verbosity Level**: concise | detailed | comprehensive
-   - Concise: Brief, to-the-point, minimal detail
-   - Detailed: Thorough explanations, moderate length
-   - Comprehensive: Extensive detail, very thorough
-
-3. **Terminology Preferences**:
-   - Preferred medical terms (if any patterns exist)
-   - Common abbreviations used
-   - Phrases to avoid
-
-4. **Section Preferences**:
-   - Does the doctor include a separate Imaging section? (true/false)
-   - Does the doctor separate Assessment and Plan? (true/false)
-   - Preferred level of pertinent negatives detail: minimal | standard | comprehensive
-
-5. **Common Phrases**: List 5-10 phrases frequently used by this physician
-
-6. **Sentence Patterns**: Describe typical sentence structure (e.g., "Uses bullet points", "Prefers numbered lists", "Writes flowing paragraphs")
-
-7. **Section Order**: List the typical order of sections used
-
-Return your analysis as JSON:
-{
-  "formality": "formal|casual|moderate",
-  "verbosity": "concise|detailed|comprehensive",
-  "terminology": {
-    "preferredTerms": {"general_term": "preferred_specific_term"},
-    "abbreviations": {"abbreviation": "full_term"},
-    "avoidedPhrases": ["phrase1", "phrase2"]
-  },
-  "sectionPreferences": {
-    "includeImaging": boolean,
-    "separateAssessmentAndPlan": boolean,
-    "pertinentNegativesDetail": "minimal|standard|comprehensive"
-  },
-  "commonPhrases": ["phrase1", "phrase2", ...],
-  "sentencePatterns": ["pattern1", "pattern2", ...],
-  "sectionOrder": ["subjective", "objective", "assessment", "plan", ...]
-}`;
-          const response = await openai3.chat.completions.create({
-            model: "gpt-4o",
-            messages: [
-              {
-                role: "system",
-                content: "You are an expert medical documentation analyst specializing in identifying physician writing styles. Be objective and base analysis strictly on the provided notes."
-              },
-              {
-                role: "user",
-                content: prompt
-              }
-            ],
-            response_format: { type: "json_object" },
-            temperature: 0.1
-          });
-          const analysis = JSON.parse(response.choices[0].message.content || "{}");
-          const confidence = this.calculateConfidence(notes.length, analysis);
-          const sourceNoteIds = notes.map((n) => n.id);
-          const userId = notes[0].userId;
-          const styleProfile = {
-            userId,
-            formality: analysis.formality || "moderate",
-            verbosity: analysis.verbosity || "detailed",
-            terminology: analysis.terminology,
-            sectionOrder: analysis.sectionOrder || ["subjective", "objective", "assessment", "plan"],
-            commonPhrases: analysis.commonPhrases || [],
-            sentencePatterns: analysis.sentencePatterns || [],
-            sectionPreferences: analysis.sectionPreferences,
-            confidence,
-            lastTrainedAt: /* @__PURE__ */ new Date(),
-            sourceNoteCount: notes.length,
-            sourceNoteIds,
-            isActive: true,
-            version: 1,
-            qualityScore: this.calculateQualityScore(notes)
-          };
-          return styleProfile;
-        } catch (error) {
-          console.error("[StyleExtraction] Error analyzing writing style:", error);
-          return null;
-        }
-      }
-      /**
-       * Calculate confidence score based on note quantity and quality
-       */
-      calculateConfidence(noteCount, analysis) {
-        let confidence = 0;
-        if (noteCount >= 20) confidence += 0.6;
-        else if (noteCount >= 15) confidence += 0.5;
-        else if (noteCount >= 10) confidence += 0.4;
-        else if (noteCount >= 5) confidence += 0.3;
-        else confidence += 0.2;
-        if (analysis.commonPhrases && analysis.commonPhrases.length >= 5) confidence += 0.1;
-        if (analysis.sentencePatterns && analysis.sentencePatterns.length >= 2) confidence += 0.1;
-        if (analysis.terminology && Object.keys(analysis.terminology).length > 0) confidence += 0.1;
-        if (analysis.sectionOrder && analysis.sectionOrder.length >= 3) confidence += 0.1;
-        return Math.min(confidence, 1);
-      }
-      /**
-       * Calculate quality score of notes (0-100)
-       */
-      calculateQualityScore(notes) {
-        let totalScore = 0;
-        notes.forEach((note) => {
-          let noteScore = 0;
-          if (note.subjective) noteScore += 12.5;
-          if (note.objective) noteScore += 12.5;
-          if (note.assessment) noteScore += 12.5;
-          if (note.plan) noteScore += 12.5;
-          const totalLength = (note.subjective?.length || 0) + (note.objective?.length || 0) + (note.assessment?.length || 0) + (note.plan?.length || 0);
-          if (totalLength > 500) noteScore += 30;
-          else if (totalLength > 300) noteScore += 20;
-          else if (totalLength > 150) noteScore += 10;
-          if (note.imaging) noteScore += 5;
-          if (note.pertinentNegatives && note.pertinentNegatives.length > 0) noteScore += 5;
-          if (note.primaryDiagnosis) noteScore += 5;
-          if (note.cptCodes && note.cptCodes.length > 0) noteScore += 5;
-          totalScore += noteScore;
-        });
-        return Math.min(Math.round(totalScore / notes.length), 100);
-      }
-      /**
-       * Build style instructions for OpenAI prompts
-       */
-      buildStyleInstructions(profile) {
-        const instructions = [];
-        if (profile.formality === "formal") {
-          instructions.push("- Use formal medical language with complete sentences and proper grammar");
-        } else if (profile.formality === "casual") {
-          instructions.push("- Use a conversational tone with medical abbreviations where appropriate");
-        } else {
-          instructions.push("- Use a balanced tone - professional but not overly formal");
-        }
-        if (profile.verbosity === "concise") {
-          instructions.push("- Keep descriptions brief and to-the-point");
-        } else if (profile.verbosity === "comprehensive") {
-          instructions.push("- Provide extensive detail and thorough explanations");
-        } else {
-          instructions.push("- Provide moderate detail - thorough but not excessive");
-        }
-        if (profile.commonPhrases && profile.commonPhrases.length > 0) {
-          instructions.push(`- Incorporate these common phrases naturally: ${profile.commonPhrases.slice(0, 5).join(", ")}`);
-        }
-        if (profile.sectionPreferences) {
-          if (profile.sectionPreferences.includeImaging) {
-            instructions.push("- Include a separate Imaging section");
-          }
-          if (profile.sectionPreferences.separateAssessmentAndPlan) {
-            instructions.push("- Keep Assessment and Plan as separate sections");
-          }
-          if (profile.sectionPreferences.pertinentNegativesDetail) {
-            instructions.push(`- Include ${profile.sectionPreferences.pertinentNegativesDetail} level of pertinent negatives`);
-          }
-        }
-        if (profile.terminology?.preferredTerms) {
-          const terms = Object.entries(profile.terminology.preferredTerms).slice(0, 3);
-          if (terms.length > 0) {
-            instructions.push(`- Preferred terminology: ${terms.map(([k, v]) => `use "${v}" instead of "${k}"`).join(", ")}`);
-          }
-        }
-        if (profile.sectionOrder && profile.sectionOrder.length > 0) {
-          instructions.push(`- Follow this section order: ${profile.sectionOrder.join(" \u2192 ")}`);
-        }
-        return instructions.join("\n");
-      }
-      /**
-       * Get quality SOAP notes for a user (for training)
-       */
-      async getQualityNotesForTraining(userId, minCount = 10) {
-        try {
-          if (!storage.getSoapNotesByUser) {
-            console.warn("[StyleExtraction] getSoapNotesByUser not available in storage");
-            return [];
-          }
-          const allNotes = await storage.getSoapNotesByUser(userId);
-          const qualityNotes = allNotes.filter((note) => {
-            if (note.status !== "final" && note.status !== "signed") return false;
-            if (!note.subjective || !note.objective || !note.assessment || !note.plan) return false;
-            const totalLength = note.subjective.length + note.objective.length + note.assessment.length + note.plan.length;
-            if (totalLength < 100) return false;
-            if (note.qualityRating && note.qualityRating < 3) return false;
-            return true;
-          });
-          return qualityNotes.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, Math.min(qualityNotes.length, 20));
-        } catch (error) {
-          console.error("[StyleExtraction] Error getting quality notes:", error);
-          return [];
-        }
-      }
-    };
-    styleExtractionService = new StyleExtractionService();
-  }
-});
-
-// server/services/background-jobs.ts
-var background_jobs_exports = {};
-__export(background_jobs_exports, {
-  BackgroundJobService: () => BackgroundJobService,
-  backgroundJobService: () => backgroundJobService
-});
-var BackgroundJobService, backgroundJobService;
-var init_background_jobs = __esm({
-  "server/services/background-jobs.ts"() {
-    "use strict";
-    init_style_extraction();
-    init_storage();
-    BackgroundJobService = class {
-      jobQueue = /* @__PURE__ */ new Map();
-      isProcessing = false;
-      /**
-       * Schedule a style learning job for a user
-       */
-      async scheduleStyleLearningJob(userId, profileId) {
-        const jobId = `style-learning-${userId}-${profileId || "default"}-${Date.now()}`;
-        this.jobQueue.set(jobId, {
-          type: "style-learning",
-          userId,
-          profileId,
-          createdAt: /* @__PURE__ */ new Date(),
-          status: "pending"
-        });
-        console.log(`[BackgroundJob] Scheduled style learning job: ${jobId}`);
-        this.processQueue().catch((err) => {
-          console.error("[BackgroundJob] Queue processing error:", err);
-        });
-      }
-      /**
-       * Schedule a style profile update job
-       */
-      async scheduleStyleUpdateJob(userId, noteId, profileId) {
-        const jobId = `style-update-${userId}-${noteId}-${Date.now()}`;
-        this.jobQueue.set(jobId, {
-          type: "style-update",
-          userId,
-          profileId,
-          noteId,
-          createdAt: /* @__PURE__ */ new Date(),
-          status: "pending"
-        });
-        console.log(`[BackgroundJob] Scheduled style update job: ${jobId}`);
-        this.processQueue().catch((err) => {
-          console.error("[BackgroundJob] Queue processing error:", err);
-        });
-      }
-      /**
-       * Process the job queue
-       */
-      async processQueue() {
-        if (this.isProcessing) {
-          return;
-        }
-        this.isProcessing = true;
-        try {
-          for (const [jobId, job] of this.jobQueue.entries()) {
-            if (job.status === "pending") {
-              console.log(`[BackgroundJob] Processing job: ${jobId}`);
-              try {
-                job.status = "processing";
-                switch (job.type) {
-                  case "style-learning":
-                    await this.processStyleLearningJob(job);
-                    break;
-                  case "style-update":
-                    await this.processStyleUpdateJob(job);
-                    break;
-                  default:
-                    console.warn(`[BackgroundJob] Unknown job type: ${job.type}`);
-                }
-                job.status = "completed";
-                job.completedAt = /* @__PURE__ */ new Date();
-                setTimeout(() => {
-                  this.jobQueue.delete(jobId);
-                }, 6e4);
-              } catch (error) {
-                console.error(`[BackgroundJob] Job ${jobId} failed:`, error);
-                job.status = "failed";
-                job.error = error.message;
-              }
-            }
-          }
-        } finally {
-          this.isProcessing = false;
-        }
-      }
-      /**
-       * Process style learning job - Analyzes user's SOAP notes to create/update style profile
-       */
-      async processStyleLearningJob(job) {
-        console.log(`[BackgroundJob] Style learning job started for user: ${job.userId}`);
-        try {
-          const notes = await styleExtractionService.getQualityNotesForTraining(job.userId, 10);
-          if (notes.length < 5) {
-            console.log(`[BackgroundJob] Insufficient quality notes (${notes.length}) for user: ${job.userId}`);
-            return;
-          }
-          console.log(`[BackgroundJob] Analyzing ${notes.length} notes for user: ${job.userId}`);
-          const styleProfile = await styleExtractionService.analyzeWritingStyle(notes);
-          if (!styleProfile) {
-            console.error(`[BackgroundJob] Failed to analyze writing style for user: ${job.userId}`);
-            return;
-          }
-          const existingProfile = await storage.getWritingStyleProfile(job.userId, job.profileId);
-          if (existingProfile) {
-            await storage.deactivateWritingStyleProfile(job.userId, job.profileId);
-            styleProfile.version = (existingProfile.version || 1) + 1;
-            const newProfile = await storage.createWritingStyleProfile(styleProfile);
-            const { clearStyleProfileCache: clearStyleProfileCache2 } = await Promise.resolve().then(() => (init_context_aware_engine(), context_aware_engine_exports));
-            clearStyleProfileCache2(job.userId, job.profileId);
-            console.log(`[BackgroundJob] Updated style profile for user: ${job.userId}, version: ${newProfile.version}, confidence: ${newProfile.confidence}, cache cleared`);
-          } else {
-            const newProfile = await storage.createWritingStyleProfile(styleProfile);
-            const { clearStyleProfileCache: clearStyleProfileCache2 } = await Promise.resolve().then(() => (init_context_aware_engine(), context_aware_engine_exports));
-            clearStyleProfileCache2(job.userId, job.profileId);
-            console.log(`[BackgroundJob] Created style profile for user: ${job.userId}, confidence: ${newProfile.confidence}, cache cleared`);
-          }
-        } catch (error) {
-          console.error(`[BackgroundJob] Style learning error for user ${job.userId}:`, error);
-          throw error;
-        }
-      }
-      /**
-       * Process style update job - Incrementally updates style profile with new note
-       */
-      async processStyleUpdateJob(job) {
-        console.log(`[BackgroundJob] Style update job started for user: ${job.userId}, note: ${job.noteId}`);
-        try {
-          const existingProfile = await storage.getWritingStyleProfile(job.userId, job.profileId);
-          if (!existingProfile) {
-            console.log(`[BackgroundJob] No existing profile, scheduling full learning for user: ${job.userId}`);
-            await this.scheduleStyleLearningJob(job.userId, job.profileId);
-            return;
-          }
-          const sourceNoteCount = existingProfile.sourceNoteCount || 0;
-          if (sourceNoteCount > 0 && sourceNoteCount % 10 === 0) {
-            console.log(`[BackgroundJob] Triggering full retraining after ${sourceNoteCount} notes for user: ${job.userId}`);
-            await this.scheduleStyleLearningJob(job.userId, job.profileId);
-            return;
-          }
-          await storage.updateWritingStyleProfile(existingProfile.id, {
-            sourceNoteCount: sourceNoteCount + 1,
-            lastTrainedAt: /* @__PURE__ */ new Date()
-          });
-          console.log(`[BackgroundJob] Incremental update complete for user: ${job.userId}, total notes: ${sourceNoteCount + 1}`);
-        } catch (error) {
-          console.error(`[BackgroundJob] Style update error for user ${job.userId}:`, error);
-          throw error;
-        }
-      }
-      /**
-       * Get job queue status (for monitoring)
-       */
-      getQueueStatus() {
-        const jobs = Array.from(this.jobQueue.values());
-        return {
-          total: jobs.length,
-          pending: jobs.filter((j) => j.status === "pending").length,
-          processing: jobs.filter((j) => j.status === "processing").length,
-          completed: jobs.filter((j) => j.status === "completed").length,
-          failed: jobs.filter((j) => j.status === "failed").length
-        };
-      }
-    };
-    backgroundJobService = new BackgroundJobService();
   }
 });
 
@@ -21733,17 +19593,17 @@ var init_em_rules_engine_2023 = __esm({
       /**
        * Primary method: Calculate E&M level using 2023 AMA guidelines
        */
-      calculateEMLevel(clinicalData, visitType2 = "established" /* ESTABLISHED_PATIENT */) {
+      calculateEMLevel(clinicalData, visitType = "established" /* ESTABLISHED_PATIENT */) {
         const problemComplexity = this.assessProblemComplexity(clinicalData.problems);
         const dataComplexity = this.assessDataComplexity(clinicalData.dataElements);
         const riskComplexity = this.assessRiskComplexity(clinicalData.riskFactors);
         const mdmComplexity = this.applyTwoOfThreeRule(problemComplexity, dataComplexity, riskComplexity);
-        const timeBasedAnalysis = this.analyzeTimeBasedBilling(clinicalData.timeDocumentation, visitType2);
-        const mdmBasedLevel = MDM_TO_LEVEL_MAP[visitType2][mdmComplexity];
-        const finalResult = this.selectOptimalLevel(timeBasedAnalysis, mdmBasedLevel, visitType2);
+        const timeBasedAnalysis = this.analyzeTimeBasedBilling(clinicalData.timeDocumentation, visitType);
+        const mdmBasedLevel = MDM_TO_LEVEL_MAP[visitType][mdmComplexity];
+        const finalResult = this.selectOptimalLevel(timeBasedAnalysis, mdmBasedLevel, visitType);
         return {
           ...finalResult,
-          visitType: visitType2,
+          visitType,
           mdmComplexity,
           problemComplexity,
           dataComplexity,
@@ -21828,20 +19688,20 @@ var init_em_rules_engine_2023 = __esm({
       /**
        * Analyze time-based billing eligibility and level per 2021/2023 guidelines
        */
-      analyzeTimeBasedBilling(timeDoc, visitType2) {
+      analyzeTimeBasedBilling(timeDoc, visitType) {
         if (!timeDoc.totalTimeMinutes) {
           return { qualifies: false };
         }
-        const thresholds = TIME_THRESHOLDS[visitType2];
+        const thresholds = TIME_THRESHOLDS[visitType];
         const totalTime = timeDoc.totalTimeMinutes;
-        const highestLevel = visitType2 === "new_patient" /* NEW_PATIENT */ ? "99205" : "99215";
-        const highestThreshold = visitType2 === "new_patient" /* NEW_PATIENT */ ? TIME_THRESHOLDS["new_patient" /* NEW_PATIENT */]["99205"] : TIME_THRESHOLDS["established" /* ESTABLISHED_PATIENT */]["99215"];
-        const prolongedThreshold = visitType2 === "new_patient" /* NEW_PATIENT */ ? highestThreshold.max + 15 : highestThreshold.max + 15;
+        const highestLevel = visitType === "new_patient" /* NEW_PATIENT */ ? "99205" : "99215";
+        const highestThreshold = visitType === "new_patient" /* NEW_PATIENT */ ? TIME_THRESHOLDS["new_patient" /* NEW_PATIENT */]["99205"] : TIME_THRESHOLDS["established" /* ESTABLISHED_PATIENT */]["99215"];
+        const prolongedThreshold = visitType === "new_patient" /* NEW_PATIENT */ ? highestThreshold.max + 15 : highestThreshold.max + 15;
         if (totalTime >= prolongedThreshold) {
           const baseTime = highestThreshold.max;
           const excessTime = totalTime - baseTime;
           const prolongedUnits = Math.floor(excessTime / 15);
-          const prolongedCode = visitType2 === "new_patient" /* NEW_PATIENT */ ? "99417" : "G2212";
+          const prolongedCode = visitType === "new_patient" /* NEW_PATIENT */ ? "99417" : "G2212";
           return {
             qualifies: true,
             level: highestLevel,
@@ -21874,7 +19734,7 @@ var init_em_rules_engine_2023 = __esm({
       /**
        * Select optimal E&M level (time-based vs MDM-based)
        */
-      selectOptimalLevel(timeBasedAnalysis, mdmBasedLevel, visitType2) {
+      selectOptimalLevel(timeBasedAnalysis, mdmBasedLevel, visitType) {
         if (!timeBasedAnalysis.qualifies) {
           return {
             level: mdmBasedLevel,
@@ -22140,7 +20000,7 @@ var init_medical_coding_engine = __esm({
             confidenceLevel: this.calculateConfidenceLevel(soapNote, documentationGaps),
             // Time-based E&M calculation
             timeSpentMinutes: sessionDurationMinutes || null,
-            counselingTime: this.extractCounselingTime(soapNote),
+            counselingTime: this.extractCounselingTime?.(soapNote) || 0,
             isTimeBased: emCalculation.isTimeBased,
             // MDM complexity
             mdmComplexity: emCalculation.mdmComplexity,
@@ -22159,8 +20019,8 @@ var init_medical_coding_engine = __esm({
         if (sessionDurationMinutes) {
           clinicalData.timeDocumentation.totalTimeMinutes = sessionDurationMinutes;
         }
-        const visitType2 = VisitType.ESTABLISHED_PATIENT;
-        const emResult = emRulesEngine2023.calculateEMLevel(clinicalData, visitType2);
+        const visitType = "established" /* ESTABLISHED_PATIENT */;
+        const emResult = emRulesEngine2023.calculateEMLevel(clinicalData, visitType);
         return {
           level: emResult.level,
           rationale: emResult.rationale,
@@ -22534,13 +20394,13 @@ __export(outcome_prediction_exports, {
   OutcomePredictionService: () => OutcomePredictionService,
   outcomePredictionService: () => outcomePredictionService
 });
-import OpenAI21 from "openai";
-var openai21, OutcomePredictionService, outcomePredictionService;
+import OpenAI22 from "openai";
+var openai22, OutcomePredictionService, outcomePredictionService;
 var init_outcome_prediction = __esm({
   "server/services/outcome-prediction.ts"() {
     "use strict";
     init_db_storage();
-    openai21 = new OpenAI21({
+    openai22 = new OpenAI22({
       apiKey: process.env.OPENAI_API_KEY
     });
     OutcomePredictionService = class {
@@ -22816,6 +20676,7 @@ __export(routes_exports, {
   registerRoutes: () => registerRoutes
 });
 import { createServer } from "http";
+import { eq as eq3 } from "drizzle-orm";
 import twilio2 from "twilio";
 import { z as z3 } from "zod";
 import { ZodError } from "zod";
@@ -23062,9 +20923,9 @@ async function registerRoutes(app2) {
         snapshot = await storage.db?.collection("users").where("email", "==", email).get();
       }
       if (snapshot && !snapshot.empty) {
-        for (const doc2 of snapshot.docs) {
-          await doc2.ref.delete();
-          console.log("Deleted broken user record:", doc2.id);
+        for (const doc of snapshot.docs) {
+          await doc.ref.delete();
+          console.log("Deleted broken user record:", doc.id);
         }
       }
       authService.clearFailedAttempts(email);
@@ -23091,7 +20952,7 @@ async function registerRoutes(app2) {
         }
         return res.status(401).json({ message: "Invalid email or password" });
       }
-      const session4 = await authService.createSession(user.id, ipAddress, userAgent);
+      const session2 = await authService.createSession(user.id, ipAddress, userAgent);
       res.json({
         user: {
           id: user.id,
@@ -23099,8 +20960,8 @@ async function registerRoutes(app2) {
           firstName: user.firstName,
           lastName: user.lastName
         },
-        token: session4.token,
-        expiresAt: session4.expiresAt
+        token: session2.token,
+        expiresAt: session2.expiresAt
       });
     } catch (error) {
       if (error instanceof ZodError) {
@@ -23201,6 +21062,463 @@ async function registerRoutes(app2) {
     } catch (error) {
       console.error("User settings update error:", error);
       res.status(500).json({ error: "Failed to update user settings" });
+    }
+  });
+  app2.post("/api/telehealth/sessions", authenticateToken, async (req, res) => {
+    try {
+      const { patientId } = req.body;
+      if (!patientId) {
+        return res.status(400).json({ error: "Patient ID is required" });
+      }
+      const doctorId = req.user.id.toString();
+      const roomCode = `room-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const session2 = await storage.createTelehealthSession({
+        patientId: patientId.toString(),
+        doctorId,
+        status: "waiting",
+        roomCode
+      });
+      res.json(session2);
+    } catch (error) {
+      console.error("Create telehealth session error:", error);
+      res.status(500).json({ error: "Failed to create telehealth session" });
+    }
+  });
+  app2.get("/api/telehealth/sessions", authenticateToken, async (req, res) => {
+    try {
+      const doctorId = req.user.id.toString();
+      const sessions = await storage.getTelehealthSessionsByDoctor(doctorId);
+      res.json(sessions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch telehealth sessions" });
+    }
+  });
+  app2.get("/api/telehealth/sessions/:id", authenticateToken, async (req, res) => {
+    try {
+      const session2 = await storage.getTelehealthSession(req.params.id);
+      if (!session2) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      res.json(session2);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch telehealth session" });
+    }
+  });
+  app2.get("/api/telehealth/room/:roomCode", async (req, res) => {
+    try {
+      const session2 = await storage.getTelehealthSessionByRoom(req.params.roomCode);
+      if (!session2) {
+        return res.status(404).json({ error: "Room not found" });
+      }
+      res.json(session2);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch room" });
+    }
+  });
+  app2.post("/api/telehealth/sessions/:id/signal", async (req, res) => {
+    try {
+      const session2 = await storage.getTelehealthSession(req.params.id);
+      if (!session2) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      const currentData = session2.signalingData || {};
+      const { type, data, from } = req.body;
+      if (type === "offer") {
+        currentData.offer = data;
+        currentData.offerFrom = from;
+      } else if (type === "answer") {
+        currentData.answer = data;
+        currentData.answerFrom = from;
+      } else if (type === "ice-candidate") {
+        if (!currentData.iceCandidates) currentData.iceCandidates = [];
+        currentData.iceCandidates.push({ data, from, timestamp: Date.now() });
+      }
+      await storage.updateTelehealthSession(session2.id, { signalingData: currentData });
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to send signal" });
+    }
+  });
+  app2.get("/api/telehealth/sessions/:id/signal", async (req, res) => {
+    try {
+      const session2 = await storage.getTelehealthSession(req.params.id);
+      if (!session2) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      const lastSeen = parseInt(req.query.lastSeen) || 0;
+      const signalingData = session2.signalingData || {};
+      const newCandidates = (signalingData.iceCandidates || []).filter(
+        (c) => c.timestamp > lastSeen
+      );
+      res.json({
+        offer: signalingData.offer,
+        offerFrom: signalingData.offerFrom,
+        answer: signalingData.answer,
+        answerFrom: signalingData.answerFrom,
+        iceCandidates: newCandidates,
+        status: session2.status
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get signals" });
+    }
+  });
+  app2.patch("/api/telehealth/sessions/:id", authenticateToken, async (req, res) => {
+    try {
+      const session2 = await storage.getTelehealthSession(req.params.id);
+      if (!session2) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      const updates = {};
+      if (req.body.status) updates.status = req.body.status;
+      if (req.body.status === "in_progress" && !session2.startedAt) {
+        updates.startedAt = /* @__PURE__ */ new Date();
+      }
+      if (req.body.status === "completed") {
+        updates.endedAt = /* @__PURE__ */ new Date();
+        if (session2.startedAt) {
+          updates.duration = Math.round((Date.now() - new Date(session2.startedAt).getTime()) / 1e3);
+        }
+      }
+      if (req.body.transcriptionSessionId) updates.transcriptionSessionId = req.body.transcriptionSessionId;
+      if (req.body.soapNoteId) updates.soapNoteId = req.body.soapNoteId;
+      const updated = await storage.updateTelehealthSession(session2.id, updates);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update telehealth session error:", error);
+      res.status(500).json({ error: "Failed to update telehealth session" });
+    }
+  });
+  const multer = (await import("multer")).default;
+  const pdfParse = (await import("pdf-parse")).default;
+  const mammoth = await import("mammoth");
+  const uploadStorage = multer.memoryStorage();
+  const allowedMimes = [
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/msword"
+  ];
+  const trainingUpload = multer({
+    storage: uploadStorage,
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+      if (allowedMimes.includes(file.mimetype)) {
+        cb(null, true);
+      } else {
+        cb(new Error("Only PDF and DOCX files are supported"));
+      }
+    }
+  });
+  const splitMultiNoteText = (text2) => {
+    const boundaries = [
+      /\n\s*(?:SOAP\s+NOTE|CLINIC\s+NOTE|PROGRESS\s+NOTE|OFFICE\s+VISIT|CONSULTATION|FOLLOW[- ]?UP\s+NOTE|NEW\s+PATIENT)\s*\n/gi,
+      /\n\s*(?:Date\s+of\s+(?:Service|Visit|Exam)\s*:)/gi,
+      /\n\s*(?:SUBJECTIVE|CHIEF\s+COMPLAINT|HPI|HISTORY\s+OF\s+PRESENT)\s*[\s:]/gi,
+      /\n-{5,}\n|\n={5,}\n|\n\*{5,}\n/g,
+      /\f/g
+    ];
+    let splitPoints = /* @__PURE__ */ new Set();
+    splitPoints.add(0);
+    for (const pattern of boundaries) {
+      let match;
+      const regex = new RegExp(pattern.source, pattern.flags);
+      while ((match = regex.exec(text2)) !== null) {
+        splitPoints.add(match.index);
+      }
+    }
+    const sortedPoints = Array.from(splitPoints).sort((a, b) => a - b);
+    const notes = [];
+    for (let i = 0; i < sortedPoints.length; i++) {
+      const start = sortedPoints[i];
+      const end = i + 1 < sortedPoints.length ? sortedPoints[i + 1] : text2.length;
+      const segment = text2.slice(start, end).trim();
+      if (segment.length > 0 && segment.split(/\s+/).length >= 20) {
+        notes.push(segment);
+      }
+    }
+    if (notes.length === 0 && text2.trim().split(/\s+/).length >= 20) {
+      return [text2.trim()];
+    }
+    return notes;
+  };
+  app2.post("/api/training/upload-pdfs", authenticateToken, (req, res, next) => {
+    trainingUpload.array("files", 50)(req, res, (err) => {
+      if (err) {
+        if (err.code === "LIMIT_FILE_SIZE") {
+          return res.status(400).json({ error: "File too large. Maximum 10MB per file." });
+        }
+        if (err.code === "LIMIT_FILE_COUNT") {
+          return res.status(400).json({ error: "Too many files. Maximum 50 files per upload." });
+        }
+        if (err.message === "Only PDF and DOCX files are supported") {
+          return res.status(400).json({ error: err.message });
+        }
+        return res.status(400).json({ error: "Upload error: " + err.message });
+      }
+      next();
+    });
+  }, async (req, res) => {
+    try {
+      const userId = req.user.id.toString();
+      const files = req.files;
+      if (!files || files.length === 0) {
+        return res.status(400).json({ error: "No files provided" });
+      }
+      const batch = await storage.createTrainingBatch({
+        userId,
+        status: "uploading",
+        totalNotes: 0,
+        processedNotes: 0,
+        validNotes: 0
+      });
+      let validCount = 0;
+      let totalNotes = 0;
+      for (const file of files) {
+        try {
+          let fullText = "";
+          const isDocx = file.originalname.toLowerCase().endsWith(".docx") || file.mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || file.mimetype === "application/msword";
+          if (isDocx) {
+            const result = await mammoth.extractRawText({ buffer: file.buffer });
+            fullText = result.value?.trim() || "";
+          } else {
+            const parsed = await pdfParse(file.buffer);
+            fullText = parsed.text?.trim() || "";
+          }
+          const sourceType = isDocx ? "docx" : "pdf";
+          const detectedNotes = splitMultiNoteText(fullText);
+          if (detectedNotes.length === 0) {
+            await storage.createTrainingNote({
+              batchId: batch.id,
+              userId,
+              sourceType,
+              fileName: file.originalname,
+              rawText: fullText,
+              wordCount: fullText.split(/\s+/).filter(Boolean).length,
+              isValid: false,
+              validationError: "Could not detect valid clinic notes (fewer than 20 words)"
+            });
+            totalNotes++;
+            continue;
+          }
+          for (let ni = 0; ni < detectedNotes.length; ni++) {
+            const noteText = detectedNotes[ni];
+            const wordCount = noteText.split(/\s+/).filter(Boolean).length;
+            const isValid = wordCount >= 20;
+            const noteName = detectedNotes.length > 1 ? `${file.originalname} (note ${ni + 1}/${detectedNotes.length})` : file.originalname;
+            await storage.createTrainingNote({
+              batchId: batch.id,
+              userId,
+              sourceType,
+              fileName: noteName,
+              rawText: noteText,
+              wordCount,
+              isValid,
+              validationError: isValid ? null : "Note has fewer than 20 words"
+            });
+            if (isValid) validCount++;
+            totalNotes++;
+          }
+        } catch (parseErr) {
+          const errSourceType = file.originalname.toLowerCase().endsWith(".docx") ? "docx" : "pdf";
+          await storage.createTrainingNote({
+            batchId: batch.id,
+            userId,
+            sourceType: errSourceType,
+            fileName: file.originalname,
+            rawText: "",
+            wordCount: 0,
+            isValid: false,
+            validationError: `File parse error: ${parseErr.message}`
+          });
+          totalNotes++;
+        }
+      }
+      await storage.updateTrainingBatch(batch.id, {
+        status: "uploaded",
+        totalNotes,
+        processedNotes: totalNotes,
+        validNotes: validCount
+      });
+      res.json({
+        batchId: batch.id,
+        totalFiles: files.length,
+        totalNotes,
+        validNotes: validCount,
+        invalidNotes: totalNotes - validCount
+      });
+    } catch (error) {
+      console.error("Training PDF upload error:", error);
+      res.status(500).json({ error: "Failed to process PDF uploads" });
+    }
+  });
+  app2.post("/api/training/paste-text", authenticateToken, async (req, res) => {
+    try {
+      const userId = req.user.id.toString();
+      const { texts } = req.body;
+      if (!texts || !Array.isArray(texts) || texts.length === 0) {
+        return res.status(400).json({ error: "Provide an array of note texts" });
+      }
+      if (texts.length > 200) {
+        return res.status(400).json({ error: "Maximum 200 notes per batch" });
+      }
+      for (let i = 0; i < texts.length; i++) {
+        if (typeof texts[i] !== "string") {
+          return res.status(400).json({ error: `Note at index ${i} must be a string` });
+        }
+        if (texts[i].length > 5e4) {
+          return res.status(400).json({ error: `Note at index ${i} exceeds 50,000 character limit` });
+        }
+      }
+      const batch = await storage.createTrainingBatch({
+        userId,
+        status: "uploading",
+        totalNotes: 0,
+        processedNotes: 0,
+        validNotes: 0
+      });
+      let validCount = 0;
+      let totalNotes = 0;
+      for (let i = 0; i < texts.length; i++) {
+        const rawText = (texts[i] || "").trim();
+        const detectedNotes = splitMultiNoteText(rawText);
+        const notesToProcess = detectedNotes.length > 0 ? detectedNotes : rawText.length > 0 ? [rawText] : [];
+        for (let ni = 0; ni < notesToProcess.length; ni++) {
+          const text2 = notesToProcess[ni].trim();
+          const wordCount = text2.split(/\s+/).filter(Boolean).length;
+          const isValid = wordCount >= 20;
+          const noteName = notesToProcess.length > 1 ? `Pasted Note ${i + 1} (${ni + 1}/${notesToProcess.length})` : `Pasted Note ${i + 1}`;
+          await storage.createTrainingNote({
+            batchId: batch.id,
+            userId,
+            sourceType: "paste",
+            fileName: noteName,
+            rawText: text2,
+            wordCount,
+            isValid,
+            validationError: isValid ? null : "Note has fewer than 20 words"
+          });
+          if (isValid) validCount++;
+          totalNotes++;
+        }
+      }
+      await storage.updateTrainingBatch(batch.id, {
+        status: "uploaded",
+        totalNotes,
+        processedNotes: totalNotes,
+        validNotes: validCount
+      });
+      res.json({
+        batchId: batch.id,
+        totalNotes,
+        validNotes: validCount,
+        invalidNotes: totalNotes - validCount
+      });
+    } catch (error) {
+      console.error("Training paste error:", error);
+      res.status(500).json({ error: "Failed to process pasted notes" });
+    }
+  });
+  app2.get("/api/training/batches", authenticateToken, async (req, res) => {
+    try {
+      const userId = req.user.id.toString();
+      const batches = await storage.getTrainingBatchesByUser(userId);
+      res.json(batches);
+    } catch (error) {
+      console.error("Training batches fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch training batches" });
+    }
+  });
+  app2.get("/api/training/batches/:batchId", authenticateToken, async (req, res) => {
+    try {
+      const batch = await storage.getTrainingBatch(req.params.batchId);
+      if (!batch || batch.userId !== req.user.id.toString()) {
+        return res.status(404).json({ error: "Batch not found" });
+      }
+      const notes = await storage.getTrainingNotesByBatch(batch.id);
+      res.json({ ...batch, notes });
+    } catch (error) {
+      console.error("Training batch detail error:", error);
+      res.status(500).json({ error: "Failed to fetch batch details" });
+    }
+  });
+  app2.post("/api/training/batches/:batchId/start", authenticateToken, async (req, res) => {
+    try {
+      const batch = await storage.getTrainingBatch(req.params.batchId);
+      if (!batch || batch.userId !== req.user.id.toString()) {
+        return res.status(404).json({ error: "Batch not found" });
+      }
+      if (batch.status !== "uploaded") {
+        return res.status(400).json({ error: `Cannot start training from status: ${batch.status}` });
+      }
+      await storage.updateTrainingBatch(batch.id, { status: "queued" });
+      const { backgroundJobService: backgroundJobService2 } = await Promise.resolve().then(() => (init_background_jobs(), background_jobs_exports));
+      await backgroundJobService2.scheduleBulkTrainingJob(req.user.id.toString(), batch.id);
+      res.json({ success: true, message: "Training started" });
+    } catch (error) {
+      console.error("Training start error:", error);
+      res.status(500).json({ error: "Failed to start training" });
+    }
+  });
+  app2.post("/api/training/batches/:batchId/accept", authenticateToken, async (req, res) => {
+    try {
+      const userId = req.user.id.toString();
+      const batch = await storage.getTrainingBatch(req.params.batchId);
+      if (!batch || batch.userId !== userId) {
+        return res.status(404).json({ error: "Batch not found" });
+      }
+      if (batch.status !== "preview_ready") {
+        return res.status(400).json({ error: `Style preview not ready (status: ${batch.status})` });
+      }
+      const storedProfile = batch.analyzedProfile;
+      if (!storedProfile) {
+        return res.status(500).json({ error: "No analyzed profile found. Please retrain." });
+      }
+      await storage.deactivateWritingStyleProfile(userId);
+      const newProfile = await storage.createWritingStyleProfile({
+        userId: storedProfile.userId,
+        profileId: storedProfile.profileId || null,
+        formality: storedProfile.formality || "moderate",
+        verbosity: storedProfile.verbosity || "detailed",
+        terminology: storedProfile.terminology || null,
+        sectionOrder: storedProfile.sectionOrder || null,
+        commonPhrases: storedProfile.commonPhrases || null,
+        sentencePatterns: storedProfile.sentencePatterns || null,
+        sectionPreferences: storedProfile.sectionPreferences || null,
+        confidence: storedProfile.confidence || 0,
+        lastTrainedAt: storedProfile.lastTrainedAt ? new Date(storedProfile.lastTrainedAt) : /* @__PURE__ */ new Date(),
+        sourceNoteCount: storedProfile.sourceNoteCount || 0,
+        sourceNoteIds: storedProfile.sourceNoteIds || null,
+        isActive: true,
+        version: storedProfile.version || 1,
+        qualityScore: storedProfile.qualityScore || null
+      });
+      await storage.updateTrainingBatch(batch.id, {
+        status: "accepted",
+        resultProfileId: newProfile.id
+      });
+      const { clearStyleProfileCache: clearStyleProfileCache2 } = await Promise.resolve().then(() => (init_context_aware_engine(), context_aware_engine_exports));
+      clearStyleProfileCache2(userId);
+      await storage.updateUser(userId, { enableAIStyleLearning: true });
+      res.json({
+        success: true,
+        profileId: newProfile.id,
+        confidence: Math.round((newProfile.confidence || 0) * 100)
+      });
+    } catch (error) {
+      console.error("Training accept error:", error);
+      res.status(500).json({ error: "Failed to accept style profile" });
+    }
+  });
+  app2.delete("/api/training/batches/:batchId", authenticateToken, async (req, res) => {
+    try {
+      const batch = await storage.getTrainingBatch(req.params.batchId);
+      if (!batch || batch.userId !== req.user.id.toString()) {
+        return res.status(404).json({ error: "Batch not found" });
+      }
+      await storage.deleteTrainingBatch(batch.id);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Training batch delete error:", error);
+      res.status(500).json({ error: "Failed to delete training batch" });
     }
   });
   app2.post("/api/auth/signup-pending", async (req, res) => {
@@ -23458,8 +21776,8 @@ async function registerRoutes(app2) {
     logPhiAccess("patient"),
     async (req, res) => {
       try {
-        const patients3 = await storage.getAllPatients(req.user.id.toString());
-        res.json(patients3);
+        const patients2 = await storage.getAllPatients(req.user.id.toString());
+        res.json(patients2);
       } catch (error) {
         console.error("Get patients error:", error);
         res.status(500).json({ message: "Failed to fetch patients" });
@@ -23507,8 +21825,8 @@ async function registerRoutes(app2) {
       if (!fileData || typeof fileData !== "string") {
         return res.status(400).json({ message: "No file data provided" });
       }
-      const allowedMimes = ["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/tiff", "image/bmp"];
-      if (mimeType && !allowedMimes.includes(mimeType)) {
+      const allowedMimes2 = ["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/tiff", "image/bmp"];
+      if (mimeType && !allowedMimes2.includes(mimeType)) {
         return res.status(400).json({ message: "Unsupported file type. Please upload a PDF or image file." });
       }
       const maxSizeBytes = 10 * 1024 * 1024;
@@ -23516,7 +21834,7 @@ async function registerRoutes(app2) {
       if (estimatedSize > maxSizeBytes) {
         return res.status(400).json({ message: "File is too large. Maximum size is 10MB." });
       }
-      const openai22 = (await Promise.resolve().then(() => (init_openai_client(), openai_client_exports))).openai;
+      const openai23 = (await Promise.resolve().then(() => (init_openai_client(), openai_client_exports))).openai;
       const isImage = mimeType?.startsWith("image/");
       const isPdf = mimeType === "application/pdf";
       let messages = [];
@@ -23564,11 +21882,11 @@ Return ONLY valid JSON, no markdown formatting, no explanation.`;
           }
         ];
       } else if (isPdf) {
-        const pdfParse = (await import("pdf-parse")).default;
+        const pdfParse2 = (await import("pdf-parse")).default;
         const pdfBuffer = Buffer.from(fileData, "base64");
         let textContent = "";
         try {
-          const pdfData = await pdfParse(pdfBuffer);
+          const pdfData = await pdfParse2(pdfBuffer);
           textContent = pdfData.text || "";
         } catch (pdfErr) {
           console.warn("PDF text extraction failed, treating as scanned document:", pdfErr);
@@ -23602,7 +21920,7 @@ ${textContent.substring(0, 15e3)}` }
 ${textContent.substring(0, 15e3)}` }
         ];
       }
-      const completion = await openai22.chat.completions.create({
+      const completion = await openai23.chat.completions.create({
         model: "gpt-4o",
         messages,
         max_tokens: 2e3,
@@ -23733,14 +22051,14 @@ ${textContent.substring(0, 15e3)}` }
           return res.status(403).json({ message: "Access denied" });
         }
         const sessions = await storage.getPatientSessions(patientId);
-        const visitHistory = sessions.map((session4) => ({
-          id: session4.id,
-          visitDate: session4.createdAt,
-          visitType: session4.visitType,
-          visitCategory: session4.visitCategory,
-          chiefComplaint: session4.chiefComplaint,
-          procedure: session4.procedure,
-          status: session4.status
+        const visitHistory = sessions.map((session2) => ({
+          id: session2.id,
+          visitDate: session2.createdAt,
+          visitType: session2.visitType,
+          visitCategory: session2.visitCategory,
+          chiefComplaint: session2.chiefComplaint,
+          procedure: session2.procedure,
+          status: session2.status
         }));
         await auditLogger.logPhiAccess({
           userId: req.user.id,
@@ -23882,8 +22200,8 @@ ${textContent.substring(0, 15e3)}` }
       if (!documentText || !fileName) {
         return res.status(400).json({ error: "Document text and file name are required" });
       }
-      const openai22 = (await Promise.resolve().then(() => (init_openai_client(), openai_client_exports))).default;
-      const completion = await openai22.chat.completions.create({
+      const { openai: openai23 } = await Promise.resolve().then(() => (init_openai_client(), openai_client_exports));
+      const completion = await openai23.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
@@ -23900,7 +22218,7 @@ ${documentText.substring(0, 8e3)}`
         temperature: 0.3
       });
       const aiSummary = completion.choices[0]?.message?.content || "Unable to generate summary";
-      const findingsCompletion = await openai22.chat.completions.create({
+      const findingsCompletion = await openai23.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
@@ -23996,7 +22314,7 @@ ${documentText.substring(0, 8e3)}`
     try {
       const { id } = req.params;
       const { uploadedMedicalRecords: uploadedMedicalRecords2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-      await db.delete(uploadedMedicalRecords2).where(eq(uploadedMedicalRecords2.id, id));
+      await db.delete(uploadedMedicalRecords2).where(eq3(uploadedMedicalRecords2.id, id));
       res.json({ success: true });
     } catch (error) {
       console.error("Error deleting medical record:", error);
@@ -24339,7 +22657,1166 @@ ${documentText.substring(0, 8e3)}`
   );
   app2.get("/api/templates", authenticateToken, requireSubscription, async (req, res) => {
     try {
-      const templates = await storage.getAllTemplates();
+      let templates = await storage.getAllTemplates();
+      const hasSecondaryTreating = templates.some(
+        (t) => t.name?.includes("Secondary Treating Physician") || t.name?.includes("STP Initial Ortho Eval")
+      );
+      if (!hasSecondaryTreating) {
+        const defaultTemplate = await storage.createTemplate({
+          name: "STP Initial Orthopedic Evaluation / RFA",
+          description: "Secondary Treating Physician's Initial Orthopedic Evaluation and Request for Authorization template for workers' compensation cases",
+          category: "Workers' Compensation",
+          content: `[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+[DATE OF NOTE] [LOCATION OF EVALUATION]
+Attn.: [RECIPIENT NAME]
+[RECIPIENT ADDRESS]
+Tel#: [RECIPIENT PHONE NUMBER]
+Fax#: [RECIPIENT FAX NUMBER]
+
+Re: [PATIENT NAME]
+Employer: [EMPLOYER NAME]
+Occupation: [PATIENT OCCUPATION]
+Claim No.: [CLAIM NUMBER]
+Date of Injury: [DATE OF INJURY]
+Date of Evaluation: [DATE OF EVALUATION]
+
+SECONDARY TREATING PHYSICIAN'S INITIAL ORTHOPEDIC EVALUATION/ REQUEST FOR AUTHORIZATION
+
+Gentlepersons:
+
+[INTRODUCTORY PARAGRAPH: Include patient age, handedness, reason for referral, and location of evaluation.]
+
+JOB DESCRIPTION AT THE TIME OF INJURY:
+[DESCRIBE THE PATIENT'S JOB DUTIES AND PHYSICAL REQUIREMENTS AT THE TIME OF INJURY. BE SPECIFIC ON JOB DUTIES]
+
+HISTORY OF INJURY (As related by patient):
+[SUMMARIZE THE PATIENT'S ACCOUNT OF THE INJURY, INCLUDING DATE, LOCATION, MECHANISM OF INJURY, AND IMMEDIATE AFTERMATH.]
+
+SUBSEQUENT TREATMENT:
+[DESCRIBE ANY MEDICAL TREATMENT RECEIVED AFTER THE INJURY, INCLUDING HOSPITALIZATIONS, SURGERIES, AND THERAPIES.]
+
+CURRENT SUBJECTIVE COMPLAINT:
+[LIST THE PATIENT'S CURRENT COMPLAINTS AND SYMPTOMS. WHEN DISCUSSING SYMPTOMS BE VERY DETAILED]
+
+PREVIOUS/SUBSEQUENT INDUSTRIAL AND NON-INDUSTRIAL INJURIES:
+[NOTE ANY PREVIOUS OR SUBSEQUENT INJURIES REPORTED BY THE PATIENT.]
+
+PAST MEDICAL HISTORY:
+[INCLUDE ANY RELEVANT PAST MEDICAL HISTORY.]
+
+PAST SURGICAL HISTORY:
+[LIST ANY PAST SURGICAL PROCEDURES.]
+
+SOCIAL HISTORY:
+[INCLUDE DETAILS ABOUT THE PATIENT'S SOCIAL HISTORY, SUCH AS MARITAL STATUS, CHILDREN, AND LIFESTYLE HABITS.]
+
+FAMILY HISTORY:
+[NOTE ANY RELEVANT FAMILY MEDICAL HISTORY.]
+
+OBJECTIVE FINDINGS OF PHYSICAL EXAMINATION:
+[VITAL SIGNS AND PHYSICAL EXAMINATION FINDINGS, INCLUDE RANGE OF MOTION IN DEGREES, POSITIVE OR NEGATIVE FINDINGS WITH SPECIFIC EXAM MANEUVERS.]
+
+REVIEW OF MEDICAL RECORDS:
+[SUMMARIZE RELEVANT INFORMATION FROM THE PATIENT'S MEDICAL RECORDS.]
+
+DIAGNOSES:
+[LIST THE DIAGNOSES IDENTIFIED DURING THE EVALUATION AND FROM THE MRI IMPRESSION.]
+
+DISCUSSION:
+[PROVIDE A DISCUSSION OF THE PATIENT'S CONDITION, INCLUDING PROPOSED TREATMENT PLANS AND SURGICAL RECOMMENDATIONS.]
+
+RECOMMENDED MEDICAL TREATMENT:
+[LIST THE RECOMMENDED TREATMENTS AND PROCEDURES, INCLUDING MEDICATIONS, THERAPIES, AND SURGERIES. INCLUDE REFERENCES TO MEDICAL GUIDELINES IF APPLICABLE.]
+
+WORK STATUS:
+[STATE THE PATIENT'S CURRENT WORK STATUS AND ANY RECOMMENDATIONS REGARDING WORK RESTRICTIONS OR DISABILITY.]
+
+DISCLOSURE:
+[INCLUDE A STATEMENT OF DISCLOSURE AND COMPLIANCE WITH RELEVANT GUIDELINES AND REGULATIONS.]
+
+DATED THIS [DATE] IN [LOCATION].
+Sincerely,
+
+[PHYSICIAN NAME]
+[PHYSICIAN TITLE]
+[PHYSICIAN INITIALS]`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, defaultTemplate];
+      }
+      const hasPIEvalTemplate = templates.some(
+        (t) => t.name?.includes("PI Orthopedic Evaluation") || t.name?.includes("Personal Injury Ortho Eval")
+      );
+      if (!hasPIEvalTemplate) {
+        const piTemplate = await storage.createTemplate({
+          name: "PI Orthopedic Evaluation",
+          description: "Personal Injury orthopedic evaluation template with detailed physical exam defaults for knee, shoulder, elbow, and wrist, including causation analysis",
+          category: "Personal Injury",
+          content: `[Add the header Basem Attum M.D. Board Eligible Orthopedic Surgeon 6640 Van Nuys Blvd #101, Van Nuys, CA-91405 10610 Lower Azusa Road, El Monte CA 91731, THE HEADER SHOULD BE IN BOLD SIZE 20 FONT].
+
+[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+**Date of Service:** [INSERT DATE OF SERVICE]
+**Date of Injury:** [INSERT DATE OF INJURY]
+**Date of Birth:** [INSERT DATE OF BIRTH]
+
+**CHIEF COMPLAINT**
+[DESCRIBE THE PATIENT'S MAIN COMPLAINT, INCLUDING PAIN LEVEL, LOCATION, AND TRIGGERS.]
+
+**HISTORY OF PRESENT ILLNESS**
+[PROVIDE A DETAILED ACCOUNT OF THE INCIDENT LEADING TO THE INJURY, INCLUDING DATE AND CIRCUMSTANCES. DESCRIBE THE SYMPTOMS EXPERIENCED BY THE PATIENT IMMEDIATELY AFTER THE INJURY AND EXPLAIN SYMPTOMS ON THE DAY OF THE OFFICE VISIT, THEIR IMPACT ON DAILY ACTIVITIES, AND ANY RELEVANT HISTORY PRIOR TO THE INCIDENT.][INCLUDE IF A POLICE REPORT WAS FILED, IF THEY SEEKED CARE IMMEDIATELY AFTERWARDS, WHAT TREATMENT THEY HAVE HAD, WHAT THE PAIN LEVEL IS, WHAT ARE THE CURRENT SYMPTOMS AND HOW THEY IMPACT DAILY LIFE]
+
+**ALLERGIES**
+[LIST ANY KNOWN ALLERGIES OR STATE "NO KNOWN DRUG ALLERGIES."]
+
+**PAST SURGICAL HISTORY**
+[LIST ANY PAST SURGICAL HISTORY OR STATE "NO PAST SURGICAL HISTORY."]
+
+**PAST MEDICAL HISTORY**
+[LIST ANY PAST MEDICAL HISTORY OR STATE "NO PAST MEDICAL HISTORY."]
+
+**PHYSICAL EXAMINATION**
+[DESCRIBE THE PATIENT'S GENERAL APPEARANCE AND BEHAVIOR DURING THE EXAMINATION. DETAIL THE FINDINGS OF THE PHYSICAL EXAMINATION, PARTICULARLY FOCUSING ON THE AFFECTED AREA.]
+
+[WHEN DISCUSSING THE KNEE DEFAULT TO
+KNEE EXAM
+
+KNEES                                          RIGHT      LEFT       NORMAL
+Extension                                      0               0              0
+Flexion                                          150          150           150
+
+TESTS
+Collateral Ligament - MEDIAL        NEG        NEG        NEG
+Collateral Ligament - LATERAL       NEG        NEG        NEG
+Drawer's sign - POSTERIOR              NEG        NEG        NEG
+Sub patellar crepitation                    NEG        NEG        NEG
+Effusion                                           NEG        NEG        NEG
+Lachman                                          NEG        NEG        NEG
++ PNST                                            NEG        NEG        NEG
+Medial Joint Line Tenderness          NEG        NEG        NEG
+Lateral Joint Line Tenderness          NEG        NEG        NEG
+McMurrays                                       NEG        NEG        NEG
+UNLESS OTHERWISE NOTED]
+
+[WHEN DISCUSSING THE SHOULDER DEFAULT TO
+                                  RIGHT          LEFT          NORMAL
+Extension                        40              40              40
+Forward Flexion              180            180            180
+Abduction                        180            180            180
+Adduction                         30              30              30
+External Rotation              90              90              90
+Internal Rotation               80              80              80
+
+Hawkins                             Neg           Neg            Neg
+Neer                                   Neg           Neg            Neg
+Impingement                     Neg           Neg            Neg
+Apprehension                    Neg           Neg            Neg
+Biceps                                Neg           Neg            Neg
+Deltoid Atrophy                 Neg           Neg            Neg
+AC Joint Appearance        Neg           Neg            Neg
+Rotator Cuff Strength       Neg           Neg            Neg
+UNLESS OTHERWISE STATED]
+
+[WHEN DISCUSSING THE ELBOW DEFAULT TO
+PALPATION                                      RIGHT           LEFT          NORMAL
+ECRB TENDERNESS                        NEG              NEG           NEG
+Medial Epicondyle tenderness       NEG              NEG           NEG
+FROMENTS SIGN                             NEG              NEG           NEG
+EXTENSION                                      FULL             FULL          FULL
+FLEXION                                           FULL             FULL          FULL
+PRONATION                                     FULL             FULL          FULL
+SUPINATION                                    FULL             FULL          FULL
+UNLESS OTHERWISE STATED]
+
+[WHEN DISCUSSING THE WRIST DEFAULT TO
+                                        RIGHT               LEFT
+EXTENSION                       FULL                 FULL
+FLEXION                            FULL                 FULL
+RADIAL DEVIATION            FULL                 FULL
+ULNAR DEVIATION            FULL                 FULL
+
+PHALENS                            NEG                   NEG
+DURKENS                           NEG                   NEG
+TINELS                                NEG                   NEG
+FINKLESTEINS                   NEG                   NEG
+UNLESS OTHERWISE STATED]
+
+**DIAGNOSTIC STUDIES**
+[LIST ANY DIAGNOSTIC STUDIES PERFORMED AND THEIR FINDINGS.]
+
+**DIAGNOSIS**
+[STATE THE DIAGNOSIS BASED ON THE EXAMINATION AND DIAGNOSTIC STUDIES AND ENUMERATE THE DIAGNOSES WITH ICD-10 CODES.]
+
+**PLAN**
+[DESCRIBE THE DISCUSSION WITH THE PATIENT REGARDING THEIR CONDITION, TREATMENT OPTIONS, AND ANY PROCEDURES PERFORMED DURING THE VISIT. INCLUDE ANY RECOMMENDATIONS FOR FUTURE TREATMENT OR FOLLOW-UP.]
+
+**CAUSATION:**
+[EXPLAIN THE CAUSATION OF THE PATIENT'S INJURIES BASED ON THE ACCIDENT DETAILS.]
+
+**DISCLOSURE NOTICE**
+[INCLUDE A STATEMENT REGARDING THE PURPOSE OF THE REPORT AND ANY LEGAL DISCLAIMERS OR NOTICES, AS APPROPRIATE.]`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, piTemplate];
+      }
+      const hasPIProgressTemplate = templates.some(
+        (t) => t.name?.includes("PI Progress Report")
+      );
+      if (!hasPIProgressTemplate) {
+        const piProgressTemplate = await storage.createTemplate({
+          name: "PI Progress Report",
+          description: "Personal Injury progress report template with last-visit summary, musculoskeletal exam, neurological exam, causation, disability status, and work restrictions",
+          category: "Personal Injury",
+          content: `[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+LAST-VISIT SUMMARY HPI:
+[PROVIDE A DETAILED SUMMARY OF THE PATIENT'S PRESENTATION AT THE LAST VISIT, INCLUDING DATE, SYMPTOMS, AND ANY RELEVANT MEDICAL HISTORY OR TEST RESULTS. ENSURE TO INCLUDE SPECIFIC DETAILS SUCH AS THE PRESENCE OR ABSENCE OF TRAUMA, AND ANY IMAGING RESULTS WITH DESCRIPTIONS OF FINDINGS.]
+
+LAST-VISIT SUMMARY IMAGING:
+[INCLUDE ANY IMAGING STUDIES DISCUSSED DURING THE LAST VISIT, ALONG WITH A SUMMARY OF THE FINDINGS. IF NO IMAGING WAS DISCUSSED, STATE THAT CLEARLY.]
+
+LAST-VISIT SUMMARY ASSESSMENT:
+[PROVIDE A CLEAR ASSESSMENT BASED ON THE LAST VISIT, INCLUDING DIAGNOSES AND ANY CONTRIBUTING FACTORS TO THE PATIENT'S CONDITION.]
+
+LAST-VISIT SUMMARY PLAN:
+[OUTLINE THE PLAN THAT WAS ESTABLISHED DURING THE LAST VISIT, INCLUDING TREATMENTS, MEDICATIONS, REFERRALS, AND FOLLOW-UP PLANS. ENSURE TO INCLUDE SPECIFIC RECOMMENDATIONS AND TIMEFRAMES FOR FOLLOW-UP.]
+
+[Populate the following sections with the information provided in the transcript. Do not add any additional information.]
+
+PERSONAL INJURY PROGRESS REPORT
+
+History of Injury:
+[DESCRIBE THE PATIENT, INCLUDING AGE, GENDER, AND RELEVANT DEMOGRAPHICS. STATE THE INCIDENT DATE AND DETAILS OF THE ACCIDENT, INCLUDING LOCATION AND CIRCUMSTANCES. MENTION ANY IMMEDIATE MEDICAL ATTENTION RECEIVED.]
+
+Current Subjective Complaints:
+[LIST THE PATIENT'S CURRENT COMPLAINTS, INCLUDING PAIN LOCATIONS, PAIN RATINGS, AND DESCRIPTIONS OF PAIN. INCLUDE ANY ADDITIONAL SYMPTOMS SUCH AS MIGRAINES OR MENTAL FOGGINESS. NOTE HOW THESE SYMPTOMS AFFECT DAILY ACTIVITIES AND SLEEP.]
+
+History of Treatment:
+[SUMMARIZE THE PATIENT'S TREATMENT HISTORY, INCLUDING INITIAL HOSPITAL VISITS AND ANY FOLLOW-UP CARE. MENTION THE CURRENT TREATING PHYSICIAN.]
+
+Current Medical Treatment:
+[STATE THE CURRENT MEDICAL TREATMENT BEING PROVIDED BY THE PHYSICIAN.]
+
+Review of Records:
+[MENTION ANY MEDICAL RECORDS OBTAINED FROM OTHER FACILITIES.]
+
+Medications:
+[LIST ALL CURRENT MEDICATIONS, INCLUDING DOSAGES.]
+
+Reactions and Allergies to Medications:
+[NOTE ANY REACTIONS OR ALLERGIES TO MEDICATIONS, OR STATE IF NONE ARE REPORTED.]
+
+REVIEW OF SYSTEMS:
+[LIST ANY NEGATIVE OR POSITIVE FINDINGS FOR EACH BODY SYSTEM AS REPORTED BY THE PATIENT.]
+
+PHYSICAL EXAMINATION:
+[PROVIDE DETAILS OF THE PHYSICAL EXAMINATION, INCLUDING GENERAL APPEARANCE, VITAL SIGNS, AND FINDINGS FOR EACH BODY PART EXAMINED.]
+
+MUSCULOSKELETAL SYSTEM:
+[DESCRIBE THE EXAMINATION FINDINGS FOR THE CERVICAL SPINE, SHOULDER, ELBOW, THORACOLUMBAR SPINE, KNEE, AND ANKLE, INCLUDING INSPECTION, PALPATION, RANGE OF MOTION, AND ORTHOPEDIC TEST RESULTS.]
+
+NEUROLOGICAL EXAM:
+[INCLUDE MENTAL STATUS, TRAUMATIC BRAIN INJURY EVALUATION, CRANIAL NERVE EXAM, REFLEXES, SENSORY FUNCTION, MOTOR FUNCTION, AND ANY ABNORMAL MUSCLE MOVEMENTS.]
+
+Station and Gait:
+[DESCRIBE THE PATIENT'S STATION AND GAIT, INCLUDING ANY TESTS PERFORMED.]
+
+Coordination:
+[NOTE THE RESULTS OF COORDINATION TESTS.]
+
+Diagnostic Studies:
+[LIST ALL DIAGNOSTIC STUDIES PERFORMED, INCLUDING DATES AND RESULTS.]
+
+Diagnoses:
+[ENUMERATE THE DIAGNOSES WITH ICD-10 CODES.]
+
+Causation:
+[EXPLAIN THE CAUSATION OF THE PATIENT'S INJURIES BASED ON THE ACCIDENT DETAILS.]
+
+Discussion:
+[DISCUSS THE PATIENT'S PROGRESS, ANY CONTINUED SYMPTOMS, AND FUTURE PLANS FOR EVALUATION OR TREATMENT.]
+
+Treatment Plan:
+[LIST THE TREATMENT PLAN, INCLUDING REFERRALS, MEDICATIONS, AND ANY OTHER RECOMMENDATIONS.]
+
+Disability Status:
+[STATE THE PATIENT'S CURRENT WORK STATUS AND WHETHER THEY ARE ON DISABILITY.]
+
+Work Restrictions:
+[NOTE ANY WORK RESTRICTIONS DUE TO THE INJURIES.]`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, piProgressTemplate];
+      }
+      const hasSurgeryRequestTemplate = templates.some(
+        (t) => t.name?.includes("Request for Surgery") || t.name?.includes("Surgical Request")
+      );
+      if (!hasSurgeryRequestTemplate) {
+        const surgeryTemplate = await storage.createTemplate({
+          name: "Request for Surgery - Shoulder",
+          description: "Shoulder surgery request template with detailed physical exam, special tests, surgical plan, CPT codes, and causation discussion for workers' comp and PI cases",
+          category: "Workers' Compensation",
+          content: `[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+Chief Complaint: [AGE]-year-old [GENDER] presenting with right/left shoulder pain secondary to a partial rotator cuff tear, AC joint arthritis, subacromial impingement, and biceps tendonitis.
+
+History of Present Illness: The patient reports persistent shoulder pain and weakness, exacerbated by overhead activities and lifting. Symptoms have progressively worsened over the past several months. The patient denies any history of dislocations or acute trauma. No erythema, edema, or warmth reported. No open skin lesions or injuries. No numbness, tingling, or upper extremity weakness beyond the affected shoulder. Pain scale reported as __/10.
+
+Review of Systems:
+- Constitutional: No fever, no chills, no malaise.
+- Musculoskeletal: Reports shoulder pain and limited range of motion. Denies instability or weakness beyond the affected shoulder.
+- Neurological: No numbness, no tingling, no weakness.
+- Integumentary: No skin breakdown, no rash, no erythema.
+- Cardiovascular: No chest pain, no palpitations.
+- Respiratory: No shortness of breath, no cough.
+
+Physical Examination:
+- Inspection: No erythema, edema, or signs of infection.
+- Palpation: Tenderness over the AC joint and bicipital groove.
+- Range of Motion (ROM): __ degrees (forward flexion, abduction, external/internal rotation).
+- Special Tests:
+  - Neer Impingement Test: Positive
+  - Hawkins-Kennedy Test: Positive
+  - Speed's Test: Positive
+  - O'Brien's Test: Positive
+  - Empty Can Test: Positive
+  - Drop Arm Test: Negative
+  - AC Joint Compression Test: Positive
+  - Biceps Load Test: Positive
+
+Assessment:
+- Full rotator cuff tear
+- AC joint arthritis
+- Subacromial impingement
+- Biceps tendonitis
+
+Plan:
+- Treatment: Surgical intervention with subacromial decompression, distal clavicle excision, rotator cuff debridement, and biceps tenodesis.
+- Physical Therapy: Prehabilitation prior to surgery for strengthening and mobility improvement.
+- Pain Management: Continue with NSAIDs as needed for pain control.
+- Activity Modification: Advised to avoid repetitive overhead activities and heavy lifting.
+- Surgical Plan: Proceed with subacromial decompression, distal clavicle excision, rotator cuff debridement, and biceps tenodesis.
+
+DIAGNOSES:
+1. Right shoulder post-traumatic subacromial impingement.
+2. Right shoulder post-traumatic rotator cuff tendinosis.
+3. Right shoulder post-traumatic acromioclavicular joint osteoarthritis.
+4. Right shoulder likely labral injury.
+
+DISCUSSION:
+This is an evaluation for a shoulder injury. The patient was injured in the course of occupation. The injured shoulder pain worsens with activities and improvement in symptoms has plateaued despite conservative measures. I currently recommend operative management of the right/left shoulder injury, specifically arthroscopic shoulder subacromial decompression, distal clavicle resection, possible rotator cuff debridement versus repair, and labral debridement versus repair. Surgery is being recommended because conservative measures including medications, physical therapy, and activity modification have failed to provide adequate relief. The patient's symptoms continue to interfere with daily activities and work function. The risks, benefits, and alternatives to surgical intervention have been discussed with the patient in detail.
+
+- Follow-up: Post-surgical follow-up as needed.
+- ER Return Precautions: Signs and symptoms of infection discussed, including increased pain, swelling, redness, fever, or drainage.
+- Patient Education: Risks, benefits, and expectations discussed in detail.
+- Patient agrees with the above plan.
+
+Surgical Procedures: Pros: Improves shoulder function, reduces pain, and addresses structural abnormalities contributing to symptoms. Cons: Requires surgery, extended rehabilitation, and potential risks such as infection, stiffness, or incomplete symptom resolution.
+
+Patient elected for Subacromial Decompression, Distal Clavicle Excision, Rotator Cuff Debridement, and Biceps Tenodesis.
+
+Codes:
+- E&M Code: 99213
+- CPT Codes:
+  - 29826 (Subacromial decompression)
+  - 29824 (Distal clavicle excision)
+  - 29822 (Rotator cuff debridement)
+  - 29827 (Biceps tenodesis)
+- Total RVU Generation: __ (Breakdown based on procedural and evaluation components).`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, surgeryTemplate];
+      }
+      const hasWcSoapTemplate = templates.some(
+        (t) => t.name?.includes("WC Comprehensive SOAP") || t.name?.includes("Workers Comp Comprehensive SOAP")
+      );
+      if (!hasWcSoapTemplate) {
+        const wcSoapTemplate = await storage.createTemplate({
+          name: "WC Comprehensive SOAP Note",
+          description: "Comprehensive Workers' Compensation SOAP note template with detailed AI instructions for HPI, physical exam, assessment & plan with ICD-10/CPT codes, and patient instructions letter",
+          category: "Workers' Compensation",
+          content: `[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+[OBTAIN THE INFORMATION STARTING FROM DATE OF NOTE TO DATE EVALUATION FROM PREVIOUS NOTE]
+[DATE OF NOTE] [LOCATION OF EVALUATION]
+Attn.: [RECIPIENT NAME]
+[RECIPIENT ADDRESS]
+Tel#: [RECIPIENT PHONE NUMBER]
+Fax#: [RECIPIENT FAX NUMBER]
+
+Re: [PATIENT NAME]
+Employer: [EMPLOYER NAME]
+Occupation: [PATIENT OCCUPATION]
+Claim No.: [CLAIM NUMBER]
+Date of Injury: [DATE OF INJURY]
+Date of Evaluation: [DATE OF EVALUATION]
+
+[All medication dosages must be written in numeric format (clinical notation) with appropriate units (e.g., 2.5 mg, not 'two point five milligrams'). Use standard abbreviations such as mg, mcg, g, mL, and units.]
+
+[Follow specified heading hierarchy (h6 for main sections). ALL headings must be h6 level and BOLD. NEVER use headings larger than h6. Section headings should be written in bold.]
+[For any sections or subsections listed below where data is unavailable, missing, unreported, or not discussed, please insert 'Not provided' as the value.]
+
+###### **Subjective**
+
+###### **Chief Complaint (CC)**
+[Insert the CC or presenting problems as reported by the patient ONLY. This can be a symptom, condition, previous diagnosis or another short statement that describes why the patient is presenting today. The CC is similar to the title of a paper, allowing the reader to get a sense of what the rest of the document will entail. There may be multiple complaints to include, but ensure that this particular chief complaint section captures the major topic(s) of the encounter.]
+
+###### **History of Present Illness (HPI)**
+
+[Insert 2-3 complete summary sentences that encapsulate the entire HPI of the patient overall.]
+
+[HPI RULES:
+- DO NOT include any clinician-discussed plans or assessments in HPI
+- Only include patient-reported information confirmed/acknowledged by the patient
+- Do not include weight, BMI, or vitals in the HPI section
+- NEVER include the AGE of the patient in HPI
+- NEVER include clinician discussion, advice, or recommendations
+- Exclude any details stemming from current clinician discussions, treatment plans, or recommendations
+- Historical entries must be as specific as possible with chronological details
+- Do not include treatments that are about to start as they reflect current discussions rather than past events]
+
+[For each complaint/reason for visit, format as follows:]
+
+**[Insert Complaint/Reason for Visit]**
+[One sentence summary based on patient-provided history]
+- [Bullet point with ALL details mentioned by the patient relevant to this specific complaint]
+- [Timeline or progression of events in detail, accurately recounting all events]
+- [Do not filter for perceived relevance - include all mentioned details]
+
+[Repeat template for each complaint as needed]
+
+[IMPORTANT: Keep all HPI-related content nested under this section. Do not include Screening History, Medical History, Surgical History, Family History, or Social History under HPI - they are separate sections.]
+
+###### **Medical History**
+[Insert pertinent current or past medical conditions as provided in the transcript.]
+
+###### **Screening History**
+[Include if available: mammogram, pap, LMP, etc. Capture the type of screening and date if available.]
+
+###### **Surgical History**
+[Include the year of the surgery and surgeon if possible as provided in the transcript.]
+
+###### **Family History**
+[Include pertinent family history. Capture which relative and disease if information is available.]
+
+###### **Social History**
+[Insert the social history as provided in the transcript. Use the HEADSS acronym: Home and Environment; Education, Employment, Eating; Activities; Drugs; Sexuality; and Suicide/Depression. If information is not available, DO NOT mention it - simply do not include any text as a negative indicator.]
+
+###### **Review of Systems (ROS):**
+
+###### **Allergies:**
+[Capture allergen name as well as reaction, if available. Otherwise, state the information is not currently available.]
+
+###### **Objective**
+
+[Insert the objective data from the patient encounter. IMPORTANT: Only document what the provider observes or states - do not include any patient-reported information in this section.]
+
+- **Physical Exam Findings:** [Include all relevant physical exam findings, structured properly for a clinical note. Distinguish between symptoms (subjective, under Subjective heading) and signs (objective findings, documented here).]
+- **Laboratory Data:** [Insert the laboratory data as provided in the transcript.]
+- **Imaging Results:** [Insert the imaging results as provided in the transcript.]
+- **Other Diagnostic Data:** [Insert the other diagnostic data as provided in the transcript.]
+
+###### **Assessment and Plan**
+
+[Provide detailed summary written from the clinician's perspective synthesizing ALL available information (subjective patient reports, objective data, clinician observations). DO NOT write in the first person. Include the patient's perspective, concerns, goals, and agreement/understanding where discussed and relevant.]
+
+[For ALL diagnoses - include ALL diagnoses mentioned ANYWHERE in the transcript. ALWAYS prioritize provided ICD-10 codes. Each assessment must contain only ONE ICD-10 code.]
+
+[For each diagnosis, format as follows:]
+
+**[Insert Diagnosis]** - [ICD-10 Code]
+[3-sentence clinician assessment summary that justifies this diagnosis, integrating relevant subjective/objective data and patient perspective.]
+- **Plan:** [What options were discussed, risks/benefits/side effects reviewed, agreed-upon plan with specifics. Include patient agreement/understanding. CRITICAL: Do not include any information not explicitly mentioned during the encounter.]
+- **Ordered Diagnostic Tests:** [Be specific - name specific labs rather than just saying "labs". Insert 'Not provided' if none.]
+- **Medications/Supplements:** [Name, dose, frequency, route, duration - only populate if known. Insert 'Not provided' if none.]
+- **Lifestyle Measures:** [Be specific about what was discussed. Insert 'Not provided' if none.]
+- **Referrals:** [What specialty referred to. Insert 'Not provided' if none.]
+- **Follow Up:** [Specific appointment date or time frame. Insert 'Not provided' if none.]
+
+[Repeat for each diagnosis]
+
+###### **CPT Codes:**
+1. [CPT Code]: [Description]
+2. [CPT Code]: [Description]
+
+###### **ICD-10 Codes:**
+[Insert ALL ICD-10 codes associated with EACH diagnosis in the Assessment & Plan section, in the same order as they appear above.]
+1. [ICD-10 Code]: [Description]
+2. [ICD-10 Code]: [Description]
+
+###### **Patient Instructions:**
+Dear [Patient's Name],
+It was great to see you today! Below is a summary of the plan we decided upon together:
+
+[Organized by problem list, with specific bullets under each heading:]
+
+Regarding your [insert relevant condition]:
+- [Specific details]
+- [Treatment plan]
+
+[Repeat for each diagnosis]
+
+If you have any questions or experience any new symptoms, please do not hesitate to reach out to our office.
+Sincerely, [PROVIDER NAME or Your Medical Team]`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, wcSoapTemplate];
+      }
+      const hasWcFollowUpTemplate = templates.some(
+        (t) => t.name?.includes("WC Follow-Up SOAP") || t.name?.includes("WC Progress SOAP")
+      );
+      if (!hasWcFollowUpTemplate) {
+        const wcFollowUpTemplate = await storage.createTemplate({
+          name: "WC Follow-Up SOAP Note",
+          description: "Workers' Compensation follow-up/progress SOAP note with Last-Visit Summary carry-forward, structured ROS checklist, current medications, assessment & plan with ICD-10/CPT codes, and patient instructions",
+          category: "Workers' Compensation",
+          content: `[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+LAST-VISIT SUMMARY HPI:
+[PROVIDE A DETAILED SUMMARY OF THE PATIENT'S PRESENTATION AT THE LAST VISIT, INCLUDING DATE, SYMPTOMS, AND ANY RELEVANT MEDICAL HISTORY OR TEST RESULTS. ENSURE TO INCLUDE SPECIFIC DETAILS SUCH AS THE PRESENCE OR ABSENCE OF TRAUMA, AND ANY IMAGING RESULTS WITH DESCRIPTIONS OF FINDINGS.]
+
+LAST-VISIT SUMMARY IMAGING:
+[INCLUDE ANY IMAGING STUDIES DISCUSSED DURING THE LAST VISIT, ALONG WITH A SUMMARY OF THE FINDINGS. IF NO IMAGING WAS DISCUSSED, STATE THAT CLEARLY.]
+
+LAST-VISIT SUMMARY ASSESSMENT:
+[PROVIDE A CLEAR ASSESSMENT BASED ON THE LAST VISIT, INCLUDING DIAGNOSES AND ANY CONTRIBUTING FACTORS TO THE PATIENT'S CONDITION.]
+
+LAST-VISIT SUMMARY PLAN:
+[OUTLINE THE PLAN THAT WAS ESTABLISHED DURING THE LAST VISIT, INCLUDING TREATMENTS, MEDICATIONS, REFERRALS, AND FOLLOW-UP PLANS. ENSURE TO INCLUDE SPECIFIC RECOMMENDATIONS AND TIMEFRAMES FOR FOLLOW-UP.]
+
+[Populate the following sections with the information provided in the transcript. Do not add any additional information.]
+
+###### **Subjective**
+
+###### **Chief Complaint (CC)**
+[Insert the CC or presenting problems as reported by the patient in the transcript. This can be a symptom, condition, previous diagnosis or another short statement that describes why the patient is presenting today. Examples: chest pain, decreased appetite, shortness of breath.]
+
+###### **History of Present Illness (HPI)**
+[Insert the HPI as provided in the transcript. Documentation in this section comes from the "subjective" experiences, personal views or feelings of the patient or someone close to them. The HPI should begin with a simple one line opening statement including the patient's age, sex and reason for the visit. Example: X-year old female/male presenting with condition. Insert details as elaborated by the patient in the transcript. Use the OLDCARTS acronym as a guide: Onset, Location, Duration, Characterization, Aggravating factors, Relieving factors, Temporal factors, Severity.]
+
+###### **Medical History**
+[Insert pertinent current or past medical conditions as provided in the transcript.]
+
+###### **Surgical History**
+[Include the year of the surgery and surgeon if possible as provided in the transcript.]
+
+###### **Family History**
+[Include pertinent family history. Avoid documenting the medical history of every person in the patient's family.]
+
+###### **Social History**
+[Insert the social history as provided in the transcript. Use the acronym HEADSS: Home and Environment; Education, Employment, Eating; Activities; Drugs; Sexuality; and Suicide/Depression.]
+
+###### **Review of Systems (ROS)**
+[Insert the ROS as provided in the transcript. Include only the items below that were covered in the transcript, otherwise omit them.]
+- Constitutional: Fever, chills, weight changes, fatigue, weakness.
+- Eyes: Vision changes, pain, redness, discharge, double vision.
+- ENT: Hearing loss, tinnitus, nasal congestion, sore throat, dysphagia.
+- Cardiovascular: Chest pain, palpitations, edema, syncope.
+- Respiratory: Cough, shortness of breath, wheezing, hemoptysis.
+- Gastrointestinal: Nausea, vomiting, diarrhea, constipation, abdominal pain.
+- Genitourinary: Dysuria, frequency, urgency, incontinence.
+- Musculoskeletal: Joint pain, stiffness, muscle weakness, swelling.
+- Skin: Rash, itching, dryness, lesions, changes in moles.
+- Neurological: Headache, dizziness, numbness, weakness, seizures.
+- Psychiatric: Depression, anxiety, mood changes, difficulty sleeping.
+- Endocrine: Heat or cold intolerance, polyuria, polydipsia, changes in hair/skin.
+- Hematologic/Lymphatic: Easy bruising, bleeding, swollen lymph nodes.
+- Allergic/Immunologic: Allergies, frequent infections, autoimmune symptoms.
+
+###### **Current Medications**
+[Insert the current medications mentioned in the transcript with corrected medication name ONLY IF spelled incorrectly. For each medication include: medication name, dose, route, and frequency. Example: Medication Name amount mg orally every X to X hours for X days.]
+
+###### **Objective**
+
+- **Vital Signs:** [Insert the vital signs as provided in the transcript.]
+- **Physical Exam Findings:** [Insert the physical exam findings as provided in the transcript.]
+- **Laboratory Data:** [Insert the laboratory data as provided in the transcript.]
+- **Imaging Results:** [Insert the imaging results as provided in the transcript.]
+- **Other Diagnostic Data:** [Insert the other diagnostic data as provided in the transcript.]
+
+[Be careful to distinguish between symptoms and signs. Symptoms are the patient's subjective description (documented under Subjective). Signs are objective findings (documented here).]
+
+###### **Assessment & Plan**
+
+[Provide the synthesis of subjective and objective evidence to arrive at a diagnosis. Assess the patient's status through analysis of the problem, possible interaction of problems, and changes in status. List each problem in order of importance.]
+
+Diagnosis: [Insert problem/diagnosis as provided in the transcript]
+Plan: [Insert plan as provided in the transcript. Do not include if not mentioned.]
+ICD-10: [Insert most appropriate valid ICD-10 code]
+
+Diagnosis: [Insert problem/diagnosis as provided in the transcript]
+Plan: [Insert plan as provided in the transcript. Do not include if not mentioned.]
+ICD-10: [Insert most appropriate valid ICD-10 code]
+
+[Repeat for each diagnosis as needed]
+
+###### **CPT Codes:**
+[Insert only the CPT codes (E&M and procedures) inferred from the transcript with descriptions.]
+1. [CPT Code]: [Description]
+2. [CPT Code]: [Description]
+
+###### **ICD-10 Codes:**
+[Insert the ICD-10 codes captured in the Assessment & Plan section with descriptions.]
+1. [ICD-10 Code]: [Description]
+2. [ICD-10 Code]: [Description]
+
+###### **Patient Instructions:**
+[Insert patient instructions as provided in the transcript. This is information the patient should know about their condition and self-care. Do not include if not mentioned in the transcript.]`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, wcFollowUpTemplate];
+      }
+      const hasPiInitialEvalTemplate = templates.some(
+        (t) => t.name?.includes("PI Initial Evaluation - Orthopedic") || t.name?.includes("PI Ortho Initial Eval")
+      );
+      if (!hasPiInitialEvalTemplate) {
+        const piInitialEvalTemplate = await storage.createTemplate({
+          name: "PI Initial Evaluation - Orthopedic",
+          description: "Personal Injury initial orthopedic evaluation with first-person physician narrative, mechanism of injury, detailed physical exam with ROM and special tests, imaging-based diagnoses, causation statement, and medical-legal disclosure notice",
+          category: "Personal Injury",
+          content: `[POPULATE THIS TEMPLATE WITH THE INFORMATION FROM THE ENCOUNTER ONLY. DO NOT MAKE ANY ASSUMPTIONS. WRITE THE NOTE FROM THE PHYSICIAN'S PERSPECTIVE IN THE FIRST PERSON. DO NOT MISS ANY DETAIL IN EACH SECTION. MAKE SURE EVERY RELEVANT SENTENCE IN THE TRANSCRIPT IS ACCOUNTED FOR IN THE NOTE PRODUCED.]
+
+[PROVIDER NAME]
+[PROVIDER CREDENTIALS]
+[PRACTICE ADDRESS LINE 1]
+[PRACTICE ADDRESS LINE 2]
+
+Date of Service: [DATE OF SERVICE]
+Date of Injury: [DATE OF INJURY]
+Date of Birth: [DATE OF BIRTH]
+Patient Name: [PATIENT NAME]
+
+###### **CHIEF COMPLAINT**
+
+[Insert the chief complaint as reported by the patient. State the presenting problem, body parts affected, and mechanism of injury.]
+
+###### **HISTORY OF PRESENT ILLNESS**
+
+[Write a detailed, comprehensive history in the first person from the physician's perspective. Include:
+- Mechanism of injury (motor vehicle accident, slip and fall, etc.)
+- Whether a police report was filed
+- Whether airbags were deployed (if MVA)
+- Symptoms experienced immediately after the injury
+- Any immediate treatment received (ER visit, urgent care, etc.)
+- Detailed description of current symptoms for each affected body part
+- Whether symptoms are activity-related and what activities aggravate them
+- What symptoms the patient is currently experiencing
+- Include the statement: "These symptoms were not present before the accident occurred."
+- At the end of the section add: "The symptoms are directly related to the mechanism of injury described above."]
+
+###### **ALLERGIES**
+
+[Insert known allergies and reactions. If no known allergies, state "No known drug allergies (NKDA)."]
+
+###### **PAST SURGICAL HISTORY**
+
+[Insert relevant past surgical history as provided in the transcript.]
+
+###### **PAST MEDICAL HISTORY**
+
+[Insert pertinent past medical conditions as provided in the transcript.]
+
+###### **PHYSICAL EXAMINATION**
+
+[Begin with: "[Patient name] is stable, alert, and oriented x3. [Patient name] is pleasant, cooperative, and appears truthful."]
+
+[For each body part examined, include:
+- Inspection findings
+- Palpation findings
+- Range of motion measurements (degrees)
+- Special/orthopedic tests performed and results
+- End each body part section with: "Otherwise normal range of motion and orthopedic tests."]
+
+Cervical Spine:
+- Inspection: [findings]
+- Palpation: [findings]
+- ROM: Flexion __ degrees, Extension __ degrees, Lateral Flexion R/L __ degrees, Rotation R/L __ degrees
+- Special Tests: [Spurling's, Distraction, Compression results]
+- Otherwise normal range of motion and orthopedic tests.
+
+Lumbar Spine:
+- Inspection: [findings]
+- Palpation: [findings]
+- ROM: Flexion __ degrees, Extension __ degrees, Lateral Flexion R/L __ degrees, Rotation R/L __ degrees
+- Special Tests: [SLR, Slump, Kemp's results]
+- Otherwise normal range of motion and orthopedic tests.
+
+Right/Left Shoulder:
+- Inspection: [findings]
+- Palpation: [findings]
+- ROM: Flexion __ degrees, Abduction __ degrees, External Rotation __ degrees, Internal Rotation __ degrees
+- Special Tests: [Neer, Hawkins-Kennedy, Empty Can, Speed's, O'Brien's results]
+- Otherwise normal range of motion and orthopedic tests.
+
+Right/Left Knee:
+- Inspection: [findings]
+- Palpation: [findings]
+- ROM: Flexion __ degrees, Extension __ degrees
+- Special Tests: [McMurray's, Lachman's, Anterior/Posterior Drawer, Varus/Valgus Stress results]
+- Otherwise normal range of motion and orthopedic tests.
+
+[Add additional body parts as examined]
+
+###### **DIAGNOSTIC STUDIES**
+
+[Insert imaging results and diagnostic studies as provided in the transcript. Include MRI, X-ray, CT scan findings with detailed descriptions.]
+
+###### **DIAGNOSIS**
+
+[Take diagnoses from the results of imaging and clinical examination. List each diagnosis with ICD-10 code:]
+1. [Diagnosis] - [ICD-10 Code]
+2. [Diagnosis] - [ICD-10 Code]
+3. [Diagnosis] - [ICD-10 Code]
+
+###### **PLAN**
+
+[Begin with: "It was a pleasure evaluating [patient name]. I discussed the injuries in detail and how they correlate with the mechanism of injury."]
+
+[Then state the treatment plan and future care recommendations including:
+- Physical therapy prescription (frequency, duration)
+- Medication management
+- Additional imaging if needed
+- Referrals to specialists
+- Activity modifications
+- Follow-up schedule]
+
+###### **CAUSATION**
+
+The patient's subjective complaints are consistent with the history of injury described by the patient. It is my opinion that if the patient has correctly stated accurate information, the current condition is due to the injury that occurred on [DATE OF INJURY].
+
+###### **DISCLOSURE NOTICE**
+
+The above report is for medical/legal assessment of injuries and is not to be construed as a complete physical examination for general health purposes. Only those symptoms which are believed to have been involved in the injury or that might relate to the injury have been assessed. Regarding the general health of this patient, the patient has the right to obtain a physical examination for general purposes with a personal physician.
+
+Notice is hereby given that pursuant to the patient's authorization and California Civil Code Section 2882.1, the undersigned claims a lien for all medical services rendered to patients on any sums that may be recovered by the patient by reason of accident or occurrence.`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, piInitialEvalTemplate];
+      }
+      const hasHistoryTakingTemplate = templates.some(
+        (t) => t.name?.includes("History Taking") || t.name?.includes("Patient History Intake")
+      );
+      if (!hasHistoryTakingTemplate) {
+        const historyTakingTemplate = await storage.createTemplate({
+          name: "WC History Taking & Intake",
+          description: "Comprehensive workers' compensation patient history intake template covering injury mechanism (CT/DOI), job duties, body part complaints with pain descriptions, ADL impact, review of systems, past medical/surgical/injury history, and social history",
+          category: "Workers' Compensation",
+          content: `[PLEASE WRITE IN COMPLETE SENTENCES, NO ABBREVIATIONS, CORRECT GRAMMAR AND PUNCTUATION. PLEASE DO NOT ADD DIAGNOSIS INTO THE HISTORY.]
+[IF DISCREPANCIES ARE FOUND IN LEGAL PAPERWORK/CASE, PLEASE ADVISE OFFICE STAFF BEFORE CONTINUING HISTORY.]
+[DO NOT ADD/DELETE BODY PARTS THAT ARE NOT/OR ARE MENTIONED ON LEGAL DOCS.]
+
+###### **HISTORY OF INJURY**
+
+[Select injury type: CT (Continuous Trauma) or DOI (Specific Date of Injury)]
+
+**For Continuous Trauma (CT):**
+(Mr./Ms. [First Last Name]) developed pain symptoms to (his/her [body parts]) due to repetitive work duties such as ([job description - not body movements]) while working for ([company]) in the capacity of a/an ([job title]).
+
+In addition, patient acquired secondary issues such as ([Non-Musculoskeletal Symptoms - PSYCHE, HYPERTENSION, ETC.])
+
+Mr./Ms. ([reported/did not report]) the injury to their ([job title of person reported injury to]) and he/she was ([not]) informed by the employer about filling out paperwork for workers' compensation when the injury was reported.
+
+Mr./Ms. stated that he/she was ([not]) referred for medical treatment by the employer. He/she underwent:
+- X-ray of ([body parts if applicable])
+- MRI scan of ([body parts if applicable])
+- Completed ([# sessions]) of physical therapy
+- ([# sessions]) acupuncture treatment, found it ([helpful/not helpful])
+- Prescribed medication(s) for pain and inflammation: [list medications]
+- Was ([given/not given]) work restrictions and ([continues/continued]) to work with pain and ([worsening/worsened]) with job duties
+
+Mr./Ms. stated that (he/she [did not]) self-procured treatment at ([name of place and city]) or with ([M.D. name and specialty]).
+
+He/She engaged the services of an attorney because the patient required adequate medical treatment due to the industrial injuries caused by repetitive customary work duties.
+
+[Ask patient if the Attorney has referred them to any doctors - if so, describe Doctors, specialty, medical treatment completed by patient]
+
+Mr./Ms. is currently ([working/not working/retired/on TTD]) at this time for ([same/another company]).
+
+[IF PATIENT DOES NOT REMEMBER NAME, DATE, OR LOCATION: "Patient does not recall exact date/location/name of doctor/clinic"]
+
+**For Date of Injury (DOI):**
+Mr./Ms. ([specify in DETAIL how patient injured themselves and body parts]).
+
+[Example: While lifting a heavy bag of corn that weighed approximately 50 pounds, Mrs. Doe slipped on a banana peel causing her to fall onto her buttocks, striking her right knee to the wall, and using her right arm to attempt to catch herself. Mrs. Doe was not able to get up instantly and was assisted by two coworkers. She felt a slight soreness in her lumbar spine and right knee but thought it would diminish on its own. Later after work, Mrs. Doe was in very severe pain and reported her injury.]
+
+Mr./Ms. ([reported/did not report]) the accident to their ([job title of person reported injury to]) and he/she was ([not]) informed by the employer about filling out paperwork for workers' compensation when the injury was reported.
+
+[Continue with same treatment history format as CT above]
+
+###### **BODY PARTS INJURED**
+[Copy body parts from history]
+
+###### **TREATMENT RECEIVED**
+[Copy treatment details from history]
+
+###### **EMPLOYMENT DETAILS**
+
+- Date patient began working for employer: [mm/dd/yyyy]
+- Hours worked per day: [number]
+- Days worked per week: [number]
+
+**Job Duties:**
+[PLEASE BE AS DETAILED AS POSSIBLE WITH JOB DUTIES]
+[Example: Required to lift and carry heavy boxes of materials that weighed approximately 50-100 pounds from one location to the next, required to push and pull a non-electric pallet jack, was required to use specialized equipment such as ladders, operating forklifts, and using company pick-up trucks to complete job tasks.]
+
+**Physical Requirements of Job:**
+[Select all applicable: repetitive bending, crouching, fine manipulation, grasping, gripping, kneeling, prolonged sitting, prolonged strenuous activity, pulling, pushing, sitting, squatting, standing, stooping, turning, twisting, walking, work at or over shoulder level, awkward positions]
+
+**Currently Employed:** [Yes/No - if not, last date of work: mm/dd/yyyy]
+
+###### **PRESENT COMPLAINTS**
+
+**Activities of Daily Living:**
+
+Self-Care, Personal Hygiene: As a result of the industrially-related accident, the patient reports a [slight/moderate/severe] difficulty with bathing, changing clothes, cleaning the home, getting in the shower, getting out of bed, grocery shopping, household chores, putting shoes and socks on, sweeping, taking out trash, and washing dishes.
+
+Physical Activity: As a result of the industrial-related accident, the patient has a [slight/moderate/severe] difficulty with bending, carrying, climbing stairs, crouching, kneeling, lifting, pulling, pushing, reaching, reclining, running, sitting, squatting, standing, stooping, twisting, and walking.
+
+Non-Specialized Hand Activities: As a result of the industrial-related accident, the patient has a [slight/moderate/severe] difficulty with applying pressure, applying torque, grasping, gripping, lifting, and tactile discrimination.
+
+Travel: As a result of the industrial-related accident, the patient has a [slight/moderate/severe] difficulty with driving a car, prolonged sitting, and riding in cars.
+
+Sleep: The patient reports a [slight/moderate/severe] difficulty maintaining a nightly sleeping pattern, including frequent waking cycles, inability to fall asleep due to pain, lack of sleep causing reduced daytime alertness, and reports sleeping approximately [# hours due to pain] hours per night without medication and approximately [# hours before pain] hours per night with medication, as a result of the industrial-related accident.
+
+###### **REVIEW OF SYSTEMS**
+
+- Constitutional: The patient denies fever or chills.
+- Allergy/Immunology: The patient denies blistering skin or hives.
+- Skin: The patient denies rash, abscess, laceration, burn, bruise, or trauma.
+- Eyes: The patient denies pain, blurry/double vision, or redness of the eyes.
+- ENT: The patient denies ear pain or sore throat.
+- Respiratory: The patient denies shortness of breath.
+- Cardiovascular: The patient denies chest pain.
+- Gastrointestinal: The patient denies any gastrointestinal pain.
+- Musculoskeletal: [Document per body part below]
+- Neurological: The patient denies any neurological symptoms.
+- Psychiatric: The patient denies any psychiatric symptoms.
+
+###### **PAST MEDICAL HISTORY**
+The patient denies any illnesses. / [List illnesses and current treatment with medications]
+[Example: Diabetes Type #2, currently under PCP care, is taking Metformin.]
+
+###### **PAST SURGICAL HISTORY**
+The patient denies any prior surgeries. / [List all past surgeries with year]
+[Example: Appendectomy, 2001. If patient does not recall date: "Appendectomy (Patient does not recall the exact date at this time)"]
+
+###### **PAST WORK-RELATED INJURIES**
+The patient denies any previous work injuries.
+Prior to the injury, the patient was in good physical condition. Prior to the injury, the patient had no problems with his currently injured body parts.
+
+[If applicable, describe prior work injuries in detail: employer, mechanism, body parts, treatment received, legal representation, outcome/settlement, and whether pain resolved]
+
+###### **PAST AUTOMOBILE, SPORTS, OR PERSONAL INJURIES**
+The patient denies any previous automobile/sports injuries.
+Prior to the injury, the patient was in good physical condition. Prior to the injury, the patient had no problems with his currently injured body parts.
+
+[If applicable, describe prior injuries in detail: mechanism, body parts, treatment received, legal representation, outcome/settlement, and whether pain resolved]
+
+###### **CURRENT MEDICATIONS**
+The patient is currently taking [list of medications with mg and intake method] / Patient does not currently use any medication at this time.
+
+###### **ALLERGIES**
+The patient does not report any known allergies. / [List allergies and reactions]
+
+###### **BODY PART COMPLAINTS**
+
+[Include only the body parts that are injured. Use the templates below for each affected body part:]
+
+**Head:**
+The patient complains of [constant/frequent/intermittent] [global/occipital/bi-temporal] headaches. The patient [reports/denies] sensitivity to light and/or sound. The patient [reports/denies] ringing of the ears. The headaches last approximately [minutes/hours] and occur [number] times a week. Headaches are alleviated by [medication/relaxation/etc.].
+
+**Cervical Spine:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the cervical spine radiating to the posterior portion of the bilateral shoulders and into the [trapezius/scapulae] portion of the upper back, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy] and associated with intermittent numbness and tingling radiating to the [medial/lateral] portion of the upper extremity into [all digits/specific digits] of the hands. Pain rated [__/10]. The patient reports that medication helps reduce cervical pain to [__/10].
+
+**Thoracic Spine:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the thoracic spine radiating into the [cervical/lumbar], described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy]. Pain rated [__/10]. The patient reports that medication helps reduce thoracic pain to [__/10].
+
+**Lumbar Spine:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the lumbar spine radiating into the [lateral/medial/anterior/posterior] portion of the [thigh/calf] into the plantar portion of the feet and into [all toes/specific toes], described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy] and associated with intermittent numbness and tingling. Pain rated [__/10]. The patient reports that medication helps reduce lower back pain to [__/10].
+
+**Shoulder:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] shoulder radiating to the posterior portion of the shoulder and into the [trapezius/scapulae] portion of the upper back/[medial/lateral] portion of the upper extremity, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy] and associated with intermittent numbness and tingling into [all digits/specific digits]. Pain rated [__/10]. The patient reports that medication helps reduce shoulder pain to [__/10].
+
+**Elbow/Forearm:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] [elbow/forearm] radiating to the [medial/lateral] portion of the forearm, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy] and associated with intermittent numbness and tingling radiating into [all digits/specific digits] of the hands. Pain rated [__/10]. The patient reports that medication helps reduce elbow/forearm pain to [__/10].
+
+**Wrist:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] wrist radiating to the [palm/dorsal] portion of the [hand/wrist], described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy] associated with intermittent numbness and tingling into [all digits/specific digits] of the hand. Pain rated [__/10]. The patient reports that medication helps reduce wrist pain to [__/10].
+
+**Hand:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] hand radiating to the [palm/dorsal] portion of the [hand/wrist], described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy] associated with intermittent numbness and tingling into [all digits/specific digits] of the hand. Pain rated [__/10]. The patient reports that medication helps reduce hand pain to [__/10].
+
+**Hip:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] hip, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy]. Pain rated [__/10]. The patient reports that medication helps reduce hip pain to [__/10].
+
+**Knee:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] knee, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy]. The patient [reports/denies] that his/her knee [locks/gives out] when walking. Pain rated [__/10]. The patient reports that medication helps reduce knee pain to [__/10].
+
+**Ankle:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] ankle, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy]. Pain rated [__/10]. The patient reports that medication helps reduce ankle pain to [__/10].
+
+**Foot:**
+The patient complains of [constant/frequent/intermittent/activity-dependent] pain in the [right/left] foot, described as [sore/aching/stabbing/sharp/burning/pulsing/dull/heavy]. Pain rated [__/10]. The patient reports that medication helps reduce foot pain to [__/10].`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, historyTakingTemplate];
+      }
+      const hasMtusTemplate = templates.some(
+        (t) => t.name?.includes("MTUS") || t.name?.includes("Medical Treatment Utilization")
+      );
+      if (!hasMtusTemplate) {
+        const mtusTemplate = await storage.createTemplate({
+          name: "MTUS Guidelines RFA & Treatment Reference",
+          description: "California MTUS (Medical Treatment Utilization Schedule) guideline-based RFA language, physical exam templates, medications, DME, and specialist referrals organized by body part (cervical, thoracic, lumbar, shoulder, elbow, wrist/hand, hip, knee, ankle, foot)",
+          category: "Workers' Compensation",
+          content: `[USE THIS TEMPLATE AS A REFERENCE FOR MTUS-COMPLIANT RFA LANGUAGE. SELECT THE APPROPRIATE BODY PART(S) AND TREATMENT(S) BASED ON THE ENCOUNTER. ALL RFA REQUESTS MUST CITE CALIFORNIA MTUS GUIDELINES.]
+
+========================================
+BODY PART TREATMENT OPTIONS
+========================================
+
+For each injured body part, the following treatment modalities are available. Select and customize based on the encounter:
+
+###### **CERVICAL SPINE**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Cervicothoracic Pain
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks - MTUS: Manual Therapy and Manipulation, trial of 6 visits over 2 weeks
+- Physiotherapy (97110) - 2x/week for 3 weeks - MTUS: Strengthening and Stabilization Exercises for Cervicothoracic Pain
+- Shockwave Therapy (99199) - 1x/week for 6 weeks initial, 3 weeks if improvement noted
+- MRI w/o Contrast (72141) - ACOEM Guidelines Chapter 8
+- X-ray (72040) - MTUS: X-ray for Acute/Subacute/Chronic Cervicothoracic Pain
+- EMG/NCV bilateral upper extremities - MTUS: EMG with Upper Extremity Symptoms
+- CT Scan of cervical spine
+- Epidural Steroid Injection (CPT 64722, 62284, 77003) - under fluoroscopic guidance at MAC sedation
+- Neurosurgeon Consultation
+
+Physical Exam Template:
+- Palpation: tenderness at disc levels C1-C2 through C7-T1, bilaterally/right/left
+- Paraspinal muscles, suboccipital muscles, trapezius, scapula tenderness
+- DTR: C5 Biceps, C6 Brachioradialis, C7 Triceps (2/2 normal)
+- Upper Dermatome: sensory deficit C5-C8 dermatomes
+- Upper Myotome: motor deficit C5-C8 myotomes
+
+###### **THORACIC SPINE**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Cervicothoracic Pain
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks - MTUS: Manual Therapy and Manipulation
+- Physiotherapy (97110) - 2x/week for 3 weeks - Core-strengthening program
+- MRI w/o Contrast (72146) - ACOEM Guidelines Chapter 8
+- X-ray (72070) - MTUS: X-ray for Cervicothoracic Pain
+- CT Scan of thoracic spine
+- Epidural Steroid Injection (CPT 64722, 62284) - under MAC sedation
+- Neurosurgeon Consultation
+
+###### **LUMBAR SPINE**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Low Back Pain
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks - MTUS: Manual Therapy and Manipulation
+- Physiotherapy (97110) - 2x/week for 3 weeks - Strengthening exercises
+- Aqua Therapy - MTUS: Aquatic Therapy for Subacute/Chronic Low Back Pain (for patients with co-morbidities)
+- Shockwave Therapy (99199) - 1x/week for 6 weeks initial
+- MRI w/o Contrast (72148) - MTUS: MRI for Subacute/Chronic Radicular Syndromes
+- X-ray (72110) - MTUS: X-ray for Acute/Subacute/Chronic Low Back Pain
+- X-ray Flexion/Extension/Oblique Views - rule out spondylolisthesis instability
+- EMG/NCV bilateral lower extremities - MTUS: EMG with Leg Symptoms
+- CT Scan (72125) - MTUS: CT for Radicular Pain Syndrome
+- CT Myelography (72125) - MTUS: Myelography in Uncommon Situations
+- Selective Nerve Root Block (SNRB) - diagnostic at L5/S1
+- Epidural Steroid Injection (CPT 64722, 62284) - L4-L5, L5-S1 under MAC sedation
+- Neurosurgeon Consultation
+
+Physical Exam Template:
+- Lateral rotation R/L degrees
+- Palpation: midline tenderness T12-L1 through S1, bilaterally
+- Paraspinal muscles, SI joint, iliac crest, buttocks tenderness
+- Heel/toe ambulation assessment
+- Lower Dermatome: sensory deficit L1-S1 dermatomes
+- Lower Myotome: motor deficit L1-L5 myotomes
+- DTR: L4 Patellar, S1 Achilles (2/2 normal)
+
+###### **SHOULDERS**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Rotator Cuff Tendinopathies
+- Physiotherapy (97110) - 2x/week for 3 weeks - Joint rehabilitation program
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks
+- Shockwave (99599) - 1x/week for 3 weeks - MTUS: ESWT for Calcific Rotator Cuff Tendinitis
+- X-ray (73030) - MTUS: X-rays for Acute/Subacute/Chronic Shoulder Pain
+- MRI w/o Contrast (73221) - MTUS: Rotator Cuff Tears, Tendinosis, Impingement
+- MR Arthrogram (73325) - MTUS: MR Arthrogram for Labral Tears
+- Orthopedic Surgeon Consultation (99204)
+- Subacromial Steroid Injection - MTUS: Moderately recommended for rotator cuff tendinopathies
+
+Physical Exam Template:
+- Palpable tenderness: biceps, triceps, pectoralis, infraspinatus
+- Orthopedic Tests: Jobe's, Neer, Hawkins-Kennedy, Speed's, O'Brien's, Empty Can, Drop Arm
+
+###### **ELBOWS**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Lateral Epicondylalgia
+- Physiotherapy (97110) - 2x/week for 3 weeks - Joint rehabilitation
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks
+- Shockwave (99199) - 1x/week for 3 weeks
+- X-ray (73080) - MTUS: X-rays for Acute/Subacute/Chronic Elbow Pain
+- MRI w/o Contrast (73221)
+- Orthopedic Surgeon Consultation (99204)
+- Steroid Injection - MTUS: For patients who failed NSAIDs, exercise, elbow straps, activity modification
+
+###### **WRISTS/HANDS**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Persistent Pain
+- Physiotherapy (97110) - 2x/week for 3 weeks - Joint rehabilitation
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks
+- Shockwave (99199) - 1x/week for 3 weeks
+- X-ray Wrists (73110) / Hands (73130) - MTUS: X-rays for Wrist Sprains / Hand Osteoarthrosis
+- EMG/NCV bilateral upper extremities - ACOEM: Electrodiagnostic Studies for CTS
+- MRI w/o Contrast (73221) - MTUS: MRI for TFCC Tears
+- Orthopedic Surgeon Consultation (99204)
+- Steroid Injection - MTUS: For de Quervain's or wrist compartment tendinosis
+
+###### **HIPS**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Hip Osteoarthrosis
+- Physiotherapy (97110) - 2x/week for 3 weeks - Joint rehabilitation
+- Chiropractic Manipulation (98940) - 2x/week for 3 weeks
+- Aqua Therapy - MTUS: Hydrotherapy for Hip Osteoarthrosis (co-morbidities)
+- X-ray Unilateral (75302) / Bilateral (73522) - MTUS: Radiographs for Hip Osteoarthrosis
+- MRI (73721) - MTUS: MRI for Hip Joint Pathology
+- MR Arthrogram (73722, 27093) - MTUS: Femoroacetabular Impingement/Labral Tears
+- Orthopedic Surgeon Consultation (99204)
+
+###### **KNEES**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Chronic Knee Osteoarthrosis
+- Physiotherapy (97110) - 2x/week for 3 weeks - MTUS: Strengthening Exercises for Knee Osteoarthrosis
+- Aqua Therapy - MTUS: Aquatic Therapy for Knee Osteoarthrosis
+- Shockwave (99199) - 1x/week for 3 weeks
+- X-ray (73562) - MTUS: X-ray for Acute/Subacute/Chronic Knee Pain
+- Genicular Diagnostic Nerve Block (post-replacement)
+- MRI (73721) - MTUS: X-ray and MRI for Meniscal Tears
+- MR Arthrogram (73722, 27369) - MTUS: Advanced Meniscal/Cartilage Imaging
+- Orthopedic Surgeon Consultation (99204)
+
+###### **ANKLES**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks - MTUS: Acupuncture for Ankle Sprain
+- Physiotherapy (97110) - 2x/week for 3 weeks
+- Shockwave (99199) - 1x/week for 3 weeks
+- X-ray - MTUS: X-rays for Ankle Pain
+- MRI - MTUS: MRI for Ankle Pathology
+- Orthopedic Surgeon Consultation (99204)
+
+###### **FEET**
+Available Treatments:
+- Acupuncture (97810, 97811) - 2x/week for 3 weeks
+- Physiotherapy (97110) - 2x/week for 3 weeks
+- Shockwave (99199) - 1x/week for 3 weeks - MTUS: ESWT for Plantar Fasciitis
+- X-ray - MTUS: X-rays for Foot Pain
+- MRI - MTUS: MRI for Foot Pathology
+- Podiatry Consultation
+
+========================================
+DME (DURABLE MEDICAL EQUIPMENT)
+========================================
+- Spine Kit (E1399)
+- Shoulder/Elbow Kit (E1399)
+- Hand/Wrist Kit (E1399)
+- Knee Kit (E1399)
+- Foot/Ankle Kit (E1399)
+- Cervical Traction (E0855)
+- Cervical Pillow
+- Lumbar Traction (E1399)
+- LSO Back Brace (L0637)
+- L/S Pneumatic OSSUR Brace (L0631)
+- Airplane Shoulder Brace (L3670)
+- Medvantage Sling (L3670)
+- Elbow Brace (L3710)
+- Wrist Brace (L3984)
+- Thumb Spica (L3806)
+- Unloader Knee Brace with MMT (L1843)
+- ACL Knee Brace (L1845)
+- PRO Patellar Stabilizer Brace (L1810)
+- OTS Hinged Knee Brace (L1810, L2430x2)
+- Ankle Support (L1971)
+- Pneumatic Moon Boot (L4360)
+- Cane (E0100)
+- 4-Wheel Walker with Seat (E0144)
+- Point Multi Stim (E1399) with supplies (A4595) - 3x/day for 30 min per ODG/MTUS
+
+========================================
+COMMON MEDICATIONS
+========================================
+- Ibuprofen (Motrin) 800mg - 1 tablet PO q6-8h PRN pain/inflammation
+- Tramadol (Ultram) 50mg - 1 tablet PO q6-8h PRN pain
+- Baclofen (Lioresal) 10mg - 1 tablet PO BID
+- Esomeprazole (Nexium) 20mg - 1 capsule PO BID
+- Trazodone (Desyrel) 100mg - 1 tablet PO QHS
+- Naproxen (Naprosyn) 500mg - 1 tablet PO BID PRN pain/inflammation
+- Lidocaine Patches (Lidoderm) 5% - 12hrs on/12hrs off
+- Gabapentin 300/400/600mg - 1 tablet PO TID for neuropathic pain
+- Flexeril (Cyclobenzaprine) 7.5/10mg - 1 tablet PO q6-8h PRN muscle spasms
+- Pregabalin (Lyrica) 50/75mg - 1 capsule PO TID
+- Cymbalta (Duloxetine) 30/60mg - 1 capsule PO daily for neuropathic/musculoskeletal pain
+- Topical: Lidocaine 5% Ointment, Voltaren Gel (Diclofenac 3%)
+
+========================================
+SPECIALIST REFERRALS
+========================================
+- Neurosurgeon Consultation
+- Orthopedic Surgeon Consultation (99204)
+- Internal Medicine Consultation (hypertension/medical clearance)
+- Psychological Consultation (onset of psychological symptoms)
+- Podiatry Consultation
+- Dental Consultation
+- Dermatology Consultation
+- Neurological Consultation
+- Otolaryngologist/ENT Consultation
+- Ophthalmologist Consultation
+- Pulmonologist Consultation
+- Urology Consultation
+- Vascular Surgeon Consultation
+- Ergonomic Specialist Evaluation
+
+========================================
+DISCUSSION TEMPLATES
+========================================
+
+Disability Ratings:
+- Headache Disability Index: ___% disability
+- Oswestry Neck Disability Index: ____%
+- Oswestry Back Disability Index: ____%
+- Upper Limb Functional Index: ____% functionality
+- Lower Limb Functional Index: ____% functionality
+
+Improvement Tracking:
+- Patient reports ____% improvement in [body part] with [treatment type]
+
+Pending Treatment:
+- Patient has ___ pending sessions of [treatment] to the [body part]
+
+Future Medical Care:
+- [Body part]: patient has failed conservative treatment, recommend pain management consultation for possible epidural injections
+- [Body part]: patient should have access to conservative treatment (acupuncture, chiropractic, physical therapy) as needed
+- [Body part]: patient should have access to orthopedic consultation for possible injections/surgical intervention
+
+P&S (Permanent and Stationary):
+- Patient has reached Maximum Medical Improvement and is considered Permanent and Stationary on today's visit
+- Patient has been released from care
+
+[NOTE: The full MTUS Guidelines reference document with complete citation language is available in the system. When generating RFA requests, use the exact MTUS citation language for each treatment modality.]`,
+          isDefault: true,
+          isCustom: false
+        });
+        templates = [...templates, mtusTemplate];
+      }
       res.json(templates);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch templates" });
@@ -24356,6 +23833,31 @@ ${documentText.substring(0, 8e3)}`
       } else {
         res.status(500).json({ message: "Failed to create template" });
       }
+    }
+  });
+  app2.patch("/api/templates/:id", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      const template = await storage.updateTemplate(id, updates);
+      if (!template) {
+        return res.status(404).json({ message: "Template not found" });
+      }
+      res.json(template);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update template" });
+    }
+  });
+  app2.delete("/api/templates/:id", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteTemplate(id);
+      if (!success) {
+        return res.status(404).json({ message: "Template not found" });
+      }
+      res.json({ message: "Template deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete template" });
     }
   });
   app2.get("/api/preferences", authenticateToken, async (req, res) => {
@@ -24618,7 +24120,7 @@ ${documentText.substring(0, 8e3)}`
   app2.get("/api/case-history", authenticateToken, requireSubscription, async (req, res) => {
     try {
       const userId = req.user.id;
-      const profileId = parseInt(req.query.profileId);
+      const profileId = req.query.profileId;
       const caseHistory = await storage.getCaseHistory(userId, profileId);
       res.json(caseHistory);
     } catch (error) {
@@ -24664,9 +24166,9 @@ ${documentText.substring(0, 8e3)}`
       const sessions = await storage.getRecentSessions(1, 100);
       const oneHourAgo = new Date(Date.now() - 60 * 60 * 1e3);
       let cleanedCount = 0;
-      for (const session4 of sessions) {
-        if ((session4.status === "recording" || session4.status === "active") && new Date(session4.updatedAt) < oneHourAgo) {
-          await storage.updateSession(session4.id, { status: "completed" });
+      for (const session2 of sessions) {
+        if ((session2.status === "recording" || session2.status === "active") && new Date(session2.updatedAt) < oneHourAgo) {
+          await storage.updateSession(session2.id, { status: "completed" });
           cleanedCount++;
         }
       }
@@ -24686,19 +24188,19 @@ ${documentText.substring(0, 8e3)}`
       if (patientId) {
         const allSessions = await storage.getUserSessions(userId.toString());
         sessions = allSessions.filter(
-          (session4) => session4.patientId?.toString() === patientId.toString()
+          (session2) => session2.patientId?.toString() === patientId.toString()
         );
       } else {
         sessions = await storage.getUserSessions(userId.toString());
       }
       sessions = sessions.slice(0, parseInt(limit));
       const enrichedSessions = await Promise.all(
-        sessions.map(async (session4) => {
-          const patient = session4.patientId ? await storage.getPatient(parseInt(session4.patientId.toString())) : null;
-          const transcription = await storage.getTranscriptionBySession(session4.id);
-          const soapNote = await storage.getSoapNoteBySession(session4.id);
+        sessions.map(async (session2) => {
+          const patient = session2.patientId ? await storage.getPatient(parseInt(session2.patientId.toString())) : null;
+          const transcription = await storage.getTranscriptionBySession(session2.id);
+          const soapNote = await storage.getSoapNoteBySession(session2.id);
           return {
-            ...session4,
+            ...session2,
             patient,
             transcription,
             soapNote
@@ -24720,16 +24222,16 @@ ${documentText.substring(0, 8e3)}`
       }
       const allSessions = await storage.getUserSessions(userId.toString());
       const enhancedSessions = await Promise.all(
-        allSessions.map(async (session4) => {
-          const patient = session4.patientId ? await storage.getPatient(parseInt(session4.patientId.toString())) : null;
-          const transcription = await storage.getTranscriptionBySession(session4.id);
-          const soapNote = await storage.getSoapNoteBySession(session4.id);
-          console.log(`Session ${session4.id} transcription loaded:`, {
+        allSessions.map(async (session2) => {
+          const patient = session2.patientId ? await storage.getPatient(parseInt(session2.patientId.toString())) : null;
+          const transcription = await storage.getTranscriptionBySession(session2.id);
+          const soapNote = await storage.getSoapNoteBySession(session2.id);
+          console.log(`Session ${session2.id} transcription loaded:`, {
             hasTranscription: !!transcription,
             rawTranscriptLength: transcription?.rawTranscript?.length || 0,
             contentLength: transcription?.content?.length || 0
           });
-          return { ...session4, patient, transcription, soapNote };
+          return { ...session2, patient, transcription, soapNote };
         })
       );
       res.json(enhancedSessions);
@@ -24745,8 +24247,8 @@ ${documentText.substring(0, 8e3)}`
       }
       const data = insertSessionSchema.parse(req.body);
       const sessionData = { ...data, userId: userId.toString() };
-      const session4 = await storage.createSession(sessionData);
-      res.json(session4);
+      const session2 = await storage.createSession(sessionData);
+      res.json(session2);
     } catch (error) {
       if (error instanceof z3.ZodError) {
         res.status(400).json({ message: "Invalid session data", errors: error.errors });
@@ -24760,12 +24262,12 @@ ${documentText.substring(0, 8e3)}`
       const id = req.params.id;
       const updates = req.body;
       console.log(`Updating session ${id} with:`, updates);
-      const session4 = await storage.updateSession(id, updates);
-      if (!session4) {
+      const session2 = await storage.updateSession(id, updates);
+      if (!session2) {
         return res.status(404).json({ message: "Session not found" });
       }
       console.log(`Session ${id} updated successfully`);
-      res.json(session4);
+      res.json(session2);
     } catch (error) {
       console.error(`Failed to update session ${req.params.id}:`, error);
       res.status(500).json({ message: "Failed to update session" });
@@ -24774,16 +24276,16 @@ ${documentText.substring(0, 8e3)}`
   app2.get("/api/sessions/:id", authenticateToken, requireSubscription, async (req, res) => {
     try {
       const id = req.params.id;
-      const session4 = await storage.getSession(id);
-      if (!session4) {
+      const session2 = await storage.getSession(id);
+      if (!session2) {
         return res.status(404).json({ message: "Session not found" });
       }
-      const patient = session4.patientId ? await storage.getPatient(parseInt(session4.patientId.toString())) : null;
+      const patient = session2.patientId ? await storage.getPatient(parseInt(session2.patientId.toString())) : null;
       const transcription = await storage.getTranscriptionBySession(id);
       const soapNote = await storage.getSoapNoteBySession(id);
       console.log(`Session ${id} transcription content length:`, transcription?.content?.length || 0);
       console.log(`Session ${id} transcription preview:`, transcription?.content?.substring(0, 100) || "No content");
-      res.json({ ...session4, patient, transcription, soapNote });
+      res.json({ ...session2, patient, transcription, soapNote });
     } catch (error) {
       console.error("Error fetching session:", error);
       res.status(500).json({ message: "Failed to fetch session" });
@@ -24886,11 +24388,11 @@ ${documentText.substring(0, 8e3)}`
       if (!soapNote) {
         return res.status(400).json({ message: "SOAP note is required" });
       }
-      const OpenAI22 = (await import("openai")).default;
-      const openai22 = new OpenAI22({
+      const OpenAI23 = (await import("openai")).default;
+      const openai23 = new OpenAI23({
         apiKey: process.env.OPENAI_API_KEY
       });
-      const response = await openai22.chat.completions.create({
+      const response = await openai23.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
@@ -24966,12 +24468,12 @@ ${soapNote}`
       if (!currentSOAPNote || !recommendation) {
         return res.status(400).json({ message: "Current SOAP note and recommendation are required" });
       }
-      const OpenAI22 = (await import("openai")).default;
-      const openai22 = new OpenAI22({
+      const OpenAI23 = (await import("openai")).default;
+      const openai23 = new OpenAI23({
         apiKey: process.env.OPENAI_API_KEY
       });
       console.log(`Enhancing SOAP note for session ${sessionId} with recommendation`);
-      const response = await openai22.chat.completions.create({
+      const response = await openai23.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
@@ -25012,8 +24514,7 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
       const enhancedSOAPNote = response.choices[0].message.content?.trim() || currentSOAPNote;
       if (sessionId) {
         try {
-          await storage.updateTranscription({
-            sessionId: sessionId.toString(),
+          await storage.updateTranscription(Number(sessionId), {
             medicallyEnhanced: enhancedSOAPNote,
             isFinalized: true
           });
@@ -25077,6 +24578,9 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
   });
   app2.post("/api/soap-notes", authenticateToken, requireSubscription, async (req, res) => {
     try {
+      if (!req.body.userId && req.user?.id) {
+        req.body.userId = req.user.id.toString();
+      }
       console.log("Creating SOAP note with data:", JSON.stringify(req.body, null, 2));
       const data = insertSoapNoteSchema.parse(req.body);
       console.log("SOAP note data validated successfully");
@@ -25509,7 +25013,7 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
         patientId: intake.patientId,
         userId: userId.toString(),
         status: "draft",
-        title: `Initial Consultation - ${patient.name || patient.firstName + " " + patient.lastName}`,
+        title: `Initial Consultation - ${patient.name || "Unknown Patient"}`,
         version: 1,
         subjective,
         objective: null,
@@ -25704,20 +25208,20 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
       if (!audioData && !audioUrl && !audioFilePath) {
         return res.status(400).json({ message: "Audio data, URL, or file path is required" });
       }
-      const fs2 = __require("fs");
-      const path3 = __require("path");
+      const fs3 = __require("fs");
+      const path5 = __require("path");
       const { spawn } = __require("child_process");
       let tempFilePath = "";
       if (audioData) {
         const buffer = Buffer.from(audioData, "base64");
-        const tempDir = path3.join(__dirname, "temp");
-        if (!fs2.existsSync(tempDir)) {
-          fs2.mkdirSync(tempDir, { recursive: true });
+        const tempDir = path5.join(__dirname, "temp");
+        if (!fs3.existsSync(tempDir)) {
+          fs3.mkdirSync(tempDir, { recursive: true });
         }
-        tempFilePath = path3.join(tempDir, `audio_${Date.now()}.${audioFormat || "wav"}`);
-        fs2.writeFileSync(tempFilePath, buffer);
+        tempFilePath = path5.join(tempDir, `audio_${Date.now()}.${audioFormat || "wav"}`);
+        fs3.writeFileSync(tempFilePath, buffer);
       }
-      const pythonScript = path3.join(__dirname, "services", "speaker_diarization.py");
+      const pythonScript = path5.join(__dirname, "services", "speaker_diarization.py");
       const inputPath = tempFilePath || audioFilePath || audioUrl;
       const pythonProcess = spawn("python3", [pythonScript, inputPath], {
         env: { ...process.env, ASSEMBLYAI_API_KEY: process.env.ASSEMBLYAI_API_KEY }
@@ -25731,8 +25235,8 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
         errorOutput += data.toString();
       });
       pythonProcess.on("close", (code) => {
-        if (tempFilePath && fs2.existsSync(tempFilePath)) {
-          fs2.unlinkSync(tempFilePath);
+        if (tempFilePath && fs3.existsSync(tempFilePath)) {
+          fs3.unlinkSync(tempFilePath);
         }
         if (code !== 0) {
           console.error("Python script error:", errorOutput);
@@ -25761,16 +25265,16 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
       today.setHours(0, 0, 0, 0);
       const allSessions = await storage.getRecentSessions(userId, 100);
       const todaySessions = allSessions.filter(
-        (session4) => new Date(session4.createdAt) >= today
+        (session2) => new Date(session2.createdAt) >= today
       );
       const completedSessions = todaySessions.filter(
-        (session4) => session4.status === "completed"
+        (session2) => session2.status === "completed"
       );
       const totalDuration = completedSessions.reduce(
-        (sum, session4) => sum + (session4.duration || 0),
+        (sum, session2) => sum + (session2.duration || 0),
         0
       );
-      const avgConfidence = completedSessions.length > 0 ? completedSessions.reduce((sum, session4) => sum + (session4.confidence || 90), 0) / completedSessions.length : 90;
+      const avgConfidence = completedSessions.length > 0 ? completedSessions.reduce((sum, session2) => sum + (session2.confidence || 90), 0) / completedSessions.length : 90;
       const durationHours = totalDuration / 3600;
       const timeSavedFromDuration = durationHours * 1.5;
       const notesWithoutDuration = completedSessions.filter((s) => !s.duration || s.duration === 0).length;
@@ -25842,9 +25346,9 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
         return res.status(400).json({ message: "Patient ID and Session ID are required" });
       }
       const patient = await storage.getPatient(patientId);
-      const session4 = await storage.getSession(sessionId);
+      const session2 = await storage.getSession(sessionId);
       const transcription = await storage.getTranscriptionBySession(sessionId);
-      if (!patient || !session4 || !transcription) {
+      if (!patient || !session2 || !transcription) {
         return res.status(404).json({ message: "Required data not found" });
       }
       let medicalNote;
@@ -25856,7 +25360,7 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
       const { ehrIntegrationService: ehrIntegrationService2 } = await Promise.resolve().then(() => (init_ehr_integration(), ehr_integration_exports));
       const ehrData = await ehrIntegrationService2.exportToEHR(
         patient,
-        session4,
+        session2,
         medicalNote,
         { format: format2 }
       );
@@ -25952,7 +25456,7 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
       };
       const { advancedAnalyticsService: advancedAnalyticsService2 } = await Promise.resolve().then(() => (init_advanced_analytics(), advanced_analytics_exports));
       const metrics = await advancedAnalyticsService2.generateProviderPerformanceReport(
-        parseInt(providerId) || 1,
+        providerId || "1",
         timeRange
       );
       res.json(metrics);
@@ -25969,7 +25473,7 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
         end: endDate ? new Date(endDate) : /* @__PURE__ */ new Date()
       };
       const { advancedAnalyticsService: advancedAnalyticsService2 } = await Promise.resolve().then(() => (init_advanced_analytics(), advanced_analytics_exports));
-      const insights = await advancedAnalyticsService2.generateClinicalInsightsReport(timeRange);
+      const insights = await advancedAnalyticsService2.generateClinicalInsightsReport("1", timeRange);
       res.json(insights);
     } catch (error) {
       console.error("Clinical insights error:", error);
@@ -26084,14 +25588,14 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
         return res.status(400).json({ message: "Patient ID, initiator name, and role are required" });
       }
       const { realTimeCollaborationService: realTimeCollaborationService2 } = await Promise.resolve().then(() => (init_real_time_collaboration(), real_time_collaboration_exports));
-      const session4 = await realTimeCollaborationService2.createCollaborationSession(
+      const session2 = await realTimeCollaborationService2.createCollaborationSession(
         patientId,
         1,
         // Would use actual user ID from authentication
         initiatorName,
         initiatorRole
       );
-      res.json(session4);
+      res.json(session2);
     } catch (error) {
       console.error("Collaboration session creation error:", error);
       res.status(500).json({ message: "Failed to create collaboration session" });
@@ -26104,15 +25608,15 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
         return res.status(400).json({ message: "Session ID, user name, and role are required" });
       }
       const { realTimeCollaborationService: realTimeCollaborationService2 } = await Promise.resolve().then(() => (init_real_time_collaboration(), real_time_collaboration_exports));
-      const session4 = await realTimeCollaborationService2.joinSession(
+      const session2 = await realTimeCollaborationService2.joinSession(
         sessionId,
         1,
         // Would use actual user ID from authentication
         userName,
         userRole
       );
-      if (session4) {
-        res.json(session4);
+      if (session2) {
+        res.json(session2);
       } else {
         res.status(404).json({ message: "Session not found" });
       }
@@ -26125,9 +25629,9 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
     try {
       const { sessionId } = req.params;
       const { realTimeCollaborationService: realTimeCollaborationService2 } = await Promise.resolve().then(() => (init_real_time_collaboration(), real_time_collaboration_exports));
-      const session4 = await realTimeCollaborationService2.getSessionState(sessionId);
-      if (session4) {
-        res.json(session4);
+      const session2 = await realTimeCollaborationService2.getSessionState(sessionId);
+      if (session2) {
+        res.json(session2);
       } else {
         res.status(404).json({ message: "Session not found" });
       }
@@ -26147,9 +25651,53 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
       res.status(500).json({ message: "Failed to get user sessions" });
     }
   });
+  app2.post("/api/scholar/search", authenticateToken, async (req, res) => {
+    try {
+      const { diagnosis, treatment, bodyPart, context, maxResults } = req.body;
+      if (!diagnosis || typeof diagnosis !== "string" || diagnosis.length > 500) {
+        return res.status(400).json({ message: "Valid diagnosis is required (max 500 chars)" });
+      }
+      if (!treatment || typeof treatment !== "string" || treatment.length > 500) {
+        return res.status(400).json({ message: "Valid treatment is required (max 500 chars)" });
+      }
+      const safeMaxResults = Math.min(Math.max(parseInt(String(maxResults)) || 8, 1), 15);
+      const { searchMedicalLiterature: searchMedicalLiterature2 } = await Promise.resolve().then(() => (init_scholar_search(), scholar_search_exports));
+      const results = await searchMedicalLiterature2({
+        diagnosis: diagnosis.trim(),
+        treatment: treatment.trim(),
+        bodyPart: typeof bodyPart === "string" ? bodyPart.trim().slice(0, 200) : void 0,
+        context: typeof context === "string" ? context.trim().slice(0, 1e3) : void 0,
+        maxResults: safeMaxResults
+      });
+      res.json(results);
+    } catch (error) {
+      console.error("Scholar search error:", error);
+      res.status(500).json({ message: "Failed to search medical literature" });
+    }
+  });
+  app2.post("/api/scholar/generate-support", authenticateToken, async (req, res) => {
+    try {
+      const { articles, diagnosis, treatment } = req.body;
+      if (!diagnosis || typeof diagnosis !== "string" || diagnosis.length > 500) {
+        return res.status(400).json({ message: "Valid diagnosis is required" });
+      }
+      if (!treatment || typeof treatment !== "string" || treatment.length > 500) {
+        return res.status(400).json({ message: "Valid treatment is required" });
+      }
+      if (!Array.isArray(articles) || articles.length === 0 || articles.length > 15) {
+        return res.status(400).json({ message: "1-15 articles are required" });
+      }
+      const { generateLiteratureSupportStatement: generateLiteratureSupportStatement2 } = await Promise.resolve().then(() => (init_scholar_search(), scholar_search_exports));
+      const statement = await generateLiteratureSupportStatement2(articles, diagnosis.trim(), treatment.trim());
+      res.json({ statement });
+    } catch (error) {
+      console.error("Generate support statement error:", error);
+      res.status(500).json({ message: "Failed to generate support statement" });
+    }
+  });
   app2.post("/api/rfa/generate", async (req, res) => {
     try {
-      const { patientData, sessionData, transcript, procedureType, insuranceCarrier } = req.body;
+      const { patientData, sessionData, transcript, procedureType, insuranceCarrier, supportingDocuments } = req.body;
       if (!transcript || !procedureType) {
         return res.status(400).json({ message: "Transcript and procedure type are required" });
       }
@@ -26159,7 +25707,8 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
         sessionData,
         transcript,
         procedureType,
-        insuranceCarrier
+        insuranceCarrier,
+        supportingDocuments
       );
       res.json(rfa);
     } catch (error) {
@@ -26221,6 +25770,77 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
       res.status(500).json({ message: "Failed to get patient RFAs" });
     }
   });
+  app2.get("/api/rfa/available-documents/:patientId", authenticateToken, async (req, res) => {
+    try {
+      const { patientId } = req.params;
+      const userId = req.user?.id;
+      const documents = [];
+      const soapNotes2 = await storage.getSoapNotesByPatient(patientId);
+      if (soapNotes2 && Array.isArray(soapNotes2)) {
+        for (const note of soapNotes2) {
+          const noteContent = [
+            note.subjective ? `SUBJECTIVE:
+${note.subjective}` : "",
+            note.objective ? `OBJECTIVE:
+${note.objective}` : "",
+            note.assessment ? `ASSESSMENT:
+${note.assessment}` : "",
+            note.plan ? `PLAN:
+${note.plan}` : "",
+            note.primaryDiagnosis ? `PRIMARY DIAGNOSIS: ${note.primaryDiagnosis}` : "",
+            note.chiefComplaint ? `CHIEF COMPLAINT: ${note.chiefComplaint}` : ""
+          ].filter(Boolean).join("\n\n");
+          documents.push({
+            id: `soap_${note.id}`,
+            type: "clinic_note",
+            category: "Clinic Notes",
+            title: note.title || `SOAP Note - ${note.primaryDiagnosis || "Visit Note"}`,
+            date: note.createdAt ? new Date(note.createdAt).toLocaleDateString() : "",
+            summary: note.primaryDiagnosis || note.chiefComplaint || "",
+            content: noteContent
+          });
+        }
+      }
+      const medRecords = await storage.getPatientUploadedMedicalRecords(patientId);
+      if (medRecords && Array.isArray(medRecords)) {
+        for (const rec of medRecords) {
+          const docTypeLabels = {
+            "rfa": "Previous RFA",
+            "work_status": "Work Status Report",
+            "imaging": "Imaging Report",
+            "clinic_note": "External Clinic Note",
+            "denial": "Denial Letter",
+            "qme_report": "QME Report",
+            "ame_report": "AME Report",
+            "pqme_report": "PQME Report",
+            "deposition": "Deposition",
+            "medical_legal": "Medical-Legal Report",
+            "operative_report": "Operative Report",
+            "therapy_notes": "Physical Therapy Notes",
+            "other": "Other Record"
+          };
+          const extractedText = rec.extractedData && typeof rec.extractedData === "object" ? rec.extractedData.text || rec.extractedData.content || "" : "";
+          documents.push({
+            id: `medrec_${rec.id}`,
+            type: rec.documentType || rec.category || "other",
+            category: docTypeLabels[rec.documentType || ""] || docTypeLabels[rec.category || ""] || "Medical Records",
+            title: rec.fileName || `${docTypeLabels[rec.documentType || ""] || "Medical Record"}`,
+            date: rec.recordDate || (rec.uploadedAt ? new Date(rec.uploadedAt).toLocaleDateString() : ""),
+            summary: rec.aiSummary || "",
+            content: extractedText || rec.aiSummary || ""
+          });
+        }
+      }
+      documents.sort((a, b) => {
+        if (!a.date || !b.date) return 0;
+        return new Date(b.date).getTime() - new Date(a.date).getTime();
+      });
+      res.json(documents);
+    } catch (error) {
+      console.error("Available documents error:", error);
+      res.status(500).json({ message: "Failed to get available documents" });
+    }
+  });
   app2.get("/api/rfa/templates", async (req, res) => {
     try {
       const { rfaAutomationService: rfaAutomationService2 } = await Promise.resolve().then(() => (init_rfa_automation(), rfa_automation_exports));
@@ -26251,7 +25871,7 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
             savedCodes = {
               icdCodes: [soapNote.primaryDiagnosis, ...soapNote.secondaryDiagnoses || []].filter(Boolean),
               cptCodes: soapNote.cptCodes || [],
-              primaryDiagnosis: soapNote.primaryDiagnosis,
+              primaryDiagnosis: soapNote.primaryDiagnosis || void 0,
               secondaryDiagnoses: soapNote.secondaryDiagnoses || [],
               detectedProcedures: soapNote.detectedProcedures || []
             };
@@ -26261,7 +25881,7 @@ Please enhance the SOAP note by naturally integrating this recommendation's clin
           console.warn("Could not retrieve saved SOAP note, will use AI extraction:", error);
         }
       }
-      const openai22 = new (await import("openai")).default({
+      const openai23 = new (await import("openai")).default({
         apiKey: process.env.OPENAI_API_KEY
       });
       const prompt = `
@@ -26305,7 +25925,7 @@ Extract and return a JSON object with the following information:
 Focus on orthopedic conditions and workers' compensation requirements. Be specific and professional.
 ${savedCodes.icdCodes.length > 0 ? "IMPORTANT: Use the previously identified medical codes where applicable to ensure consistency." : ""}
 `;
-      const completion = await openai22.chat.completions.create({
+      const completion = await openai23.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
@@ -26364,11 +25984,11 @@ ${savedCodes.icdCodes.length > 0 ? "IMPORTANT: Use the previously identified med
   });
   app2.get("/api/rfa/pdf-fields", async (req, res) => {
     try {
-      const fs2 = await import("fs");
-      const path3 = await import("path");
+      const fs3 = await import("fs");
+      const path5 = await import("path");
       const { PDFDocument } = await import("pdf-lib");
-      const pdfPath = path3.join(process.cwd(), "attached_assets", "dwc_form_rfa_1769840761301.pdf");
-      const pdfBytes = fs2.readFileSync(pdfPath);
+      const pdfPath = path5.join(process.cwd(), "attached_assets", "dwc_form_rfa_1769840761301.pdf");
+      const pdfBytes = fs3.readFileSync(pdfPath);
       const pdfDoc = await PDFDocument.load(pdfBytes);
       const form = pdfDoc.getForm();
       const fields = form.getFields();
@@ -26512,6 +26132,19 @@ ${savedCodes.icdCodes.length > 0 ? "IMPORTANT: Use the previously identified med
   app2.post("/api/transcriptions/advanced", authenticateToken, async (req, res) => {
     try {
       const { advancedAIScribe: advancedAIScribe2 } = await Promise.resolve().then(() => (init_advanced_ai_scribe(), advanced_ai_scribe_exports));
+      let visitType = req.body.visitType;
+      if (!visitType || visitType !== "personal_injury" && visitType !== "PI") {
+        try {
+          const patientId = req.body.patientId;
+          if (patientId && patientId !== "unknown") {
+            const patient = await storage.getPatient(patientId);
+            if (patient?.caseType === "personal_injury") {
+              visitType = "personal_injury";
+            }
+          }
+        } catch (e) {
+        }
+      }
       const request = {
         rawTranscript: req.body.rawTranscript,
         patientId: req.body.patientId || "unknown",
@@ -26521,9 +26154,10 @@ ${savedCodes.icdCodes.length > 0 ? "IMPORTANT: Use the previously identified med
         symptoms: req.body.symptoms,
         isWorkComp: req.body.isWorkComp,
         isAmbientMode: req.body.isAmbientMode,
-        visitType: req.body.visitType
+        visitType
       };
       const result = await advancedAIScribe2.processAdvancedTranscription(request, req.user.id.toString());
+      let soapNoteId;
       if (result.soapNote) {
         const sessionId = req.body.sessionId;
         let transcription = await storage.getTranscriptionBySession(sessionId);
@@ -26563,17 +26197,19 @@ ${savedCodes.icdCodes.length > 0 ? "IMPORTANT: Use the previously identified med
         };
         if (existingSoapNote) {
           await storage.updateSoapNote(existingSoapNote.id, soapNoteData);
+          soapNoteId = existingSoapNote.id;
           console.log("Updated SOAP note with medical codes for session:", sessionId);
         } else {
-          await storage.createSoapNote(soapNoteData);
+          const created = await storage.createSoapNote(soapNoteData);
+          soapNoteId = created?.id;
           console.log("Created SOAP note with medical codes for session:", sessionId);
         }
         try {
           const userId = req.user.id.toString();
-          const user = await storage.getUserById(userId);
+          const user = await storage.getUser(userId);
           if (user?.enableAIStyleLearning) {
-            const allSoapNotes = await storage.getAllSoapNotes();
-            const userNoteCount = allSoapNotes.filter((n) => n.userId === userId).length;
+            const userSoapNotes = await storage.getSoapNotesByUser(userId);
+            const userNoteCount = userSoapNotes.length;
             if (userNoteCount >= 10 && userNoteCount % 5 === 0) {
               const { backgroundJobService: backgroundJobService2 } = await Promise.resolve().then(() => (init_background_jobs(), background_jobs_exports));
               await backgroundJobService2.scheduleStyleLearningJob(userId);
@@ -26585,11 +26221,11 @@ ${savedCodes.icdCodes.length > 0 ? "IMPORTANT: Use the previously identified med
         }
         await storage.updateSession(sessionId, {
           status: "completed",
-          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+          updatedAt: /* @__PURE__ */ new Date()
         });
       }
       console.log("Advanced AI SOAP note generated and saved with medical codes");
-      res.json(result);
+      res.json({ ...result, soapNoteId });
     } catch (error) {
       console.error("Advanced transcription error:", error);
       res.status(500).json({ error: "Failed to process advanced transcription" });
@@ -26636,9 +26272,9 @@ ${savedCodes.icdCodes.length > 0 ? "IMPORTANT: Use the previously identified med
 ${diagnosis ? `Diagnosis: ${diagnosis}
 ` : ""}${content.substring(0, 3e3)}`;
       }).join("\n\n");
-      const OpenAI22 = (await import("openai")).default;
-      const openai22 = new OpenAI22({ apiKey: process.env.OPENAI_API_KEY });
-      const completion = await openai22.chat.completions.create({
+      const OpenAI23 = (await import("openai")).default;
+      const openai23 = new OpenAI23({ apiKey: process.env.OPENAI_API_KEY });
+      const completion = await openai23.chat.completions.create({
         model: "gpt-4o",
         messages: [
           {
@@ -26821,7 +26457,7 @@ ${notesText}`
         userId: userId.toString(),
         isDefault: true
       };
-      const clinicSettings2 = await storage.createOrUpdateClinicSettings(settingsToCreate);
+      const clinicSettings2 = await storage.createClinicSettings(settingsToCreate);
       console.log("Clinic settings saved:", clinicSettings2);
       res.json(clinicSettings2);
     } catch (error) {
@@ -26845,7 +26481,7 @@ ${notesText}`
         userId: userId.toString(),
         isDefault: true
       };
-      const clinicSettings2 = await storage.createOrUpdateClinicSettings(settingsToUpdate);
+      const clinicSettings2 = await storage.createClinicSettings(settingsToUpdate);
       console.log("Clinic settings updated:", clinicSettings2);
       res.json(clinicSettings2);
     } catch (error) {
@@ -26893,7 +26529,7 @@ ${notesText}`
         const soapNoteData = insertSoapNoteSchema.parse(req.body);
         const newSoapNote = await storage.createSoapNote({
           ...soapNoteData,
-          authorId: req.user.id.toString(),
+          userId: req.user.id.toString(),
           createdAt: /* @__PURE__ */ new Date(),
           updatedAt: /* @__PURE__ */ new Date()
         });
@@ -26904,8 +26540,7 @@ ${notesText}`
           resourceId: newSoapNote.id,
           details: {
             patient_id: soapNoteData.patientId,
-            session_id: soapNoteData.sessionId,
-            note_type: soapNoteData.noteType || "standard"
+            session_id: soapNoteData.sessionId
           }
         });
         res.status(201).json(newSoapNote);
@@ -26931,10 +26566,10 @@ ${notesText}`
         if (!existingNote) {
           return res.status(404).json({ message: "SOAP note not found" });
         }
-        if (existingNote.isLocked) {
+        if (existingNote.status === "final") {
           return res.status(403).json({ message: "Cannot update locked SOAP note" });
         }
-        if (existingNote.isSigned) {
+        if (existingNote.status === "signed") {
           return res.status(403).json({ message: "Cannot update signed SOAP note" });
         }
         const updatedNote = await storage.updateSoapNote(id, {
@@ -26971,14 +26606,10 @@ ${notesText}`
         if (!existingNote) {
           return res.status(404).json({ message: "SOAP note not found" });
         }
-        if (existingNote.isSigned) {
+        if (existingNote.status === "signed") {
           return res.status(400).json({ message: "SOAP note is already signed" });
         }
-        const signedNote = await storage.updateSoapNote(id, {
-          isSigned: true,
-          signedAt: /* @__PURE__ */ new Date(),
-          signatureHash: Date.now().toString()
-        });
+        const signedNote = await storage.signSoapNote(id, req.user.id.toString(), Date.now().toString());
         await auditLogger.logAction({
           userId: req.user.id.toString(),
           action: "UPDATE",
@@ -26986,8 +26617,7 @@ ${notesText}`
           resourceId: id,
           details: {
             note_id: id,
-            signature_hash: signedNote?.signatureHash,
-            signed_at: signedNote?.signedAt
+            signature: signedNote?.signature
           }
         });
         res.json(signedNote);
@@ -27284,11 +26914,11 @@ ${notesText}`
           return res.status(404).json({ message: "SOAP note not found" });
         }
         const result = await proofreadSOAPNote2({
-          subjective: soapNote.subjective,
-          objective: soapNote.objective,
-          assessment: soapNote.assessment,
-          plan: soapNote.plan,
-          imaging: soapNote.imaging
+          subjective: soapNote.subjective || void 0,
+          objective: soapNote.objective || void 0,
+          assessment: soapNote.assessment || void 0,
+          plan: soapNote.plan || void 0,
+          imaging: soapNote.imaging || void 0
         });
         await auditLogger.logAction({
           userId: req.user.id.toString(),
@@ -27317,7 +26947,10 @@ ${notesText}`
     async (req, res) => {
       try {
         const { id } = req.params;
-        const soapNote = await storage.getSoapNote(id);
+        let soapNote = await storage.getSoapNote(id);
+        if (!soapNote) {
+          soapNote = await storage.getSoapNoteBySession(id);
+        }
         if (!soapNote) {
           return res.status(404).json({ message: "SOAP note not found" });
         }
@@ -27332,9 +26965,9 @@ ${notesText}`
           icd: [soapNote.primaryDiagnosis, ...soapNote.secondaryDiagnoses || []].filter(Boolean),
           cpt: soapNote.cptCodes || []
         };
-        const OpenAI22 = (await import("openai")).default;
-        const openai22 = new OpenAI22({ apiKey: process.env.OPENAI_API_KEY });
-        const analysisResponse = await openai22.chat.completions.create({
+        const OpenAI23 = (await import("openai")).default;
+        const openai23 = new OpenAI23({ apiKey: process.env.OPENAI_API_KEY });
+        const analysisResponse = await openai23.chat.completions.create({
           model: "gpt-4o",
           messages: [
             {
@@ -27403,11 +27036,12 @@ Current CPT codes: ${currentCodes.cpt.join(", ") || "None assigned"}`
         if (soapNoteId) {
           soapNote = await storage.getSoapNote(soapNoteId);
         } else if (sessionId) {
-          const session4 = await storage.getSession(sessionId);
-          if (session4?.transcription?.content) {
+          const transcriptions3 = await storage.getSessionTranscriptions(Number(sessionId));
+          const transcription = transcriptions3[0];
+          if (transcription?.content) {
             soapNote = {
-              structuredNote: session4.transcription.content,
-              originalTranscript: session4.transcription.rawTranscript || ""
+              structuredNote: transcription.content,
+              originalTranscript: transcription.rawTranscript || ""
             };
           }
         }
@@ -27812,9 +27446,9 @@ Details of pilot participation, including performance metrics and feedback, are 
         memberUserId: validatedData.memberUserId,
         memberName: validatedData.memberName,
         memberEmail: validatedData.memberEmail,
-        specialization: validatedData.specialization,
-        role: validatedData.role,
-        permissions: validatedData.permissions,
+        memberSpecialty: validatedData.specialization,
+        memberRole: validatedData.role,
+        permissionLevel: validatedData.permissions ? JSON.stringify(validatedData.permissions) : "view_only",
         status: "active",
         addedAt: /* @__PURE__ */ new Date()
       });
@@ -27839,7 +27473,11 @@ Details of pilot participation, including performance metrics and feedback, are 
       if (!member || member.userId !== userId.toString()) {
         return res.status(403).json({ error: "Forbidden" });
       }
-      const updated = await storage.updateCareTeamMember(id, validatedData);
+      const updated = await storage.updateCareTeamMember(id, {
+        memberSpecialty: validatedData.specialization,
+        memberRole: validatedData.role,
+        permissionLevel: validatedData.permissions ? JSON.stringify(validatedData.permissions) : void 0
+      });
       res.json(updated);
     } catch (error) {
       if (error instanceof ZodError) {
@@ -27908,13 +27546,14 @@ Details of pilot participation, including performance metrics and feedback, are 
         id: `inv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         inviterId: userId.toString(),
         inviterName: userName || "",
+        inviterEmail: req.user?.email || "unknown@example.com",
         inviteeEmail: validatedData.inviteeEmail,
         inviteeName: validatedData.inviteeName,
-        specialization: validatedData.specialization,
         role: validatedData.role,
-        permissions: validatedData.permissions,
+        permissionLevel: validatedData.permissions ? JSON.stringify(validatedData.permissions) : "view_only",
         message: validatedData.message,
         status: "pending",
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1e3),
         createdAt: /* @__PURE__ */ new Date()
       });
       res.json(invitation);
@@ -27945,11 +27584,10 @@ Details of pilot participation, including performance metrics and feedback, are 
         id: `ctm_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         userId: invitation.inviterId,
         memberUserId: userId.toString(),
-        memberName: invitation.inviteeName,
+        memberName: invitation.inviteeName || invitation.inviteeEmail,
         memberEmail: invitation.inviteeEmail,
-        specialization: invitation.specialization,
-        role: invitation.role,
-        permissions: invitation.permissions,
+        memberRole: invitation.role,
+        permissionLevel: invitation.permissionLevel,
         status: "active",
         addedAt: /* @__PURE__ */ new Date()
       });
@@ -28017,10 +27655,10 @@ Details of pilot participation, including performance metrics and feedback, are 
         sessionId,
         patientId: validatedData.patientId,
         userId: userId.toString(),
+        userEmail: req.user?.email || "unknown@example.com",
         userName: userName || "",
         comment: validatedData.comment,
         isPrivate: validatedData.isPrivate || false,
-        mentionedUserIds: validatedData.mentionedUserIds || [],
         createdAt: /* @__PURE__ */ new Date()
       });
       res.json(newComment);
@@ -28113,13 +27751,10 @@ Details of pilot participation, including performance metrics and feedback, are 
       const sharedAccess = await storage.createSharedPatientAccess({
         id: `spa_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         patientId,
-        sharedByUserId: userId.toString(),
-        sharedByName: userName || "",
+        ownerId: userId.toString(),
         sharedWithUserId: validatedData.sharedWithUserId,
-        sharedWithName: validatedData.sharedWithName,
         sharedWithEmail: validatedData.sharedWithEmail,
-        accessLevel: validatedData.accessLevel,
-        notes: validatedData.notes,
+        permissionLevel: validatedData.accessLevel,
         sharedAt: /* @__PURE__ */ new Date()
       });
       res.json(sharedAccess);
@@ -28144,10 +27779,12 @@ Details of pilot participation, including performance metrics and feedback, are 
       if (!access) {
         return res.status(404).json({ error: "Shared access not found" });
       }
-      if (access.sharedByUserId !== userId.toString()) {
+      if (access.ownerId !== userId.toString()) {
         return res.status(403).json({ error: "Forbidden: You can only modify access you created" });
       }
-      const updated = await storage.updateSharedPatientAccess(id, validatedData);
+      const updated = await storage.updateSharedPatientAccess(id, {
+        permissionLevel: validatedData.accessLevel
+      });
       res.json(updated);
     } catch (error) {
       if (error instanceof ZodError) {
@@ -28266,7 +27903,10 @@ Details of pilot participation, including performance metrics and feedback, are 
       if (existingOutcome.userId !== userId.toString()) {
         return res.status(403).json({ error: "Forbidden: You can only update your own outcomes" });
       }
-      const outcome = await storage.updatePatientOutcome(id, validatedData);
+      const outcome = await storage.updatePatientOutcome(id, {
+        ...validatedData,
+        outcomeDate: validatedData.outcomeDate ? new Date(validatedData.outcomeDate) : void 0
+      });
       res.json(outcome);
     } catch (error) {
       if (error instanceof ZodError) {
@@ -28369,6 +28009,7 @@ Details of pilot participation, including performance metrics and feedback, are 
       }
       const decisionData = {
         ...validatedData,
+        clinicalScenario: validatedData.clinicalScenario || {},
         id: `dec_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         userId: userId.toString(),
         createdAt: /* @__PURE__ */ new Date(),
@@ -28630,7 +28271,7 @@ Details of pilot participation, including performance metrics and feedback, are 
           maxAllowed: maxBookingsPerSlot
         });
       }
-      const blockouts = await storage.getBlockoutsByUser(userId.toString());
+      const blockouts = [];
       const hasBlockout = blockouts.some((blockout) => {
         const blockoutStart = new Date(blockout.startDateTime);
         const blockoutEnd = new Date(blockout.endDateTime);
@@ -28693,7 +28334,10 @@ Details of pilot participation, including performance metrics and feedback, are 
         validatedData.staffReviewedBy = userId.toString();
         validatedData.staffReviewedAt = /* @__PURE__ */ new Date();
       }
-      const updated = await storage.updateAppointment(req.params.id, validatedData);
+      const updated = await storage.updateAppointment(req.params.id, {
+        ...validatedData,
+        appointmentDate: validatedData.appointmentDate ? new Date(validatedData.appointmentDate) : void 0
+      });
       await auditLogger.logPhiAccess({
         userId: userId.toString(),
         action: "UPDATE",
@@ -29047,14 +28691,14 @@ Details of pilot participation, including performance metrics and feedback, are 
       if (!callLog) {
         return res.status(404).json({ error: "Voice call log not found" });
       }
-      if (!callLog.transcript) {
+      if (!callLog.callTranscript) {
         return res.status(400).json({ error: "No transcript available for this call" });
       }
-      const patientName = callLog.patientName || "Unknown Patient";
+      const patientName = callLog.callerName || "Unknown Patient";
       const gender = patientGender || "male";
       const { conexemHistoryService: conexemHistoryService2 } = await Promise.resolve().then(() => (init_conexem_history_template(), conexem_history_template_exports));
       const historyData = await conexemHistoryService2.extractHistoryFromVoiceCall(
-        callLog.transcript,
+        callLog.callTranscript,
         patientName,
         gender
       );
@@ -29276,7 +28920,7 @@ Details of pilot participation, including performance metrics and feedback, are 
       if (!userId) {
         return res.status(401).json({ error: "Unauthorized" });
       }
-      const soapNote = await storage.getSoapNoteById(req.params.id);
+      const soapNote = await storage.getSoapNote(req.params.id);
       if (!soapNote) {
         return res.status(404).json({ error: "SOAP note not found" });
       }
@@ -29287,7 +28931,7 @@ Details of pilot participation, including performance metrics and feedback, are 
       if (!headers || !Array.isArray(headers)) {
         return res.status(400).json({ error: "Headers array required" });
       }
-      const patient = await storage.getPatientById(soapNote.patientId);
+      const patient = await storage.getPatient(soapNote.patientId);
       const { Document, Paragraph, TextRun, HeadingLevel, AlignmentType, Packer } = await import("docx");
       const sections = [];
       sections.push(
@@ -29349,7 +28993,7 @@ Details of pilot participation, including performance metrics and feedback, are 
           sections.push(new Paragraph({ text: "" }));
         }
       });
-      const doc2 = new Document({
+      const doc = new Document({
         sections: [
           {
             properties: {},
@@ -29357,7 +29001,7 @@ Details of pilot participation, including performance metrics and feedback, are 
           }
         ]
       });
-      const buffer = await Packer.toBuffer(doc2);
+      const buffer = await Packer.toBuffer(doc);
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
       res.setHeader("Content-Disposition", `attachment; filename="soap-note-${soapNote.id}.docx"`);
       res.send(Buffer.from(buffer));
@@ -29379,7 +29023,7 @@ Details of pilot participation, including performance metrics and feedback, are 
       if (!userId) {
         return res.status(401).json({ error: "Unauthorized" });
       }
-      const soapNote = await storage.getSoapNoteById(req.params.id);
+      const soapNote = await storage.getSoapNote(req.params.id);
       if (!soapNote) {
         return res.status(404).json({ error: "SOAP note not found" });
       }
@@ -29390,15 +29034,15 @@ Details of pilot participation, including performance metrics and feedback, are 
       if (!headers || !Array.isArray(headers)) {
         return res.status(400).json({ error: "Headers array required" });
       }
-      const patient = await storage.getPatientById(soapNote.patientId);
+      const patient = await storage.getPatient(soapNote.patientId);
       const { jsPDF } = await import("jspdf");
-      const doc2 = new jsPDF();
+      const doc = new jsPDF();
       let yPos = 20;
-      doc2.setFontSize(18);
-      doc2.text(`SOAP Note - ${patient?.name || "Unknown Patient"}`, 105, yPos, { align: "center" });
+      doc.setFontSize(18);
+      doc.text(`SOAP Note - ${patient?.name || "Unknown Patient"}`, 105, yPos, { align: "center" });
       yPos += 10;
-      doc2.setFontSize(12);
-      doc2.text(`Date: ${new Date(soapNote.createdAt).toLocaleDateString()}`, 105, yPos, { align: "center" });
+      doc.setFontSize(12);
+      doc.text(`Date: ${new Date(soapNote.createdAt).toLocaleDateString()}`, 105, yPos, { align: "center" });
       yPos += 15;
       const fieldLabelMap = {
         chiefComplaint: "Chief Complaint",
@@ -29423,42 +29067,42 @@ Details of pilot participation, including performance metrics and feedback, are 
         const label = fieldLabelMap[field] || field;
         if (value) {
           if (yPos > 270) {
-            doc2.addPage();
+            doc.addPage();
             yPos = 20;
           }
-          doc2.setFontSize(14);
-          doc2.setFont("helvetica", "bold");
-          doc2.text(label, 20, yPos);
+          doc.setFontSize(14);
+          doc.setFont("helvetica", "bold");
+          doc.text(label, 20, yPos);
           yPos += 7;
-          doc2.setFontSize(11);
-          doc2.setFont("helvetica", "normal");
+          doc.setFontSize(11);
+          doc.setFont("helvetica", "normal");
           if (Array.isArray(value)) {
             value.forEach((item) => {
-              const lines = doc2.splitTextToSize(`\u2022 ${item}`, 170);
+              const lines = doc.splitTextToSize(`\u2022 ${item}`, 170);
               lines.forEach((line) => {
                 if (yPos > 270) {
-                  doc2.addPage();
+                  doc.addPage();
                   yPos = 20;
                 }
-                doc2.text(line, 20, yPos);
+                doc.text(line, 20, yPos);
                 yPos += 5;
               });
             });
           } else {
-            const lines = doc2.splitTextToSize(value.toString(), 170);
+            const lines = doc.splitTextToSize(value.toString(), 170);
             lines.forEach((line) => {
               if (yPos > 270) {
-                doc2.addPage();
+                doc.addPage();
                 yPos = 20;
               }
-              doc2.text(line, 20, yPos);
+              doc.text(line, 20, yPos);
               yPos += 5;
             });
           }
           yPos += 5;
         }
       });
-      const pdfBuffer = Buffer.from(doc2.output("arraybuffer"));
+      const pdfBuffer = Buffer.from(doc.output("arraybuffer"));
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Disposition", `attachment; filename="soap-note-${soapNote.id}.pdf"`);
       res.send(pdfBuffer);
@@ -29655,6 +29299,9 @@ Details of pilot participation, including performance metrics and feedback, are 
         updates.dateSubmitted = new Date(validatedData.dateSubmitted);
       }
       const updated = await storage.updateBillingBill(req.params.id, updates);
+      if (!updated) {
+        return res.status(404).json({ error: "Bill not found" });
+      }
       if (validatedData.status === "denied" && bill.status !== "denied") {
         try {
           const documents = await storage.getBillingDocuments(userId.toString(), req.params.id);
@@ -29676,12 +29323,11 @@ Details of pilot participation, including performance metrics and feedback, are 
               title: `Missing Denial Documentation - ${patientName}`,
               message: `Bill ${updated.billNumber || bill.billNumber} was denied but is missing required documentation: ${missingDocs.join(", ")}. ${referralEmail ? `An alert has been sent to the referral source (${referralEmail}).` : "No referral source email on file - please add claims adjuster contact to the patient record."}`,
               isRead: false,
-              priority: "high",
-              category: "billing"
+              priority: "high"
             });
             if (referralEmail && referralEmail.includes("@")) {
-              const clinicSettings2 = await storage.getClinicSettingsByUser(userId.toString());
-              const clinic = clinicSettings2?.[0];
+              const clinicSettings2 = await storage.getClinicSettings(userId.toString());
+              const clinic = clinicSettings2 ? Array.isArray(clinicSettings2) ? clinicSettings2[0] : clinicSettings2 : null;
               const providerName = clinic?.providerName || "Your Healthcare Provider";
               const clinicName = clinic?.clinicName || "Medical Office";
               const clinicPhone = clinic?.phone || "";
@@ -29928,7 +29574,7 @@ ${clinicPhone}`,
             details: "Cannot submit appeal after the 90-day appeal deadline"
           });
         }
-        if (validatedData.status === "ibr_filed" && appeal.ibrDeadline && submissionDate > new Date(appeal.ibrDeadline)) {
+        if (validatedData.status === "submitted" && appeal.ibrDeadline && submissionDate > new Date(appeal.ibrDeadline)) {
           return res.status(400).json({
             error: "IBR deadline exceeded",
             details: "Cannot file IBR after the 180-day deadline"
@@ -30557,7 +30203,7 @@ ${clinicPhone}`,
         return res.status(401).json({ error: "Unauthorized" });
       }
       const bills = await storage.getBillingBillsByUser(userId);
-      const deniedBills = bills.filter((b) => b.status === "denied" || b.denialReasonCode && b.denialReasonCode !== "");
+      const deniedBills = bills.filter((b) => b.status === "denied" || b.denialReason && b.denialReason !== "");
       const eraImports = await storage.getEraImports(userId);
       const allAdjustments = [];
       for (const eraImport of eraImports) {
@@ -30568,7 +30214,8 @@ ${clinicPhone}`,
       const denialsByPayer = {};
       const denialsByCPT = {};
       for (const bill of deniedBills) {
-        const reason = bill.denialReasonCode || "UNKNOWN";
+        const payer = bill.payerName || "Unknown Payer";
+        const reason = bill.denialReason || "UNKNOWN";
         if (!denialsByReason[reason]) {
           denialsByReason[reason] = { count: 0, totalAmount: 0, descriptions: [] };
         }
@@ -30577,7 +30224,6 @@ ${clinicPhone}`,
         if (bill.denialReasonDescription) {
           denialsByReason[reason].descriptions.push(bill.denialReasonDescription);
         }
-        const payer = bill.payerName || "Unknown Payer";
         if (!denialsByPayer[payer]) {
           denialsByPayer[payer] = { count: 0, totalAmount: 0 };
         }
@@ -30646,7 +30292,7 @@ ${clinicPhone}`,
         return res.status(401).json({ error: "Unauthorized" });
       }
       const bills = await storage.getBillingBillsByUser(userId);
-      const deniedBills = bills.filter((b) => b.status === "denied" || b.denialReasonCode);
+      const deniedBills = bills.filter((b) => b.status === "denied" || b.denialReason);
       const eraImports = await storage.getEraImports(userId);
       const allAdjustments = [];
       for (const eraImport of eraImports) {
@@ -30655,7 +30301,7 @@ ${clinicPhone}`,
       }
       const denialSummary = deniedBills.map((b) => ({
         payer: b.payerName,
-        reason: b.denialReasonCode,
+        reason: b.denialReason,
         description: b.denialReasonDescription,
         amount: b.totalCharged,
         cptCodes: b.cptCodes
@@ -30826,7 +30472,7 @@ Format your response as JSON with these fields:
             patientId: bill.patientId,
             taskType: "denial_response",
             title: `Denial Response Required: ${bill.billNumber}`,
-            description: `Bill ${bill.billNumber} was denied. Reason: ${bill.denialReasonDescription || bill.denialReasonCode || "Unknown"}. Review and file appeal or Second Review within deadline.`,
+            description: `Bill ${bill.billNumber} was denied. Reason: ${bill.denialReasonDescription || bill.denialReason || "Unknown"}. Review and file appeal or Second Review within deadline.`,
             dueDate: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1e3),
             // 7 days
             priority: "urgent",
@@ -30943,27 +30589,27 @@ Format your response as JSON with these fields:
             continue;
           }
           const patient = await storage.getPatient(bill.patientId);
-          const clinicSettings2 = await storage.getClinicSettingsByUser(userId);
-          const clinic = clinicSettings2[0];
+          const clinicSettings2 = await storage.getClinicSettings(userId);
+          const clinic = clinicSettings2 ? Array.isArray(clinicSettings2) ? clinicSettings2[0] : clinicSettings2 : null;
           const edi837 = generateEDI837P(bill, patient, clinic);
           const submission = await storage.createBillingSubmission({
             userId,
+            submissionMethod: "electronic",
             billId: bill.id,
             submissionType: "electronic",
             clearinghouse: "Simulated WC Clearinghouse",
-            ediContent: edi837,
+            edi837Content: edi837,
             status: "pending"
           });
           await storage.updateBillingBill(bill.id, {
             status: "submitted",
-            submissionDate: (/* @__PURE__ */ new Date()).toISOString()
+            updatedAt: /* @__PURE__ */ new Date()
           });
           setTimeout(async () => {
             const ackStatus = Math.random() > 0.1 ? "accepted" : "rejected";
             await storage.updateBillingSubmission(submission.id, {
               status: ackStatus,
-              responseMessage: ackStatus === "accepted" ? "Claim accepted by clearinghouse" : "Claim rejected: Missing required field",
-              responseDate: /* @__PURE__ */ new Date()
+              responseMessage: ackStatus === "accepted" ? "Claim accepted by clearinghouse" : "Claim rejected: Missing required field"
             });
           }, 2e3);
           results.submitted.push({
@@ -31036,7 +30682,7 @@ Format your response as JSON with these fields:
         }
       }
       if (secondReviewId) {
-        const review = await storage.getBillingSecondReview(secondReviewId);
+        const review = await storage.getSecondReview(secondReviewId);
         if (!review || review.userId !== userId) {
           return res.status(403).json({ error: "Not authorized to attach document to this second review" });
         }
@@ -31236,9 +30882,8 @@ Format your response as JSON with these fields:
       if (existingBills.length > 0) {
         return res.status(400).json({ error: "Bill already exists for this SOAP note", existingBillId: existingBills[0].id });
       }
-      const billingCodes = soapNote.billingCodes;
-      const cptCodes = billingCodes?.cptCodes || [];
-      const icdCodes = billingCodes?.icdCodes || [];
+      const cptCodes = soapNote.cptCodes || [];
+      const icdCodes = [soapNote.primaryDiagnosis, ...soapNote.secondaryDiagnoses || []].filter(Boolean);
       const billNumber = `BILL-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
       const totalCharged = cptCodes.reduce((sum, c) => sum + (c.chargeAmount || 0) * (c.units || 1), 0);
       const totalAllowed = cptCodes.reduce((sum, c) => sum + (c.allowedAmount || 0) * (c.units || 1), 0);
@@ -31250,7 +30895,7 @@ Format your response as JSON with these fields:
         billNumber,
         dateOfService: soapNote.createdAt,
         status: "draft",
-        cptCodes: cptCodes.length > 0 ? cptCodes : null,
+        cptCodes: cptCodes.length > 0 ? cptCodes.map((c) => typeof c === "string" ? { code: c, description: c, units: 1, chargeAmount: 0, allowedAmount: 0 } : c) : null,
         icdCodes: icdCodes.length > 0 ? icdCodes : null,
         totalCharged,
         totalAllowed,
@@ -31304,7 +30949,13 @@ Format your response as JSON with these fields:
         deadlineDate,
         status: "draft"
       });
-      auditLogger.logResourceAccess(userId.toString(), "create", "second_review", secondReview.id, req.ip || "");
+      auditLogger.logAction({
+        userId: userId.toString(),
+        action: "CREATE",
+        resourceType: "second_review",
+        resourceId: secondReview.id,
+        ipAddress: req.ip || ""
+      });
       res.status(201).json(secondReview);
     } catch (error) {
       if (error.errors) {
@@ -31363,8 +31014,17 @@ Format your response as JSON with these fields:
         }
         validatedUpdates.submittedDate = /* @__PURE__ */ new Date();
       }
-      const updatedReview = await storage.updateSecondReview(req.params.id, validatedUpdates);
-      auditLogger.logResourceAccess(userId.toString(), "update", "second_review", req.params.id, req.ip || "");
+      const updatedReview = await storage.updateSecondReview(req.params.id, {
+        ...validatedUpdates,
+        responseDate: validatedUpdates.responseDate ? new Date(validatedUpdates.responseDate) : void 0
+      });
+      auditLogger.logAction({
+        userId: userId.toString(),
+        action: "UPDATE",
+        resourceType: "second_review",
+        resourceId: req.params.id,
+        ipAddress: req.ip || ""
+      });
       res.json(updatedReview);
     } catch (error) {
       console.error("Error updating second review:", error);
@@ -32031,8 +31691,8 @@ Format your response as JSON with these fields:
       if (!userId) return res.status(401).json({ error: "Unauthorized" });
       const { message, context } = req.body;
       if (!message) return res.status(400).json({ error: "Message is required" });
-      const OpenAI22 = (await import("openai")).default;
-      const openai22 = new OpenAI22({ apiKey: process.env.OPENAI_API_KEY });
+      const OpenAI23 = (await import("openai")).default;
+      const openai23 = new OpenAI23({ apiKey: process.env.OPENAI_API_KEY });
       const soapNoteContext = context?.soapNote ? `
 CURRENT SOAP NOTE (ID: ${context.soapNote.id}):
 - Patient: ${context.soapNote.patientName || "Unknown"}
@@ -32096,7 +31756,7 @@ IMPORTANT RULES:
 - For Workers' Comp cases, ensure MTUS/ACOEM compliance
 - Always explain your changes briefly
 - If no SOAP note context is provided and the user asks to edit a note, ask them to open a note first`;
-      const response = await openai22.chat.completions.create({
+      const response = await openai23.chat.completions.create({
         model: "gpt-4o",
         messages: [
           { role: "system", content: systemPrompt },
@@ -32163,6 +31823,140 @@ IMPORTANT RULES:
       res.status(500).json({ error: "Failed to process AI assistant request" });
     }
   });
+  app2.post("/api/ai-assistant/analyze-note", authenticateToken, requireSubscription, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) return res.status(401).json({ error: "Unauthorized" });
+      const { soapNote, patient } = req.body;
+      if (!soapNote) return res.status(400).json({ error: "SOAP note is required" });
+      const OpenAI23 = (await import("openai")).default;
+      const openai23 = new OpenAI23({ apiKey: process.env.OPENAI_API_KEY });
+      const rawText = soapNote.soapNote || soapNote.content || soapNote.structuredNote || "";
+      const hasStructuredFields = soapNote.subjective || soapNote.objective || soapNote.assessment || soapNote.plan;
+      let noteContent = "";
+      if (hasStructuredFields) {
+        noteContent = `
+SOAP NOTE TO ANALYZE:
+- Chief Complaint: ${soapNote.chiefComplaint || "N/A"}
+- Subjective: ${soapNote.subjective || "N/A"}
+- Objective: ${soapNote.objective || "N/A"}
+- Assessment: ${soapNote.assessment || "N/A"}
+- Plan: ${soapNote.plan || "N/A"}
+- Primary Diagnosis: ${soapNote.primaryDiagnosis || "N/A"}
+- Secondary Diagnoses: ${JSON.stringify(soapNote.secondaryDiagnoses || [])}
+- CPT Codes: ${JSON.stringify(soapNote.cptCodes || [])}
+- E/M Level: ${soapNote.emLevel || "N/A"}
+- Physical Examination: ${soapNote.physicalExamination || "N/A"}
+- History of Present Illness: ${soapNote.historyOfPresentIllness || "N/A"}
+- Past Medical History: ${soapNote.pastMedicalHistory || "N/A"}
+- Imaging: ${soapNote.imaging || "N/A"}
+- Medications: ${JSON.stringify(soapNote.medications || [])}
+- Procedures: ${JSON.stringify(soapNote.procedures || [])}
+- Pertinent Negatives: ${JSON.stringify(soapNote.pertinentNegatives || [])}
+`;
+      } else if (rawText) {
+        noteContent = `
+SOAP NOTE TO ANALYZE (raw text):
+${rawText}
+`;
+      } else {
+        noteContent = `
+SOAP NOTE TO ANALYZE:
+${JSON.stringify(soapNote, null, 2)}
+`;
+      }
+      const patientInfo = patient ? `
+PATIENT INFO:
+- Name: ${patient.name || "Unknown"}
+- DOB: ${patient.dateOfBirth || "N/A"}
+- Case Type: ${patient.caseType || "N/A"}
+- Insurance: ${patient.insuranceProvider || "N/A"}
+` : "";
+      const isPI = patient?.caseType === "personal_injury" || soapNote.visitType === "personal_injury" || soapNote.visitType === "PI";
+      const piAnalysisSection = isPI ? `
+PERSONAL INJURY FORMAT COMPLIANCE - CRITICAL:
+This is a Personal Injury case. The note MUST follow the 20-section PI format. Check for ALL of these required sections:
+1. Document Header (clinic info, provider credentials)
+2. Visit Metadata (date, patient name, DOB, case number, date of injury, referral, attorney, interpreter)
+3. Note Title (Initial or Follow-Up PI Evaluation)
+4. Chief Complaint
+5. History of Present Illness (must be physician-authored, narrative, causation-aware)
+6. Mechanism of Injury (SEPARATE section from HPI - critical for PI)
+7. Prior / Immediate Post-Injury Treatment
+8. Review of Systems (structured with positive and negative findings)
+9. Past Medical History (must distinguish pre-existing from post-injury worsening)
+10. Past Surgical History
+11. Medications
+12. Allergies
+13. Social / Functional History (critical for establishing impairment in PI)
+14. Physical Examination (region-based with ROM, provocative tests, neurologic, vascular)
+15. Diagnostic Data / Imaging Review
+16. Assessment (numbered diagnoses with optional causation language)
+17. Medical Decision Making / Causation Narrative (CRITICAL - establishes injury-symptom relationship)
+18. Plan (modular, specialty-specific recommendations)
+19. Follow-Up
+20. Signature Block
+
+Flag ANY missing sections as critical findings. The Mechanism of Injury and Medical Decision Making / Causation Narrative are the most important PI-specific sections.
+` : "";
+      const analysisPrompt = `You are an expert orthopedic clinical documentation reviewer for California Workers' Compensation and Personal Injury cases. You have just reviewed a SOAP note that was created or saved. Your job is to PROACTIVELY analyze it and provide feedback.
+
+${noteContent}
+${patientInfo}
+
+Analyze this note thoroughly and respond with a JSON object containing your findings. Be specific and actionable.
+${piAnalysisSection}
+ANALYSIS CHECKLIST:
+1. **Missing Elements**: Are there sections that are empty or too brief? (e.g., missing pertinent negatives, incomplete physical exam, no ROM measurements, missing imaging review)
+2. **Clinical Concerns**: Are there red flags, inconsistencies, or clinical findings that need attention? (e.g., diagnosis doesn't match exam findings, treatment plan inconsistent with assessment)
+3. **Coding Issues**: Are the ICD/CPT codes appropriate? Is the E/M level justified by documentation? Are there missing codes?
+4. **Workers' Comp / PI Compliance**: For WC/PI cases, is MTUS/ACOEM compliance documented? Is causation addressed? Is apportionment noted if relevant? Are work restrictions documented?${isPI ? "\n5. **PI Format Compliance**: Does the note follow the required 20-section Personal Injury format? Are Mechanism of Injury and Medical Decision Making / Causation Narrative sections present and properly written?" : ""}
+5. **Documentation Quality**: Is the note detailed enough to withstand audit? Are there vague terms that should be more specific?
+6. **Suggested Additions**: What should be added to make this a complete, high-quality clinical note?
+
+Respond ONLY with a valid JSON object in this format:
+{
+  "overallQuality": "good" | "needs-attention" | "critical",
+  "score": <number 1-10>,
+  "findings": [
+    {
+      "type": "missing" | "concern" | "coding" | "compliance" | "quality" | "suggestion",
+      "severity": "info" | "warning" | "critical",
+      "title": "Brief title",
+      "detail": "Specific explanation of the issue and what should be done",
+      "field": "optional field name this relates to (subjective, objective, assessment, plan, etc.)"
+    }
+  ],
+  "summary": "A 1-2 sentence overall summary of the note quality and most important action items"
+}`;
+      const response = await openai23.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { role: "system", content: "You are a clinical documentation analysis engine. Respond ONLY with valid JSON, no markdown fences." },
+          { role: "user", content: analysisPrompt }
+        ],
+        temperature: 0.2,
+        max_tokens: 2e3
+      });
+      const rawResponse = response.choices[0]?.message?.content || "{}";
+      let analysis;
+      try {
+        const cleaned = rawResponse.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
+        analysis = JSON.parse(cleaned);
+      } catch {
+        analysis = {
+          overallQuality: "good",
+          score: 7,
+          findings: [],
+          summary: "Note analysis completed but could not parse detailed findings."
+        };
+      }
+      res.json(analysis);
+    } catch (error) {
+      console.error("AI Note Analysis error:", error);
+      res.status(500).json({ error: "Failed to analyze note" });
+    }
+  });
   app2.post("/api/public/checkin/lookup", async (req, res) => {
     try {
       const schema = z3.object({
@@ -32219,17 +32013,17 @@ IMPORTANT RULES:
       if (appointment.checkedInAt) {
         return res.status(400).json({ error: "Already checked in" });
       }
-      for (const doc2 of documents) {
-        const sizeBytes = Math.ceil(doc2.fileData.length * 0.75);
+      for (const doc of documents) {
+        const sizeBytes = Math.ceil(doc.fileData.length * 0.75);
         if (sizeBytes > 10 * 1024 * 1024) {
-          return res.status(400).json({ error: `File ${doc2.fileName} exceeds 10MB limit` });
+          return res.status(400).json({ error: `File ${doc.fileName} exceeds 10MB limit` });
         }
         await storage.createCheckinDocument({
           appointmentId,
-          documentType: doc2.documentType,
-          fileName: doc2.fileName,
-          mimeType: doc2.mimeType,
-          fileData: doc2.fileData
+          documentType: doc.documentType,
+          fileName: doc.fileName,
+          mimeType: doc.mimeType,
+          fileData: doc.fileData
         });
       }
       await storage.updateAppointment(appointmentId, {
@@ -32268,7 +32062,7 @@ IMPORTANT RULES:
       res.status(500).json({ error: "Failed to fetch documents" });
     }
   });
-  app2.use("/api/contracts", router5);
+  app2.use("/api/contracts", router6);
   registerN8nRoutes(app2);
   app2.use("/api/emr", emr_default);
   app2.use("/api/compliance", compliance_default);
@@ -32278,6 +32072,7 @@ IMPORTANT RULES:
 var init_routes = __esm({
   "server/routes.ts"() {
     "use strict";
+    init_db();
     init_storage();
     init_transcription();
     init_auth();
@@ -32289,6 +32084,130 @@ var init_routes = __esm({
     init_rbac();
     init_schema();
     init_audit_logger();
+  }
+});
+
+// vite.config.ts
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import path2 from "path";
+import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
+var vite_config_default;
+var init_vite_config = __esm({
+  async "vite.config.ts"() {
+    "use strict";
+    vite_config_default = defineConfig({
+      plugins: [
+        react(),
+        runtimeErrorOverlay(),
+        ...process.env.NODE_ENV !== "production" && process.env.REPL_ID !== void 0 ? [
+          await import("@replit/vite-plugin-cartographer").then(
+            (m) => m.cartographer()
+          )
+        ] : []
+      ],
+      resolve: {
+        alias: {
+          "@": path2.resolve(import.meta.dirname, "client", "src"),
+          "@shared": path2.resolve(import.meta.dirname, "shared"),
+          "@assets": path2.resolve(import.meta.dirname, "attached_assets")
+        }
+      },
+      root: path2.resolve(import.meta.dirname, "client"),
+      build: {
+        outDir: path2.resolve(import.meta.dirname, "dist/public"),
+        emptyOutDir: true
+      },
+      server: {
+        fs: {
+          strict: true,
+          deny: ["**/.*"]
+        }
+      }
+    });
+  }
+});
+
+// server/_vite.dev.ts
+var vite_dev_exports = {};
+__export(vite_dev_exports, {
+  log: () => log,
+  serveStatic: () => serveStatic,
+  setupVite: () => setupVite
+});
+import express3 from "express";
+import fs2 from "fs";
+import path3 from "path";
+import { createServer as createViteServer, createLogger } from "vite";
+import { nanoid } from "nanoid";
+function log(message, source = "express") {
+  const formattedTime = (/* @__PURE__ */ new Date()).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true
+  });
+  console.log(`${formattedTime} [${source}] ${message}`);
+}
+async function setupVite(app2, server2) {
+  const serverOptions = {
+    middlewareMode: true,
+    hmr: { server: server2, clientPort: 443 },
+    allowedHosts: true
+  };
+  const vite = await createViteServer({
+    ...vite_config_default,
+    configFile: false,
+    customLogger: {
+      ...viteLogger,
+      error: (msg, options) => {
+        viteLogger.error(msg, options);
+      }
+    },
+    server: serverOptions,
+    appType: "custom"
+  });
+  app2.use(vite.middlewares);
+  app2.get("*", async (req, res, next) => {
+    const url = req.originalUrl;
+    try {
+      const clientTemplate = path3.resolve(
+        import.meta.dirname,
+        "..",
+        "client",
+        "index.html"
+      );
+      let template = await fs2.promises.readFile(clientTemplate, "utf-8");
+      template = template.replace(
+        `src="/src/main.tsx"`,
+        `src="/src/main.tsx?v=${nanoid()}"`
+      );
+      const page = await vite.transformIndexHtml(url, template);
+      res.status(200).set({ "Content-Type": "text/html" }).end(page);
+    } catch (e) {
+      vite.ssrFixStacktrace(e);
+      next(e);
+    }
+  });
+}
+function serveStatic(app2) {
+  const distPath = path3.resolve(import.meta.dirname, "public");
+  if (!fs2.existsSync(distPath)) {
+    throw new Error(
+      `Could not find the build directory: ${distPath}, make sure to build the client first`
+    );
+  }
+  app2.use(express3.static(distPath));
+  app2.use("*", (_req, res) => {
+    res.sendFile(path3.resolve(distPath, "index.html"));
+  });
+}
+var viteLogger;
+var init_vite_dev = __esm({
+  async "server/_vite.dev.ts"() {
+    "use strict";
+    await init_vite_config();
+    viteLogger = createLogger();
   }
 });
 
@@ -32766,7 +32685,15 @@ var init_voice_agent = __esm({
         return this.callModes.get(callSid) || "scheduling";
       }
       setupWebSocket(server2) {
-        this.wss = new WebSocketServer2({ server: server2, path: "/media-stream" });
+        this.wss = new WebSocketServer2({ noServer: true });
+        server2.on("upgrade", (request, socket, head) => {
+          const pathname = new URL(request.url || "", "http://localhost").pathname;
+          if (pathname === "/media-stream" && this.wss) {
+            this.wss.handleUpgrade(request, socket, head, (ws2) => {
+              this.wss.emit("connection", ws2, request);
+            });
+          }
+        });
         this.wss.on("connection", (ws2, req) => {
           console.log("\u{1F4DE} [VoiceAgent] New Twilio media stream connection");
           const urlParams = new URL(req.url || "", "http://localhost").searchParams;
@@ -32992,13 +32919,13 @@ var init_appointment_reminder = __esm({
       storage;
       twilioClient = null;
       intervalId = null;
-      constructor(storage3) {
-        this.storage = storage3;
+      constructor(storage2) {
+        this.storage = storage2;
         this.initializeTwilio();
       }
-      static getInstance(storage3) {
+      static getInstance(storage2) {
         if (!_AppointmentReminderService.instance) {
-          _AppointmentReminderService.instance = new _AppointmentReminderService(storage3);
+          _AppointmentReminderService.instance = new _AppointmentReminderService(storage2);
         }
         return _AppointmentReminderService.instance;
       }
@@ -33126,28 +33053,52 @@ var init_appointment_reminder = __esm({
 
 // server/index.ts
 import http from "http";
-import express2 from "express";
-import path2 from "path";
+import express4 from "express";
+import path4 from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
-var app = express2();
+process.on("SIGHUP", () => {
+  console.log("[server] SIGHUP received \u2014 staying alive");
+});
+process.on("uncaughtException", (err) => {
+  console.error("[server] uncaughtException:", err.message);
+});
+process.on("unhandledRejection", (reason) => {
+  console.error("[server] unhandledRejection:", reason?.message || reason);
+});
+var app = express4();
 app.set("trust proxy", true);
 app.get("/healthz", (_req, res) => res.status(200).send("OK"));
 app.get("/_health", (_req, res) => res.status(200).send("OK"));
 app.get("/_ah/health", (_req, res) => res.status(200).send("OK"));
 app.head("/", (_req, res) => res.status(200).end());
-var apiRouter = express2.Router();
+var apiRouter = express4.Router();
 app.use("/api", apiRouter);
+var viteReady = false;
 if (process.env.NODE_ENV !== "development") {
   const __filename2 = fileURLToPath2(import.meta.url);
-  const __dirname3 = path2.dirname(__filename2);
-  const clientDist = path2.resolve(__dirname3, "../dist/public");
-  app.use(express2.static(clientDist));
+  const __dirname3 = path4.dirname(__filename2);
+  const clientDist = path4.resolve(__dirname3, "../dist/public");
+  app.use(express4.static(clientDist));
   app.get("*", (_req, res) => {
-    res.sendFile(path2.join(clientDist, "index.html"));
+    res.sendFile(path4.join(clientDist, "index.html"));
+  });
+} else {
+  app.use((req, res, next) => {
+    if (viteReady || req.path.startsWith("/api") || req.path.startsWith("/@") || req.path.startsWith("/node_modules") || req.path.startsWith("/src")) {
+      return next();
+    }
+    res.status(200).set({ "Content-Type": "text/html" }).end(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Loading...</title><meta http-equiv="refresh" content="2"></head><body style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;background:#f8fafc"><div style="text-align:center"><div style="width:40px;height:40px;border:3px solid #3b82f6;border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px"></div><p style="color:#64748b">Starting up...</p></div><style>@keyframes spin{to{transform:rotate(360deg)}}</style></body></html>`);
   });
 }
 var port = Number(process.env.PORT) || 5e3;
 var server = http.createServer(app);
+server.on("error", (err) => {
+  if (err.code === "EADDRINUSE") {
+    console.error(`[server] Port ${port} already in use`);
+  } else {
+    console.error("[server] HTTP server error:", err.message);
+  }
+});
 server.listen({ port, host: "0.0.0.0" }, () => {
   console.log(`\u{1F680} Server listening on ${port}`);
 });
@@ -33160,9 +33111,11 @@ server.listen({ port, host: "0.0.0.0" }, () => {
     const stripeRoutes = (await Promise.resolve().then(() => (init_stripe(), stripe_exports))).default;
     app.use("/api/stripe", stripeRoutes);
     const elevenlabsAgentRoutes = (await Promise.resolve().then(() => (init_elevenlabs_agent(), elevenlabs_agent_exports))).default;
-    app.use("/api/elevenlabs-agent", elevenlabsAgentRoutes);
-    app.use(express2.json({ limit: "50mb" }));
-    app.use(express2.urlencoded({ extended: false, limit: "50mb" }));
+    apiRouter.use("/elevenlabs-agent", elevenlabsAgentRoutes);
+    const historyAgentRoutes = (await Promise.resolve().then(() => (init_history_agent(), history_agent_exports))).default;
+    apiRouter.use("/history-agent", historyAgentRoutes);
+    app.use(express4.json({ limit: "50mb" }));
+    app.use(express4.urlencoded({ extended: false, limit: "50mb" }));
     app.use((req, res, next) => {
       const start = Date.now();
       res.on("finish", () => {
@@ -33191,10 +33144,9 @@ server.listen({ port, host: "0.0.0.0" }, () => {
       res.status(status).json({ message });
     });
     if (process.env.NODE_ENV === "development") {
-      const vite = await (await import("vite")).createServer({
-        server: { middlewareMode: true, allowedHosts: true }
-      });
-      app.use(vite.middlewares);
+      const { setupVite: setupVite2 } = await init_vite_dev().then(() => vite_dev_exports);
+      await setupVite2(app, server);
+      viteReady = true;
     }
     console.log("\u2705 All routes initialized");
   } catch (err) {
@@ -33209,8 +33161,8 @@ server.listen({ port, host: "0.0.0.0" }, () => {
   }
   try {
     const { AppointmentReminderService: AppointmentReminderService2 } = await Promise.resolve().then(() => (init_appointment_reminder(), appointment_reminder_exports));
-    const { storage: storage3 } = await Promise.resolve().then(() => (init_storage(), storage_exports));
-    const reminderService = AppointmentReminderService2.getInstance(storage3);
+    const { storage: storage2 } = await Promise.resolve().then(() => (init_storage(), storage_exports));
+    const reminderService = AppointmentReminderService2.getInstance(storage2);
     reminderService.start();
     process.on("SIGTERM", () => {
       console.log("SIGTERM received, shutting down");

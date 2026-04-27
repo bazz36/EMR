@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OrthoScribe Pro - Advanced Orthopedic Transcription</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'sans': ['Inter', 'sans-serif'],
+                        'mono': ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        'medical-blue': '#2563eb',
+                        'medical-deep': '#1e40af',
+                        'medical-success': '#10b981',
+                        'medical-error': '#ef4444',
+                        'medical-warning': '#f59e0b'
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+<body class="bg-slate-50 font-sans">
+    <!-- @COMPONENT: MainLayout -->
+    <div class="min-h-screen flex bg-slate-50">
+        <!-- Sidebar Navigation -->
+        <!-- @COMPONENT: Sidebar -->
+        <div class="w-64 bg-white shadow-lg border-r border-slate-200 flex flex-col">
+            <!-- Logo and Brand -->
+            <div class="p-6 border-b border-slate-200">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-medical-blue rounded-lg flex items-center justify-center">
+                        <i class="fas fa-bone text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900">OrthoScribe</h1>
+                        <p class="text-sm text-slate-500">Pro Medical</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="flex-1 p-4">
+                <ul class="space-y-2">
+                    <li>
+                        <a href="#" class="flex items-center space-x-3 px-4 py-3 text-medical-blue bg-medical-blue/10 rounded-lg font-medium">
+                            <i class="fas fa-microphone"></i>
+                            <span>Live Transcription</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="flex items-center space-x-3 px-4 py-3 text-slate-600 hover:text-medical-blue hover:bg-slate-100 rounded-lg transition-colors">
+                            <i class="fas fa-file-medical"></i>
+                            <span>Patient Notes</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="flex items-center space-x-3 px-4 py-3 text-slate-600 hover:text-medical-blue hover:bg-slate-100 rounded-lg transition-colors">
+                            <i class="fas fa-clipboard-list"></i>
+                            <span>Templates</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="flex items-center space-x-3 px-4 py-3 text-slate-600 hover:text-medical-blue hover:bg-slate-100 rounded-lg transition-colors">
+                            <i class="fas fa-download"></i>
+                            <span>Export</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="flex items-center space-x-3 px-4 py-3 text-slate-600 hover:text-medical-blue hover:bg-slate-100 rounded-lg transition-colors">
+                            <i class="fas fa-cog"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- User Profile -->
+            <div class="p-4 border-t border-slate-200">
+                <div class="flex items-center space-x-3 p-3 rounded-lg hover:bg-slate-100 cursor-pointer">
+                    <div class="w-10 h-10 bg-medical-blue rounded-full flex items-center justify-center">
+                        <span class="text-white font-semibold text-sm">DR</span>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium text-slate-900" data-bind="user.name">Dr. Sarah Johnson</p>
+                        <p class="text-sm text-slate-500">Orthopedic Surgeon</p>
+                    </div>
+                    <i class="fas fa-chevron-up text-slate-400"></i>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: Sidebar -->
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Top Header -->
+            <!-- @COMPONENT: TopHeader -->
+            <header class="bg-white shadow-sm border-b border-slate-200 px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900">Live Transcription</h2>
+                        <p class="text-slate-600">Real-time orthopedic voice-to-text with medical terminology</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center space-x-2 text-sm text-slate-600">
+                            <div class="w-2 h-2 bg-medical-success rounded-full animate-pulse"></div>
+                            <span>Connected</span>
+                        </div>
+                        <button class="px-4 py-2 bg-medical-blue text-white rounded-lg hover:bg-medical-deep transition-colors">
+                            <i class="fas fa-plus mr-2"></i>New Session
+                        </button>
+                    </div>
+                </div>
+            </header>
+            <!-- @END_COMPONENT: TopHeader -->
+
+            <!-- Main Content Grid -->
+            <div class="flex-1 p-6 overflow-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+                    <!-- Left Column - Transcription -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Patient Information Card -->
+                        <!-- @COMPONENT: PatientCard -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-slate-900">Current Patient</h3>
+                                <button class="text-medical-blue hover:text-medical-deep">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-sm text-slate-500">Patient Name</p>
+                                    <p class="font-medium text-slate-900" data-bind="patient.name">Michael Thompson</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-slate-500">MRN</p>
+                                    <p class="font-mono text-slate-900" data-bind="patient.mrn">MRN-789456</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-slate-500">Date of Birth</p>
+                                    <p class="text-slate-900" data-bind="patient.dob">03/15/1978</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-slate-500">Procedure</p>
+                                    <p class="text-slate-900" data-bind="session.procedure">Knee Arthroscopy</p>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- @END_COMPONENT: PatientCard -->
+
+                        <!-- Audio Controls -->
+                        <!-- @COMPONENT: AudioControls -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-slate-900">Audio Control</h3>
+                                <div class="flex items-center space-x-2 text-sm">
+                                    <div class="w-2 h-2 bg-medical-success rounded-full"></div>
+                                    <span class="text-slate-600">Audio Quality: Excellent</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Waveform Visualization -->
+                            <div class="mb-6">
+                                <div class="bg-slate-100 rounded-lg p-4 h-20 flex items-center justify-center">
+                                    <div class="flex items-end space-x-1">
+                                        <!-- @FUNCTIONALITY: This should implement real-time audio waveform visualization -->
+                                        <div class="w-1 bg-medical-blue h-8 rounded-full animate-pulse"></div>
+                                        <div class="w-1 bg-medical-blue h-12 rounded-full animate-pulse" style="animation-delay: 0.1s"></div>
+                                        <div class="w-1 bg-medical-blue h-6 rounded-full animate-pulse" style="animation-delay: 0.2s"></div>
+                                        <div class="w-1 bg-medical-blue h-10 rounded-full animate-pulse" style="animation-delay: 0.3s"></div>
+                                        <div class="w-1 bg-medical-blue h-4 rounded-full animate-pulse" style="animation-delay: 0.4s"></div>
+                                        <div class="w-1 bg-medical-blue h-8 rounded-full animate-pulse" style="animation-delay: 0.5s"></div>
+                                        <div class="w-1 bg-medical-blue h-12 rounded-full animate-pulse" style="animation-delay: 0.6s"></div>
+                                        <div class="w-1 bg-medical-blue h-7 rounded-full animate-pulse" style="animation-delay: 0.7s"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Control Buttons -->
+                            <div class="flex items-center justify-center space-x-4">
+                                <button class="w-16 h-16 bg-medical-error text-white rounded-full hover:bg-red-600 transition-colors flex items-center justify-center shadow-lg" data-event="click:startRecording" data-implementation="Should start audio recording and transcription">
+                                    <i class="fas fa-microphone text-xl"></i>
+                                </button>
+                                <button class="w-12 h-12 bg-slate-300 text-slate-600 rounded-full hover:bg-slate-400 transition-colors flex items-center justify-center">
+                                    <i class="fas fa-pause"></i>
+                                </button>
+                                <button class="w-12 h-12 bg-slate-300 text-slate-600 rounded-full hover:bg-slate-400 transition-colors flex items-center justify-center">
+                                    <i class="fas fa-stop"></i>
+                                </button>
+                            </div>
+
+                            <!-- Recording Status -->
+                            <div class="mt-4 text-center">
+                                <p class="text-sm text-slate-600">Session Duration: <span class="font-mono" data-bind="session.duration">00:05:23</span></p>
+                            </div>
+                        </div>
+                        <!-- @END_COMPONENT: AudioControls -->
+
+                        <!-- Live Transcription Area -->
+                        <!-- @COMPONENT: TranscriptionArea -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex-1">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-slate-900">Live Transcription</h3>
+                                <div class="flex items-center space-x-2">
+                                    <button class="px-3 py-1.5 text-sm bg-slate-100 text-slate-600 rounded-md hover:bg-slate-200 transition-colors">
+                                        <i class="fas fa-spell-check mr-1"></i>Auto-correct
+                                    </button>
+                                    <button class="px-3 py-1.5 text-sm bg-slate-100 text-slate-600 rounded-md hover:bg-slate-200 transition-colors">
+                                        <i class="fas fa-expand-arrows-alt mr-1"></i>Fullscreen
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-slate-50 rounded-lg p-4 min-h-96 border-2 border-dashed border-slate-200">
+                                <div class="prose prose-slate max-w-none" data-mock="true">
+                                    <p class="text-slate-900 leading-relaxed mb-4">
+                                        <strong>OPERATIVE REPORT - ARTHROSCOPIC KNEE SURGERY</strong>
+                                    </p>
+                                    <p class="text-slate-700 leading-relaxed mb-3">
+                                        Patient positioned supine on operating table. Standard arthroscopic portals established. 
+                                        <span class="bg-yellow-100 px-1 rounded">Anteromedial</span> and 
+                                        <span class="bg-yellow-100 px-1 rounded">anterolateral</span> portals created under direct visualization.
+                                    </p>
+                                    <p class="text-slate-700 leading-relaxed mb-3">
+                                        Systematic examination of the knee joint revealed significant 
+                                        <span class="bg-blue-100 px-1 rounded">meniscal tear</span> in the posterior horn of the medial meniscus. 
+                                        The tear appeared to be a complex degenerative pattern with unstable flap.
+                                    </p>
+                                    <p class="text-slate-700 leading-relaxed">
+                                        <span class="text-medical-success font-medium">● Currently transcribing...</span> 
+                                        <span class="animate-pulse">|</span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Quick Actions -->
+                            <div class="mt-4 flex items-center justify-between">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-sm text-slate-500">Words: <span class="font-medium" data-bind="transcription.wordCount">247</span></span>
+                                    <span class="text-slate-300">|</span>
+                                    <span class="text-sm text-slate-500">Confidence: <span class="font-medium text-medical-success" data-bind="transcription.confidence">94%</span></span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <button class="px-4 py-2 text-sm bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200 transition-colors" data-event="click:saveTranscription">
+                                        <i class="fas fa-save mr-2"></i>Save
+                                    </button>
+                                    <button class="px-4 py-2 text-sm bg-medical-blue text-white rounded-lg hover:bg-medical-deep transition-colors" data-event="click:exportNote">
+                                        <i class="fas fa-download mr-2"></i>Export
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- @END_COMPONENT: TranscriptionArea -->
+                    </div>
+
+                    <!-- Right Column - Templates & Notes -->
+                    <div class="space-y-6">
+                        <!-- Procedure Templates -->
+                        <!-- @COMPONENT: TemplatePanel -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="text-lg font-semibold text-slate-900 mb-4">Procedure Templates</h3>
+                            <div class="space-y-3">
+                                <!-- @MAP: templates.map(template => ( -->
+                                <button class="w-full p-3 text-left bg-slate-50 hover:bg-medical-blue/5 border border-slate-200 rounded-lg transition-colors group" data-event="click:selectTemplate" data-implementation="Should load template content into transcription area">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-medical-blue/10 rounded-lg flex items-center justify-center group-hover:bg-medical-blue/20">
+                                            <i class="fas fa-file-medical text-medical-blue"></i>
+                                        </div>
+                                        <div class="flex-1">
+                                            <p class="font-medium text-slate-900">Knee Arthroscopy</p>
+                                            <p class="text-sm text-slate-500">Standard diagnostic arthroscopy</p>
+                                        </div>
+                                    </div>
+                                </button>
+                                
+                                <button class="w-full p-3 text-left bg-slate-50 hover:bg-medical-blue/5 border border-slate-200 rounded-lg transition-colors group">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-medical-blue/10 rounded-lg flex items-center justify-center group-hover:bg-medical-blue/20">
+                                            <i class="fas fa-file-medical text-medical-blue"></i>
+                                        </div>
+                                        <div class="flex-1">
+                                            <p class="font-medium text-slate-900">Hip Replacement</p>
+                                            <p class="text-sm text-slate-500">Total hip arthroplasty</p>
+                                        </div>
+                                    </div>
+                                </button>
+
+                                <button class="w-full p-3 text-left bg-slate-50 hover:bg-medical-blue/5 border border-slate-200 rounded-lg transition-colors group">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-medical-blue/10 rounded-lg flex items-center justify-center group-hover:bg-medical-blue/20">
+                                            <i class="fas fa-file-medical text-medical-blue"></i>
+                                        </div>
+                                        <div class="flex-1">
+                                            <p class="font-medium text-slate-900">Shoulder Repair</p>
+                                            <p class="text-sm text-slate-500">Rotator cuff repair</p>
+                                        </div>
+                                    </div>
+                                </button>
+
+                                <button class="w-full p-3 text-left bg-slate-50 hover:bg-medical-blue/5 border border-slate-200 rounded-lg transition-colors group">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-medical-blue/10 rounded-lg flex items-center justify-center group-hover:bg-medical-blue/20">
+                                            <i class="fas fa-file-medical text-medical-blue"></i>
+                                        </div>
+                                        <div class="flex-1">
+                                            <p class="font-medium text-slate-900">Spine Fusion</p>
+                                            <p class="text-sm text-slate-500">Lumbar spinal fusion</p>
+                                        </div>
+                                    </div>
+                                </button>
+                                <!-- @END_MAP )) -->
+                            </div>
+                            
+                            <button class="w-full mt-4 p-3 border-2 border-dashed border-slate-300 rounded-lg text-slate-500 hover:border-medical-blue hover:text-medical-blue transition-colors">
+                                <i class="fas fa-plus mr-2"></i>Create Custom Template
+                            </button>
+                        </div>
+                        <!-- @END_COMPONENT: TemplatePanel -->
+
+                        <!-- Recent Notes -->
+                        <!-- @COMPONENT: RecentNotes -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-slate-900">Recent Notes</h3>
+                                <button class="text-medical-blue hover:text-medical-deep text-sm">
+                                    View All
+                                </button>
+                            </div>
+                            
+                            <div class="space-y-3">
+                                <!-- @MAP: recentNotes.map(note => ( -->
+                                <div class="p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors" data-mock="true">
+                                    <div class="flex items-start justify-between mb-2">
+                                        <p class="font-medium text-slate-900 text-sm">Thompson, Michael</p>
+                                        <span class="text-xs text-slate-500">2 hrs ago</span>
+                                    </div>
+                                    <p class="text-sm text-slate-600 line-clamp-2">Knee arthroscopy with meniscal repair completed successfully...</p>
+                                    <div class="flex items-center mt-2 space-x-2">
+                                        <span class="text-xs bg-medical-success/10 text-medical-success px-2 py-1 rounded-full">Completed</span>
+                                        <span class="text-xs text-slate-500">•</span>
+                                        <span class="text-xs text-slate-500">Knee Surgery</span>
+                                    </div>
+                                </div>
+
+                                <div class="p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors" data-mock="true">
+                                    <div class="flex items-start justify-between mb-2">
+                                        <p class="font-medium text-slate-900 text-sm">Davis, Jennifer</p>
+                                        <span class="text-xs text-slate-500">1 day ago</span>
+                                    </div>
+                                    <p class="text-sm text-slate-600 line-clamp-2">Hip replacement surgery post-operative notes and recovery plan...</p>
+                                    <div class="flex items-center mt-2 space-x-2">
+                                        <span class="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded-full">In Review</span>
+                                        <span class="text-xs text-slate-500">•</span>
+                                        <span class="text-xs text-slate-500">Hip Surgery</span>
+                                    </div>
+                                </div>
+
+                                <div class="p-3 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors" data-mock="true">
+                                    <div class="flex items-start justify-between mb-2">
+                                        <p class="font-medium text-slate-900 text-sm">Rodriguez, Carlos</p>
+                                        <span class="text-xs text-slate-500">3 days ago</span>
+                                    </div>
+                                    <p class="text-sm text-slate-600 line-clamp-2">Shoulder repair arthroscopic procedure with rotator cuff reconstruction...</p>
+                                    <div class="flex items-center mt-2 space-x-2">
+                                        <span class="text-xs bg-medical-success/10 text-medical-success px-2 py-1 rounded-full">Completed</span>
+                                        <span class="text-xs text-slate-500">•</span>
+                                        <span class="text-xs text-slate-500">Shoulder Surgery</span>
+                                    </div>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                        <!-- @END_COMPONENT: RecentNotes -->
+
+                        <!-- Quick Stats -->
+                        <!-- @COMPONENT: QuickStats -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="text-lg font-semibold text-slate-900 mb-4">Today's Summary</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-medical-blue/10 rounded-lg flex items-center justify-center">
+                                            <i class="fas fa-file-alt text-medical-blue"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium text-slate-900" data-bind="stats.todayNotes">8</p>
+                                            <p class="text-sm text-slate-500">Notes Created</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-medical-success/10 rounded-lg flex items-center justify-center">
+                                            <i class="fas fa-clock text-medical-success"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium text-slate-900" data-bind="stats.timesSaved">2.5 hrs</p>
+                                            <p class="text-sm text-slate-500">Time Saved</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-medical-warning/10 rounded-lg flex items-center justify-center">
+                                            <i class="fas fa-percentage text-medical-warning"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium text-slate-900" data-bind="stats.accuracy">96%</p>
+                                            <p class="text-sm text-slate-500">Avg Accuracy</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- @END_COMPONENT: QuickStats -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: MainLayout -->
+
+    <script>
+        // TODO: Implement business logic, API calls, and state management
+        (function() {
+            // Audio recording state management
+            let isRecording = false;
+            let recordingStartTime = null;
+            
+            // Mock real-time transcription simulation
+            function simulateTranscription() {
+                // This would integrate with speech recognition API
+                console.log('Starting transcription simulation...');
+            }
+            
+            // Template selection functionality
+            function selectTemplate(templateId) {
+                // This would load template content into the transcription area
+                console.log('Template selected:', templateId);
+            }
+            
+            // Export functionality
+            function exportNote(format = 'pdf') {
+                // This would handle note export in various formats
+                console.log('Exporting note in format:', format);
+            }
+            
+            // Auto-save functionality
+            function autoSave() {
+                // This would automatically save transcription content
+                console.log('Auto-saving transcription...');
+            }
+            
+            // Initialize app
+            function init() {
+                console.log('OrthoScribe Pro initialized');
+                simulateTranscription();
+            }
+            
+            // Start app when DOM is loaded
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>

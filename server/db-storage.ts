@@ -157,12 +157,75 @@ import {
   type TrainingNote,
   type InsertTrainingNote,
 } from "@shared/schema";
-import { IStorage } from "./firebase-storage";
+export interface IStorage {
+  sessionStore: session.Store;
+  
+  // User management
+  getUser(id: number | string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  updateUser(id: number | string, updates: Partial<User>): Promise<User | undefined>;
+  deleteUser(id: number | string): Promise<boolean>;
+  
+  // Contract management
+  getActiveContractByType(type: string): Promise<ContractTemplate | undefined>;
+  getRequiredContractsForUser(userId: string): Promise<ContractTemplate[]>;
+  recordContractAcceptance(acceptance: InsertContractAcceptance): Promise<ContractAcceptance>;
+  getUserContractAcceptances(userId: string): Promise<ContractAcceptance[]>;
+  hasUserAcceptedContract(userId: string, contractType: string, requiredVersion?: string): Promise<boolean>;
+  createContractTemplate(template: InsertContractTemplate): Promise<ContractTemplate>;
+  updateContractTemplate(id: string, updates: Partial<InsertContractTemplate>): Promise<ContractTemplate | undefined>;
+  
+  // Patient management
+  getPatient(id: number): Promise<Patient | undefined>;
+  createPatient(patient: InsertPatient): Promise<Patient>;
+  updatePatient(id: number, updates: Partial<Patient>): Promise<Patient | undefined>;
+  deletePatient(id: number): Promise<boolean>;
+  getAllPatients(): Promise<Patient[]>;
+  getUserPatients(userId: string): Promise<Patient[]>;
+  
+  // Templates
+  getTemplate(id: number): Promise<ProcedureTemplate | undefined>;
+  createTemplate(template: InsertProcedureTemplate): Promise<ProcedureTemplate>;
+  updateTemplate(id: number, updates: Partial<ProcedureTemplate>): Promise<ProcedureTemplate | undefined>;
+  deleteTemplate(id: number): Promise<boolean>;
+  getAllTemplates(): Promise<ProcedureTemplate[]>;
+  getUserTemplates(userId: string): Promise<ProcedureTemplate[]>;
+  
+  // Sessions
+  getSession(id: number): Promise<TranscriptionSession | undefined>;
+  createSession(session: InsertTranscriptionSession): Promise<TranscriptionSession>;
+  updateSession(id: number, updates: Partial<TranscriptionSession>): Promise<TranscriptionSession | undefined>;
+  deleteSession(id: number): Promise<boolean>;
+  getAllSessions(): Promise<TranscriptionSession[]>;
+  getUserSessions(userId: string): Promise<TranscriptionSession[]>;
+  
+  // Transcriptions
+  getTranscription(id: number): Promise<Transcription | undefined>;
+  createTranscription(transcription: InsertTranscription): Promise<Transcription>;
+  updateTranscription(id: number, updates: Partial<Transcription>): Promise<Transcription | undefined>;
+  deleteTranscription(id: number): Promise<boolean>;
+  getAllTranscriptions(): Promise<Transcription[]>;
+  getSessionTranscriptions(sessionId: number): Promise<Transcription[]>;
+  
+  // Writing Style Profiles (AI Learning)
+  getWritingStyleProfile(userId: string, profileId?: string): Promise<WritingStyleProfile | undefined>;
+  createWritingStyleProfile(profile: InsertWritingStyleProfile): Promise<WritingStyleProfile>;
+  updateWritingStyleProfile(id: string, updates: Partial<WritingStyleProfile>): Promise<WritingStyleProfile | undefined>;
+  deactivateWritingStyleProfile(userId: string, profileId?: string): Promise<boolean>;
+  
+  // Clinic Settings
+  getClinicSettings(userId: number | string): Promise<ClinicSettings | undefined>;
+  
+  // Appointments (for reminder system)
+  getAppointmentsNeedingReminders?(windowStart: Date, windowEnd: Date): Promise<any[]>;
+  updateAppointment?(id: string, updates: Partial<any>): Promise<any | undefined>;
+}
 
 const MemoryStore = createMemoryStore(session);
 
 export class DatabaseStorage implements IStorage {
-  public sessionStore: session.SessionStore;
+  public sessionStore: session.Store;
 
   constructor() {
     this.sessionStore = new MemoryStore({

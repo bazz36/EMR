@@ -89,8 +89,8 @@ export default function Dashboard() {
   // Generated note preview state
   const [showNotePreview, setShowNotePreview] = useState(false);
   const [generatedNote, setGeneratedNote] = useState<{
-    id?: string;
-    soapNoteId?: string;
+    id?: string | number;
+    soapNoteId?: string | number;
     chiefComplaint?: string;
     subjective?: string;
     objective?: string;
@@ -352,6 +352,8 @@ export default function Dashboard() {
       // Parse SOAP note sections from the response
       const soapNoteContent = data.soapNote || data.content || '';
       const parsedNote: {
+        id?: string | number;
+        soapNoteId?: string | number;
         chiefComplaint?: string;
         subjective?: string;
         objective?: string;

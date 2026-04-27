@@ -162,12 +162,12 @@ router.get('/subscription', authenticateToken, async (req: AuthenticatedRequest,
       subscription: {
         id: subscription.id,
         status: subscription.status,
-        currentPeriodStart: subscription.current_period_start,
-        currentPeriodEnd: subscription.current_period_end,
-        cancelAtPeriodEnd: subscription.cancel_at_period_end,
-        priceId: subscription.items.data[0]?.price.id,
-        amount: subscription.items.data[0]?.price.unit_amount,
-        currency: subscription.items.data[0]?.price.currency,
+        currentPeriodStart: (subscription as any).current_period_start,
+        currentPeriodEnd: (subscription as any).current_period_end,
+        cancelAtPeriodEnd: (subscription as any).cancel_at_period_end,
+        priceId: (subscription as any).items.data[0]?.price.id,
+        amount: (subscription as any).items.data[0]?.price.unit_amount,
+        currency: (subscription as any).items.data[0]?.price.currency,
       }
     });
   } catch (error) {
@@ -200,8 +200,8 @@ router.post('/cancel-subscription', authenticateToken, async (req: Authenticated
       subscription: {
         id: subscription.id,
         status: subscription.status,
-        cancelAtPeriodEnd: subscription.cancel_at_period_end,
-        currentPeriodEnd: subscription.current_period_end,
+        cancelAtPeriodEnd: (subscription as any).cancel_at_period_end,
+        currentPeriodEnd: (subscription as any).current_period_end,
       }
     });
   } catch (error) {
@@ -234,8 +234,8 @@ router.post('/reactivate-subscription', authenticateToken, async (req: Authentic
       subscription: {
         id: subscription.id,
         status: subscription.status,
-        cancelAtPeriodEnd: subscription.cancel_at_period_end,
-        currentPeriodEnd: subscription.current_period_end,
+        cancelAtPeriodEnd: (subscription as any).cancel_at_period_end,
+        currentPeriodEnd: (subscription as any).current_period_end,
       }
     });
   } catch (error) {

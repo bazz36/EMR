@@ -29,8 +29,8 @@ export class AuthService {
     return crypto.randomBytes(32).toString('hex');
   }
 
-  async createUser(userData: InsertUser): Promise<User> {
-    const passwordHash = await this.hashPassword(userData.password);
+  async createUser(userData: Omit<InsertUser, "passwordHash"> & { password?: string; passwordHash?: string }): Promise<User> {
+    const passwordHash = await this.hashPassword(userData.password || "");
 
     const user = await storage.createUser({
       ...userData,
