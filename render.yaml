@@ -2,7 +2,7 @@ services:
   - type: web
     name: orthopal-api
     env: node
-    plan: starter
+    plan: free
     buildCommand: npm install && npm run build
     startCommand: npm run start
     envVars:
